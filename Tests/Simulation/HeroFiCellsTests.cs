@@ -10,7 +10,7 @@ namespace FluffyClimbers.Simulation.Tests
     /// <summary>
     /// The measuring entry of the Forgiveness Index table (owner Final Change 2, docs/44 section 13). <c>HERO_FI=1</c> measures the keys listed in the file named by <c>HERO_FI_KEYS</c> (one "launchTenths/speed/control/wall"
     /// per line; default Tests/Simulation/hero_gen/fi_keys.txt) on every shipped level (or the levels <c>HERO_FI_STRIDE</c>/<c>HERO_FI_OFFSET</c> pick: a screening sample) and merges them into hero_gen/fi_cells.csv; resumable, a stale file
-    /// (levels changed) is rebuilt. <c>HERO_FI_THREADS</c> sets the workers (default 8). The generator (Tools/hero_table_gen.py --select) and Tools/hero_band_report.py only READ that file.
+    /// (levels changed) is rebuilt. <c>HERO_FI_THREADS</c> sets the workers (default 8). The selection (Tools/hero_band_select.py; its --keys mode lists the keys to measure) only READS that file.
     /// Without HERO_FI the tests below only check the committed file's shape.
     /// </summary>
     [Trait("Category", "HeroFi")]

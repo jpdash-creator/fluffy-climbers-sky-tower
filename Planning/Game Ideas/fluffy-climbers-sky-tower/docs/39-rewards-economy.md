@@ -2,32 +2,36 @@
 
 > **Final Change 1 (owner 2026-11-22): Main, Daily and Weekly were redrawn from scratch.** Section 0 below is the current design and holds the full tables. Sections 2 to 5 and the hero rules of section 1 describe the tables of 2026-11-05 to 2026-11-13 and are history; sections 6 and 8 (save data, hooks, open points) still describe the mechanics unless section 0 says otherwise. Owner decisions: `.claude/pendingdecisions/decisions-2026-11-22-final-change-1.md` section 7 (repo).
 
-## 0. Current tables (Final Change 1, 2026-11-22)
+## 0. Current tables (tasks: Final Change 1, 2026-11-22; amounts: Final Bugs 3, 2026-11-28)
+
+> **Final Bugs 3 (owner 2026-11-28).** All three tabs pay much more, split over the same tasks and goals in proportion, and Weekly and Main give **Common hero cards** (never a higher rarity). A card is one free copy (not in the purchase ledger, so Reset progress removes it; Common copies merge like any other). Weekly: each card is a random Common hero of the regions the player has open (Momo included). Main: only the region's own Common hero (region 1 Momo, 2 Capi, 3 Otto, 4 Bonbon, 5 Bao; `RegionGoalTable.RegionHeroId`). `RewardEntry.HeroCards` / `HeroCardId`, `rewards.json` field `herocards`, claim in `ProgressService.GrantRewardHeroCards` (the claim still saves once). Ids unchanged; claimed goals stay claimed.
 
 ### 0.1 What changed
 
-- **No heroes in any reward.** No Daily gift, Weekly task or Main goal gives a hero card. The hero reward code is removed (the hero fields of `RewardEntry`, the hero-or-coins roll, the save field `rewards.heroRolls`; an old value is ignored on load). Hero cards still come from the Heroes shop, chests, bundles, subscriptions (through their chests) and the weekly leaderboard prizes.
+- **Hero cards.** Since 2026-11-28 Weekly tasks and Main goals pay Common hero cards (see the note above). Daily gives none. Higher rarities come from the Heroes shop (gems), chests, bundles, subscription chests and the weekly leaderboard prizes.
 - **Groups.** Every task belongs to a group: General, Levels, Gameplay setting, Endless, Time Attack, Special levels (Weekly has Endless and Time Attack as one group). `RewardEntry.Group`; the Rewards screen lists ready cards first, then each group under a small heading in table order, then Completed.
 - **Gameplay settings count.** Level counters also exist per setting. "on Normal or harder" adds up Normal, Hard and Insane; "on Hard or Insane" adds up those two (for floor tasks: the best value). A setting task is counted in the setting of the run.
 - **Special levels count.** The six special level types (doc 45) have their own tasks and goals.
 - **Stars.** A region now holds 375 stars (25 levels x 3 stars x 5 settings). Star goals that say "all settings" add every setting up; "best single setting" takes the setting with the most.
-- **Coins scale by region, gems and power-ups never.** Main coins of regions 2 to 5 = region 1 coins x the region coin factor (105 percent), each goal rounded to the nearest 10 (`RegionGoalTable.ScaledCoins`). Later regions: 110 percent (6 to 15), 115 (16 to 25), 120 (26 to 30). Daily and Weekly are the same for everyone.
+- **Coins scale by region, gems and power-ups never.** Main coins of regions 2 to 5 = region 1 coins x the region coin factor (105 percent; every region 1 amount is a multiple of 200, so each scaled goal is a multiple of 10 without rounding and each region total is exact; `RegionGoalTable.ScaledCoins`). Hero cards never scale either. Later regions: 110 percent (6 to 15), 115 (16 to 25), 120 (26 to 30). Daily and Weekly are the same for everyone.
 - **Main goals read the saved progress.** Almost every Main goal is read from the save (stars and clears per Gameplay setting, medals, the Endless and Time Attack records), so a player who already has the progress finds the goal ready to claim; nothing is paid automatically. The only counter of its own is the region's Time Attack run count (`taRuns`, never reset; a run counts from 10 floors). "3 stars on N levels" and "Gold medals on N levels" count levels that have them in at least one setting; "Earn 10 medals on <setting>" counts medals of any colour in that setting. "Reach floor 200 in Endless on <setting>" reads the per-setting Endless record: an old Endless best that was saved without a setting does not count for it (it still counts for the plain floor goals). "All 6 special levels on Normal or harder" needs each special level cleared in some setting of that range, not all in the same one. "A special level on all 5 settings" needs ONE special level cleared in all five (`ProgressService.RegionGoals.cs`).
 - **Ids.** Daily and Weekly are the second generation of the tables: ids start with `d2_`, `dp2_` and `w2_`. The old ids (`d_`, `dp_`, `w_`) are never reused, so a claim stored under an old id is ignored.
 - **Where the numbers live.** Daily and Weekly: `RewardTables` in `Assets/_Game/Economy/RewardTables.cs` (`RewardCatalog.BuiltIn()` is built from it; `Content/economy/rewards.json` is the editable copy). Main: `RegionGoalTable` in `Assets/_Game/Economy/RegionGoals.cs`. Region coin factor: `CoinPayoutRules.RegionFactorPercentOf`.
 
 ### 0.2 Daily: 30 tasks = 500 points (resets at local midnight)
 
-Points track (4,000 coins a day, no gems):
+Points track (8,000 coins and 80 gems a day):
 
-| Gift id | Points | Coins |
-|---|---|---|
-| `dp2_100` | 100 | 250 |
-| `dp2_200` | 200 | 500 |
-| `dp2_300` | 300 | 750 |
-| `dp2_400` | 400 | 1,000 |
-| `dp2_500` | 500 | 1,500 |
-| **Full day** | | **4,000** |
+| Gift id | Points | Coins | Gems |
+|---|---|---|---|
+| `dp2_100` | 100 | 500 | |
+| `dp2_200` | 200 | 1,000 | |
+| `dp2_300` | 300 | 1,500 | 10 |
+| `dp2_400` | 400 | 2,000 | 20 |
+| `dp2_500` | 500 | 3,000 | 50 |
+| **Full day** | | **8,000** | **80** |
+
+Each track cell shows two lines under its threshold: coins, then gems.
 
 Plus the daily free power-up by rewarded ad: 1 a day (unchanged, doc 33).
 
@@ -67,107 +71,107 @@ Plus the daily free power-up by rewarded ad: 1 a day (unchanged, doc 33).
 
 Points per group: General 60, Levels 100, Gameplay setting 145, Endless 90, Time Attack 35, Special levels 70. A finished Endless run or Time Attack run counts for the "finish" tasks only from 10 floors (`RewardStat.MinRunFloors`). Level counters take every first clear in the setting of the run and at most 10 replays a day of levels already cleared in that setting (`RewardStat.MaxCountedReplaysPerDay`); the cap applies to every level counter, the per-setting counters and the special level marks included. Removed counters: hard clears, no-wall clears, gem level clears, 2-star runs (old values in a save are ignored).
 
-### 0.3 Weekly: 40 tasks, 15,800 coins, 50 gems, 3 power-ups (resets Monday)
+### 0.3 Weekly: 40 tasks, 40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards (resets Monday)
 
-| Group | Task id | Task | Coins | Gems | Power-ups |
+| Group | Task id | Task | Coins | Gems | Power-ups | Hero cards |
+|---|---|---|---|---|---|---|
+| General | `w2_login5` | Log in on 5 days | 550 |  |  |  |
+| General | `w2_login7` | Log in every day | 750 |  |  |  |
+| General | `w2_play120` | Play for 120 minutes | 750 |  |  |  |
+| General | `w2_play300` | Play for 300 minutes | 1,000 |  |  |  |
+| General | `w2_powerups10` | Use 10 power-ups | 750 |  |  |  |
+| Levels | `w2_levels20` | Clear 20 levels | 750 |  |  |  |
+| Levels | `w2_levels40` | Clear 40 levels | 1,000 |  | 1 |  |
+| Levels | `w2_stars30` | Earn 30 stars | 750 |  |  |  |
+| Levels | `w2_stars60` | Earn 60 stars | 1,000 | 20 |  |  |
+| Levels | `w2_3star10` | Get 3 stars on 10 levels | 1,000 |  |  |  |
+| Levels | `w2_combos150` | Make 150 combos | 750 |  |  |  |
+| Levels | `w2_combos300` | Make 300 combos | 1,000 | 20 |  |  |
+| Levels | `w2_medals8` | Earn 8 medals | 750 |  |  |  |
+| Levels | `w2_gold5` | Earn 5 gold medals | 1,000 | 20 |  |  |
+| Gameplay setting | `w2_settings3` | Clear levels on 3 different settings | 750 |  |  |  |
+| Gameplay setting | `w2_settings5` | Clear a level on all 5 settings | 1,000 |  | 1 |  |
+| Gameplay setting | `w2_easy_levels15` | Clear 15 levels on Easy or harder | 750 |  |  |  |
+| Gameplay setting | `w2_normal_levels15` | Clear 15 levels on Normal or harder | 1,000 |  |  |  |
+| Gameplay setting | `w2_hard_levels10` | Clear 10 levels on Hard or Insane | 1,300 |  | 1 |  |
+| Gameplay setting | `w2_insane_levels5` | Clear 5 levels on Insane | 1,550 |  | 1 | 1 |
+| Gameplay setting | `w2_normal_stars30` | Earn 30 stars on Normal or harder | 1,000 |  |  |  |
+| Gameplay setting | `w2_hard_stars20` | Earn 20 stars on Hard or Insane | 1,300 | 20 |  | 1 |
+| Gameplay setting | `w2_hard_medals5` | Earn 5 medals on Hard or Insane | 1,300 | 20 |  |  |
+| Gameplay setting | `w2_normal_gold3` | Earn 3 gold medals on Normal or harder | 1,300 | 20 |  |  |
+| Endless and Time Attack | `w2_endlessruns15` | Finish 15 Endless runs | 750 |  |  |  |
+| Endless and Time Attack | `w2_endless100` | Reach floor 100 in Endless | 750 |  |  |  |
+| Endless and Time Attack | `w2_endless200` | Reach floor 200 in Endless | 1,000 | 20 |  |  |
+| Endless and Time Attack | `w2_endless300` | Reach floor 300 in Endless | 1,300 | 20 |  |  |
+| Endless and Time Attack | `w2_normal_endless150` | Reach floor 150 in Endless on Normal or harder | 1,000 |  |  |  |
+| Endless and Time Attack | `w2_hard_endless150` | Reach floor 150 in Endless on Hard or Insane | 1,550 |  | 1 | 1 |
+| Endless and Time Attack | `w2_ta100` | Time Attack: 100 floors | 750 |  |  |  |
+| Endless and Time Attack | `w2_taruns5` | Finish 5 Time Attack runs | 750 |  |  |  |
+| Special levels | `w2_special_nowall` | Clear the No Wall Touch level | 1,000 |  |  |  |
+| Special levels | `w2_special_nopowerups` | Clear the No Power-ups level | 1,000 |  |  |  |
+| Special levels | `w2_special_skyhoops` | Clear the Sky Hoops level | 1,000 |  |  |  |
+| Special levels | `w2_special_sprintrest` | Clear the Sprint and Rest level | 1,000 |  |  |  |
+| Special levels | `w2_special_onelife` | Clear the One Life level | 1,000 |  |  |  |
+| Special levels | `w2_special_keepmoving` | Clear the Keep Moving level | 1,000 |  |  |  |
+| Special levels | `w2_special_all6` | Clear all 6 special level types | 1,550 | 20 |  | 1 |
+| Special levels | `w2_hard_special3` | Clear 3 special levels on Hard or Insane | 1,550 | 20 |  | 1 |
+| **Full week** | 40 tasks | | **40,000** | **200** | **5** | **5** |
+
+Coins per group: General 3,800, Levels 8,000, Gameplay setting 11,250, Endless and Time Attack 7,850, Special levels 9,100. The old coin amounts 200 / 300 / 400 / 500 / 600 became 550 / 750 / 1,000 / 1,300 / 1,550. Gems sit on ten tasks of 20 gems each; power-ups and cards sit on harder tasks.
+
+### 0.4 Main: 75 goals per region; region 1 = 50,000 coins, 500 gems, 15 power-ups, 10 Momo cards
+
+Coins below are for region 1. Regions 2 to 5 pay the same goals x 105 percent (exact). Gems, power-ups and card counts are the same in every region; the cards are the region's own Common hero. Regions 6 to 30 have no goals yet (Coming Soon).
+
+| Group | Goal | Coins | Gems | Power-ups | Hero cards |
 |---|---|---|---|---|---|
-| General | `w2_login5` | Log in on 5 days | 200 | | |
-| General | `w2_login7` | Log in every day | 300 | | |
-| General | `w2_play120` | Play for 120 minutes | 300 | | |
-| General | `w2_play300` | Play for 300 minutes | 400 | | |
-| General | `w2_powerups10` | Use 10 power-ups | 300 | | |
-| Levels | `w2_levels20` | Clear 20 levels | 300 | | |
-| Levels | `w2_levels40` | Clear 40 levels | 400 | | |
-| Levels | `w2_stars30` | Earn 30 stars | 300 | | |
-| Levels | `w2_stars60` | Earn 60 stars | 400 | 5 | |
-| Levels | `w2_3star10` | Get 3 stars on 10 levels | 400 | | |
-| Levels | `w2_combos150` | Make 150 combos | 300 | | |
-| Levels | `w2_combos300` | Make 300 combos | 400 | 5 | |
-| Levels | `w2_medals8` | Earn 8 medals | 300 | | |
-| Levels | `w2_gold5` | Earn 5 gold medals | 400 | 5 | |
-| Gameplay setting | `w2_settings3` | Clear levels on 3 different settings | 300 | | |
-| Gameplay setting | `w2_settings5` | Clear a level on all 5 settings | 400 | | |
-| Gameplay setting | `w2_easy_levels15` | Clear 15 levels on Easy or harder | 300 | | |
-| Gameplay setting | `w2_normal_levels15` | Clear 15 levels on Normal or harder | 400 | | |
-| Gameplay setting | `w2_hard_levels10` | Clear 10 levels on Hard or Insane | 500 | | 1 |
-| Gameplay setting | `w2_insane_levels5` | Clear 5 levels on Insane | 600 | | 1 |
-| Gameplay setting | `w2_normal_stars30` | Earn 30 stars on Normal or harder | 400 | | |
-| Gameplay setting | `w2_hard_stars20` | Earn 20 stars on Hard or Insane | 500 | 5 | |
-| Gameplay setting | `w2_hard_medals5` | Earn 5 medals on Hard or Insane | 500 | 5 | |
-| Gameplay setting | `w2_normal_gold3` | Earn 3 gold medals on Normal or harder | 500 | 5 | |
-| Endless and Time Attack | `w2_endlessruns15` | Finish 15 Endless runs | 300 | | |
-| Endless and Time Attack | `w2_endless100` | Reach floor 100 in Endless | 300 | | |
-| Endless and Time Attack | `w2_endless200` | Reach floor 200 in Endless | 400 | 5 | |
-| Endless and Time Attack | `w2_endless300` | Reach floor 300 in Endless | 500 | 5 | |
-| Endless and Time Attack | `w2_normal_endless150` | Reach floor 150 in Endless on Normal or harder | 400 | | |
-| Endless and Time Attack | `w2_hard_endless150` | Reach floor 150 in Endless on Hard or Insane | 600 | | 1 |
-| Endless and Time Attack | `w2_ta100` | Time Attack: 100 floors | 300 | | |
-| Endless and Time Attack | `w2_taruns5` | Finish 5 Time Attack runs | 300 | | |
-| Special levels | `w2_special_nowall` | Clear the No Wall Touch level | 400 | | |
-| Special levels | `w2_special_nopowerups` | Clear the No Power-ups level | 400 | | |
-| Special levels | `w2_special_skyhoops` | Clear the Sky Hoops level | 400 | | |
-| Special levels | `w2_special_sprintrest` | Clear the Sprint and Rest level | 400 | | |   <!-- 2026-11-26: Boss Rise was removed, its slot is Sprint and Rest (old id w2_special_bossrise retired) -->
-| Special levels | `w2_special_onelife` | Clear the One Life level | 400 | | |
-| Special levels | `w2_special_keepmoving` | Clear the Keep Moving level | 400 | | |
-| Special levels | `w2_special_all6` | Clear all 6 special level types | 600 | 5 | |
-| Special levels | `w2_hard_special3` | Clear 3 special levels on Hard or Insane | 600 | 5 | |
-| **Full week** | 40 tasks | | **15,800** | **50** | **3** |
+| Levels | Clear 5 / 10 / 15 / 20 / 25 levels (best single setting) | 200 / 400 / 600 / 600 / 1,000 | 100 on 25 | | 1 on 25 |
+| Levels | Earn 25 / 75 / 150 / 250 / 375 stars (all settings) | 200 / 400 / 600 / 800 / 1,400 | 80 on 375 | | 1 on 375 |
+| Levels | Get 3 stars on 5 / 15 / 25 levels | 400 / 600 / 1,000 | 100 on 25 | | 1 on 25 |
+| Levels | Gold medals on 10 / 25 levels | 600 / 1,000 | 100 on 25 | | 1 on 25 |
+| Gameplay setting | Clear 10 levels on Relaxed / Easy / Normal / Hard / Insane | 200 / 200 / 400 / 600 / 800 | | | |
+| Gameplay setting | Clear all 25 levels on Relaxed / Easy / Normal / Hard / Insane | 600 / 600 / 800 / 1,000 / 1,600 | | 3 on Hard, 3 on Insane | 1 on Insane |
+| Gameplay setting | Earn 40 stars on Relaxed / Easy / Normal / Hard / Insane | 200 / 200 / 400 / 600 / 800 | | | |
+| Gameplay setting | Earn 75 stars on Relaxed / Easy / Normal / Hard / Insane | 600 / 600 / 800 / 1,000 / 1,600 | | 3 on Insane | 1 on Insane |
+| Gameplay setting | Earn 10 medals on Relaxed / Easy / Normal / Hard / Insane | 200 / 400 / 600 / 600 / 1,000 | | | |
+| Endless | Reach floor 100 / 200 / 300 / 500 / 750 | 200 / 400 / 600 / 600 / 800 | 30 on 500 | | |
+| Endless | Reach floor 1,000 / 1,500 / 2,000 / 3,000 / 5,000 | 1,000 / 1,200 / 1,400 / 1,800 / 2,400 | 30 on 1,000 | | 1 on 3,000, 1 on 5,000 |
+| Endless | Reach floor 200 in Endless on Relaxed / Easy / Normal / Hard / Insane | 200 / 400 / 600 / 800 / 1,000 | | 3 on Hard, 3 on Insane | 1 on Insane |
+| Time Attack | Time Attack: 50 / 100 / 150 / 200 floors | 200 / 400 / 600 / 800 | | | |
+| Time Attack | Finish 5 / 20 Time Attack runs | 200 / 600 | | | |
+| Time Attack | Time Attack: 100 floors on Normal or harder | 600 | | | |
+| Time Attack | Time Attack: 100 floors on Hard or Insane | 1,000 | | | |
+| Special levels | Clear the No Wall Touch / No Power-ups / Sky Hoops / Sprint and Rest / One Life / Keep Moving level | 200 each | | | |
+| Special levels | Clear all 6 special levels | 600 | | | |
+| Special levels | Clear a special level on all 5 settings | 600 | | | |
+| Special levels | Get 3 stars on all 6 special levels | 800 | 20 | | |
+| Special levels | Clear all 6 special levels on Normal or harder | 800 | | | |
+| Special levels | Clear all 6 special levels on Hard or Insane | 1,000 | 40 | | |
+| Special levels | Clear all 6 special levels on Insane | 1,000 | | | 1 |
 
-Coins per group: General 1,500, Levels 3,200, Gameplay setting 4,400, Endless and Time Attack 3,100, Special levels 3,600. Gems sit on ten tasks of 5 gems each.
+| Group (region 1) | Goals | Coins | Gems | Power-ups | Hero cards |
+|---|---|---|---|---|---|
+| Levels | 15 | 9,800 | 380 | 0 | 4 |
+| Gameplay setting | 25 | 16,400 | 0 | 9 | 2 |
+| Endless | 15 | 13,400 | 60 | 6 | 3 |
+| Time Attack | 8 | 4,400 | 0 | 0 | 0 |
+| Special levels | 12 | 6,000 | 60 | 0 | 1 |
+| **Region 1** | **75** | **50,000** | **500** | **15** | **10** |
 
-### 0.4 Main: 75 goals per region; region 1 = 19,200 coins, 50 gems, 5 power-ups
-
-Coins below are for region 1 (cap: twice the old 9,650). Regions 2 to 5 pay the same goals x 105 percent, each goal rounded to the nearest 10. Gems and power-ups are the same in every region. Regions 6 to 30 have no goals yet (Coming Soon).
-
-| Group | Goal | Coins | Gems | Power-ups |
-|---|---|---|---|---|
-| Levels | Clear 5 / 10 / 15 / 20 / 25 levels (best single setting) | 100 / 150 / 200 / 250 / 400 | 10 on 25 | |
-| Levels | Earn 25 / 75 / 150 / 250 / 375 stars (all settings) | 100 / 150 / 200 / 300 / 500 | 8 on 375 | |
-| Levels | Get 3 stars on 5 / 15 / 25 levels | 150 / 250 / 400 | 10 on 25 | |
-| Levels | Gold medals on 10 / 25 levels | 200 / 400 | 10 on 25 | |
-| Gameplay setting | Clear 10 levels on Relaxed / Easy / Normal / Hard / Insane | 100 / 100 / 150 / 200 / 300 | | |
-| Gameplay setting | Clear all 25 levels on Relaxed / Easy / Normal / Hard / Insane | 200 / 250 / 300 / 400 / 600 | | 1 on Hard, 1 on Insane |
-| Gameplay setting | Earn 40 stars on Relaxed / Easy / Normal / Hard / Insane | 100 / 100 / 150 / 200 / 300 | | |
-| Gameplay setting | Earn 75 stars on Relaxed / Easy / Normal / Hard / Insane | 200 / 250 / 300 / 400 / 600 | | 1 on Insane |
-| Gameplay setting | Earn 10 medals on Relaxed / Easy / Normal / Hard / Insane | 100 / 150 / 200 / 250 / 350 | | |
-| Endless | Reach floor 100 / 200 / 300 / 500 / 750 | 100 / 150 / 200 / 250 / 300 | 3 on 500 | |
-| Endless | Reach floor 1,000 / 1,500 / 2,000 / 3,000 / 5,000 | 400 / 450 / 550 / 700 / 900 | 3 on 1,000 | |
-| Endless | Reach floor 200 in Endless on Relaxed / Easy / Normal / Hard / Insane | 100 / 150 / 200 / 300 / 400 | | 1 on Hard, 1 on Insane |
-| Time Attack | Time Attack: 50 / 100 / 150 / 200 floors | 100 / 150 / 200 / 300 | | |
-| Time Attack | Finish 5 / 20 Time Attack runs | 100 / 200 | | |
-| Time Attack | Time Attack: 100 floors on Normal or harder | 250 | | |
-| Time Attack | Time Attack: 100 floors on Hard or Insane | 350 | | |
-| Special levels | Clear the No Wall Touch / No Power-ups / Combo Climb / Chase / One Life / Keep Moving level | 100 each | | |
-| Special levels | Clear all 6 special levels | 200 | | |
-| Special levels | Clear a special level on all 5 settings | 250 | | |
-| Special levels | Get 3 stars on all 6 special levels | 300 | 2 | |
-| Special levels | Clear all 6 special levels on Normal or harder | 300 | | |
-| Special levels | Clear all 6 special levels on Hard or Insane | 350 | 4 | |
-| Special levels | Clear all 6 special levels on Insane | 400 | | |
-
-| Group (region 1) | Goals | Coins | Gems | Power-ups |
-|---|---|---|---|---|
-| Levels | 15 | 3,750 | 38 | 0 |
-| Gameplay setting | 25 | 6,250 | 0 | 3 |
-| Endless | 15 | 5,150 | 6 | 2 |
-| Time Attack | 8 | 1,650 | 0 | 0 |
-| Special levels | 12 | 2,400 | 6 | 0 |
-| **Region 1** | **75** | **19,200** | **50** | **5** |
-
-Regions 2 to 5 pay 20,320 coins each (every goal x 105 percent, rounded half up to 10: 100 becomes 110, 250 becomes 260, 900 becomes 950). Five regions: 375 goals, 250 gems, 25 power-ups, 100,480 coins (19,200 + 4 x 20,320). At 110 / 115 / 120 percent a region would pay 21,230 / 22,220 / 23,040 coins (regions 6 to 30, when they are built).
+Regions 2 to 5 pay 52,500 coins each. Five regions: 375 goals, 260,000 coins, 2,500 gems, 75 power-ups, 50 cards (10 per region hero). At 110 / 115 / 120 percent a region would pay 55,000 / 57,500 / 60,000 coins (regions 6 to 30, when they are built).
 
 Goal ids are the second generation: `g2_<region>_<token>`, for example `g2_1_clear_25`, `g2_3_hard_stars_75`, `g2_5_special_chase`, `g2_1_normalup_ta_100`. The ids of the old table (`g_...`) are never reused, so an old claim is ignored. The generated list of every goal of regions 1 and 5 with its id, target and reward is `Tests/Simulation/REWARDS_TABLES.md` (written by `RewardTablesTests`); it equals the table above.
 
-### 0.5 Free income after Final Change 1
+### 0.5 Free income (2026-11-28)
 
-| Source | Coins | Gems | Power-ups |
-|---|---|---|---|
-| Daily, full day | 4,000 | 0 | 1 by ad |
-| Weekly, all 40 tasks | 15,800 | 50 | 3 |
-| Perfect week (7 full days + Weekly) | 43,800 | 50 | 3 + 7 by ad |
-| Main, region 1, all 75 goals (once) | 19,200 | 50 | 5 |
+| Source | Coins | Gems | Power-ups | Common hero cards |
+|---|---|---|---|---|
+| Daily, full day | 8,000 | 80 | 1 by ad | 0 |
+| Weekly, all 40 tasks | 40,000 | 200 | 5 | 5 |
+| Perfect week (7 full days + Weekly) | 96,000 | 760 | 5 + 7 by ad | 5 |
+| Main, region 1, all 75 goals (once) | 50,000 | 500 | 15 | 10 |
 
-For scale (doc 27 section 0): a Common hero costs 8,000 coins, an Uncommon 24,000, the cheapest power-up 2,000; an Iron chest costs 400 gems and a Gold chest 1,500, so the 50 weekly gems buy one Iron chest in 8 weeks. Rewards are a coin faucet; gems stay scarce.
+For scale (doc 27 section 0): a Common hero costs 400 gems, an Uncommon 1,200, an Iron chest 400 and a Gold chest 1,500; the cheapest power-up is 2,000 coins. A perfect week gives about two Iron chests of gems.
 
 Status of the 2026-11-05 text below (history where it gives tables and numbers): **data and economy layer done and tested; the Rewards UI is a separate task.** Owner spec: region-based Main rewards (30 regions, 1 to 5 playable, 6 to 30 "Coming Soon"), redone Daily (6 tasks, since Main Bug List 2 of 2026-11-13: 20 tasks and 200 points) and Weekly (9 tasks, since then 25), common heroes as rewards, everything reachable without money, gem policy TIGHT. This file replaces doc 26 section 4 (Main, Daily, Weekly tables) and doc 27 sections 11 to 13. Conversion rates and prices are from doc 27: 1 gem = 20 coins, a random power-up unit = 60.7 gems (50/75 gems or 1,000/1,500 coins to buy), bundles are worth 1.4 to 1.8 times their price (average 1.60), a level pays 70 + 60 per star coins (about 250 for 3 stars) and about 4,650 coins per hour of first-clear play.
 

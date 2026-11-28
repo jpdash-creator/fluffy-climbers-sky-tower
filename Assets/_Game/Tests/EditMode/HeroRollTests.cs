@@ -185,12 +185,59 @@ namespace FluffyClimbers.Tests
             CollectionAssert.AreEqual(new[] { b3[0] }, q.Data.HeroCopyRolls["momo_u"]);
         }
 
+        /// <summary>Owner 2026-11-28: stats are never fixed per rarity. A MERGE deals the new hero its own fresh numbers (a new roll counter, nothing carried over from the merged cards), at every tier.</summary>
+        [Test]
+        public void AMergeRollsFreshStatsSoDifferentPlayersHoldDifferentNumbers()
+        {
+            string[] chain = { "momo", "momo_u", "momo_r", "momo_e", "momo_l" };
+            for (int t = 1; t < chain.Length; t++)
+            {
+                string from = chain[t - 1], to = chain[t];
+                var variants = new HashSet<int>();
+                var numbers = new HashSet<string>();
+                for (int seed = 1; seed <= 300; seed++)
+                {
+                    ProgressService svc = NewService(null, seed);
+                    svc.AddCopies(from, 3);
+                    var inputNos = svc.Data.HeroCopyRollNos.ContainsKey(from) ? new List<int>(svc.Data.HeroCopyRollNos[from]) : new List<int>();
+                    int counter = svc.Data.HeroRollCount;
+                    Assert.AreEqual(MergeResult.Ok, svc.TryMerge(from).Result, to);
+                    int last = svc.Copies(to) - 1;
+                    Assert.AreEqual(counter, svc.HeroRollCounter(to, last), to + ": a new roll counter");
+                    CollectionAssert.DoesNotContain(inputNos, svc.HeroRollCounter(to, last), to + ": no input roll is carried over");
+                    Assert.AreEqual(counter + 1, svc.Data.HeroRollCount, to + ": one fresh roll");
+                    Assert.AreEqual(HeroRolls.Pick(seed, to, counter), svc.HeroVariant(to, last), to);
+                    variants.Add(svc.HeroVariant(to, last));
+                    CharacterStats s = svc.StatsOf(CharacterDefs.Get(to), last);
+                    numbers.Add(s.LaunchTenths + "/" + s.MaxSpeed + "/" + s.Control + "/" + s.WallBoostHundredths);
+                }
+                Assert.Greater(variants.Count, System.Math.Min(150, HeroRolls.PoolSize(to) / 2), to + ": merges spread over the pool");
+                Assert.Greater(numbers.Count, HeroRolls.StatPoolSize(to) / 2, to + ": players hold different numbers");
+            }
+        }
+
+        [Test]
+        public void TwoMergesOfTheSameAccountGiveIndependentNumbers()
+        {
+            ProgressService svc = NewService();
+            var numbers = new HashSet<string>();
+            for (int i = 0; i < MergeRules.MaxCopies; i++)
+            {
+                svc.AddCopies("momo", 3);
+                Assert.AreEqual(MergeResult.Ok, svc.TryMerge("momo").Result);
+                CharacterStats s = svc.StatsOf(CharacterDefs.Get("momo_u"), i);
+                numbers.Add(s.LaunchTenths + "/" + s.WallBoostHundredths);
+                Assert.AreEqual(i, svc.HeroRollCounter("momo_u", i), "merge " + i + " is its own roll");
+            }
+            Assert.GreaterOrEqual(numbers.Count, 2, "the copies differ");
+        }
+
         [Test]
         public void ShopBundleAndChestPathsRollTheHeroTheyGive()
         {
             ProgressService svc = NewService();
             CharacterSpec bought;
-            Assert.AreEqual(HeroBuyResult.Ok, svc.TryBuyHero(CharacterRarity.Uncommon, out bought));
+            Assert.AreEqual(HeroBuyResult.Ok, svc.TryBuyHero(CharacterRarity.Uncommon, PowerUpCurrency.Gems, out bought));
             Assert.AreEqual(HeroRolls.IsRollable(bought.Id), svc.Data.HeroCopyRolls.ContainsKey(bought.Id), "shop " + bought.Id);
 
             List<ChestContents> got;
@@ -295,7 +342,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(c.Stats.RunBonusCoins, s.RunBonusCoins, c.Id + " run bonus stays the hero's own");
                 Assert.AreEqual(c.Stats.RunBonusGems, s.RunBonusGems, c.Id);
                 Assert.IsNull(s.ValidateTier(), c.Id);
-                Assert.IsNull(TierRules.ValidatePhysics(row), c.Id);   // bands over the line's Common (owner Final Change 2)
+                Assert.IsNull(TierRules.ValidatePhysics(row), c.Id);   // the ranges of the rarity (owner 2026-11-28)
                 ShownStats shown = svc.ShownOf(c);
                 Assert.IsNotNull(shown, c.Id);
                 Assert.AreEqual(ShownStats.From(s, new SimConfig()).Jump, shown.Jump, 1e-9, c.Id);

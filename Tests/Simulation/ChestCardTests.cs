@@ -148,14 +148,14 @@ namespace FluffyClimbers.Simulation.Tests
         // ---- the one gem table and the worth ----
 
         [Fact]
-        public void TheCardGemTableIsTheHeroCoinPriceOver20AndExpectedValuesFollow()
+        public void TheCardGemTableIsTheHeroGemPriceAndExpectedValuesFollow()
         {
-            Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(r => ChestRolls.CardGems(r)).ToArray());   // 8,000 / 24,000 / 72,000 / 200,000 / 500,000 coins over 20 (owner Final Change 1, 2026-11-22)
-            foreach (CharacterRarity r in HeroPurchase.Tiers) Assert.Equal(HeroPurchase.CoinPrice(r) / ChestRolls.CoinsPerGem, ChestRolls.CardGems(r));
+            Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(r => ChestRolls.CardGems(r)).ToArray());   // the shop gem prices (owner Final Bugs 3, 2026-11-28); the same values as the coin prices over 20 before
+            foreach (CharacterRarity r in HeroPurchase.Tiers) Assert.Equal(HeroPurchase.GemPrice(r), ChestRolls.CardGems(r));
             for (int i = 0; i < BundleCards.Tiers.Length; i++) Assert.Equal(BundleCards.TierGems[i], ChestRolls.CardGems(BundleCards.Tiers[i]));   // chests and bundles value a card identically (Common, Uncommon, Rare)
             Assert.Equal(400, ChestRolls.CommonCardGems);
             Assert.Equal(ChestRolls.CommonCardGems, ChestRolls.CardGems(CharacterRarity.Common));
-            Assert.Equal(HeroPurchase.CoinPrice(CharacterRarity.Common) / ChestRolls.CoinsPerGem, ChestRolls.CommonCardGems);
+            Assert.Equal(HeroPurchase.GemPrice(CharacterRarity.Common), ChestRolls.CommonCardGems);
             Assert.True(ChestRolls.CardGems(CharacterRarity.Common) < ChestRolls.CardGems(CharacterRarity.Uncommon));
             Assert.Equal(1280.0, ChestRolls.ExpectedCardGems(ChestKind.Iron), 6);   // 0.5 x 400 + 0.3 x 1,200 + 0.2 x 3,600
             Assert.Equal(7660.0, ChestRolls.ExpectedCardGems(ChestKind.Golden), 6); // 0.6 x 3,600 + 0.3 x 10,000 + 0.1 x 25,000

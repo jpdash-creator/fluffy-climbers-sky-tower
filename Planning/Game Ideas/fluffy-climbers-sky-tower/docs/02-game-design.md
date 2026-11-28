@@ -1,5 +1,7 @@
 # 02 - Game Design
 
+> **2026-11-28 (Final Bugs 3):** level and Endless coins 50 percent higher (region 1: 80 / 160 / 230 / 300 for 0 to 3 stars), Shop heroes for coins or gems (the player chooses), bigger rewards with Common hero cards. Numbers: doc 27 section 0 (they win over this file).
+
 > **Superseded in part by [08-rules-addendum.md](08-rules-addendum.md)**: level complexity, the region list with signature mechanics, endless speed ramp, coin/gem rewards and all currency prices/ratios are now defined there.
 
 ## 1. Pillars

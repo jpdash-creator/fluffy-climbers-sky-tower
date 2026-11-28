@@ -31,6 +31,17 @@
         "rows": {"type": "integer", "minimum": 30}
       }
     },
+    "layout": {
+      "type": "object",
+      "required": ["gapMin", "gapMax", "widthPercent", "offsetPercent"],
+      "additionalProperties": false,
+      "properties": {
+        "gapMin": {"type": "number", "minimum": 1.8, "maximum": 6},
+        "gapMax": {"type": "number", "minimum": 1.8, "maximum": 6},
+        "widthPercent": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 100}, "minItems": 4, "maxItems": 4},
+        "offsetPercent": {"type": "integer", "minimum": 0, "maximum": 100}
+      }
+    },
     "special": {"type": "string", "enum": ["noPowerUps", "oneLife", "keepMoving", "sprintRest"]},
     "ghostRowAtTick": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2},
     "rewards": {

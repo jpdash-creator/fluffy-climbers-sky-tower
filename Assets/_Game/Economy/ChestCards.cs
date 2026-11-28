@@ -35,9 +35,9 @@ namespace FluffyClimbers.Economy
         public static readonly int[] GoldenWeights = { 60, 30, 10 };
 
         /// <summary>
-        /// THE ONE TABLE for the gem value of a hero card in a worth number = its Heroes shop coin price / 20 (<see cref="HeroPurchase.Prices"/>, owner Final Change 1, 2026-11-22): Common 400,
+        /// THE ONE TABLE for the gem value of a hero card in a worth number = its Heroes shop gem price (<see cref="HeroPurchase.GemPrices"/>, owner Final Bugs 3, 2026-11-28; the same values as before): Common 400,
         /// Uncommon 1,200, Rare 3,600, Elite 10,000, Legendary 25,000 gems. Common, Uncommon, Rare are also <see cref="BundleCards.TierGems"/>, so chests and bundles value a card identically.
-        /// The Common value is kept as a constant too (8,000 coins / 20); a test keeps it equal to the shop price over 20.
+        /// The Common value is kept as a constant too; a test keeps it equal to the shop price.
         /// </summary>
         public const int CommonCardGems = 400;
 
@@ -48,7 +48,7 @@ namespace FluffyClimbers.Economy
         public static int CardGems(CharacterRarity rarity)
         {
             if (rarity == CharacterRarity.Common) return CommonCardGems;
-            return HeroPurchase.CoinPrice(rarity) / CoinsPerGem;
+            return HeroPurchase.GemPrice(rarity);
         }
 
         /// <summary>Chance in whole percent of tier index <paramref name="tierIndex"/> of the chest (the numbers the info popup shows).</summary>

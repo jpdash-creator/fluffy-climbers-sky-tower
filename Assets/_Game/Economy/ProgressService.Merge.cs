@@ -62,13 +62,20 @@ namespace FluffyClimbers.Economy
         /// </summary>
         internal int AddCopiesCore(string id, int count, bool bought)
         {
+            int now = AddCopiesUnsaved(id, count, bought);
+            Commit();
+            return now;
+        }
+
+        /// <summary>Same as <see cref="AddCopiesCore"/> without the save: for a grant that adds more than copies and saves once itself (a reward claim).</summary>
+        int AddCopiesUnsaved(string id, int count, bool bought)
+        {
             int before = Math.Min(MergeRules.MaxCopies, Copies(id));
             int now = Math.Min(MergeRules.MaxCopies, before + count);
             Data.Copies[id] = now;
             DealRolls(id);   // docs/44 section 11: the stats of a tier hero are dealt when the copy is obtained
             if (bought)
                 for (int k = before; k < now; k++) LedgerAddHeroCopy(id, k);
-            Commit();
             return now;
         }
 

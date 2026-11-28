@@ -6,9 +6,11 @@ Owner rules applied: **1 gem = 20 coins (fixed)**, **no gear**. No game code was
 
 Legend: **[CODE]** read from code or shipped content, **[DOC]** stated by an owner doc (22, 26) and matched by code, **[ASSUMPTION]** my default until soft-launch data exists, **(verify)** store or law dependent. GE = gem-equivalent (1 gem, or 20 coins). PU = power-up unit.
 
+> **Final Bugs 3 (owner 2026-11-28).** Level and Endless / Time Attack coins are 50 percent higher, Shop heroes are sold for coins or gems, and Daily, Weekly and Main rewards pay much more, including Common hero cards. Section 0 below holds these numbers; every older number elsewhere in this file is history.
+>
 > **Final Change 1 (owner 2026-11-22).** Section 0 below holds the current numbers, read from the code and content of that day. It wins over every older table in sections 1 to 18. The tables for power-ups (7.2), subscriptions (8), chests (10) and the coin rules (4.1, 4.4, 5.3) were rewritten in place; tables still marked "history" keep the numbers of 2026-11-01 for the reasoning only.
 
-## 0. Current numbers (Final Change 1, 2026-11-22) [CODE]
+## 0. Current numbers (Final Change 1, 2026-11-22, with the Final Bugs 3 changes of 2026-11-28) [CODE]
 
 Rate card: 1 gem = 20 coins; $ ref = $0.011 per gem (the rate the worth numbers use).
 
@@ -16,28 +18,28 @@ Rate card: 1 gem = 20 coins; $ ref = $0.011 per gem (the rate the worth numbers 
 
 | Rule | Value | Source |
 |---|---|---|
-| Level payout | (56 + 48 per star + 4 per combo step) x region coin factor: 0 / 1 / 2 / 3 stars = 56 / 104 / 152 / 200 coins in region 1, 210 for 3 stars in regions 2 to 5 | `CoinPayoutRules` |
+| Level payout | (56 + 48 per star + 4 per combo step) x region coin factor, x setting bonus, then **x 1.5, rounded half up to the nearest 10** (2026-11-28): 0 / 1 / 2 / 3 stars = 80 / 160 / 230 / 300 coins in region 1 and 90 / 160 / 240 / 320 in regions 2 to 5 (Relaxed, no combo). The rounding hides the 105 percent factor at 1 star | `CoinPayoutRules.Payout` (the one source of truth) |
 | Region coin factor (level coins AND Main reward coins) | region 1 100 percent; regions 2 to 5 105; 6 to 15 110; 16 to 25 115; 26 to 30 120 | `CoinPayoutRules.RegionFactorPercentOf`, region JSON `coinFactor` |
-| Gameplay setting bonus on run coins and crowns | Relaxed 0, Easy 5, Normal 10, Hard 15, Insane 25 percent. Applied to all run coins (level clear after the region factor and the replay cut, Endless, Time Attack) before the x2 ad; never to the fixed hero milestone bonus | `SimConfig.DifficultyRewardPercent`, `CoinPayoutRules.ApplySettingBonus` |
-| Replay | 25 percent of the coins and no gems once the level has 3 stars in the setting of the run | `CoinPayoutRules.ReplayPercent` |
+| Gameplay setting bonus on run coins and crowns | Relaxed 0, Easy 5, Normal 10, Hard 15, Insane 25 percent. Applied to all run coins (level clear after the region factor, Endless, Time Attack) before the 50 percent raise and the x2 ad; never to the fixed hero milestone bonus | `SimConfig.DifficultyRewardPercent`, `CoinPayoutRules.ApplySettingBonus` |
+| Replay | 25 percent of the new (raised) payout, rounded to 10 (region 1, 3 stars, Relaxed: 80), and no gems, once the level has 3 stars in the setting of the run. The x2 ad doubles the rounded amount | `CoinPayoutRules.ReplayCut` |
 | Stars | 3 per level per setting: 75 per setting, 375 per region over the five settings | `LevelProgress` |
-| One 3-star pass of a region (25 levels, no combo), Relaxed | region 1 5,000 coins; regions 2 to 5 5,250 each; 5 regions 26,000 | `Tests/Simulation/ECONOMY_TABLES.md` |
-| The same pass on Easy / Normal / Hard / Insane, region 1 | 5,250 / 5,500 / 5,750 / 6,250 coins | computed |
+| One 3-star pass of a region (25 levels, no combo), Relaxed | region 1 7,500 coins; regions 2 to 5 8,000 each; 5 regions 39,500 | `Tests/Simulation/ECONOMY_TABLES.md` |
+| The same pass on Easy / Normal / Hard / Insane, region 1 | 8,000 / 8,250 / 8,750 / 9,500 coins | computed |
 | Gems in play | none on rows. Levels 5 / 10 / 15 / 20 / 25 pay fixed 1 / 2 / 2 / 3 / 4 gems on the first clear in any setting (12 per region) and hold 2 or 3 collectible gems with a seeded 50 percent chance | `GemLevels` |
 | Hero milestone bonus (first clear of the five gem levels, any setting) | Common +50 coins; Uncommon +100 +1 gem; Rare +200 +2; Elite +300 +3; Legendary +500 +5; upper tiers 50 percent one more gem | `CoinPayoutRules` |
-| Endless and Time Attack coins | floors / 2 + 50 per full 100 floors, x region factor, x setting bonus; 3 full-rate runs a day, then half | `EndlessRewards` |
+| Endless and Time Attack coins | (floors / 2 + 50 per full 100 floors + combo coins) x region factor, x setting bonus; 3 full-rate runs a day, then half; the final total is then **x 1.5, rounded half up to the nearest 10** (a run of 1 to 3 base coins pays 0 and does not use up a full-rate run) | `EndlessRewards.PaidCoins` |
 
-### 0.2 Heroes (coins only)
+### 0.2 Heroes (coins or gems, the player's choice, since 2026-11-28)
 
-| Tier | Coins | Gem value in every worth number (coins / 20) |
-|---|---|---|
-| Common | 8,000 | 400 |
-| Uncommon | 24,000 | 1,200 |
-| Rare | 72,000 | 3,600 |
-| Elite | 200,000 | 10,000 |
-| Legendary | 500,000 | 25,000 |
+| Tier | Coins | Gems (also the value in every worth number; coins / 20) | $ ref (gems) |
+|---|---|---|---|
+| Common | 8,000 | 400 | 4.40 |
+| Uncommon | 24,000 | 1,200 | 13.19 |
+| Rare | 72,000 | 3,600 | 39.56 |
+| Elite | 200,000 | 10,000 | 109.90 |
+| Legendary | 500,000 | 25,000 | 274.75 |
 
-Source: `HeroPurchase.Prices`, `ChestRolls.CardGems`. Before: 2,000 / 5,000 / 12,000 / 32,000 / 80,000. No reward gives a hero any more; hero cards come from the Heroes shop, chests and bundles (also the chests of a subscription and the chests and bundles of a leaderboard prize).
+Source: `HeroPurchase.CoinPrices` / `GemPrices`, `ChestRolls.CardGems`. Every card has two buttons; too few coins offers the coin packs, too few gems opens the Gems tab. Both purchases are recorded in the ledger. Chest and bundle worth numbers did not move. Higher-tier hero cards come from the Heroes shop, chests and bundles (also subscription chests and leaderboard prizes); Common hero cards also come from Weekly tasks and Main goals.
 
 ### 0.3 Power-ups
 
@@ -80,16 +82,16 @@ Test band 2 to 6 (`ChestTests.WorthIsBetween2And6ForEveryChest`, `ChestCardTests
 
 Every plan must be worth 3.0 to 6.0 (`SubscriptionCatalog.WorthMin/WorthMax`, tested). Before: $1.49 / $2.99 / $4.99 / $9.99.
 
-### 0.7 Rewards (redrawn from scratch; no heroes anywhere)
+### 0.7 Rewards (tasks of 2026-11-22; amounts of Final Bugs 3, 2026-11-28)
 
-| Tab | Tasks | Coins | Gems | Power-ups | Notes |
-|---|---|---|---|---|---|
-| Daily | 30 tasks = 500 points | 4,000 a day (track 250 / 500 / 750 / 1,000 / 1,500 at 100 / 200 / 300 / 400 / 500 points) | 0 | 1 a day by rewarded ad | resets every day |
-| Weekly | 40 tasks | 15,800 | 50 | 3 | resets Monday |
-| Main, region 1 | 75 goals | 19,200 | 50 | 5 | once per region |
-| Main, regions 2 to 5 (each) | 75 goals | 20,320 | 50 | 5 | region 1 coins x 105 percent, each goal rounded to 10; five regions 100,480 coins, 250 gems, 25 power-ups |
+| Tab | Tasks | Coins | Gems | Power-ups | Common hero cards | Notes |
+|---|---|---|---|---|---|---|
+| Daily | 30 tasks = 500 points | 8,000 a day | 80 a day | 1 a day by rewarded ad | 0 | track: 100 points 500 coins; 200: 1,000 coins; 300: 1,500 coins + 10 gems; 400: 2,000 coins + 20 gems; 500: 3,000 coins + 50 gems |
+| Weekly | 40 tasks | 40,000 | 200 | 5 | 5 | resets Monday; each card is a random Common hero of the open regions (Momo included) |
+| Main, region 1 | 75 goals | 50,000 | 500 | 15 | 10 (Momo) | once per region |
+| Main, regions 2 to 5 (each) | 75 goals | 52,500 | 500 | 15 | 10 (that region's Common hero only) | coins x 105 percent, exact; five regions 260,000 coins, 2,500 gems, 75 power-ups, 50 cards |
 
-A perfect week of Daily + Weekly = 43,800 coins, 50 gems, 3 power-ups plus 7 ad power-ups. Ids are a second generation: `d2_*` (daily tasks), `dp2_100` to `dp2_500` (daily gifts), `w2_*` (weekly tasks), `g2_<region>_<token>` (Main goals); old ids are never reused. The reward code no longer knows heroes; hero cards still come from the Heroes shop, chests, bundles, subscriptions (their chests) and the weekly leaderboard prizes. The task tables are in `39-rewards-economy.md` section 0, `Tests/Simulation/REWARDS_TABLES.md` (generated) and `.claude/pendingdecisions/decisions-2026-11-22-final-change-1.md` (repo).
+A perfect week of Daily + Weekly = 96,000 coins, 760 gems, 5 power-ups, 5 Common hero cards plus 7 ad power-ups. Main at 110 / 115 / 120 percent would pay 55,000 / 57,500 / 60,000 coins a region. Hero cards are free copies (not in the purchase ledger; Reset progress removes them). Ids: `d2_*`, `dp2_100` to `dp2_500`, `w2_*`, `g2_<region>_<token>`; unchanged, already claimed goals stay claimed. The task tables are in `39-rewards-economy.md` section 0 and `Tests/Simulation/REWARDS_TABLES.md` (generated).
 
 ### 0.8 Unchanged by Final Change 1
 
@@ -218,13 +220,13 @@ Dollar columns = the gem price of the pack at the three gem rates. The coin pack
 
 ### 4.4 Coin sinks [CODE]
 
-| Sink | Gems | Coins | GE | $ best | $ ref | $ small | Levels of 3-star income (200 coins, region 1, Relaxed) |
+| Sink | Gems | Coins | GE | $ best | $ ref | $ small | Levels of 3-star income (300 coins, region 1, Relaxed) |
 |---|---|---|---|---|---|---|---|
-| Wall Stick, Shield, Wide Platforms | 100 | 2,000 | 100 | 0.80 | 1.10 | 1.58 | 10.0 |
-| Safety Net, Double Jump, Glide Cape, Slow Time | 150 | 3,000 | 150 | 1.20 | 1.65 | 2.37 | 15.0 |
-| Flight, Rocket | 200 | 4,000 | 200 | 1.60 | 2.20 | 3.16 | 20.0 |
-| Bundle Refresh | 5 | 100 | 5 | 0.04 | 0.05 | 0.08 | 0.5 |
-| Hero cards (Heroes shop, coins only) | 400 / 1,200 / 3,600 / 10,000 / 25,000 | 8,000 / 24,000 / 72,000 / 200,000 / 500,000 | same as gems | 3.20 to 200 | 4.40 to 274.75 | 6.32 to 395 | 40 / 120 / 360 / 1,000 / 2,500 |
+| Wall Stick, Shield, Wide Platforms | 100 | 2,000 | 100 | 0.80 | 1.10 | 1.58 | 6.7 |
+| Safety Net, Double Jump, Glide Cape, Slow Time | 150 | 3,000 | 150 | 1.20 | 1.65 | 2.37 | 10.0 |
+| Flight, Rocket | 200 | 4,000 | 200 | 1.60 | 2.20 | 3.16 | 13.3 |
+| Bundle Refresh | 5 | 100 | 5 | 0.04 | 0.05 | 0.08 | 0.3 |
+| Hero cards (Heroes shop, coins or gems) | 400 / 1,200 / 3,600 / 10,000 / 25,000 | 8,000 / 24,000 / 72,000 / 200,000 / 500,000 | same as gems | 3.20 to 200 | 4.40 to 274.75 | 6.32 to 395 | 27 / 80 / 240 / 667 / 1,667 |
 | Gear, VIP tiers, chest coins | removed or not sold | | | | | | |
 
 ---
@@ -335,9 +337,9 @@ Quantity prices (coins; gems value in brackets): 5 units of a 2,000 type 9,000 (
 
 | Free source (since 2026-11-22) | Buys one power-up of 2,000 coins in | One of 4,000 coins in |
 |---|---|---|
-| Level income only (200 coins for 3 stars, region 1, Relaxed) | 10 levels | 20 levels |
-| Daily reward track (4,000 coins, if all 500 points are done) | half a day | 1 day |
-| Weekly tasks (15,800 coins, if all done) | 7.9 of them a week | 3.9 a week |
+| Level income only (300 coins for 3 stars, region 1, Relaxed) | about 7 levels | about 13 levels |
+| Daily reward track (8,000 coins, if all 500 points are done) | a quarter of a day | half a day |
+| Weekly tasks (40,000 coins, if all done) | 20 of them a week | 10 a week |
 
 Power-ups are sold for coins only; gems are spent on revives, chests, bundles and skips.
 
@@ -453,6 +455,8 @@ When characters are switched on, doc 22 open item 1: an average character is wor
 
 ## 11. Main rewards [CODE, DOC 26]
 
+> **Update 2026-11-28 (Final Bugs 3): the amounts of section 0.7 are current (Daily 8,000 coins + 80 gems a day; Weekly 40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards; Main region 1 50,000 coins, 500 gems, 15 power-ups, 10 Momo cards). The note below is history.**
+>
 > **Update 2026-11-22 (Final Change 1): Main, Daily and Weekly were redrawn from scratch and no reward gives a hero.** Daily: 30 tasks = 500 points, track 250 / 500 / 750 / 1,000 / 1,500 coins at 100 to 500 points (4,000 coins a day), no gems, 1 ad power-up a day. Weekly: 40 tasks, 15,800 coins, 50 gems, 3 power-ups. Main: 75 goals per region, region 1 pays 19,200 coins, 50 gems, 5 power-ups; other regions use the region coin factor (each goal rounded to 10). Totals in section 0.7, task tables in `39-rewards-economy.md`. Every older number in sections 11 to 14 and in the notes below is history.
 >
 > **Update 2026-11-13 (economy review, owner; history): rewards re-priced for gem scarcity. Daily pays ZERO gems (gifts 200 / 400 / 600 / 800 coins, then 50 percent a random Common hero, otherwise 1,000 coins: 2,000 coins a day plus the hero-or-coins gift). Weekly pays 50 gems (ten hard-skill tasks), 5,500 task coins, 5 power-ups and two hero-or-1,000-coins gifts (w_hard5, w_hard10). Main pays exactly 50 gems per region (250 in all) on 8 milestone goals, 2 Common hero gifts per region (clear all 25 levels, gold medals on 25 levels), claim coins about 80 percent of the old table (R1 9,650 over all 49 goals), the former hero tiers pay small coins (150 to 220). Wherever the text below quotes 45 gems a day, 160 gems a week, 580 Main gems or the old Daily, Weekly and Main totals, read these numbers; the current tables are in `39-rewards-economy.md` sections 2 to 4 and `Tests/Simulation/REWARDS_TABLES.md`.**

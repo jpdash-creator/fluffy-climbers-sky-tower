@@ -30,13 +30,36 @@ namespace FluffyClimbers.Gameplay
         static float BarH { get { return LineH(BodyPx) + 14f; } }
         static float CardBarH { get { return LineH(BodyPx) + 4f; } }
         static float PlateRowH { get { return Mathf.Max(ItemIcon, LineH(BodyPx)) + 16f; } }
+        const float PlateRowGap = 4f;
+        /// <summary>Widest row of reward items (without the check and the padding): items that would be wider wrap to the next row, so the title keeps its column.</summary>
+        const float PlateRowMaxW = 320f;
+        /// <summary>The row of every item of a plate: filled left to right, a new row when the next item would pass <see cref="PlateRowMaxW"/> (estimated widths, the same in both passes).</summary>
+        static int[] PlateRowOf(List<RItem> items)
+        {
+            var rowOf = new int[items.Count];
+            float w = 0f;
+            int row = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                float item = ItemIcon + 6f + AmountW(items[i].Text);
+                if (i > 0 && w + ItemGap + item > PlateRowMaxW) { row++; w = item; }
+                else w += (i > 0 ? ItemGap : 0f) + item;
+                rowOf[i] = row;
+            }
+            return rowOf;
+        }
+        static int PlateRows(List<RItem> items) { return items.Count == 0 ? 1 : PlateRowOf(items)[items.Count - 1] + 1; }
+        /// <summary>Height a plate of <paramref name="rows"/> item rows needs.</summary>
+        static float PlateHeight(int rows) { return rows <= 1 ? PlateRowH : rows * Mathf.Max(ItemIcon, LineH(BodyPx) + 4f) + (rows - 1) * PlateRowGap + 12f; }
 
         /// <summary>Height of a card whose title needs <paramref name="titleH"/>: the compact base, or the text (title over the bar) when that is more, or the plate row.</summary>
-        public static float CardHeightFor(float titleH)
+        public static float CardHeightFor(float titleH) { return CardHeightFor(titleH, 1); }
+
+        static float CardHeightFor(float titleH, int plateRows)
         {
             titleH = Mathf.Max(titleH, 2f * Mathf.Ceil(LineH(BodyPx) * 1.0f));   // Bug List 8 follow-up: every card has room for a two-line title, so a wrapped title never looks cut
             float byText = CardPadY + titleH + TitleBarGap + CardBarH + CardPadY;
-            float byPlate = PlateRowH + 12f;
+            float byPlate = PlateHeight(plateRows) + 12f;
             return Mathf.Max(CompactCardH, byText, byPlate, ClaimButtonH + 10f);
         }
 
@@ -203,7 +226,9 @@ namespace FluffyClimbers.Gameplay
 
         struct RItem { public Sprite Icon; public string Text; }
 
-        /// <summary>What a row pays, as icon + amount items: gems, coins, power-up units (no reward gives a hero since 2026-11-22). A daily task shows its points.</summary>
+        static Sprite HeroCardSprite { get { return ToyKit.Get("icon_heroes"); } }
+
+        /// <summary>What a row pays, as icon + amount items: gems, coins, power-up units, Common hero cards. A daily task shows its points.</summary>
         List<RItem> RewardItems(RewardEntry e, bool pointsOnly)
         {
             var l = new List<RItem>(4);
@@ -211,12 +236,13 @@ namespace FluffyClimbers.Gameplay
             if (e.Gems > 0) l.Add(new RItem { Icon = GemSprite, Text = Compact(e.Gems) });
             if (e.Coins > 0) l.Add(new RItem { Icon = CoinSprite, Text = Compact(e.Coins) });
             if (e.PowerUps > 0) l.Add(new RItem { Icon = BoltSprite, Text = "x" + e.PowerUps });
+            if (e.HeroCards > 0) l.Add(new RItem { Icon = HeroCardSprite, Text = "x" + e.HeroCards });
             return l;
         }
 
         /// <summary>
-        /// A hero face chip: a round cream disc with the top of the hero doll (the same parts the hero reveal draws) cropped by a circle mask.
-        /// Only the small reward card of a weekly leaderboard prize uses it (a chest or bundle card); no Main, Daily or Weekly reward gives a hero.
+        /// A hero chip: a round cream disc with the whole hero doll (the same parts the hero reveal draws) fitted inside it.
+        /// Used by the small reward card (the hero cards of a Main or Weekly reward, or of a weekly leaderboard prize).
         /// Without a hero id it shows the generic heroes icon. The caller sets the size (layout element or Place).
         /// </summary>
         RectTransform HeroFace(Transform parent, string name, string heroId, float size)
@@ -237,8 +263,10 @@ namespace FluffyClimbers.Gameplay
                 var mask = clip.gameObject.AddComponent<Mask>();
                 mask.showMaskGraphic = false;
                 CharacterDef who = CharacterCatalog.Get(heroId);
-                RectTransform doll = MomoDoll.Build(clip.transform, "Portrait", size * 2.2f, who, art);
-                UiKit.Place(doll, new Vector2(0.5f, 1f), new Vector2(0f, size * 0.12f), doll.sizeDelta);   // the head sits in the top of the doll canvas
+                // the WHOLE hero, uniformly scaled to fit inside the disc (CUX-9: a head crop cut every hero's face in half)
+                RectTransform doll = MomoDoll.Build(clip.transform, "Portrait", size * 0.86f, who, art);
+                float fit = Mathf.Min(1f, size * 0.86f / Mathf.Max(1f, doll.sizeDelta.x));
+                UiKit.Place(doll, new Vector2(0.5f, 0.5f), Vector2.zero, doll.sizeDelta * fit);
                 CharacterSpec spec = CharacterInventory.Get(heroId);
                 frame.gameObject.AddComponent<A11yLabel>().Text = (spec != null ? spec.Name : "Hero") + " hero";
             }
@@ -259,16 +287,23 @@ namespace FluffyClimbers.Gameplay
             return Mathf.Ceil(fs * 0.62f * (text != null ? text.Length : 1));
         }
 
-        /// <summary>Width of a card's reward plate (a row of icon + amount items; a ready card adds the check glyph and is at least a 48 dp touch target).</summary>
+        /// <summary>Width of a card's reward plate (one or more rows of icon + amount items; a ready card adds the check glyph and is at least a 48 dp touch target).</summary>
         static float CardPlateWidth(List<RItem> items, bool claim)
         {
-            float w = 2f * PlatePad + (claim ? CheckW + ItemGap : 0f);
-            for (int i = 0; i < items.Count; i++) w += ItemIcon + 6f + AmountW(items[i].Text) + (i > 0 ? ItemGap : 0f);
-            return Mathf.Max(w, claim ? ClaimButtonH : 0f);
+            int[] rowOf = PlateRowOf(items);
+            float widest = 0f, row = 0f;
+            for (int i = 0; i < items.Count; i++)
+            {
+                bool first = i == 0 || rowOf[i] != rowOf[i - 1];
+                if (first) row = 0f;
+                row += ItemIcon + 6f + AmountW(items[i].Text) + (first ? 0f : ItemGap);
+                if (row > widest) widest = row;
+            }
+            return Mathf.Max(2f * PlatePad + (claim ? CheckW + ItemGap : 0f) + widest, claim ? ClaimButtonH : 0f);
         }
 
         /// <summary>
-        /// The reward plate of a card: one row of icon + amount items, placed by explicit rectangles (no layout group) so every box is exactly as wide as its text:
+        /// The reward plate of a card: one or more rows of icon + amount items (<see cref="PlateRowOf"/>), placed by explicit rectangles (no layout group) so every box is exactly as wide as its text:
         /// amount box = ceil(preferredWidth) + 4, never narrower than the text at any text scale. Ready cards get the green plate (btn_green) with a check glyph first: it is the Claim button.
         /// <paramref name="width"/> is the plate width the items need (padding + items + gaps; at least the 48 dp touch size when ready); the caller sizes the plate to it.
         /// </summary>
@@ -277,8 +312,9 @@ namespace FluffyClimbers.Gameplay
             Image p = Plate(parent, "RewardPlate", claim ? "btn_green" : "plate_chip", Color.white, RewardCorner);
             var texts = new List<Text>(items.Count);
             var boxW = new float[items.Count];
-            float total = 0f;
-            if (claim) total += CheckW + ItemGap;
+            int[] rowOf = PlateRowOf(items);
+            int rows = PlateRows(items);
+            var rowW = new float[rows];
             for (int i = 0; i < items.Count; i++)
             {
                 RectTransform row = UiKit.Rect(p.transform, "Item");
@@ -288,8 +324,11 @@ namespace FluffyClimbers.Gameplay
                 if (claim) UiKit.OnPanel(t).color = UiKit.ButtonInk;
                 texts.Add(t);
                 boxW[i] = Mathf.Ceil(t.preferredWidth) + 4f;
-                total += ItemIcon + 6f + boxW[i] + (i > 0 ? ItemGap : 0f);
+                rowW[rowOf[i]] += ItemIcon + 6f + boxW[i] + (i > 0 && rowOf[i] == rowOf[i - 1] ? ItemGap : 0f);
             }
+            float block = 0f;
+            for (int r = 0; r < rows; r++) block = Mathf.Max(block, rowW[r]);
+            float total = block + (claim ? CheckW + ItemGap : 0f);
             width = Mathf.Max(2f * PlatePad + total, claim ? ClaimButtonH : 0f);
             float x = -total * 0.5f;   // x of the left edge of the next element, from the plate's centre
             if (claim)
@@ -298,12 +337,17 @@ namespace FluffyClimbers.Gameplay
                 UiKit.Place(tick.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x + CheckW * 0.5f, 0f), new Vector2(CheckW, CheckW));
                 x += CheckW + ItemGap;
             }
+            float blockLeft = x, rowH = Mathf.Max(ItemIcon, LineH(BodyPx) + 4f);
             for (int i = 0; i < items.Count; i++)
             {
                 Transform row = texts[i].transform.parent;
                 var rrt = (RectTransform)row;
                 float rw = ItemIcon + 6f + boxW[i];
-                UiKit.Place(rrt, new Vector2(0.5f, 0.5f), new Vector2(x + rw * 0.5f, 0f), new Vector2(rw, Mathf.Max(ItemIcon, Mathf.Ceil(texts[i].preferredHeight) + 2f)));
+                int r = rowOf[i];
+                if (i == 0 || rowOf[i - 1] != r) x = blockLeft + (block - rowW[r]) * 0.5f;   // each row centred in the block
+                float y = ((rows - 1) * 0.5f - r) * (rowH + PlateRowGap);
+                float h = Mathf.Max(ItemIcon, Mathf.Ceil(texts[i].preferredHeight) + 2f);
+                UiKit.Place(rrt, new Vector2(0.5f, 0.5f), new Vector2(x + rw * 0.5f, y), new Vector2(rw, rows == 1 ? h : Mathf.Min(h, rowH)));
                 UiKit.Place((RectTransform)row.Find("Icon"), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(ItemIcon, ItemIcon));
                 UiKit.Place(texts[i].rectTransform, new Vector2(1f, 0.5f), Vector2.zero, new Vector2(boxW[i], Mathf.Ceil(texts[i].preferredHeight) + 2f));
                 x += rw + ItemGap;
@@ -408,7 +452,7 @@ namespace FluffyClimbers.Gameplay
             float midR = CardPadX + plateW + 14f;
             float textW = Mathf.Max(1f, cardW - f.MidL - midR - 4f);
             float titleH = Mathf.Max(LineH(BodyPx), MeasureWrapped(f.Title, f.Title.text, textW) + 2f);
-            float h = CardHeightFor(titleH);
+            float h = CardHeightFor(titleH, f.PlateRows);
             f.Row.minHeight = f.Row.preferredHeight = h;
             float stack = titleH + TitleBarGap + CardBarH;
             float top = Mathf.Max(CardPadY, (h - stack) * 0.5f);
@@ -422,7 +466,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (f.Plate != null)
             {
-                float plateH = f.Ready ? ClaimButtonH : Mathf.Max(PlateRowH, h - 28f);
+                float plateH = f.Ready ? Mathf.Max(ClaimButtonH, PlateHeight(f.PlateRows)) : Mathf.Max(PlateHeight(f.PlateRows), h - 28f);
                 UiKit.Place(f.Plate, new Vector2(1f, 0.5f), new Vector2(-CardPadX, 0f), new Vector2(plateW, plateH));
             }
         }
@@ -496,7 +540,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(title);
             title.horizontalOverflow = HorizontalWrapMode.Wrap;
             RewardCardFit fit = card.gameObject.AddComponent<RewardCardFit>();
-            fit.Mode = RewardCardFit.Kind.Card; fit.Card = card; fit.Title = title; fit.MidL = midL; fit.MidR = midR; fit.PlateW = plateW; fit.Ready = ready;
+            fit.Mode = RewardCardFit.Kind.Card; fit.Card = card; fit.Title = title; fit.MidL = midL; fit.MidR = midR; fit.PlateW = plateW; fit.Ready = ready; fit.PlateRows = PlateRows(items);
             fit.Row = row.gameObject.AddComponent<LayoutElement>();
             fit.Row.flexibleHeight = 0f;
             RectTransform trt = title.rectTransform;

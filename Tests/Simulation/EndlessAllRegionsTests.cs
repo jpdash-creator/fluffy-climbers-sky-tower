@@ -31,7 +31,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static LevelSpec SpecFor(int region0, int seed)
         {
-            return EndlessTower.MakeSpec(seed, RegionOffsets[region0], Signatures[region0], 400);
+            return EndlessTower.MakeSpec(seed, RegionOffsets[region0], Signatures[region0], 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(region0 + 1));
         }
 
         /// <summary>The kinds each region's endless tower may use (spine rows), written out here on purpose: a change to a region's set must be a deliberate change of this table.</summary>

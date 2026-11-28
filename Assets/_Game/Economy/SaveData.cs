@@ -314,8 +314,8 @@ namespace FluffyClimbers.Economy
         /// <c>heroRolls</c> above is kept as a mirror of copy 0 for older app versions and is the migration source: a save without this field gives every existing copy the existing roll of its hero id. Additive, no version bump.
         /// </summary>
         [JsonProperty("heroCopyRolls")] public Dictionary<string, List<int>> HeroCopyRolls = new Dictionary<string, List<int>>();
-        /// <summary>The hero roll rules the stored hero rolls belong to: 2 = owner Final Change 2 (2026-11-23: stat bands over the line's Common, Forgiveness Index windows, one power for Rare and Elite, two for Legendary, rolled per copy). Anything lower (a missing field) re-rolls every owned upper-tier copy once on load, tier and line kept (ProgressService.MigrateHeroRolls). Additive, no save version bump.</summary>
-        public const int HeroRollRulesCurrent = 2;
+        /// <summary>The hero roll rules the stored hero rolls belong to: 3 = owner hero rules of 2026-11-28 (new stat ranges per rarity, a large pool of rolled numbers; 2 = Final Change 2, 2026-11-23: one power for Rare and Elite, two for Legendary, rolled per copy). Anything lower (a missing field) re-rolls every owned upper-tier copy once on load, tier and line kept (ProgressService.MigrateHeroRolls). Additive, no save version bump.</summary>
+        public const int HeroRollRulesCurrent = 3;
         [JsonProperty("heroRollRules")] public int HeroRollRules;
         /// <summary>The roll counter each copy roll was dealt with (parallel to <see cref="HeroCopyRolls"/>; -1 = unknown), so a server can recompute it from (account seed, hero id, counter). Additive.</summary>
         [JsonProperty("heroCopyRollNos")] public Dictionary<string, List<int>> HeroCopyRollNos = new Dictionary<string, List<int>>();

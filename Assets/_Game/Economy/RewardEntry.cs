@@ -1,10 +1,10 @@
 namespace FluffyClimbers.Economy
 {
-    /// <summary>What a claim pays: gems, coins and a number of RANDOM power-up units (any of the implemented types, repeats allowed).</summary>
+    /// <summary>What a claim pays: gems, coins, a number of RANDOM power-up units (any of the implemented types, repeats allowed) and a number of Common hero cards.</summary>
     public struct RewardGrant
     {
-        public int Gems, Coins, PowerUps;
-        public bool IsEmpty { get { return Gems <= 0 && Coins <= 0 && PowerUps <= 0; } }
+        public int Gems, Coins, PowerUps, HeroCards;
+        public bool IsEmpty { get { return Gems <= 0 && Coins <= 0 && PowerUps <= 0 && HeroCards <= 0; } }
     }
 
     /// <summary>
@@ -74,8 +74,8 @@ namespace FluffyClimbers.Economy
 
     /// <summary>
     /// One reward row: a region goal (see <see cref="RegionGoal"/>), a daily points milestone, a daily task or a weekly task.
-    /// Pure data (no engine or JSON types) so the tables can be tested outside Unity. Owner Final Change 1 (2026-11-22): NO reward row gives a hero any more
-    /// (the hero fields and the hero-or-coins roll are gone); a row pays gems, coins and random power-up units only.
+    /// Pure data (no engine or JSON types) so the tables can be tested outside Unity. Owner Final Bugs 3 (2026-11-28): a row pays gems, coins, random power-up units and
+    /// COMMON hero cards (never a higher rarity). A card is one free copy of the hero (not in the purchase ledger).
     /// </summary>
     public class RewardEntry
     {
@@ -88,9 +88,16 @@ namespace FluffyClimbers.Economy
         /// <summary>Daily tasks only: the points the task is worth.</summary>
         public int Points;
         public int Gems, Coins, PowerUps;
+        /// <summary>Common hero cards the row pays (one free copy each).</summary>
+        public int HeroCards;
+        /// <summary>
+        /// The hero every card of this row is, or null: a random Common hero among the regions the player has open (Momo included), drawn per card.
+        /// A region goal names its region's Common hero.
+        /// </summary>
+        public virtual string HeroCardId { get { return null; } }
         /// <summary>The group heading the row is listed under.</summary>
         public RewardGroup Group;
 
-        public RewardGrant Grant { get { return new RewardGrant { Gems = Gems, Coins = Coins, PowerUps = PowerUps }; } }
+        public RewardGrant Grant { get { return new RewardGrant { Gems = Gems, Coins = Coins, PowerUps = PowerUps, HeroCards = HeroCards }; } }
     }
 }

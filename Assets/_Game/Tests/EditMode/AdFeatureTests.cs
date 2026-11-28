@@ -38,7 +38,7 @@ namespace FluffyClimbers.Tests
         // ---- interstitial rule ----
 
         [Test]
-        public void FailedTypeExitsShowOnEverySecondEventOnly()
+        public void EverySecondExitEventShowsAnAdAndTheGapStillApplies()
         {
             var p = new InterstitialPolicy();
             Assert.AreEqual(2, InterstitialPolicy.EveryNthExit);
@@ -47,6 +47,7 @@ namespace FluffyClimbers.Tests
             p.MarkShown(1f);
             Assert.IsFalse(p.OnExit(2f, true, true), "3rd");
             Assert.IsFalse(p.OnExit(3f, true, true), "4th, but 2 s after the last ad");
+            Assert.AreEqual(0, p.Restarts, "the blocked candidate is not made up later");
             Assert.IsFalse(p.OnExit(4f, true, true), "5th");
             Assert.IsTrue(p.OnExit(1f + InterstitialPolicy.MinSecondsBetween, true, true), "6th, 120 s after the close");
         }
@@ -54,55 +55,25 @@ namespace FluffyClimbers.Tests
         [Test]
         public void InterstitialNeedsConsentAndALoadedAdAndNeverBlocksTheExit()
         {
+            // every refusal is asked on a CANDIDATE exit (the 2nd of a pair), so it is the guard that says no, not the counter
             var p = new InterstitialPolicy();
             p.OnExit(0f, true, true);
             Assert.IsFalse(p.OnExit(0f, false, true), "no consent: no ad");
-            p.OnExit(0f, true, false);
-            Assert.IsFalse(p.OnExit(0f, true, false), "no ad loaded: skipped at once");
             Assert.AreEqual(0, p.Restarts, "a skipped candidate starts the count over");
             p.OnExit(0f, true, true);
-            Assert.IsTrue(p.OnExit(0f, true, true), "the next 2nd exit is a candidate again");
-            Assert.IsFalse(p.OnPausedExit(0f, false, true), "paused exit: no consent, no ad");
-            Assert.IsFalse(p.OnPausedExit(0f, true, false), "paused exit: no ad loaded, no ad");
-            Assert.IsTrue(p.OnPausedExit(0f, true, true));
+            Assert.IsFalse(p.OnExit(0f, true, false), "no ad loaded: skipped at once");
+            Assert.AreEqual(0, p.Restarts);
+            p.OnExit(0f, true, true);
+            Assert.IsTrue(p.OnExit(0f, true, true), "control: with consent and an ad the same 2nd exit shows");
         }
 
         [Test]
-        public void PausedExitsAttemptAnAdEveryTimeWithoutCounting()
-        {
-            var p = new InterstitialPolicy();
-            Assert.IsTrue(p.OnPausedExit(0f, true, true), "1st paused exit: ad");
-            p.MarkShown(0f);
-            Assert.IsFalse(p.OnPausedExit(60f, true, true), "60 s after the close: too soon");
-            Assert.IsFalse(p.OnPausedExit(119.9f, true, true));
-            Assert.IsTrue(p.OnPausedExit(120f, true, true), "120 s after the close: ad again, no counting");
-            p.MarkShown(120f);
-            Assert.IsTrue(p.OnPausedExit(240f, true, true));
-        }
-
-        [Test]
-        public void PausedAndFailedExitsHaveSeparateCountersButShareTheGap()
-        {
-            var p = new InterstitialPolicy();
-            Assert.IsFalse(p.OnExit(0f, true, true), "failed exit 1 of 2");
-            Assert.AreEqual(1, p.Restarts);
-            Assert.IsTrue(p.OnPausedExit(1f, true, true), "a paused exit does not touch the failed counter");
-            Assert.AreEqual(1, p.Restarts, "paused exits are not counted");
-            p.MarkShown(1f);
-            Assert.IsFalse(p.OnExit(2f, true, true), "failed exit 2 is due, but 1 s after a paused-exit ad: the shared gap blocks it");
-            Assert.AreEqual(0, p.Restarts, "the blocked candidate is not made up later");
-            Assert.IsFalse(p.OnExit(3f, true, true), "failed exit 1 of the next round");
-            Assert.IsTrue(p.OnExit(1f + InterstitialPolicy.MinSecondsBetween, true, true), "failed exit 2: 120 s after the last close");
-            p.MarkShown(121f);
-            Assert.IsFalse(p.OnPausedExit(122f, true, true), "and a paused exit right after a failed-exit ad is blocked too");
-        }
-
-        [Test]
-        public void RestartAliasCountsAsAFailedTypeExit()
+        public void RestartAliasSharesTheOneExitCounter()
         {
             var p = new InterstitialPolicy();
             Assert.IsFalse(p.OnRestart(0f, true, true));
-            Assert.IsTrue(p.OnExit(1f, true, true), "Retry then Home: the 2nd failed-type exit event");
+            Assert.AreEqual(1, p.Restarts);
+            Assert.IsTrue(p.OnExit(1f, true, true), "Retry then Home: the 2nd exit event");
         }
 
         [Test]
@@ -111,11 +82,18 @@ namespace FluffyClimbers.Tests
             var old = AdGate.AdsRemoved;
             try
             {
+                Services.Ads = new StubAdService { Immediate = true };
+                var p = new InterstitialPolicy();
                 AdGate.AdsRemoved = () => true;
                 Assert.IsFalse(AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial), "ads removed: the exit policy is never given a ready ad");
+                p.OnExit(0f, true, true);
+                Assert.IsFalse(p.OnExit(0f, true, AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial)), "no ad on a candidate exit with Remove Ads");
                 bool? shown = null;
                 AdGate.ShowInterstitial(AdPlacements.RestartInterstitial, s => shown = s);
                 Assert.AreEqual(false, shown, "the exit callback still runs, so navigation goes on");
+                AdGate.AdsRemoved = () => false;
+                p.OnExit(0f, true, true);
+                Assert.IsTrue(p.OnExit(0f, true, AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial)), "control: without Remove Ads the same exit shows");
             }
             finally { AdGate.AdsRemoved = old; }
         }

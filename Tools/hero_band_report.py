@@ -56,6 +56,7 @@ def fi_stats(levels, cells, key):
 
 
 def main():
+    raise SystemExit("retired: the percent bands of 2026-11-23 are gone; use Tools/hero_band_select.py --select (hero rules of 2026-11-28)")
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default=CELLS)
     ap.add_argument("--anchor", default=None, help="anchor key l/s/c/w (Momo Common); default 192/9/29/77")

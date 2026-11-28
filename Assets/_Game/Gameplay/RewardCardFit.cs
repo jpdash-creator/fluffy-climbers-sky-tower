@@ -18,6 +18,8 @@ namespace FluffyClimbers.Gameplay
         public RectTransform Bar, Plate;
         public float MidL, MidR, PlateW;
         public bool Ready;
+        /// <summary>Item rows of the reward plate (more than one when the items of a card are too wide for one row).</summary>
+        public int PlateRows = 1;
         // ButtonCard (ad power-up card, weekly prize cards): title + body over the text column, a button of BtnW at the right
         public Text Body;
         public float BtnW, BodyMinLines, TailExtra, MinH;

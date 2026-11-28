@@ -1,16 +1,17 @@
 # 32 Revive and ads (owner list 2026-11-02, item 4)
 
-Supersedes the "5 then 10 gems, max 2 revives, one free ad" rule of doc 22 point 9.
+Supersedes the "5 then 10 gems, max 2 revives, one free ad" rule of doc 22 point 9. Owner 2026-11-28: 3 ad revives per run (was 2).
 
 ## Schedule (per run, resets on every new run; code: `RevivePolicy`)
 
 | Event in the run | Ad option | Gem option |
 |---|---|---|
 | 1st fall | AD 30s (placement `revive_30`) | 5 gems |
-| after an ad revive | AD 1m (`revive_60`) | still 5 gems (an ad never makes gems dearer) |
+| after 1 ad revive | AD 30s (`revive_30`) | still 5 gems (an ad never makes gems dearer) |
+| after 2 ad revives | AD 1m (`revive_60`) | still 5 gems |
 | after a gem revive | next ad as above | 10 gems |
 | gem revives after the first | | 10 gems, stays 10 (no cap) |
-| after 2 ad revives | none (button hidden) | gem price as above |
+| after 3 ad revives | none (button hidden) | gem price as above |
 
 Ads and gems are counted separately. Endless runs and wall-touch losses (GoalLost) have no revive. Charges happen only after the revive succeeded; a watched ad whose revive failed is kept (next tap revives for free).
 

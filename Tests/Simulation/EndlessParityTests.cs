@@ -27,7 +27,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static LevelSpec SpecFor(int region0, int seed)
         {
-            return EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[region0], 10000), Signatures[region0], 400);
+            return EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[region0], 10000), Signatures[region0], 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(region0 + 1));
         }
 
         private static double D(Fx v) { return v.Raw / (double)Fx.OneRaw; }

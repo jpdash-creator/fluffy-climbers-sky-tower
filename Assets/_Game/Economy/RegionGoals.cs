@@ -54,6 +54,8 @@ namespace FluffyClimbers.Economy
         public int MinMode;
         /// <summary>The special level type of a <see cref="RegionGoalType.SpecialClear"/> goal; None otherwise.</summary>
         public SpecialLevelType Special;
+        /// <summary>The hero cards of a region goal are that region's Common hero only (Momo, Capi, Otto, Bonbon, Bao).</summary>
+        public override string HeroCardId { get { return HeroCards > 0 ? RegionGoalTable.RegionHeroId(Region) : null; } }
         /// <summary>True for the goals of the Endless group.</summary>
         public bool IsEndless { get { return Group == RewardGroup.Endless; } }
         /// <summary>True for the goals that count medals (the gold medal levels and the per-setting medal goals).</summary>
@@ -62,8 +64,9 @@ namespace FluffyClimbers.Economy
 
     /// <summary>
     /// THE reward table of the Main tab (owner Final Change 1, 2026-11-22; .claude/pendingdecisions/decisions-2026-11-22-final-change-1.md section 7): 75 goals per region in five
-    /// groups (Levels 15, Gameplay setting 25, Endless 15, Time Attack 8, Special levels 12). Region 1 pays 19,200 coins, 50 gems and 5 power-ups; the coins of the other
-    /// regions use the region coin factor (<see cref="CoinPayoutRules.RegionFactorPercentOf"/>) rounded to the nearest 10; targets, gems and power-ups never scale. NO goal gives a hero.
+    /// groups (Levels 15, Gameplay setting 25, Endless 15, Time Attack 8, Special levels 12). Owner Final Bugs 3 (2026-11-28): region 1 pays 50,000 coins, 500 gems, 15 power-ups and 10 Common hero cards; the coins of the
+    /// other regions use the region coin factor (<see cref="CoinPayoutRules.RegionFactorPercentOf"/>); every region-1 coin amount is a multiple of 200, so every scaled amount is
+    /// already a multiple of 10 and each region total is exact. Targets, gems, power-ups and cards never scale. The cards of a region are its own Common hero.
     /// Retune here only. Regions 1..<see cref="PlayableRegions"/> have goals, the others are Coming Soon and have none.
     /// Ids: second generation, "g2_&lt;region&gt;_&lt;token&gt;" (for example g2_1_clear_25, g2_3_hard_stars_75, g2_5_special_sprintrest). The ids of the old table ("g_...") are never
     /// reused: an old claimed id left in a save matches nothing and is ignored.
@@ -81,7 +84,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Stars of a region over all five settings (375).</summary>
         public const int StarsPerRegion = StarsPerSetting * TimeRecords.ModeCount;
         /// <summary>Goals of a playable region and its totals for region 1 (the tests pin them).</summary>
-        public const int GoalsPerRegion = 75, Region1Coins = 19200, GemsPerRegion = 50, PowerUpsPerRegion = 5;
+        public const int GoalsPerRegion = 75, Region1Coins = 50000, GemsPerRegion = 500, PowerUpsPerRegion = 15, HeroCardsPerRegion = 10;
         /// <summary>Prefix of every goal id of this table.</summary>
         public const string IdPrefix = "g2_";
 
@@ -123,6 +126,13 @@ namespace FluffyClimbers.Economy
 
         public static bool IsPlayable(int region) { return region >= 1 && region <= PlayableRegions; }
 
+        /// <summary>The id of the region's Common hero (the one its unlock gives: <see cref="CharacterSpec.RegionStarter"/>), or null for a region without one.</summary>
+        public static string RegionHeroId(int region)
+        {
+            foreach (CharacterSpec c in CharacterDefs.All) if (c.RegionStarter && c.Region == region) return c.Id;
+            return null;
+        }
+
         /// <summary>Coins of a region: the region 1 reward times the region coin factor, rounded to the nearest 10 coins (half up). Any of the 30 regions; 0 for an invalid region.</summary>
         public static int ScaledCoins(int coins, int region)
         {
@@ -134,18 +144,23 @@ namespace FluffyClimbers.Economy
 
         // ---- the owner table (region 1 coins). Each array is one line of the table; the order of the lines is the listing order. ----
 
-        static readonly int[] ClearTargets = { 5, 10, 15, 20, 25 }, ClearCoins = { 100, 150, 200, 250, 400 };
-        static readonly int[] StarTargets = { 25, 75, 150, 250, 375 }, StarCoins = { 100, 150, 200, 300, 500 };
-        static readonly int[] ThreeStarTargets = { 5, 15, 25 }, ThreeStarCoins = { 150, 250, 400 };
-        static readonly int[] GoldTargets = { 10, 25 }, GoldCoins = { 200, 400 };
+        static readonly int[] ClearTargets = { 5, 10, 15, 20, 25 }, ClearCoins = { 200, 400, 600, 600, 1000 };
+        static readonly int[] StarTargets = { 25, 75, 150, 250, 375 }, StarCoins = { 200, 400, 600, 800, 1400 };
+        static readonly int[] ThreeStarTargets = { 5, 15, 25 }, ThreeStarCoins = { 400, 600, 1000 };
+        static readonly int[] GoldTargets = { 10, 25 }, GoldCoins = { 600, 1000 };
         // per setting: Relaxed, Easy, Normal, Hard, Insane
-        static readonly int[] SetClear10Coins = { 100, 100, 150, 200, 300 }, SetClear25Coins = { 200, 250, 300, 400, 600 }, SetClear25PowerUps = { 0, 0, 0, 1, 1 };
-        static readonly int[] SetStars40Coins = { 100, 100, 150, 200, 300 }, SetStars75Coins = { 200, 250, 300, 400, 600 }, SetStars75PowerUps = { 0, 0, 0, 0, 1 };
-        static readonly int[] SetMedals10Coins = { 100, 150, 200, 250, 350 };
-        static readonly int[] EndlessTargets = { 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000 }, EndlessCoins = { 100, 150, 200, 250, 300, 400, 450, 550, 700, 900 };
-        static readonly int[] SetEndless200Coins = { 100, 150, 200, 300, 400 }, SetEndless200PowerUps = { 0, 0, 0, 1, 1 };
-        static readonly int[] TimeAttackTargets = { 50, 100, 150, 200 }, TimeAttackCoins = { 100, 150, 200, 300 };
-        static readonly int[] TimeAttackRunTargets = { 5, 20 }, TimeAttackRunCoins = { 100, 200 };
+        static readonly int[] SetClear10Coins = { 200, 200, 400, 600, 800 }, SetClear25Coins = { 600, 600, 800, 1000, 1600 }, SetClear25PowerUps = { 0, 0, 0, 3, 3 };
+        static readonly int[] SetStars40Coins = { 200, 200, 400, 600, 800 }, SetStars75Coins = { 600, 600, 800, 1000, 1600 }, SetStars75PowerUps = { 0, 0, 0, 0, 3 };
+        static readonly int[] SetMedals10Coins = { 200, 400, 600, 600, 1000 };
+        static readonly int[] EndlessTargets = { 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000 }, EndlessCoins = { 200, 400, 600, 600, 800, 1000, 1200, 1400, 1800, 2400 };
+        static readonly int[] SetEndless200Coins = { 200, 400, 600, 800, 1000 }, SetEndless200PowerUps = { 0, 0, 0, 3, 3 };
+        static readonly int[] TimeAttackTargets = { 50, 100, 150, 200 }, TimeAttackCoins = { 200, 400, 600, 800 };
+        static readonly int[] TimeAttackRunTargets = { 5, 20 }, TimeAttackRunCoins = { 200, 600 };
+        /// <summary>The goals that pay one hero card of the region's Common hero (the ten hardest ones): <see cref="HeroCardsPerRegion"/> a region.</summary>
+        static readonly string[] HeroCardTokens =
+        {
+            "clear_25", "stars_375", "stars3_25", "gold_25", "insane_clear_25", "insane_stars_75", "endless_3000", "endless_5000", "insane_endless_200", "insane_special_all"
+        };
 
         /// <summary>The goals of a region in listing order (empty for a Coming Soon region or an invalid index).</summary>
         public static List<RegionGoal> Build(int region)
@@ -154,17 +169,17 @@ namespace FluffyClimbers.Economy
             if (!IsPlayable(region)) return list;
             int modes = TimeRecords.ModeCount;
 
-            // ---- Levels (15 goals, 3,750 coins, 38 gems) ----
+            // ---- Levels (15 goals, 9,800 coins, 380 gems, 4 hero cards) ----
             for (int i = 0; i < ClearTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.ClearLevels, i + 1, "clear_" + ClearTargets[i], "Clear " + ClearTargets[i] + " levels (best single setting)", ClearTargets[i], ClearCoins[i], ClearTargets[i] == 25 ? 10 : 0, 0);
+                Add(list, region, RewardGroup.Levels, RegionGoalType.ClearLevels, i + 1, "clear_" + ClearTargets[i], "Clear " + ClearTargets[i] + " levels (best single setting)", ClearTargets[i], ClearCoins[i], ClearTargets[i] == 25 ? 100 : 0, 0);
             for (int i = 0; i < StarTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.Stars, i + 1, "stars_" + StarTargets[i], "Earn " + StarTargets[i] + " stars (all settings)", StarTargets[i], StarCoins[i], StarTargets[i] == 375 ? 8 : 0, 0);
+                Add(list, region, RewardGroup.Levels, RegionGoalType.Stars, i + 1, "stars_" + StarTargets[i], "Earn " + StarTargets[i] + " stars (all settings)", StarTargets[i], StarCoins[i], StarTargets[i] == 375 ? 80 : 0, 0);
             for (int i = 0; i < ThreeStarTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.ThreeStarLevels, i + 1, "stars3_" + ThreeStarTargets[i], "Get 3 stars on " + ThreeStarTargets[i] + " levels", ThreeStarTargets[i], ThreeStarCoins[i], ThreeStarTargets[i] == 25 ? 10 : 0, 0);
+                Add(list, region, RewardGroup.Levels, RegionGoalType.ThreeStarLevels, i + 1, "stars3_" + ThreeStarTargets[i], "Get 3 stars on " + ThreeStarTargets[i] + " levels", ThreeStarTargets[i], ThreeStarCoins[i], ThreeStarTargets[i] == 25 ? 100 : 0, 0);
             for (int i = 0; i < GoldTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.GoldMedalLevels, i + 1, "gold_" + GoldTargets[i], "Gold medals on " + GoldTargets[i] + " levels", GoldTargets[i], GoldCoins[i], GoldTargets[i] == 25 ? 10 : 0, 0);
+                Add(list, region, RewardGroup.Levels, RegionGoalType.GoldMedalLevels, i + 1, "gold_" + GoldTargets[i], "Gold medals on " + GoldTargets[i] + " levels", GoldTargets[i], GoldCoins[i], GoldTargets[i] == 25 ? 100 : 0, 0);
 
-            // ---- Gameplay setting (25 goals, 6,250 coins, 3 power-ups): five lines of the table, each with one goal per setting ----
+            // ---- Gameplay setting (25 goals, 16,400 coins, 9 power-ups, 2 hero cards): five lines of the table, each with one goal per setting ----
             for (int m = 0; m < modes; m++)
                 Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingClears, 1, SettingTokens[m] + "_clear_10", "Clear 10 levels on " + SettingNames[m], 10, SetClear10Coins[m], 0, 0, m);
             for (int m = 0; m < modes; m++)
@@ -176,32 +191,32 @@ namespace FluffyClimbers.Economy
             for (int m = 0; m < modes; m++)
                 Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingMedals, 1, SettingTokens[m] + "_medals_10", "Earn 10 medals on " + SettingNames[m], 10, SetMedals10Coins[m], 0, 0, m);
 
-            // ---- Endless (15 goals, 5,150 coins, 6 gems, 2 power-ups) ----
+            // ---- Endless (15 goals, 13,400 coins, 60 gems, 6 power-ups, 3 hero cards) ----
             for (int i = 0; i < EndlessTargets.Length; i++)
-                Add(list, region, RewardGroup.Endless, RegionGoalType.EndlessFloor, i + 1, "endless_" + EndlessTargets[i], "Reach floor " + Thousands(EndlessTargets[i]), EndlessTargets[i], EndlessCoins[i], EndlessTargets[i] == 500 || EndlessTargets[i] == 1000 ? 3 : 0, 0);
+                Add(list, region, RewardGroup.Endless, RegionGoalType.EndlessFloor, i + 1, "endless_" + EndlessTargets[i], "Reach floor " + Thousands(EndlessTargets[i]), EndlessTargets[i], EndlessCoins[i], EndlessTargets[i] == 500 || EndlessTargets[i] == 1000 ? 30 : 0, 0);
             for (int m = 0; m < modes; m++)
                 Add(list, region, RewardGroup.Endless, RegionGoalType.EndlessFloorSetting, 1, SettingTokens[m] + "_endless_200", "Reach floor 200 in Endless on " + SettingNames[m], 200, SetEndless200Coins[m], 0, SetEndless200PowerUps[m], m);
 
-            // ---- Time Attack (8 goals, 1,650 coins) ----
+            // ---- Time Attack (8 goals, 4,400 coins) ----
             for (int i = 0; i < TimeAttackTargets.Length; i++)
                 Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, i + 1, "ta_" + TimeAttackTargets[i], "Time Attack: " + TimeAttackTargets[i] + " floors", TimeAttackTargets[i], TimeAttackCoins[i], 0, 0);
             for (int i = 0; i < TimeAttackRunTargets.Length; i++)
                 Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackRuns, i + 1, "taruns_" + TimeAttackRunTargets[i], "Finish " + TimeAttackRunTargets[i] + " Time Attack runs", TimeAttackRunTargets[i], TimeAttackRunCoins[i], 0, 0);
-            Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, 5, "normalup_ta_100", "Time Attack: 100 floors on Normal or harder", 100, 250, 0, 0, -1, 2);
-            Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, 6, "hardup_ta_100", "Time Attack: 100 floors on Hard or Insane", 100, 350, 0, 0, -1, 3);
+            Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, 5, "normalup_ta_100", "Time Attack: 100 floors on Normal or harder", 100, 600, 0, 0, -1, 2);
+            Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, 6, "hardup_ta_100", "Time Attack: 100 floors on Hard or Insane", 100, 1000, 0, 0, -1, 3);
 
-            // ---- Special levels (12 goals, 2,400 coins, 6 gems) ----
+            // ---- Special levels (12 goals, 6,000 coins, 60 gems, 1 hero card) ----
             for (int i = 0; i < SpecialLevels.RewardTypes.Length; i++)
             {
                 SpecialLevelType type = SpecialLevels.RewardTypes[i];   // Final Change 6: the six reward slots (see SpecialLevels.RewardTypes)
-                Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialClear, i + 1, "special_" + RewardTables.SpecialToken(type), RewardTables.SpecialClearTitle(type), 1, 100, 0, 0, -1, 0, type);
+                Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialClear, i + 1, "special_" + RewardTables.SpecialToken(type), RewardTables.SpecialClearTitle(type), 1, 200, 0, 0, -1, 0, type);
             }
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 1, "special_all", "Clear all 6 special levels", SpecialLevels.RewardCount, 200, 0, 0);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAllSettings, 1, "special_allsettings", "Clear a special level on all 5 settings", modes, 250, 0, 0);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialThreeStars, 1, "special_stars3", "Get 3 stars on all 6 special levels", SpecialLevels.RewardCount, 300, 2, 0);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 2, "normalup_special_all", "Clear all 6 special levels on Normal or harder", SpecialLevels.RewardCount, 300, 0, 0, -1, 2);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 3, "hardup_special_all", "Clear all 6 special levels on Hard or Insane", SpecialLevels.RewardCount, 350, 4, 0, -1, 3);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 4, "insane_special_all", "Clear all 6 special levels on Insane", SpecialLevels.RewardCount, 400, 0, 0, -1, 4);
+            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 1, "special_all", "Clear all 6 special levels", SpecialLevels.RewardCount, 600, 0, 0);
+            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAllSettings, 1, "special_allsettings", "Clear a special level on all 5 settings", modes, 600, 0, 0);
+            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialThreeStars, 1, "special_stars3", "Get 3 stars on all 6 special levels", SpecialLevels.RewardCount, 800, 20, 0);
+            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 2, "normalup_special_all", "Clear all 6 special levels on Normal or harder", SpecialLevels.RewardCount, 800, 0, 0, -1, 2);
+            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 3, "hardup_special_all", "Clear all 6 special levels on Hard or Insane", SpecialLevels.RewardCount, 1000, 40, 0, -1, 3);
+            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 4, "insane_special_all", "Clear all 6 special levels on Insane", SpecialLevels.RewardCount, 1000, 0, 0, -1, 4);
             return list;
         }
 
@@ -214,7 +229,8 @@ namespace FluffyClimbers.Economy
             list.Add(new RegionGoal
             {
                 Id = GoalId(region, token), Title = title, Stat = Token(type), Target = target, Gems = gems, Coins = ScaledCoins(coins, region), PowerUps = powerUps,
-                Group = group, Region = region, Type = type, Tier = tier, Mode = mode, MinMode = minMode, Special = special
+                Group = group, Region = region, Type = type, Tier = tier, Mode = mode, MinMode = minMode, Special = special,
+                HeroCards = System.Array.IndexOf(HeroCardTokens, token) >= 0 ? 1 : 0
             });
         }
     }

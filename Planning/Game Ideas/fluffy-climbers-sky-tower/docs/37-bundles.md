@@ -1,5 +1,7 @@
 # 37 Bundles with a hidden hero card (owner Issue 34 item 4, 2026-11-03; reworked for Bug List 1 section 4a, 2026-11-03)
 
+> **2026-11-28:** the Heroes shop sells cards for coins or gems; the card gem values below equal the shop gem prices, so no bundle worth changed.
+
 > **Final Change 1 (owner 2026-11-22): the pool was redrawn from scratch.** The section "Current pool" below is the truth (read from `Tools/content_cli/gen_bundles.py`, `Economy/BundleCards.cs` and the shipped `bundles.json`). The sections "Economy review 2026-11-13", "Worth: the ONE table" and the numbers of the older pools further down are history; the card rules, the UI and the save rules still hold unless the current section says otherwise.
 
 ## Current pool (Final Change 1, 2026-11-22, `BundleCatalog.PoolVersion` 5)
@@ -9,7 +11,7 @@
 | Bundles | 2,000, ids `bnd_0001` to `bnd_2000` (every bundle is new: new seeds `20261122` and `22112026`, new prices, new contents) |
 | Price | 200 to 1,000 gems, steps of 10 (average 610) |
 | Hidden card odds | Common 50 / Uncommon 40 / Rare 10 percent (`BundleCards.Weights`); Elite and Legendary are never a bundle card |
-| Card gem value (`BundleCards.TierGems`) | Common 400, Uncommon 1,200, Rare 3,600 = the hero card coin price / 20 (8,000 / 24,000 / 72,000 coins); expected 1,040 gems |
+| Card gem value (`BundleCards.TierGems`) | Common 400, Uncommon 1,200, Rare 3,600 = the Heroes shop gem price of the card (its coin price / 20); expected 1,040 gems |
 | Worth | (coins / 20 + power-ups at 100 / 150 / 200 gems + 1,040) / price; 3.0 to 6.0 for EVERY bundle; shipped min 3.03, average 4.54, max 5.97 |
 | Coins | none (10 bundles) or 500 to 70,050, steps of 50 (average 19,384) |
 | Power-ups | 0 to 4 types, 1 to 10 of each, up to 26 units in one bundle (average 5.2 units, 719 gems) |

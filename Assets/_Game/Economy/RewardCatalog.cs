@@ -15,7 +15,7 @@ namespace FluffyClimbers.Economy
     /// The reward tables (owner Final Change 1, 2026-11-22; docs/26 section 4, docs/39). The Main tab is a list of GOALS per region built from <see cref="RegionGoalTable"/>;
     /// Daily and Weekly come from <see cref="RewardTables"/> (the one place to retune them). Content/economy/rewards.json is the editable copy of the Daily and Weekly tables
     /// (parsed by FromJson); a unit test keeps it identical to the built-in copy. Region goals are code-only: they are generated from the table, region by region.
-    /// No reward row gives a hero.
+    /// Hero cards in a reward are always Common (owner Final Bugs 3, 2026-11-28).
     /// </summary>
     public sealed class RewardCatalog
     {
@@ -82,7 +82,7 @@ namespace FluffyClimbers.Economy
 
         /// <summary>
         /// Parses Content/economy/rewards.json: { "dailyActions": [..], "dailyMilestones": [..], "weekly": [..] }.
-        /// Every entry has id, title, target, group (general, levels, setting, endless, timeAttack, endlessTimeAttack, special) and any of gems, coins, powerups;
+        /// Every entry has id, title, target, group (general, levels, setting, endless, timeAttack, endlessTimeAttack, special) and any of gems, coins, powerups, herocards;
         /// daily tasks have stat and points; weekly tasks have stat.
         /// The region goals are not in the file: they come from <see cref="RegionGoalTable"/>.
         /// </summary>
@@ -106,7 +106,7 @@ namespace FluffyClimbers.Economy
                 into.Add(new RewardEntry
                 {
                     Id = (string)t["id"], Title = (string)t["title"], Stat = (string)t["stat"], Target = (int?)t["target"] ?? 0,
-                    Points = (int?)t["points"] ?? 0, Gems = (int?)t["gems"] ?? 0, Coins = (int?)t["coins"] ?? 0, PowerUps = (int?)t["powerups"] ?? 0,
+                    Points = (int?)t["points"] ?? 0, Gems = (int?)t["gems"] ?? 0, Coins = (int?)t["coins"] ?? 0, PowerUps = (int?)t["powerups"] ?? 0, HeroCards = (int?)t["herocards"] ?? 0,
                     Group = RewardGroups.FromId((string)t["group"])
                 });
             }

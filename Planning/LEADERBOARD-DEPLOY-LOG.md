@@ -72,3 +72,6 @@ Revision `fluffy-leaderboard-00012-d4m`, 100 percent traffic (previous: `00011-k
 
 ## Checked 2026-11-27 (release v0.72.142)
 Service revision `fluffy-leaderboard-00012-d4m` at 100 percent, content hash 650ca4fb...; Firestore rules equal firestore.rules; 6 composite indexes READY; the 7 TTL policies (including breakdowns and saveBackups) are ACTIVE, so the earlier open item "firebase deploy --only firestore:indexes" is done.
+
+## Rules version 6 (hero rules and level layouts, 2026-11-28), NOT deployed
+New hero stat ranges and roll pools (`HeroTable.cs`, `HeroVariants.cs`), region penalty 7/5/10/10, new level layouts of regions 1 to 5. `LeaderboardConfig.SimVersion`, `Limits.SimVersions` and `config.default.json` say 6 only: runs of versions 4 and 5 cannot be replayed on the new data and get HTTP 426. Owner steps: rebuild the content manifest, redeploy `fluffy-leaderboard` from the release commit (same command as step 6; there is no Firestore `config/leaderboard` document, so the deployed defaults apply), re-measure the prize entry limits.

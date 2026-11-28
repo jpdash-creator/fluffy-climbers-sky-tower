@@ -7,6 +7,9 @@ namespace FluffyClimbers.Simulation
     public static class CoinPayoutRules
     {
         // Economy review 2026-11-13: the level payout is 20 percent lower than economy v3 (was 70 + 60 per star + 5 per combo step).
+        // Final Bugs 3 (owner 2026-11-28): level and Endless / Time Attack run coins are 50 percent higher, applied to the FINAL total (see Boost). The parts below are unchanged.
+        /// <summary>Raise of every level payout and every Endless / Time Attack run payout, in percent of the table amount (150 = 50 percent higher).</summary>
+        public const int PayoutBoostPercent = 150;
         /// <summary>Clear payout before stars and combo.</summary>
         public const int ClearCoins = 56;
         /// <summary>Coins per star earned.</summary>
@@ -77,12 +80,50 @@ namespace FluffyClimbers.Simulation
             return (coins * factor + 5000) / 10000;
         }
 
-        /// <summary>Total payout: (base + combo) x region factor, then the replay percent when reduced. <paramref name="simComboCoins"/> is the simulation's coin count (5 per combo step). Failed runs are not passed here (they pay 0).</summary>
+        /// <summary>The level payout before the 50 percent raise: (base + combo) x region factor. <paramref name="simComboCoins"/> is the simulation's coin count (5 per combo step).</summary>
+        public static long Gross(int stars, int simComboCoins, double regionCoinFactor)
+        {
+            return Scale(BaseCoins(stars), regionCoinFactor) + Scale(ComboCoins(simComboCoins), regionCoinFactor);
+        }
+
+        /// <summary>Rounds to the nearest 10 coins, half up (75 -> 80). 0 for a negative amount.</summary>
+        public static int RoundToTen(long coins)
+        {
+            if (coins <= 0) return 0;
+            if (coins > int.MaxValue) coins = int.MaxValue;
+            long v = (coins + 5) / 10 * 10;
+            return v > int.MaxValue ? int.MaxValue : (int)v;
+        }
+
+        /// <summary>The 50 percent raise on a final total: coins x 1.5 rounded to the nearest 10, half up, on the exact product (56 -> 84 -> 80, 200 -> 300).</summary>
+        public static int Boost(long coins)
+        {
+            if (coins <= 0) return 0;
+            if (coins > int.MaxValue) coins = int.MaxValue;
+            long v = (coins * PayoutBoostPercent + 500) / 1000 * 10;
+            return v > int.MaxValue ? int.MaxValue : (int)v;
+        }
+
+        /// <summary>The reduced replay of a 3-star level: 25 percent of the (already raised) payout, rounded to the nearest 10, half up.</summary>
+        public static int ReplayCut(int payout)
+        {
+            return RoundToTen((long)payout * ReplayPercent / 100);
+        }
+
+        /// <summary>
+        /// THE level payout (the one source of truth, used by Economy/Rewards.cs): (base + combo) x region factor, the Gameplay setting bonus, the 50 percent raise rounded to
+        /// the nearest 10, then 25 percent of that (rounded to 10) on a reduced replay. Failed runs are not passed here (they pay 0).
+        /// </summary>
+        public static int Payout(int stars, int simComboCoins, double regionCoinFactor, bool reducedReplay, int mode)
+        {
+            int full = Boost(ApplySettingBonus(Gross(stars, simComboCoins, regionCoinFactor), mode));
+            return reducedReplay ? ReplayCut(full) : full;
+        }
+
+        /// <summary>The payout without a Gameplay setting bonus (Relaxed).</summary>
         public static int Payout(int stars, int simComboCoins, double regionCoinFactor, bool reducedReplay)
         {
-            long gross = Scale(BaseCoins(stars), regionCoinFactor) + Scale(ComboCoins(simComboCoins), regionCoinFactor);
-            if (reducedReplay) gross = gross * ReplayPercent / 100;
-            return (int)gross;
+            return Payout(stars, simComboCoins, regionCoinFactor, reducedReplay, 0);
         }
 
         // ---- Gameplay setting coin bonus (owner Final Change 1, 2026-11-22) ----
@@ -94,8 +135,8 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>
-        /// Run coins with the Gameplay setting bonus: coins x (100 + percent) / 100, rounded half up. Applied to ALL run coins (level clear payout after the region factor and the
-        /// replay cut, Endless coins, Time Attack coins) before the x2 ad; never to the fixed hero milestone bonus.
+        /// Run coins with the Gameplay setting bonus: coins x (100 + percent) / 100, rounded half up. Applied to ALL run coins (level clear payout after the region factor,
+        /// Endless coins, Time Attack coins) before the 50 percent raise, the replay cut or daily cap and the x2 ad; never to the fixed hero milestone bonus.
         /// </summary>
         public static int ApplySettingBonus(long coins, int mode)
         {

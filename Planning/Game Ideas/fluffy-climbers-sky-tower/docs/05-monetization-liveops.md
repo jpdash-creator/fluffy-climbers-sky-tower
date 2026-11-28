@@ -1,5 +1,7 @@
 # 05 - Monetization and Live-Ops
 
+> **2026-11-28 (Final Bugs 3):** Daily 8,000 coins + 80 gems a day; Weekly 40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards; Main region 1 50,000 coins, 500 gems, 15 power-ups, 10 Momo cards; Shop heroes for coins (8,000 / 24,000 / 72,000 / 200,000 / 500,000) or gems (400 / 1,200 / 3,600 / 10,000 / 25,000), one button each; level and Endless coins 50 percent higher. Numbers: doc 27 section 0, doc 39 section 0.
+
 > **2026-11-01 update (economy re-check against the code, build v0.38.0.40):** this document was rewritten to match what the game sells today. The numbers (gems, coins and dollars for every item) are in [27-economy-tables-from-code.md](27-economy-tables-from-code.md); docs 20, 22 and 26 are the owner sources and win over this file; [08-rules-addendum.md](08-rules-addendum.md) section 8 holds the rate card. Rules now in force: **1 gem = 20 coins (fixed)**, **no gear** (removed 2026-10-24, doc 20), **no VIP tiers** (a Weekly and a Monthly Subscription instead), Iron and Gold chests, revive 5 then 10 gems. Earlier plans for a battle pass, Remove Ads, a starter pack, interstitials and a daily login streak are kept below only as **planned, not built**.
 
 ## 1. Revenue streams

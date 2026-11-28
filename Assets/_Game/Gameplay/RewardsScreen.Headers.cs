@@ -14,7 +14,7 @@ namespace FluffyClimbers.Gameplay
         // ---- header metrics ----
         static float TimerH { get { return Mathf.Max(96f, LineH(52) + 26f); } }
         const float ChestSize = 108f;
-        static float CellH { get { return 4f + ChestSize + 4f + LineH(BodyPx) + 2f + LineH(BodyPx) + 8f; } }
+        static float CellH { get { return 4f + ChestSize + 4f + LineH(BodyPx) + 2f * (2f + LineH(BodyPx)) + 8f; } }   // threshold, then up to two reward lines (coins, gems)
         const float StarRowH = 84f;
         static float TrackPanelH { get { return 12f + StarRowH + 8f + CellH + 12f; } }
         static float SummaryH { get { return Mathf.Max(96f, BarH + 28f); } }
@@ -112,7 +112,7 @@ namespace FluffyClimbers.Gameplay
             bar.offsetMax = new Vector2(-24f, BarH * 0.5f);
         }
 
-        /// <summary>Daily: points n/500 and a row of five gift chests with the thresholds under them (100 200 300 400 500) and their coins (250, 500, 750, 1K, 1.5K); a tap on a ready chest claims it.</summary>
+        /// <summary>Daily: points n/500 and a row of five gift chests with the thresholds under them (100 200 300 400 500), their coins (500, 1K, 1.5K, 2K, 3K) and below those their gems (10, 20, 50 from 300 points); a tap on a ready chest claims it.</summary>
         void BuildDailyTrack(RectTransform panel)
         {
             IReadOnlyList<RewardEntry> ms = progress.RewardDefs.DailyMilestones;
@@ -205,13 +205,6 @@ namespace FluffyClimbers.Gameplay
                 Image tick = CheckBadge(chest.transform, "Claimed", 48f);
                 UiKit.Place(tick.rectTransform, new Vector2(1f, 0f), new Vector2(6f, -4f), new Vector2(48f, 48f));
             }
-            bool extra = (e.Gems > 0 ? 1 : 0) + (e.Coins > 0 ? 1 : 0) + (e.PowerUps > 0 ? 1 : 0) > 1;
-            if (extra)
-            {
-                Image bolt = UiKit.AddImage(chest.transform, "Extra", e.PowerUps > 0 ? BoltSprite : CoinSprite, Color.white);
-                UiKit.Place(bolt.rectTransform, new Vector2(0f, 0f), new Vector2(-6f, -4f), new Vector2(40f, 40f));
-            }
-
             float lh = LineH(BodyPx);
             Color numColor = ready ? Theme.Ink : (reached ? Theme.Gold : Theme.OnGlassSoft);
             Text t = UiKit.AddText(cell, "Target", e.Target.ToString(CultureInfo.InvariantCulture), BodyPx, numColor, TextAnchor.UpperCenter, true);
@@ -224,15 +217,24 @@ namespace FluffyClimbers.Gameplay
             trt.offsetMin = new Vector2(0f, -(4f + ChestSize + 4f + lh));
             trt.offsetMax = new Vector2(0f, -(4f + ChestSize + 4f));
 
-            // the reward under the threshold: its picture and amount
-            Sprite pic; string count;
-            PrimaryReward(e, out pic, out count);
-            RectTransform rr = UiKit.Rect(cell, "Reward");
+            // the reward under the threshold, one line per kind with its own picture and amount: coins first, gems under them
+            float top = 4f + ChestSize + 4f + lh + 2f;
+            int line = 0;
+            if (e.Coins > 0) TrackRewardLine(cell, line++, top, lh, CoinSprite, Compact(e.Coins), ready);
+            if (e.Gems > 0) TrackRewardLine(cell, line++, top, lh, GemSprite, Compact(e.Gems), ready);
+            if (e.PowerUps > 0 && line < 2) TrackRewardLine(cell, line, top, lh, BoltSprite, "x" + e.PowerUps, ready);
+        }
+
+        /// <summary>One reward line of a track cell ("Reward" for the first, "Reward2" for the second): a small picture and the amount.</summary>
+        void TrackRewardLine(RectTransform cell, int line, float top, float lh, Sprite pic, string count, bool ready)
+        {
+            RectTransform rr = UiKit.Rect(cell, line == 0 ? "Reward" : "Reward2");
             rr.anchorMin = new Vector2(0f, 1f);
             rr.anchorMax = new Vector2(1f, 1f);
             rr.pivot = new Vector2(0.5f, 1f);
-            rr.offsetMin = new Vector2(0f, -(4f + ChestSize + 4f + lh + 2f + lh));
-            rr.offsetMax = new Vector2(0f, -(4f + ChestSize + 4f + lh + 2f));
+            float y = top + line * (lh + 2f);
+            rr.offsetMin = new Vector2(0f, -(y + lh));
+            rr.offsetMax = new Vector2(0f, -y);
             var hl = rr.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.spacing = 4f;
             hl.childAlignment = TextAnchor.MiddleCenter;
@@ -243,13 +245,6 @@ namespace FluffyClimbers.Gameplay
             Text ct = UiKit.AddText(rr, "Count", count, BodyPx, ready ? Theme.Ink : Color.white, TextAnchor.MiddleCenter, true);
             ct.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (ready) UiKit.OnPanel(ct);
-        }
-
-        void PrimaryReward(RewardEntry e, out Sprite pic, out string count)
-        {
-            if (e.Gems > 0) { pic = GemSprite; count = Compact(e.Gems); }
-            else if (e.Coins > 0) { pic = CoinSprite; count = Compact(e.Coins); }
-            else { pic = BoltSprite; count = "x" + e.PowerUps; }
         }
 
         // ---------------- Main: the pinned region strip ----------------

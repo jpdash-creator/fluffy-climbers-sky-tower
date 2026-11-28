@@ -160,7 +160,7 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// One-time re-roll under the new hero rules (owner Final Change 2, 2026-11-23): every owned upper-tier copy gets a fresh roll (stats inside the new bands AND its power(s)); tier and line are kept, nothing is lost. The copies keep
+        /// One-time re-roll under new hero rules (<see cref="SaveData.HeroRollRulesCurrent"/>; last change owner 2026-11-28): every owned upper-tier copy gets a fresh roll (stats inside the new ranges AND its power(s)); tier and line are kept, nothing is lost. The copies keep
         /// their card position, so the chosen copy stays valid. The purchase ledger keeps one roll per bought copy: the entry of a copy follows it to its new roll (matched by the roll counter), an entry without a match is re-rolled too.
         /// Stamps <see cref="SaveData.HeroRollRules"/>; runs on load and after a cloud save replaces the data. Idempotent.
         /// </summary>

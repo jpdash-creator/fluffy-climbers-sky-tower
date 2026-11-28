@@ -1,5 +1,7 @@
 # 08 - Rules Addendum (v2) - supersedes conflicting parts of docs 01, 02, 05
 
+> **Final Bugs 3 (owner 2026-11-28).** Level coins = (56 + 48 per star + 4 per combo step) x region factor x setting bonus, then x 1.5 rounded to 10 (region 1: 80 / 160 / 230 / 300); a 3-star replay pays 25 percent of that, rounded to 10; Endless and Time Attack coins x 1.5 rounded to 10 after the daily cap. Shop heroes cost coins (8,000 / 24,000 / 72,000 / 200,000 / 500,000) or gems (400 / 1,200 / 3,600 / 10,000 / 25,000), the player's choice. Rewards: doc 39 section 0. These win over older numbers below.
+
 Source: the nine additional rules from the product owner, plus the clarifying answers.
 
 > **2026-11-01 (economy and gear update):** all coin, gem, price, reward, chest and revive numbers in this document were re-checked against the code (build v0.38.0.40). The authoritative economy tables, with gems, coins and dollars for every item, are in [27-economy-tables-from-code.md](27-economy-tables-from-code.md); docs 20, 22 and 26 are the owner sources. Rules now in force: **1 gem = 20 coins (fixed)**, **no gear anywhere**, Iron and Gold chests, a Weekly/Monthly Subscription instead of VIP tiers, revive 5 then 10 gems. Sections 7 and 8 and the economy blocks at the end of this file were rewritten; leaderboards, scroll, jump numbers and the map are unchanged.

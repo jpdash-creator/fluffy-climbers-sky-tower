@@ -711,25 +711,23 @@ namespace FluffyClimbers.Economy
             result.NewBest = floors > result.BestBefore;
             if (result.NewBest && !timeAttack) Data.EndlessBest[regionId] = floors;   // the Endless best is only ever set by Endless runs
 
-            // Final Change 1 (owner 2026-11-22): the Gameplay setting bonus applies to the full-rate coins (floors and combo x region factor), BEFORE the daily-cap halving.
-            int plain = EndlessRewards.FullRateCoins(floors, comboCoins, region.CoinFactor);   // without the setting bonus
+            // Final Change 1 (owner 2026-11-22): the Gameplay setting bonus applies to the table coins (floors and combo x region factor), BEFORE the daily-cap halving.
+            // Final Bugs 3 (owner 2026-11-28): the final total (after the cap) is 50 percent higher, rounded to 10 (EndlessRewards.PaidCoins).
             int full = EndlessRewards.FullRateCoins(floors, comboCoins, region.CoinFactor, mode);
-            int plainPaid = plain;   // what the run would have paid without the bonus (same cap rule): the difference is the bonus part of the paid coins
             result.Mode = mode;
             result.SettingBonusPercent = FluffyClimbers.Simulation.CoinPayoutRules.SettingBonusPercent(mode);
             result.FullRateCoins = full;
-            result.ComboCoins = (int)(((long)(comboCoins < 0 ? 0 : comboCoins) * (long)Math.Round(region.CoinFactor * 10000) + 5000) / 10000);
+            long comboScaled = ((long)(comboCoins < 0 ? 0 : comboCoins) * (long)Math.Round(region.CoinFactor * 10000) + 5000) / 10000;
+            result.ComboCoins = (int)(comboScaled * FluffyClimbers.Simulation.CoinPayoutRules.PayoutBoostPercent / 100);
             result.Coins = full;
             if (full > 0)
             {
                 if (Data.EndlessDay != dayKey) { Data.EndlessDay = dayKey; Data.EndlessRunsToday = 0; }
                 EconomyConfigDef eco = repo.RemoteConfig.Economy;
-                if (Data.EndlessRunsToday >= eco.EndlessCoinDailyFullRateRuns)
-                {
-                    result.OverCap = true;
-                    result.Coins = EndlessRewards.OverCapCoins(full, eco.EndlessCoinOverCapMultiplier);
-                    plainPaid = EndlessRewards.OverCapCoins(plain, eco.EndlessCoinOverCapMultiplier);
-                }
+                result.OverCap = Data.EndlessRunsToday >= eco.EndlessCoinDailyFullRateRuns;
+                result.Coins = EndlessRewards.PaidCoins(floors, comboCoins, region.CoinFactor, mode, result.OverCap, eco.EndlessCoinOverCapMultiplier);
+                // what the run would have paid without the bonus (same cap rule): the difference is the bonus part of the paid coins
+                int plainPaid = EndlessRewards.PaidCoins(floors, comboCoins, region.CoinFactor, 0, result.OverCap, eco.EndlessCoinOverCapMultiplier);
                 result.SettingBonusCoins = result.Coins > plainPaid ? result.Coins - plainPaid : 0;
                 Data.EndlessRunsToday++;
                 result.RunsToday = Data.EndlessRunsToday;

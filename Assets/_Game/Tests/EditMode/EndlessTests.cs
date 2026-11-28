@@ -47,9 +47,10 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RegionFactorScalesTheCoinsAndRoundsHalfUp()
         {
-            Assert.AreEqual(100, EndlessRewards.FullRateCoins(100, 1.0));
-            Assert.AreEqual(150, EndlessRewards.FullRateCoins(100, 1.5));
-            Assert.AreEqual(1, EndlessRewards.FullRateCoins(2, 1.03));   // 1.03 rounds to 1
+            Assert.AreEqual(150, EndlessRewards.FullRateCoins(100, 1.0));   // 100 x 1.5
+            Assert.AreEqual(230, EndlessRewards.FullRateCoins(100, 1.5));   // 150 x 1.5 = 225 -> 230
+            Assert.AreEqual(1, EndlessRewards.TableCoins(2, 0, 1.03));      // 1.03 rounds to 1
+            Assert.AreEqual(0, EndlessRewards.FullRateCoins(2, 1.03));      // 1.5 -> 0
             Assert.AreEqual(5, EndlessRewards.OverCapCoins(10, 0.5));
             Assert.AreEqual(3, EndlessRewards.OverCapCoins(5, 0.5));     // 2.5 rounds up
         }
@@ -73,7 +74,7 @@ namespace FluffyClimbers.Tests
             }
             EndlessReward over = svc.ApplyEndlessRun(region1.Id, 100, Day1);
             Assert.IsTrue(over.OverCap);
-            Assert.AreEqual(EndlessRewards.OverCapCoins(full, repo.RemoteConfig.Economy.EndlessCoinOverCapMultiplier), over.Coins);
+            Assert.AreEqual(EndlessRewards.PaidCoins(100, 0, region1.CoinFactor, 0, true, repo.RemoteConfig.Economy.EndlessCoinOverCapMultiplier), over.Coins);   // halved, then 50 percent more
             Assert.AreEqual(full, over.FullRateCoins);
             Assert.AreEqual(cap + 1, svc.EndlessRunsOn(Day1));
             Assert.AreEqual(full * cap + over.Coins, svc.Coins);

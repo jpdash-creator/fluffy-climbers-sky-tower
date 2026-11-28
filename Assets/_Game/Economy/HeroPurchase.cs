@@ -7,6 +7,7 @@ namespace FluffyClimbers.Economy
     {
         Ok,
         NotEnoughCoins,
+        NotEnoughGems,
         /// <summary>No hero of that rarity exists in an open region (today Rare, Elite and Legendary). Nothing is charged.</summary>
         NoHeroes,
         /// <summary>The rarity is not sold, or the picked hero has no inventory row. Nothing is charged.</summary>
@@ -14,7 +15,7 @@ namespace FluffyClimbers.Economy
     }
 
     /// <summary>
-    /// The Shop "Heroes" section (Bug List 4 E2, docs/26 section 8b). Pure rules, no Unity types. Five cards: Common, Uncommon, Rare, Elite (code tier Epic), Legendary (Common added 2026-11-13). Buying pays COINS (no gem option, owner Bug List Shop 2a) and
+    /// The Shop "Heroes" section (Bug List 4 E2, docs/26 section 8b). Pure rules, no Unity types. Five cards: Common, Uncommon, Rare, Elite (code tier Epic), Legendary (Common added 2026-11-13). Each card is sold for COINS or for GEMS, the player's choice (owner Final Bugs 3, 2026-11-28), and
     /// adds exactly ONE copy of a RANDOM hero of that rarity chosen among the heroes whose region is open (same open-region rule as the bundle card, <see cref="BundleCards"/>).
     /// A Common card is a region base hero (Momo for region 1, ...), drawn among the open regions like a Common chest card (<see cref="ChestRolls.Pool"/>). The pick is repeatable from the per-account seed and a counter, never from UnityEngine.Random.
     /// </summary>
@@ -24,17 +25,25 @@ namespace FluffyClimbers.Economy
         public static readonly CharacterRarity[] Tiers = { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare, CharacterRarity.Epic, CharacterRarity.Legendary };
 
         /// <summary>
-        /// THE ONE TABLE: coin price of one hero card per tier, same order as <see cref="Tiers"/>: Common 8,000, Uncommon 24,000, Rare 72,000, Epic (Elite) 200,000, Legendary 500,000
-        /// (owner Final Change 1, 2026-11-22; before: 2,000 / 5,000 / 12,000 / 32,000 / 80,000). Gem value of a card = price / 20 = 400 / 1,200 / 3,600 / 10,000 / 25,000 (chest and bundle worth numbers).
-        /// The owner may change the numbers here only.
+        /// THE TWO PRICE TABLES, same order as <see cref="Tiers"/> (owner Final Bugs 3, 2026-11-28). Coins: Common 8,000, Uncommon 24,000, Rare 72,000, Epic (Elite) 200,000,
+        /// Legendary 500,000 (as since 2026-11-22). Gems: 400 / 1,200 / 3,600 / 10,000 / 25,000 = coins / 20; the gem prices are also the gem value of a card in the chest and
+        /// bundle worth. The owner may change the numbers here only.
         /// </summary>
-        public static readonly int[] Prices = { 8000, 24000, 72000, 200000, 500000 };
+        public static readonly int[] CoinPrices = { 8000, 24000, 72000, 200000, 500000 };
+        public static readonly int[] GemPrices = { 400, 1200, 3600, 10000, 25000 };
 
         /// <summary>Coin price of a hero card of this rarity, 0 when the rarity is not sold.</summary>
         public static int CoinPrice(CharacterRarity rarity)
         {
             int i = System.Array.IndexOf(Tiers, rarity);
-            return i >= 0 ? Prices[i] : 0;
+            return i >= 0 ? CoinPrices[i] : 0;
+        }
+
+        /// <summary>Gem price of a hero card of this rarity, 0 when the rarity is not sold.</summary>
+        public static int GemPrice(CharacterRarity rarity)
+        {
+            int i = System.Array.IndexOf(Tiers, rarity);
+            return i >= 0 ? GemPrices[i] : 0;
         }
 
         /// <summary>The rarity word the player sees ("Elite" for Epic).</summary>
@@ -71,7 +80,7 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// Short property lines of a tier for the "i" popup, read from <see cref="TierRules"/> (docs/34 section 2b): powers and cooldown, the Jump band of the rarity (HeroIndex),
+        /// Short property lines of a tier for the "i" popup, read from <see cref="TierRules"/> (docs/34 section 2b): powers and cooldown, the stat bands of the rarity (HeroIndex),
         /// the run bonus ranges. Three lines (two for Common), empty list for an unknown tier.
         /// </summary>
         public static List<string> InfoLines(CharacterRarity rarity)
@@ -88,7 +97,7 @@ namespace FluffyClimbers.Economy
                 return lines;
             }
             lines.Add(r.PowerCount == 0 ? "No hero power" : (r.PowerCount == 1 ? "1 hero power, rolled per card, free once per run" : r.PowerCount + " hero powers, rolled per card, free once per run (shared)"));
-            lines.Add(TierRules.JumpBandText(rarity) + " over the Common hero of the line (Jump, Speed, Control, Wall Bounce)");
+            lines.Add(TierRules.StatBandText(rarity) + "; each card rolls its own numbers");
             int slot = (int)rarity;   // owner 2026-11-13: milestone bonus on the first clear of levels 5/10/15/20/25 (CoinPayoutRules tables)
             lines.Add("Milestone bonus +" + FluffyClimbers.Simulation.CoinPayoutRules.HeroBonusCoins(slot) + " coins +" + FluffyClimbers.Simulation.CoinPayoutRules.HeroBonusGemsByRarity[System.Math.Min(slot, FluffyClimbers.Simulation.CoinPayoutRules.HeroBonusGemsByRarity.Length - 1)] + " gems");
             return lines;

@@ -37,11 +37,11 @@ Subscription rows: prices and contents of Final Change 1 (owner 2026-11-22; befo
 
 | Constant | Name (= key in `ads_config.json` `rewardedAdUnitIds`) | Where | State |
 |---|---|---|---|
-| Revive | `revive` | Failed overlay: BOTH ad revives of a run (1st and 2nd, max 2 ads per run; gems 5 then 10 stay the alternative) | **Built** |
+| Revive | `revive` | Failed overlay: all ad revives of a run (max 3 ads per run, owner 2026-11-28; gems 5 then 10 stay the alternative) | **Built** |
 | DoubleReward | `double_reward` | Results after a win: x2 button (Ads icon + "x2"), adds the level's PayoutCoins once more; hidden when no ad is ready or already used | **Built** (2026-11-17) |
 | DailyPowerUp | `daily_powerup` | Rewards > Daily tab card: 1 seeded-random implemented power-up per local day; reads "Claimed" afterwards | **Built** (2026-11-17) |
 | ShopFreeGems | `shop_free_gems` | Shop, small capped gem reward | Planned, optional |
-| RestartInterstitial | `interstitialAdUnitIds.restart` (INTERSTITIAL, not rewarded) | Before the player leaves a run (Final Bugs 1 item 7, 2026-11-26). (a) PAUSED run (pause popup or the "Get ready" pause after a revive): Restart, Shop or Home attempt an ad EVERY time, no counting. (b) FAILED-type exits (Retry, Shop, Home or X on any failed popup, Endless and Time Attack game over, Results Play again, Next level, Home): every 2nd exit event, own counter. Shared: consent given, an ad already loaded, Remove Ads off, at least 120 s since the last interstitial closed (shared by (a) and (b), no two ads back to back); navigation always continues when no ad shows (never delays the retry, CUX-7) | **Built** (2026-11-17) |
+| RestartInterstitial | `interstitialAdUnitIds.restart` (INTERSTITIAL, not rewarded) | Before the player leaves a run (Final Bugs 1 item 7, 2026-11-26; changed by the owner 2026-11-28). Every 2nd exit event of any kind, ONE shared counter: leaving a PAUSED run (pause popup or the "Get ready" pause after a revive) through Restart, Shop or Home, and failed or finished exits (Retry, Shop, Home or X on any failed popup, Endless and Time Attack game over, Results Play again, Next level, Home). Guards: consent given, an ad already loaded, Remove Ads off, at least 120 s since the last interstitial closed; a blocked candidate starts the count over; navigation always continues when no ad shows (never delays the retry, CUX-7) | **Built** (2026-11-17) |
 
 Interstitial rule = `InterstitialPolicy` (pure, tested). `ads_config.json` `interstitialAdUnitIds {default, restart}`: placeholders `REPLACE_WITH_INTERSTITIAL_UNIT_ID`; a release build with placeholders shows NO interstitial and logs once; dev builds use Google's sample interstitial `ca-app-pub-3940256099942544/1033173712`. No banners.
 

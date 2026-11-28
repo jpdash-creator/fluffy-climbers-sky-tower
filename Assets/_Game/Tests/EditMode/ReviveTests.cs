@@ -136,7 +136,7 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void AfterAnAdReviveTheNextAdIsSixtySecondsAndGemsStayFive()
+        public void AfterAnAdReviveTheNextAdIsThirtySecondsAndGemsStayFive()
         {
             progress.AddGems(12);
             RunSession s = NewDeadSession();
@@ -145,22 +145,27 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(s.TryReviveFree());
             Kill(s);
             Assert.IsTrue(s.AdReviveOffered);
-            Assert.AreEqual("revive_60", s.Revive.NextAdPlacement);
+            Assert.AreEqual("revive_30", s.Revive.NextAdPlacement);
             Assert.AreEqual(5, s.NextReviveCost, "an ad does not make gems dearer");
             s.MarkAdWatched();
             Assert.IsTrue(s.TryReviveFree());
             Kill(s);
-            Assert.IsFalse(s.AdReviveOffered, "no ads after two in a run");
+            Assert.IsTrue(s.AdReviveOffered, "a third ad is offered");
+            Assert.AreEqual("revive_60", s.Revive.NextAdPlacement);
             s.MarkAdWatched();
-            Assert.IsFalse(s.TryReviveFree(), "a third free revive is refused");
+            Assert.IsTrue(s.TryReviveFree());
+            Kill(s);
+            Assert.IsFalse(s.AdReviveOffered, "no ads after three in a run");
+            s.MarkAdWatched();
+            Assert.IsFalse(s.TryReviveFree(), "a fourth free revive is refused");
             Assert.IsTrue(s.TryRevive(progress));
             Assert.AreEqual(7, progress.Gems);
         }
 
         [Test]
-        public void BothRevivesOfARunCanBeFreeByAdAndAThirdNeedsGems()
+        public void ThreeRevivesOfARunCanBeFreeByAdAndAFourthNeedsGems()
         {
-            // owner 2026-11-17: the second revive is also free by rewarded ad (max 2 ads per run); gems stay the alternative and an unready ad means gems only
+            // owner 2026-11-28: three revives of a run can be free by rewarded ad; gems stay the alternative and an unready ad means gems only
             RunSession s = NewDeadSession();
             Assert.IsTrue(s.AdReviveOffered);
             s.MarkAdWatched();
@@ -169,9 +174,13 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(s.AdReviveOffered, "the 2nd revive is offered by ad too");
             s.MarkAdWatched();
             Assert.IsTrue(s.TryReviveFree(), "2nd revive by ad");
-            Assert.AreEqual(2, s.Revive.AdsUsed);
             Kill(s);
-            Assert.IsFalse(s.AdReviveOffered, "no third ad");
+            Assert.IsTrue(s.AdReviveOffered, "the 3rd revive is offered by ad too");
+            s.MarkAdWatched();
+            Assert.IsTrue(s.TryReviveFree(), "3rd revive by ad");
+            Assert.AreEqual(3, s.Revive.AdsUsed);
+            Kill(s);
+            Assert.IsFalse(s.AdReviveOffered, "no fourth ad");
             Assert.AreEqual(5, s.NextReviveCost, "gems still cost 5 for the first gem revive: ads never make them dearer");
         }
 

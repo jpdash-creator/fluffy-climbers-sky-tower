@@ -13,7 +13,7 @@ Rules:
     ("hiddenCard": true). Every bundle has coins or a power-up (or both). Which hero is drawn when the bundle is bought (odds Common 50,
     Uncommon 40, Rare 10; only heroes of open regions) is decided by the game (BundleCards.cs); the file never names a hero.
   - Worth in gems = coins / 20 + power-ups at their shop gem prices (100 / 150 / 200, POWERUPS below = Content/economy/powerups.json) + the
-    EXPECTED gem value of the card (CARD_TIERS below = BundleCards.TierGems = 400 / 1,200 / 3,600, the hero card coin price / 20: expected 1,040).
+    EXPECTED gem value of the card (CARD_TIERS below = BundleCards.TierGems = 400 / 1,200 / 3,600, the hero card shop gem price: expected 1,040).
     Worth multiplier = worth / gems paid, between 3.0 and 6.0 for EVERY bundle. Each bundle draws a target multiplier uniformly inside the part
     of that band its price allows, and the contents are sized DIRECTLY to it (no legacy sizing, no coin cut). The card alone is 1,040 gems, so a
     200 gem bundle is already worth 5.2 times its price: cheap bundles are the card plus one small extra and sit near the top of the band; from
@@ -49,7 +49,7 @@ SEED_SALT = 20261122                     # new seed (the previous pools used 202
 NAME_SEED = 22112026                     # new name shuffle (the previous pools used 31102026, 5112026 and 8112026)
 
 # hidden card: tier -> (draw weight, gem value). Order = Common, Uncommon, Rare. Equal to BundleCards.Weights / TierGems.
-# Gem value = coin price of the card / 20 (owner Final Change 1: Common 8,000, Uncommon 24,000, Rare 72,000 coins), so 400 / 1,200 / 3,600.
+# Gem value = the Heroes shop gem price of the card (owner Final Bugs 3, 2026-11-28: Common 400, Uncommon 1,200, Rare 3,600 gems).
 CARD_TIERS = [("Common", 50, 400), ("Uncommon", 40, 1200), ("Rare", 10, 3600)]
 CARD_WEIGHT_TOTAL = sum(w for _, w, _ in CARD_TIERS)
 CARD_EXPECTED_GEMS = sum(w * g for _, w, g in CARD_TIERS) / float(CARD_WEIGHT_TOTAL)

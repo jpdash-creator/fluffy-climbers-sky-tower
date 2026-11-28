@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Privacy Policy
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
 > **In short**
 >
@@ -111,7 +111,7 @@ Purchases, refunds and subscription management are governed by the [Google Play 
 
 ## 6. Advertising
 
-The Game is free to download and is partly funded by **rewarded video ads** and **interstitial ads**. A rewarded ad plays only after you tap an ad button (to revive, to double the coins of a level, or to get the daily free power-up), and you can always decline. An interstitial is a full-screen ad shown when you restart or leave a run: when you choose Restart, Shop or Home in the pause menu (including the pause after a revive) the Game tries to show one every time; after a failed or finished run (for example Retry, Next, Shop or Home) it tries on every second such action. In both cases never within two minutes of the previous interstitial, and only when an ad is already loaded (otherwise you go on at once). There are no banner ads. The one-time purchase **Remove Ads** switches off all interstitials and gives every ad reward at once without an ad; the advertising software itself still starts and loads ads in the background, as described below.
+The Game is free to download and is partly funded by **rewarded video ads** and **interstitial ads**. A rewarded ad plays only after you tap an ad button (to revive, to double the coins of a level, or to get the daily free power-up), and you can always decline. An interstitial is a full-screen ad shown when you restart or leave a run: this applies whether the run is paused (including the pause after a revive), failed or finished (for example Restart, Retry, Play again, Next, Shop or Home). All these actions share one count and the Game tries to show an ad on every second one, never within two minutes of the previous interstitial, and only when an ad is already loaded (otherwise you go on at once). There are no banner ads. The one-time purchase **Remove Ads** switches off all interstitials and gives every ad reward at once without an ad; the advertising software itself still starts and loads ads in the background, as described below.
 
 The ad software itself, however, starts together with the Game: once your consent choices are known (see "Consent and your ad choices" below) it initialises and loads the next rewarded ad and interstitial ad in advance, so that the ad is ready when you ask for it. The data listed below is therefore sent from the first launch of each play session, whether or not you ever watch an ad. Where the law requires consent, nothing is requested until you have answered the consent form.
 

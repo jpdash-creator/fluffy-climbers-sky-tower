@@ -227,9 +227,10 @@ namespace FluffyClimbers.Simulation
         /// level 1, 0.05); the layout difficulty per row comes from the offset and the level of the floor (LevelForFloor, DifficultyAt).
         /// <paramref name="difficultyFloors"/> is kept for the remote config but no longer used: the old 400-floor ramp is replaced by the endless cycle.
         /// </summary>
-        public static LevelSpec MakeSpec(int seed, Fx regionOffset, SignatureKind signature, int difficultyFloors, int levelsInRegion = SimConfig.LevelsPerRegion, bool timeAttack = false)
+        public static LevelSpec MakeSpec(int seed, Fx regionOffset, SignatureKind signature, int difficultyFloors, int levelsInRegion = SimConfig.LevelsPerRegion, bool timeAttack = false, LayoutSpec[] cycleLayouts = null)
         {
             LevelSpec spec = new LevelSpec();
+            spec.CycleLayouts = cycleLayouts;
             spec.Seed = seed;
             spec.Endless = true;
             spec.TimeAttack = timeAttack;
@@ -241,6 +242,12 @@ namespace FluffyClimbers.Simulation
             spec.Signature = signature;
             spec.Goal = new GoalSpec { Type = GoalType.ReachFloor, Value = int.MaxValue };
             return spec;
+        }
+
+        /// <summary>The layout targets of campaign level <paramref name="level"/> in this run, null when the region has none (difficulty-driven draws).</summary>
+        public LayoutSpec LayoutFor(int level)
+        {
+            return spec.CycleLayouts != null && level >= 0 && level < spec.CycleLayouts.Length ? spec.CycleLayouts[level] : null;
         }
 
         /// <summary>The kinds a special row of campaign level <paramref name="level"/> may carry in this region: exactly SpecialPlatforms.Options of that level (level 1 has no hazard types).</summary>
@@ -419,7 +426,9 @@ namespace FluffyClimbers.Simulation
             patternLeft--;
             int rowPattern = r > LevelGenerator.FixedRows ? pattern : 0;
 
+            LayoutSpec layout = LayoutFor(level);
             Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
+            if (layout != null) gap = layout.DrawGap(spec.Seed, r);   // the layout targets of the floor's campaign level
             gap = Fx.Min(gap, cfg.NormalGapMax);
             if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
             bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // Final Change 6: a lone jelly pad launches; the next row stays close
@@ -444,6 +453,7 @@ namespace FluffyClimbers.Simulation
             if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
             else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
             w = Fx.Clamp(w, minWidth, maxWidth);
+            if (layout != null) w = layout.DrawWidth(spec.Seed, r);
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
             if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
             w = LevelBuilder.SnapWidth(w, kind);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
@@ -455,6 +465,7 @@ namespace FluffyClimbers.Simulation
             Fx jm = prevKind == PlatformKind.Sticky ? cfg.StickyJumpMultiplier : Fx.One;
             if (prevKind == PlatformKind.UndertowPad) jm = cfg.UndertowReachFactor;   // layout rule only (Undertow Pad has no physics of its own since 2026-11-27; kept so layouts do not change)
             Fx offFrac = rng.Range(Fx.Lerp(offEasyLo, offHardLo, d), Fx.Lerp(offEasyHi, offHardHi, d));
+            if (layout != null) offFrac = offFrac * layout.OffsetPercent / 100;
             Fx dx = offFrac * screen;
             Fx dxLimit = cfg.LayoutMaxReachDx(gap, jm) * 6 / 10 + (prevW + w) / 2 + half;
             if (afterBounce) dxLimit = Fx.Min(dxLimit, cfg.BounceNextDxMax + (prevW + w) / 2);
@@ -466,7 +477,7 @@ namespace FluffyClimbers.Simulation
             if (rowPattern == 2)
             {
                 dir = prevX < screen / 2 ? 1 : -1;
-                dx = Fx.Max(dx, screen / 3);
+                dx = Fx.Max(dx, layout != null ? screen / 3 * layout.OffsetPercent / 100 : screen / 3);
                 dx = Fx.Min(dx, dxLimit);
             }
             if (prevKind == PlatformKind.DewdropMirrorLeaf || prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes

@@ -95,7 +95,7 @@ namespace FluffyClimbers.Simulation.FinalBugsModes
 
         static LevelSpec MakeSpec(Job j, Fx offset, SignatureKind signature)
         {
-            return EndlessTower.MakeSpec(j.Seed, offset, signature, 400, SimConfig.LevelsPerRegion, j.TimeAttack);
+            return EndlessTower.MakeSpec(j.Seed, offset, signature, 400, SimConfig.LevelsPerRegion, j.TimeAttack, FluffyClimbers.Simulation.Tests.ContentLoader.CycleLayouts(j.Region));
         }
 
         /// <summary>Mirror of GameSession.ApplyDifficulty + BuildRunCfg(playRegion) for a Common hero.</summary>

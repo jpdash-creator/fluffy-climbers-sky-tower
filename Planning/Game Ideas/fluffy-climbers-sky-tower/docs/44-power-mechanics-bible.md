@@ -81,6 +81,8 @@ Global values that do not change per hero (`SimConfig`): gravity 40 u/s2, `JumpS
 
 ## 4. The rarity rules
 
+**History.** Sections 4 to 10 describe the earlier rules; the ranges and gates in force are in sections 11 to 14.
+
 | Rule | Common | Uncommon | Rare | Elite | Legendary |
 |---|---|---|---|---|---|
 | Jump band (percent of launch speed over the default 19.0, whole percent, both ends included) | 0 to 5 | 6 to 10 | 10 to 15 | 15 to 20 | 20 to 25 |
@@ -343,49 +345,73 @@ The level 15 target is Momo's own value of the tier measured with the same fast 
 
 **Rule.** Every upper-tier hero (Uncommon, Rare, Elite, Legendary; Momo's four upper tiers included) has a POOL of physics variants. Pool entry 0 is the hero's row in `HeroTable.cs`; entries 1.. are `HeroVariants.cs`. When a player first obtains the hero (merge, chest, bundle, reward), `HeroRolls.Pick(accountSeed, heroId, counter)` deals ONE entry (pure integer function, splitmix64 over the seed, the FNV hash of the hero id and the roll counter, so a server can recompute it). The stats are shown on the hero stats sheet and used in every run of that player. Common heroes (and Momo Common, the 19.0 reference) are NOT rolled: one fixed row.
 
-**Validity.** Every pool entry passed the same measured Forgiveness Index gate as a table row (section 4), over all shipped levels (125). So two players with the same hero see slightly different numbers, never a stronger or weaker hero. Everything counts on the boards: the leaderboard service replays a run with the variant the player holds (the first variant used per hero is stored in `players/{uid}.heroVariants`, `Planning/LEADERBOARD-DESIGN.md` section 5.6).
+**Validity.** Every pool entry passed the same measured Forgiveness Index gate as a table row (section 13), over all shipped levels (125), at home and with the region penalty. So two players with the same hero see slightly different numbers, never a stronger or weaker hero. Everything counts on the boards: the leaderboard service replays a run with the variant the player holds (the first variant used per hero is stored in `players/{uid}.heroVariants`, `Planning/LEADERBOARD-DESIGN.md` section 5.6).
 
-**Pipeline.** `Tests/Simulation/hero_gen/variants.csv` (columns id,variant,launchTenths,speed,control,wall,fi15,mean75,maxdev,attempt) is written by `HeroVariantGeneratorTests` (`HERO_VAR=1`, engine `HeroVariantEngine.cs`, Momo's per-layout reference cached in `FI_REFERENCE_VAR.csv` with a fingerprint of the levels); `python Tools/hero_table_gen.py` turns it into `Assets/_Game/Economy/HeroVariants.cs` (never hand-edit; `--check` covers both generated files). Checked again by `HeroVariantTests`. Roll storage: `Economy/ProgressService.HeroRolls.cs`.
+**Pipeline.** `Tests/Simulation/hero_gen/variants.csv` (columns id,variant,launchTenths,speed,control,wall,fi15,mean75,maxdev,attempt,away) is written by `Tools/hero_band_select.py --apply` from the measured table (section 13); `python Tools/hero_table_gen.py` turns it into `Assets/_Game/Economy/HeroVariants.cs` (never hand-edit; `--check` covers both generated files). Checked again by `HeroVariantTests`. Roll storage: `Economy/ProgressService.HeroRolls.cs`.
 
 
-## 12. Region penalty (owner Final Change 2, 2026-11-23)
+## 12. Region penalty (owner Final Change 2, 2026-11-23; points changed 2026-11-28)
 
 **Rule.** A non-Common hero played away from its HOME region (the region of its line's Common hero: Momo R1, Capi R2, Otto R3, Bonbon R4, Bao R5; the other 20 lines use their own Common's region) loses part of its stat gain over that Common hero on all four physics numbers. Campaign levels use the level's region; Endless and Time Attack use the region they are started from. Common heroes and the home region are never penalised.
 
-| Tier | Points off the gain | Plays like | Powers away from home |
-|---|---|---|---|
-| Uncommon | -5 | Common | none to lose |
-| Rare | -3 | Uncommon | its single power is off |
-| Elite | -7 | Uncommon | its single power is off |
-| Legendary | -8 | Rare | ONE of its two powers is off |
+| Tier | Points of the Common stat taken off | Powers away from home |
+|---|---|---|
+| Uncommon | 7 | none to lose |
+| Rare | 5 | its single power is off |
+| Elite | 10 | its single power is off |
+| Legendary | 10 | ONE of its two powers is off |
 
-**Formula** (integer, `Economy/HeroRegionPenalty.cs`): per stat `stat' = stat - round(commonStat * points / 100)`, round half up, never below the Common value of the line (a stat already below Common is left as it is). Launch is in tenths. Speed and Control are whole numbers, so a small cut on a small stat can round to 0 (Speed 9 loses 0 at 5 points); that is the accepted rounding. Because the cut is in points of the Common stat, a Rare at +6..+10 percent plays at +3..+7 (the Uncommon band), an Elite at +10..+14 plays at +3..+7, a Legendary at +14..+18 plays at +6..+10 (the Rare band): the penalised FI sits in the lower tier's band by construction (`HeroRegionPenaltyTests.APenalisedHeroLandsInTheBandOfTheLowerTierByConstruction`); it is not re-measured.
+**Formula** (integer, `Economy/HeroRegionPenalty.cs`): per stat `stat' = stat - round(commonStat * points / 100)`, round half up, never below the Common value of the line. Launch is in tenths. Speed and Control are whole numbers, so a small cut can round to 0 (Speed 9 loses 0 at 5 points, 1 at 7 or 10). The away numbers are NOT meant to equal a lower tier; they are measured and must pass the same Forgiveness Index window as the home numbers (section 13, `HeroPenaltyFinalTableTests`). Momo's table rows away from home: Uncommon 19.8/9/29/78, Rare 20.9/10/30/84, Elite 20.7/10/30/83, Legendary 21.7/10/32/86.
 
 **Legendary power.** The disabled power is drawn ONCE per run from the run seed and the hero id (`HeroRegionPenalty.DisabledPowerIndex`: FNV-1a of the id mixed with the seed, a splitmix32 finaliser, no global RNG): the layout attempt seed for levels, the tower seed for Endless and Time Attack. The run screen intro names it ("Slow Time is off"). The hero's one free use per run is unchanged.
 
-**Where it runs.** Client: `GameSession.BuildRunCfg(playRegion)` (stats) and `RunSession.ApplyHeroPowers` (powers). Server: `RunReplayer.Replay` (`ApplyHeroIn`) calls the same pure functions with the submission's region and seed, so a replay equals the live run (`RegionPenaltyReplayTests`). Level and Endless popups show a penalty icon (`PenaltyUi`, painted sprite `Resources/Art/Ui/icon_penalty` when it exists, code-drawn warning triangle otherwise) next to PLAY / START with the short message, tap for the full text.
+**Where it runs.** Client: `GameSession.BuildRunCfg(playRegion)` (stats) and `RunSession.ApplyHeroPowers` (powers). Server: `RunReplayer.Replay` calls the same pure functions with the submission's region and seed, so a replay equals the live run (`RegionPenaltyReplayTests`). Level and Endless popups show a penalty icon (`PenaltyUi`) next to PLAY / START with the short message, tap for the full text.
 
-## 13. Stat bands over the line's Common hero and FI windows (owner Final Change 2, 2026-11-23): FINAL
+## 13. Stat ranges per rarity and the FI window (owner 2026-11-28): FINAL
 
-**Rule.** Every non-Common hero is a band over the Common hero of ITS line on ALL FOUR numbers: Uncommon +3 to +7 percent, Rare +6 to +10, Elite +10 to +14, Legendary +14 to +18; the other Commons are -3 to +3 percent of Momo Common. A value is the reference x (100 + pct) / 100 rounded half up to the stat's unit (`HeroIndex.BandPctMin/Max`, `BandRange`, `ValidateBands`; launch in tenths, speed and control whole numbers, wall in hundredths). Forgiveness Index windows (Momo Common = 1.000): Common and Uncommon 1.00, Rare and Elite 1.00 to 1.03, Legendary 1.00 to 1.05, with the tolerance `HeroIndex.FiTolerance` = 0.005 on every window edge: the MEAN FI over all 125 shipped levels inside the widened window, level 15 of Region 1 within 0.02 more, no level more than 0.10 outside. Owner decisions: Momo Common's control 30 became 29 (the anchor is re-measured, FI = 1.000 by definition), the legal launch floor fell from 19.0 to 18.4 (`HeroIndex.LaunchMinTenths` = 184). The old Ladder Final, the old tier gates and the old Jump bands are gone; `HeroIndex.MomoCommon` is the anchor.
+**Rule.** Each stat has its own range per rarity (`HeroIndex`). Percentages are over the Common hero of the line (all five Commons launch at 19.2).
 
-**What the measurement showed.** FI table `Tests/Simulation/hero_gen/fi_cells.csv` (`HeroFiCellsTests`, `HERO_FI=1`; fast probe, 24 layouts, every key on every level; a key's FI is its cell over the anchor's on the same level). Control above 30 costs about 9 percent FI (the cliff), speed 10 over 9 about 4 percent, one launch tenth is worth about +0.4 percent. With Momo's old control 30 and launch 190, Momo Uncommon (best 0.963) and Rare (best 0.993) could not reach their windows. With the anchor 19.2 / 9 / 29 / 77 every tier has legal rows, but the windows meet on a razor edge: Rare needs a Common launch of at least 192 (its top row must reach 0.995), Legendary one of at most 192 (its lowest legal row is 1.050 against 1.055), so ALL five Commons have launch 192 and speed 9; they differ in control (Momo 29, the other four 28) and wall. Uncommon has only the rows 201/10/29 and 201/10/30 (speed 10 is needed to stay at FI 1.00), so Momo's Uncommon pool has 4 stat rows, the other lines 8.
+| Rarity | Launch (u/s) | about | Speed | Control | Wall bounce over the line's Common |
+|---|---|---|---|---|---|
+| Uncommon | 20.2 to 21.1 | +5 to +10% | 10 | 30 | +5 to +10% |
+| Rare | 21.7 to 22.1 | +13 to +15% | 10 | 31 | +10 to +15% |
+| Elite | 22.2 to 23.0 | +16 to +20% | 11 | 33 | +15 to +20% |
+| Legendary | 23.6 to 23.7 (legal cap) | +23% | 11 | Momo 35 to 36, other lines 34 to 35 | +20 to +25% |
 
-**Final table** (launch / speed / control / wall bounce, mean FI over 125 levels; `HeroTable.cs`, generated by `Tools/hero_band_select.py` then `Tools/hero_table_gen.py` from `hero_gen/heroes.csv` and `variants.csv`):
+The other Commons stay -3 to +3 percent of Momo Common (19.2/9/29/77, the anchor), FI 1.00 +- 0.005, no powers. **Forgiveness Index window of every upper tier: mean over all 125 shipped levels in 0.95 to 1.05, at home AND with the region penalty.** Level 15 of Region 1 may be 0.02 further out and no single level more than 0.10 outside the window.
+
+**Table rows** (launch / speed / control / wall bounce, mean FI over 125 levels; Momo's row is the owner's example; the Common hero is the fixed one):
 
 | Line | Common | Uncommon | Rare | Elite | Legendary |
 |---|---|---|---|---|---|
-| Momo | 19.2/9/29/77 1.000 | 20.1/10/30/82 0.999 | 21.1/10/32/84 1.006 | 21.3/10/32/85 1.016 | 21.9/11/33/89 1.050 |
-| Capi (forestgirl) | 19.2/9/28/75 0.999 | 20.1/10/30/79 0.999 | 20.4/10/30/82 1.016 | 21.3/10/31/83 1.015 | 21.9/11/32/89 1.049 |
-| Otto (beachotter) | 19.2/9/28/78 0.999 | 20.1/10/30/81 0.999 | 20.4/10/30/83 1.016 | 21.3/10/31/88 1.015 | 21.9/11/32/92 1.050 |
-| Bonbon (candygirl) | 19.2/9/28/79 0.999 | 20.1/10/30/84 0.998 | 20.4/10/30/85 1.016 | 21.3/10/31/88 1.015 | 21.9/11/32/90 1.049 |
-| Bao (monk) | 19.2/9/28/76 0.999 | 20.1/10/30/79 0.999 | 20.4/10/30/83 1.016 | 21.3/10/31/86 1.015 | 21.9/11/32/88 1.049 |
+| Momo | 19.2/9/29/77 1.000 | 21.1/10/30/83 1.041 (away 1.018) | 21.9/10/31/88 0.963 (away 1.031) | 22.6/11/33/91 0.990 (away 1.021) | 23.6/11/35/94 1.031 (away 0.955) |
+| Capi | 19.2/9/28/75 1.000 | 21.1/10/30/81 1.041 (away 1.018) | 21.9/10/31/86 0.963 (away 1.031) | 22.6/11/33/89 0.990 (away 1.021) | 23.6/11/34/92 1.031 (away 0.952) |
+| Otto | 19.2/9/28/78 1.000 | 21.1/10/30/84 1.041 (away 1.018) | 21.9/10/31/89 0.963 (away 1.031) | 22.6/11/33/92 0.990 (away 1.021) | 23.6/11/34/95 1.031 (away 0.952) |
+| Bonbon | 19.2/9/28/79 1.000 | 21.1/10/30/85 1.041 (away 1.018) | 21.9/10/31/90 0.963 (away 1.031) | 22.6/11/33/93 0.990 (away 1.021) | 23.6/11/34/96 1.031 (away 0.952) |
+| Bao | 19.2/9/28/76 1.000 | 21.1/10/30/82 1.041 (away 1.018) | 21.9/10/31/87 0.963 (away 1.031) | 22.6/11/33/90 0.990 (away 1.021) | 23.6/11/34/93 1.031 (away 0.952) |
 
-The roll pool (`HeroVariants.cs`) holds 3 to 8 extra stat rows per upper-tier hero (146 in all), every row measured with its own wall on all 125 levels. The 100 rows of the inactive lines are untouched data. HERO_BOT: the 25 heroes solve all 125 shipped levels (3125 of 3125).
+**Whole pools** (every row and variant):
 
-**Region penalty (section 12) check** (`HeroPenaltyFinalTableTests`: every table row and every variant, per stat, real rounding): the penalised stats land in the band of the tier below (Uncommon plays like Common, Rare and Elite like Uncommon, Legendary like Rare) with ONE known exception: every Uncommon has speed 10 over its Common's 9 (the FI window needs it) and 5 points of 9 round to a cut of 0, so away from home an Uncommon keeps speed 10 (its launch, control and wall do land at Common). The selection keeps every other stat of every row inside the lower band (Legendary rows have speed 11, walls are drawn only from values that land).
+| Rarity | Launch | Speed | Control | Wall bounce | FI home (mean over 125 levels) | FI away |
+|---|---|---|---|---|---|---|
+| Uncommon | 20.2 to 21.1 | 10 | 30 | 79 to 87 | 1.000 to 1.041 | 1.000 to 1.018 |
+| Rare | 21.7 to 22.1 | 10 | 31 | 83 to 91 | 0.952 to 0.972 | 1.021 to 1.041 |
+| Elite | 22.2 to 23.0 | 11 | 33 | 86 to 95 | 0.970 to 1.009 | 1.004 to 1.041 |
+| Legendary | 23.6 to 23.7 | 11 | 34 to 36 | 90 to 99 | 1.029 to 1.034 | 0.952 to 0.959 |
 
-**Tools.** `HeroFiCellsTests` (measures keys into the table), `Tools/hero_band_select.py` (--keys-stage1/2/3 list the keys to measure, --select picks Commons, rows and variants from the table, --apply writes heroes.csv / variants.csv), `Tools/hero_band_report.py` (feasibility report), `HeroVariantTests` (every row and variant passes the gate from the table, the FI numbers of the csv files equal the table; `HERO_FI_VERIFY=1` also checks the table still belongs to the shipped levels). After a level change re-measure with the same tools.
+**Pool sizes** (stat rows; times the power combinations of section 14 = distinct copies):
+
+| Line | Uncommon | Rare | Elite | Legendary |
+|---|---|---|---|---|
+| Momo | 50 | 25 (x 6 powers = 150) | 36 (x 6 powers = 216) | 20 (x 15 powers = 300) |
+| Capi | 50 | 20 (x 6 powers = 120) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
+| Otto | 50 | 25 (x 6 powers = 150) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
+| Bonbon | 50 | 25 (x 6 powers = 150) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
+| Bao | 50 | 20 (x 6 powers = 120) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
+
+Stats are never fixed per rarity: every copy (shop, bundle, chest, reward, subscription, prize, merge) rolls its own entry of the pool.
+
+**Tools.** `python Tools/hero_band_select.py --keys` lists the keys (home and away), `HERO_FI=1` with `HERO_FI_KEYS` (`HeroFiCellsTests`) measures them into `Tests/Simulation/hero_gen/fi_cells.csv` (fast probe, 24 layouts), `--apply` writes `heroes.csv` / `variants.csv` (it stops when anything is unmeasured, a table row fails or a tier has no passing row), `python Tools/hero_table_gen.py` generates `HeroTable.cs` / `HeroVariants.cs`. Checked by `HeroVariantTests` (the pool is every passing combination) and `HeroPenaltyFinalTableTests`; `HERO_FI_VERIFY=1` checks the table still belongs to the shipped levels. After a level change re-measure with the same tools.
 
 ## 14. Hero powers per tier and per-copy power rolls (owner Final Change 2, 2026-11-23)
 
@@ -395,6 +421,7 @@ The roll pool (`HeroVariants.cs`) holds 3 to 8 extra stat rows per upper-tier he
 
 **Where it is read.** Run: `RunController.BeginRun` applies `HeroRolls.Rolled(spec, Session.HeroVariant)` (the CHOSEN copy). Hero sheet: `HeroSheetData.For` shows `ProgressService.HeroPowers(id, copy)`. Server: `RunReplayer.Replay` uses `HeroRolls.Rolled(hero, s.HeroVariant)`, so the uploaded variant alone fixes stats and powers. The All Heroes catalog only says "1 power, rolled per card".
 
-**Migration.** Save field `heroRollRules` (2 = these rules). A save without it (or a cloud save replacing the data, `ReplaceData`) is re-rolled ONCE on load by `ProgressService.MigrateHeroRolls`: every owned upper-tier copy gets a new roll (tier, line, copy count and card order kept, so the chosen copy stays valid), new counters continue `heroRollCount`, the purchase ledger keeps one roll per bought copy (matched by roll counter, others re-rolled), Reset progress stamps the current rules so ledger rolls are not rolled twice. Redeploy the leaderboard service with this change (pool sizes and the variant meaning changed; old uploads of the previous pool would replay as another hero).
+**Migration.** Save field `heroRollRules` (2 = these rules; 3 since the new stat ranges of 2026-11-28, which re-roll every owned copy once more). A save without it (or a cloud save replacing the data, `ReplaceData`) is re-rolled ONCE on load by `ProgressService.MigrateHeroRolls`: every owned upper-tier copy gets a new roll (tier, line, copy count and card order kept, so the chosen copy stays valid), new counters continue `heroRollCount`, the purchase ledger keeps one roll per bought copy (matched by roll counter, others re-rolled), Reset progress stamps the current rules so ledger rolls are not rolled twice. Redeploy the leaderboard service with this change (pool sizes and the variant meaning changed; old uploads of the previous pool would replay as another hero).
 
 - 2026-11-23 (owner Final Change 2): powers per tier 0/0/1/1/2 rolled per copy with the stats (section 14); stat bands over the line's Common and FI windows adopted with Momo Common 19.2/9/29/77 and launch floor 18.4, all 25 heroes regenerated (section 13).
+- 2026-11-28 (owner): one range per stat and rarity, FI window 0.95 to 1.05 for every upper tier at home and away, region penalty 7/5/10/10, roll pools hold every passing combination, `heroRollRules` 3, leaderboard rules version 6 (sections 12, 13).

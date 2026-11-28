@@ -7,7 +7,7 @@
 > 2. **Region coin factor.** Steps instead of the 3 percent formula: region 1 = 100 percent, regions 2 to 5 = 105, 6 to 15 = 110, 16 to 25 = 115, 26 to 30 = 120. One table for the level clear coins and the Main reward coins (section 3.8).
 > 3. **Progress per Gameplay setting.** Stars and clears are stored per setting (375 stars per region); the next region opens when all 25 levels are cleared in one single setting (section 3.8).
 > 4. **Speed rule.** +10 / 20 / 30 / 40 / 50 percent of the start speed every 30 s, 8 steps; crown and coin bonus 0 / 5 / 10 / 15 / 25 percent (section 3.6).
-> 5. **Region goals.** 75 goals per region in five groups, no hero gifts, no grind multipliers; coins scale with the region coin factor only (section 3.9). Decision D11 is retired.
+> 5. **Region goals.** 75 goals per region in five groups, 10 cards of the region's Common hero (2026-11-28), no grind multipliers; coins scale with the region coin factor only (section 3.9). Decision D11 is retired.
 > 6. **Leaderboard.** Endless and Time Attack slots count the top 3 runs of the week (section 3.14).
 > 7. **Shop prices** changed (doc 27 section 0); a region still needs no shop edit.
 > Owner decisions: `.claude/pendingdecisions/decisions-2026-11-22-final-change-1.md` (repo). Line numbers quoted below are from commit `56c73b6` and have moved.
@@ -296,7 +296,7 @@ The danger line starts at the first jump at the level's start speed (from d, 0.6
 
 **Medal targets must be calibrated for the region** (section 5.8). A level missing from `medal_targets.json` has target 0, nobody can earn a medal there, and the region's five Gold goals can never complete.
 
-Chests, bundles and shop hero cards need no edit (no reward gives a hero since 2026-11-22): a region's hero joins the pools when the player unlocks the region. Side effect to tell the owner: with N open regions each hero's share of a tier is 1 / N, so collecting 3 copies of one hero for a merge gets slower with every region.
+Chests, bundles and shop hero cards need no edit (the Main goals of a region give cards of its starter Common hero since 2026-11-28, `RegionGoalTable.RegionHeroId`, so the region needs one): a region's hero joins the pools when the player unlocks the region. Side effect to tell the owner: with N open regions each hero's share of a tier is 1 / N, so collecting 3 copies of one hero for a merge gets slower with every region.
 
 ### 3.9 Region goals (owner 2026-11-22, Final Change 1: 75 goals, one shared table, no multipliers)
 
@@ -304,14 +304,14 @@ Each open region shows **75 goals** on the Rewards screen (Main tab), built for 
 
 | Group | Goals | Region 1 coins | Gems | Power-ups |
 |---|---|---|---|---|
-| Levels (clear 5 / 10 / 15 / 20 / 25 in the best single setting; 25 / 75 / 150 / 250 / 375 stars over all settings; 3 stars on 5 / 15 / 25 levels; gold medals on 10 / 25 levels) | 15 | 3,750 | 38 | 0 |
-| Gameplay setting (per setting: clear 10 levels, clear all 25, 40 stars, 75 stars, 10 medals) | 25 | 6,250 | 0 | 3 |
-| Endless (floors 100 to 5,000 in ten tiers; floor 200 on each setting) | 15 | 5,150 | 6 | 2 |
-| Time Attack (50 / 100 / 150 / 200 floors; 5 / 20 runs; 100 floors on Normal or harder, on Hard or Insane) | 8 | 1,650 | 0 | 0 |
-| Special levels (clear each of the six types; all six; one on all 5 settings; 3 stars on all six; all six on Normal or harder, on Hard or Insane, on Insane) | 12 | 2,400 | 6 | 0 |
-| **Total** | **75** | **19,200** | **50** | **5** |
+| Levels (clear 5 / 10 / 15 / 20 / 25 in the best single setting; 25 / 75 / 150 / 250 / 375 stars over all settings; 3 stars on 5 / 15 / 25 levels; gold medals on 10 / 25 levels) | 15 | 9,800 | 380 | 0 |
+| Gameplay setting (per setting: clear 10 levels, clear all 25, 40 stars, 75 stars, 10 medals) | 25 | 16,400 | 0 | 9 |
+| Endless (floors 100 to 5,000 in ten tiers; floor 200 on each setting) | 15 | 13,400 | 60 | 6 |
+| Time Attack (50 / 100 / 150 / 200 floors; 5 / 20 runs; 100 floors on Normal or harder, on Hard or Insane) | 8 | 4,400 | 0 | 0 |
+| Special levels (clear each of the six types; all six; one on all 5 settings; 3 stars on all six; all six on Normal or harder, on Hard or Insane, on Insane) | 12 | 6,000 | 60 | 0 |
+| **Total** | **75** | **50,000** | **500** | **15** |
 
-Regions 2 to 5 pay 20,320 coins (105 percent). Regions 6 to 15 pay 110 percent of the region 1 coins (21,230 with the per-goal rounding), 16 to 25 115 percent (22,220), 26 to 30 120 percent (23,040). Goal ids are `g2_<region>_<token>` and are permanent. The full goal table is in doc 39 section 0.4. **No goal gives a hero.** There is nothing for the owner to set per region: the region sheet no longer asks for goal multipliers.
+Amounts of 2026-11-28: each region also gives 10 cards of its own Common hero. Regions 2 to 5 pay 52,500 coins (105 percent, exact). Regions 6 to 15 pay 55,000, 16 to 25 57,500, 26 to 30 60,000. Every region 1 coin amount is a multiple of 200 so that no rounding happens. Goal ids are `g2_<region>_<token>` and are permanent. The full goal table is in doc 39 section 0.4. **Ten goals give a card of the region's Common hero.** There is nothing for the owner to set per region: the region sheet no longer asks for goal multipliers.
 
 Requirements the reward code puts on the region's levels: exactly 25 levels, exactly one level of each of the six special types, gem levels 5 / 10 / 15 / 20 / 25, exactly 3 stars per level, every level and Gameplay setting solvable by the bot (else no medal target and the medal goals can never complete).
 
@@ -2544,7 +2544,7 @@ Regions 1 to 5 all have: level 10 `noWallBounce`, level 15 `findHiddenGem`, leve
 | Iron chest | 100 gems (10 for 1,000) | Common 50, Uncommon 30, Rare 20; plus 1 power-up and 800 to 1,200 coins | Common = the starter Common of each open region; upper tiers = the bundle pool | `Assets/_Game/Economy/ChestCards.cs:20-34,123-132` |
 | Gold chest | 300 gems (10 for 3,000) | Rare 60, Elite 30, Legendary 10; plus 3 power-ups and 3,000 to 4,200 coins | same | same |
 | Bundle hidden card | bundle price 200 to 500 gems | Uncommon 70, Rare 20, Elite 10; never Common, never Legendary | heroes of exactly that rarity whose region (own, or the base hero's for a merge tier) is open | `Assets/_Game/Economy/BundleCards.cs:15-25,65-94` |
-| Shop hero card | 2,000 / 5,000 / 12,000 / 32,000 / 80,000 coins (Common to Legendary) | fixed tier, random hero | `ChestRolls.Pool` | `Assets/_Game/Economy/HeroPurchase.cs:24-31,50-54` |
+| Shop hero card | 8,000 / 24,000 / 72,000 / 200,000 / 500,000 coins or 400 / 1,200 / 3,600 / 10,000 / 25,000 gems (Common to Legendary) | fixed tier, random hero | `ChestRolls.Pool` | `Assets/_Game/Economy/HeroPurchase.cs` |
 
 - "Open" = region index 1, or `IsRegionUnlocked` (`Assets/_Game/Economy/ProgressService.Bundles.cs:201-206`). The pick is uniform inside the tier, in id order (`BundleCards.cs:91-92`), and a tier with nobody open falls back to the highest lower tier that has someone (`ChestCards.cs:140-150`, `BundleCards.cs:106-116`).
 - Card gem values used in every worth number: Common 100, Uncommon 250, Rare 600, Elite 1,600, Legendary 4,000 (= coin price / 20) (`ChestCards.cs:40,46-50`, `BundleCards.cs:25`). Chest worth band 2.0 to 6.0 (`ChestCards.cs:27`); today about x3.5 and x5.3.

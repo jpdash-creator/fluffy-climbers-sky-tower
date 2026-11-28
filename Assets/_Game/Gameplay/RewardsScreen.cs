@@ -18,7 +18,7 @@ namespace FluffyClimbers.Gameplay
     /// Owner Final Change 1 (2026-11-22): every list is GROUPED under small headings in the order of the owner tables (General, Levels, Gameplay setting, Endless, Time Attack,
     /// Special levels; Weekly has "Endless and Time Attack" as one group): ready cards first, then each group's heading with its open cards, then "Completed (N)" (RewardsScreen.Completed.cs).
     /// Cards (compact: 136 px, gap 10): cream (open), yellow with a big green Claim button as the reward plate (ready; the card itself claims too), green with a check (claimed); a dark reward plate at the right.
-    /// A claim shows a SMALL ICON CARD (chips with amounts, hero faces, a green OK; closes after 4 s or on a tap), never a sentence.
+    /// A claim shows a SMALL ICON CARD (chips with amounts, hero faces with "x n" for several cards, a green OK; closes after 4 s or on a tap), never a sentence.
     /// Files: this one (frame, tabs, claiming, the small reward card), RewardsScreen.Cards.cs (cards, plates, bars, hero faces), RewardsScreen.Headers.cs (Main region strip, scene headers, track).
     /// Menu screen only: no per-frame work except the once-a-second countdown text and the strip's snap glide (only while it moves).
     /// </summary>
@@ -97,12 +97,12 @@ namespace FluffyClimbers.Gameplay
 
         static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
 
-        /// <summary>Short number for the small reward plates: 1,000 becomes 1K, 1,500 becomes 1.5K.</summary>
+        /// <summary>Short number for the small reward plates: 1,000 becomes 1K, 1,500 becomes 1.5K, 1,050 becomes 1.05K (exact for multiples of 10 below 10,000).</summary>
         static string Compact(int n)
         {
             if (n < 1000) return n.ToString(CultureInfo.InvariantCulture);
             double k = n / 1000.0;
-            return k.ToString(k == Math.Floor(k) ? "0" : "0.#", CultureInfo.InvariantCulture) + "K";
+            return k.ToString(n < 10000 ? "0.##" : "0.#", CultureInfo.InvariantCulture) + "K";
         }
 
         static Text Head(Text t) { t.fontStyle = FontStyle.Italic; return t; }
@@ -409,6 +409,8 @@ namespace FluffyClimbers.Gameplay
         const float ChipCardW = 206f, ChipCardGap = 14f, ChipIcon = 96f, CardPad = 36f;
         /// <summary>Two chips a row: with the card drawn 50 percent bigger four chips would be wider than the 1080 reference (CUX-3), so more chips wrap to a new row.</summary>
         const int ChipsPerRow = 2;
+        /// <summary>A big claim (more than <see cref="WideChipsFrom"/> chips, for example Claim All with many power-up types and hero cards) uses three a row so the card stays short enough for every aspect.</summary>
+        const int WideChipsPerRow = 3, WideChipsFrom = 7;
         /// <summary>Owner Bug List 8: the reward (chest) card is 50 percent bigger in width and height. It is applied as the panel's scale so every chip, icon and the OK button grow with it.</summary>
         public const float RewardCardScale = 1.5f;
         /// <summary>Seconds the small reward card stays before it closes itself.</summary>
@@ -424,7 +426,7 @@ namespace FluffyClimbers.Gameplay
 
         static float ChipH { get { return 14f + ChipIcon + 6f + LineH(BodyPx) + 10f; } }
 
-        /// <summary>The icon chips a claim paid, in order: gems, coins, each power-up type with its count, one face per hero copy.</summary>
+        /// <summary>The icon chips a claim paid, in order: gems, coins, each power-up type with its count, one face per hero (with "x n" when several copies of it came).</summary>
         List<ClaimChip> ClaimChips(RewardClaimOutcome res)
         {
             var chips = new List<ClaimChip>(6);
@@ -442,10 +444,19 @@ namespace FluffyClimbers.Gameplay
                 PowerUpDef def = progress.PowerUpDefs.Get(pid);
                 chips.Add(new ClaimChip { Icon = BoltSprite, Power = def != null ? def.Type : (PowerUp?)null, Amount = "x" + counts[pid], Spoken = counts[pid] + " " + (def != null ? def.Name : "power-up") });
             }
+            var heroCounts = new Dictionary<string, int>();
+            var heroOrder = new List<string>();
             foreach (string hid in res.HeroIds)
             {
+                if (!heroCounts.ContainsKey(hid)) { heroCounts[hid] = 0; heroOrder.Add(hid); }
+                heroCounts[hid]++;
+            }
+            foreach (string hid in heroOrder)
+            {
                 CharacterSpec spec = CharacterInventory.Get(hid);
-                chips.Add(new ClaimChip { HeroId = hid, Amount = "", Spoken = (spec != null ? spec.Name : "hero") + " hero" });
+                string name = spec != null ? spec.Name : "hero";
+                int n = heroCounts[hid];
+                chips.Add(new ClaimChip { HeroId = hid, Amount = n > 1 ? "x" + n : "", Spoken = n > 1 ? n + " " + name + " hero cards" : name + " hero card" });
             }
             return chips;
         }
@@ -460,8 +471,9 @@ namespace FluffyClimbers.Gameplay
             RectTransform overlay = host.NewOverlay();
             List<ClaimChip> chips = ClaimChips(res);
             int n = Mathf.Max(1, chips.Count);
-            int rows = (n + ChipsPerRow - 1) / ChipsPerRow;
-            int perRow = Mathf.Min(n, ChipsPerRow);
+            int cols = n >= WideChipsFrom ? WideChipsPerRow : ChipsPerRow;
+            int rows = (n + cols - 1) / cols;
+            int perRow = Mathf.Min(n, cols);
             float chipH = ChipH;
             float ok = Mathf.Max(130f, UiKit.MinTouchRef);
             float w = 2f * CardPad + perRow * ChipCardW + (perRow - 1) * ChipCardGap;
@@ -481,9 +493,9 @@ namespace FluffyClimbers.Gameplay
             var spoken = new List<string>();
             for (int i = 0; i < chips.Count; i++)
             {
-                int row = i / ChipsPerRow, inRow = Mathf.Min(ChipsPerRow, chips.Count - row * ChipsPerRow);
+                int row = i / cols, inRow = Mathf.Min(cols, chips.Count - row * cols);
                 float rowW = inRow * ChipCardW + (inRow - 1) * ChipCardGap;
-                float x = -rowW * 0.5f + (i % ChipsPerRow) * (ChipCardW + ChipCardGap) + ChipCardW * 0.5f;
+                float x = -rowW * 0.5f + (i % cols) * (ChipCardW + ChipCardGap) + ChipCardW * 0.5f;
                 BuildClaimChip(panel, chips[i], new Vector2(x, -(CardPad + row * (chipH + ChipCardGap))), chipH);
                 spoken.Add(chips[i].Spoken);
             }
@@ -510,10 +522,10 @@ namespace FluffyClimbers.Gameplay
             if (c.HeroId != null)
             {
                 RectTransform face = HeroFace(chip.transform, "HeroFace", c.HeroId, ChipIcon);
-                UiKit.Place(face, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ChipIcon, ChipIcon));
-                return;
+                if (c.Amount.Length == 0) { UiKit.Place(face, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ChipIcon, ChipIcon)); return; }
+                UiKit.Place(face, new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(ChipIcon, ChipIcon));
             }
-            if (c.Power.HasValue) PowerUpUi.AddIcon(chip.transform, "Icon", c.Power.Value, new Vector2(0.5f, 1f), new Vector2(0f, -14f), ChipIcon, false);
+            else if (c.Power.HasValue) PowerUpUi.AddIcon(chip.transform, "Icon", c.Power.Value, new Vector2(0.5f, 1f), new Vector2(0f, -14f), ChipIcon, false);
             else
             {
                 Image ic = UiKit.AddImage(chip.transform, "Icon", c.Icon, Color.white);
@@ -536,6 +548,11 @@ namespace FluffyClimbers.Gameplay
             if (e.Gems > 0) parts.Add(Num(e.Gems) + " gems");
             if (e.Coins > 0) parts.Add(Num(e.Coins) + " coins");
             if (e.PowerUps > 0) parts.Add(e.PowerUps + (e.PowerUps == 1 ? " power-up" : " power-ups"));
+            if (e.HeroCards > 0)
+            {
+                CharacterSpec hero = e.HeroCardId != null ? CharacterInventory.Get(e.HeroCardId) : null;
+                parts.Add(e.HeroCards + " " + (hero != null ? hero.Name : "random Common") + (e.HeroCards == 1 ? " hero card" : " hero cards"));
+            }
             return string.Join(" and ", parts.ToArray());
         }
     }

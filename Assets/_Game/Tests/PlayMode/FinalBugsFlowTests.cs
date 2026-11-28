@@ -682,11 +682,11 @@ namespace FluffyClimbers.Tests
                 yield return Frames(20);
                 Check("after Resume the hero is alive and playing", !rc.Paused && !rc.Session.Over, "over " + rc.Session.Over);
             }
-            Note("a third gem revive was offered: CLAUDE.md says max 2 per run, docs/32 and RevivePolicy say no cap");
+            Note("a third gem revive was offered: gem revives are not capped (docs/32, RevivePolicy)");
 
-            // free (rewarded) revives: 2 per run
+            // free (rewarded) revives: 3 per run
             yield return LoadRun(Level);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 3; i++)
             {
                 yield return FallToFailed();
                 int gems = p.Gems, shown = ads.Rewarded.Count;
@@ -697,7 +697,7 @@ namespace FluffyClimbers.Tests
                 yield return Frames(20);
             }
             yield return FallToFailed();
-            Check("no ad revive after two", OverlayButton("Watch an ad to revive") == null);
+            Check("no ad revive after three", OverlayButton("Watch an ad to revive") == null);
             Check("an ad never makes gems dearer (still 5)", OverlayButton("Revive for 5 gems") != null);
 
             // ad early close, technical failure, not ready, never returns
@@ -807,43 +807,67 @@ namespace FluffyClimbers.Tests
 
         IEnumerator AdsSection()
         {
-            // paused exits: an ad every time
+            // every 2nd exit event shows an ad; paused exits share the counter with the failed ones
             ResetAds();
             yield return LoadRun(Level);
             RunSession session = rc.Session;
             yield return PauseAndTap("Restart");
-            Check("paused Restart shows an interstitial and restarts", ads.Interstitials.Count == 1 && rc.Session != session, "ads " + ads.Interstitials.Count);
+            Check("1st paused Restart: no ad, restarts", ads.Interstitials.Count == 0 && rc.Session != session, "ads " + ads.Interstitials.Count);
             session = rc.Session;
             yield return PauseAndTap("Restart");
-            Check("a second one within 120 s shows none and still restarts", ads.Interstitials.Count == 1 && rc.Session != session);
+            Check("2nd paused Restart shows an interstitial and restarts", ads.Interstitials.Count == 1 && rc.Session != session, "ads " + ads.Interstitials.Count);
+            for (int i = 0; i < 2; i++) { session = rc.Session; yield return PauseAndTap("Restart"); }
+            Check("the next candidate within 120 s shows none and still restarts", ads.Interstitials.Count == 1 && rc.Session != session);
 
             ResetAds();
             yield return PauseAndTap("Shop");
-            Check("paused Shop shows an interstitial, then the shop opens", ads.Interstitials.Count == 1 && OverlayButton("Back") != null);
+            Check("1st paused Shop: no ad, the shop opens", ads.Interstitials.Count == 0 && OverlayButton("Back") != null);
+            TapOverlay("Back");
+            yield return Frames(3);
+            yield return PauseAndTap("Shop");
+            Check("2nd paused Shop shows an interstitial, then the shop opens", ads.Interstitials.Count == 1 && OverlayButton("Back") != null);
             TapOverlay("Back");
             yield return Frames(3);
             TapOverlay("Resume");
             yield return Frames(3);
 
             ResetAds();
-            yield return PauseAndTap("Level select");
-            yield return WaitScene("Meta", 600);
-            Check("paused Home shows an interstitial and reaches the menus", ads.Interstitials.Count == 1 && SceneManager.GetActiveScene().name == "Meta");
+            int[] home = new int[2];
+            for (int i = 0; i < 2; i++)
+            {
+                yield return LoadRun(Level);
+                yield return PauseAndTap("Level select");
+                yield return WaitScene("Meta", 600);
+                home[i] = ads.Interstitials.Count;
+            }
+            Check("paused Home: an ad on the 2nd only, and it reaches the menus", home[0] == 0 && home[1] == 1 && SceneManager.GetActiveScene().name == "Meta", home[0] + " " + home[1]);
 
+            ResetAds();
+            yield return LoadRun(Level);
+            yield return FallToFailed();
+            TapOverlay("Try again");
+            yield return Frames(4);
+            rc.Hud.SkipIntro();
+            yield return Frames(2);
+            int afterFail = ads.Interstitials.Count;
+            session = rc.Session;
+            yield return PauseAndTap("Restart");
+            Check("shared counter: failed Retry then paused Restart shows the ad", afterFail == 0 && ads.Interstitials.Count == 1 && rc.Session != session, afterFail + " " + ads.Interstitials.Count);
+
+            // the guards are checked on a candidate exit (the 2nd): Restarts back at 0 proves a candidate was reached
             ResetAds();
             Services.ConsentGiven = false;
             yield return LoadRun(Level);
-            session = rc.Session;
-            yield return PauseAndTap("Restart");
-            Check("no consent: no interstitial", ads.Interstitials.Count == 0 && rc.Session != session);
+            for (int i = 0; i < 2; i++) { session = rc.Session; yield return PauseAndTap("Restart"); }
+            Check("no consent: no interstitial on a candidate exit", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0 && rc.Session != session);
 
             ResetAds();
             ads.Ready = false;
-            session = rc.Session;
-            yield return PauseAndTap("Restart");
-            Check("no ad loaded: restart goes on at once", ads.Interstitials.Count == 0 && rc.Session != session);
+            for (int i = 0; i < 2; i++) { session = rc.Session; yield return PauseAndTap("Restart"); }
+            Check("no ad loaded: restart goes on at once", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0 && rc.Session != session);
 
             ResetAds();
+            yield return PauseAndTap("Restart");
             ads.Hold = true;
             session = rc.Session;
             yield return PauseAndTap("Restart");
@@ -949,9 +973,12 @@ namespace FluffyClimbers.Tests
             Check("Remove Ads: revive is given without an ad", !rc.Session.State.Dead && ads.Rewarded.Count == 0);
             TapOverlay("Restart");
             yield return Frames(4);
-            Check("Remove Ads: no interstitial on paused Restart", ads.Interstitials.Count == 0);
+            rc.Hud.SkipIntro();
+            yield return Frames(2);
+            yield return PauseAndTap("Restart");   // the 2nd exit event: a candidate, so only Remove Ads stops the ad
+            Check("Remove Ads: no interstitial on the 2nd paused Restart", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0);
             for (int i = 0; i < 2; i++) { rc.Hud.SkipIntro(); yield return FallToFailed(); TapOverlay("Try again"); yield return Frames(4); }
-            Check("Remove Ads: no interstitial on the 2nd failed retry", ads.Interstitials.Count == 0);
+            Check("Remove Ads: no interstitial on the 2nd failed retry", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0);
             yield return Cleared();
             Button x2 = OverlayButton(RunHud.DoubleCoinsButtonName);
             if (x2 != null)

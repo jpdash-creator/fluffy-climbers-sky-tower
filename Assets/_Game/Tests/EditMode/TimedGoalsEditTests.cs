@@ -79,13 +79,13 @@ namespace FluffyClimbers.Tests
             RewardEntry g5 = c.Find(RewardTab.Weekly, "w2_gold5"), g3 = c.Find(RewardTab.Weekly, "w2_normal_gold3"), ta = c.Find(RewardTab.Weekly, "w2_ta100");
             Assert.AreEqual(5, g5.Target);
             Assert.AreEqual(RewardStat.GoldMedals, g5.Stat);
-            Assert.AreEqual(400, g5.Coins); Assert.AreEqual(5, g5.Gems); Assert.AreEqual(0, g5.PowerUps);
+            Assert.AreEqual(1000, g5.Coins); Assert.AreEqual(20, g5.Gems); Assert.AreEqual(0, g5.PowerUps);
             Assert.AreEqual(3, g3.Target);
             Assert.AreEqual(RewardStat.AtLeast(RewardStat.GoldMedals, 2), g3.Stat, "gold medals on Normal or harder");
-            Assert.AreEqual(500, g3.Coins); Assert.AreEqual(5, g3.Gems);
+            Assert.AreEqual(1300, g3.Coins); Assert.AreEqual(20, g3.Gems);
             Assert.AreEqual(100, ta.Target);
             Assert.AreEqual(RewardStat.TimeAttackFloors, ta.Stat);
-            Assert.AreEqual(300, ta.Coins); Assert.AreEqual(0, ta.Gems);
+            Assert.AreEqual(750, ta.Coins); Assert.AreEqual(0, ta.Gems);
             RewardEntry d60 = DailyAction("d2_ta60");
             Assert.AreEqual(RewardStat.TimeAttackRun, d60.Stat);
             Assert.AreEqual(60, d60.Target);
@@ -186,8 +186,8 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, Weekly(svc, RewardStat.AtLeast(RewardStat.GoldMedals, 3)), "none on Hard or Insane");
             int coins = svc.Coins, gems = svc.Gems;
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimReward(RewardTab.Weekly, "w2_gold5").Result);
-            Assert.AreEqual(400, svc.Coins - coins);
-            Assert.AreEqual(5, svc.Gems - gems);
+            Assert.AreEqual(1000, svc.Coins - coins);
+            Assert.AreEqual(20, svc.Gems - gems);
         }
 
         [Test]
@@ -201,7 +201,7 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(svc.IsRewardReady(RewardTab.Weekly, task));
             int coins = svc.Coins;
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimReward(RewardTab.Weekly, "w2_ta100").Result);
-            Assert.AreEqual(300, svc.Coins - coins);
+            Assert.AreEqual(750, svc.Coins - coins);
         }
 
         [Test]
@@ -247,7 +247,7 @@ namespace FluffyClimbers.Tests
 
             int coins = svc.Coins;
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimRegionGoal("g2_1_gold_10").Result);
-            Assert.AreEqual(200, svc.Coins - coins, "gold medals on 10 levels pays 200 coins");
+            Assert.AreEqual(600, svc.Coins - coins, "gold medals on 10 levels pays 600 coins");
             Assert.AreEqual(RewardClaimResult.AlreadyClaimed, svc.TryClaimRegionGoal("g2_1_gold_10").Result);
             Assert.IsFalse(svc.IsRegionGoalReady(svc.RewardDefs.FindGoal("g2_1_gold_25")));
             Assert.AreEqual(5 * 75, svc.RewardDefs.AllRegionGoals.Count);

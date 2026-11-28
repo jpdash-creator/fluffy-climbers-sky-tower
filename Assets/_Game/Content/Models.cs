@@ -27,6 +27,9 @@ namespace FluffyClimbers.Content
 
     public sealed class RegionDef
     {
+        /// <summary>Layout targets per level (index = level number, 0 unused) of the region's levels, filled by ContentRepository for Endless and Time Attack; null when no level has one.</summary>
+        [JsonIgnore] public FluffyClimbers.Simulation.LayoutSpec[] CycleLayouts { get; set; }
+
         [JsonProperty("id", Required = Required.Always)] public string Id { get; set; }
         [JsonProperty("index", Required = Required.Always)] public int Index { get; set; }
         [JsonProperty("nameKey", Required = Required.Always)] public string NameKey { get; set; }
@@ -56,6 +59,18 @@ namespace FluffyClimbers.Content
         [JsonProperty("ramp")] public bool? Ramp { get; set; }
         /// <summary>Explicit platform rows of the level (LevelSpec.Rows). Needed by a Combo Climb level: its goal value is the floors per combo jump, not the height of the level.</summary>
         [JsonProperty("rows")] public int? Rows { get; set; }
+    }
+
+    /// <summary>Layout targets of a level (level JSON "layout", regions 1 to 5; FluffyClimbers.Simulation.LayoutSpec).</summary>
+    public sealed class LayoutDef
+    {
+        /// <summary>Row gap range in units (two decimals).</summary>
+        [JsonProperty("gapMin", Required = Required.Always)] public double GapMin { get; set; }
+        [JsonProperty("gapMax", Required = Required.Always)] public double GapMax { get; set; }
+        /// <summary>Weights in percent of the 2, 3, 4 and 6 unit platform widths (four numbers, sum 100).</summary>
+        [JsonProperty("widthPercent", Required = Required.Always)] public List<int> WidthPercent { get; set; }
+        /// <summary>Sideways offset between rows, percent of the difficulty-driven offset.</summary>
+        [JsonProperty("offsetPercent", Required = Required.Always)] public int OffsetPercent { get; set; }
     }
 
     public sealed class GemRewardDef
@@ -88,6 +103,8 @@ namespace FluffyClimbers.Content
         [JsonProperty("difficulty", Required = Required.Always)] public double Difficulty { get; set; }
         [JsonProperty("goal", Required = Required.Always)] public GoalDef Goal { get; set; }
         [JsonProperty("overrides")] public LevelOverridesDef Overrides { get; set; }
+        /// <summary>Layout targets (owner 2026-11-28); null = the builder's difficulty-driven draws (regions 6 to 30).</summary>
+        [JsonProperty("layout")] public LayoutDef Layout { get; set; }
         [JsonProperty("rewards", Required = Required.Always)] public RewardsDef Rewards { get; set; }
         /// <summary>
         /// Rule of a special level that is not a goal (owner Final Change 1, 2026-11-22): "noPowerUps", "oneLife" or "keepMoving" (FluffyClimbers.Simulation.SpecialLevels);

@@ -20,13 +20,13 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void PointsPerTierAreFiveThreeSevenEight()
+        public void PointsPerTierAreSevenFiveTenTen()
         {
             Assert.Equal(0, HeroRegionPenalty.Points(CharacterRarity.Common));
-            Assert.Equal(5, HeroRegionPenalty.Points(CharacterRarity.Uncommon));
-            Assert.Equal(3, HeroRegionPenalty.Points(CharacterRarity.Rare));
-            Assert.Equal(7, HeroRegionPenalty.Points(CharacterRarity.Epic));
-            Assert.Equal(8, HeroRegionPenalty.Points(CharacterRarity.Legendary));
+            Assert.Equal(7, HeroRegionPenalty.Points(CharacterRarity.Uncommon));
+            Assert.Equal(5, HeroRegionPenalty.Points(CharacterRarity.Rare));
+            Assert.Equal(10, HeroRegionPenalty.Points(CharacterRarity.Epic));
+            Assert.Equal(10, HeroRegionPenalty.Points(CharacterRarity.Legendary));
         }
 
         [Theory]
@@ -55,10 +55,10 @@ namespace FluffyClimbers.Simulation.Tests
             CharacterStats common = Big(2000, 1000, 3000, 10000);
             CharacterStats rare = Big(2000 + 200, 1000 + 100, 3000 + 300, 10000 + 1000);   // +10 percent on every stat
             CharacterStats p = HeroRegionPenalty.Apply(rare, common, CharacterRarity.Rare);
-            Assert.Equal(2000 + 140, p.LaunchTenths);   // +10 - 3 = +7 percent
-            Assert.Equal(1000 + 70, p.MaxSpeed);
-            Assert.Equal(3000 + 210, p.Control);
-            Assert.Equal(10000 + 700, p.WallBoostHundredths);
+            Assert.Equal(2000 + 100, p.LaunchTenths);   // +10 - 5 = +5 percent
+            Assert.Equal(1000 + 50, p.MaxSpeed);
+            Assert.Equal(3000 + 150, p.Control);
+            Assert.Equal(10000 + 500, p.WallBoostHundredths);
             Assert.Equal(7, p.CoinFind);
             Assert.Equal(1, p.GemFind);
             Assert.Equal(90, p.RunBonusCoins);
@@ -72,26 +72,19 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void APenalisedHeroLandsInTheBandOfTheLowerTierByConstruction()
+        public void TheOwnersMomoExampleAwayFromHome()
         {
-            // docs/44 section 12: stat gain bands over Common are Uncommon 3..7, Rare 6..10, Elite 10..14, Legendary 14..18 percent. Away: Rare -3 = Uncommon band, Elite -7 = Uncommon band,
-            // Legendary -8 = Rare band, Uncommon -5 = Common (floor). Checked on exact percent numbers (large stats so rounding is far below a percent).
-            CharacterStats common = Big(20000, 10000, 30000, 100000);
-            CharacterStats At(int percent) { return Big(20000 * (100 + percent) / 100, 10000 * (100 + percent) / 100, 30000 * (100 + percent) / 100, 100000 * (100 + percent) / 100); }
-            void Check(CharacterRarity r, int lo, int hi, int bandLo, int bandHi)
+            // docs/44 section 12: 7 / 5 / 10 / 10 points of the Common stat 192 / 9 / 29 / 77 off the owner's example rows, round half up, never below the Common value
+            CharacterStats common = Big(192, 9, 29, 77);
+            void Check(CharacterRarity r, CharacterStats home, int launch, int speed, int control, int wall)
             {
-                for (int pct = lo; pct <= hi; pct++)
-                {
-                    CharacterStats p = HeroRegionPenalty.Apply(At(pct), common, r);
-                    int gain = (p.LaunchTenths - common.LaunchTenths) * 100 / common.LaunchTenths;
-                    Assert.InRange(gain, bandLo, bandHi);
-                    Assert.True(p.MaxSpeed >= common.MaxSpeed && p.Control >= common.Control && p.WallBoostHundredths >= common.WallBoostHundredths);
-                }
+                CharacterStats p = HeroRegionPenalty.Apply(home, common, r);
+                Assert.Equal(new[] { launch, speed, control, wall }, new[] { p.LaunchTenths, p.MaxSpeed, p.Control, p.WallBoostHundredths });
             }
-            Check(CharacterRarity.Uncommon, 3, 7, 0, 2);   // down to the Common value (the floor), never below it
-            Check(CharacterRarity.Rare, 6, 10, 3, 7);
-            Check(CharacterRarity.Epic, 10, 14, 3, 7);
-            Check(CharacterRarity.Legendary, 14, 18, 6, 10);
+            Check(CharacterRarity.Uncommon, Big(211, 10, 30, 83), 198, 9, 29, 78);
+            Check(CharacterRarity.Rare, Big(219, 10, 31, 88), 209, 10, 30, 84);
+            Check(CharacterRarity.Epic, Big(226, 11, 33, 91), 207, 10, 30, 83);
+            Check(CharacterRarity.Legendary, Big(236, 11, 35, 94), 217, 10, 32, 86);
         }
 
         [Fact]
@@ -200,10 +193,10 @@ namespace FluffyClimbers.Simulation.Tests
             int mask = HeroRegionPenalty.DisabledMask(CharacterRarity.Legendary, 2, 7, "momo_legendary");
             Assert.True(mask == 1 || mask == 2);
             Assert.Null(HeroRegionPenalty.BadgeText(CharacterRarity.Common));
-            Assert.Equal("Away from home: -5% stats", HeroRegionPenalty.BadgeText(CharacterRarity.Uncommon));
-            Assert.Equal("Away from home: -3% stats, power off", HeroRegionPenalty.BadgeText(CharacterRarity.Rare));
-            Assert.Equal("Away from home: -8% stats, 1 power off", HeroRegionPenalty.BadgeText(CharacterRarity.Legendary));
-            Assert.Contains("8 points", HeroRegionPenalty.FullText(CharacterRarity.Legendary, "Meadow Springs"));
+            Assert.Equal("Away from home: -7% stats", HeroRegionPenalty.BadgeText(CharacterRarity.Uncommon));
+            Assert.Equal("Away from home: -5% stats, power off", HeroRegionPenalty.BadgeText(CharacterRarity.Rare));
+            Assert.Equal("Away from home: -10% stats, 1 power off", HeroRegionPenalty.BadgeText(CharacterRarity.Legendary));
+            Assert.Contains("10 points", HeroRegionPenalty.FullText(CharacterRarity.Legendary, "Meadow Springs"));
         }
     }
 }

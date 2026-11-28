@@ -70,11 +70,11 @@ namespace FluffyClimbers.Economy
         public int Mode;
         /// <summary>Coin bonus percent of that setting (Relaxed 0, Easy 5, Normal 10, Hard 15, Insane 25; CoinPayoutRules.SettingBonusPercent).</summary>
         public int SettingBonusPercent;
-        /// <summary>The coins the setting bonus added to <see cref="PayoutCoins"/> (rounded half up on the whole payout; 0 on Relaxed). Not part of PayoutCoins; part of <see cref="TotalCoins"/>. The hero bonus coins get no bonus.</summary>
+        /// <summary>The coins the setting bonus added to <see cref="PayoutCoins"/> (both totals rounded to 10; 0 on Relaxed). Not part of PayoutCoins; part of <see cref="TotalCoins"/>. The hero bonus coins get no bonus.</summary>
         public int SettingBonusCoins;
-        public int PayoutCoins;      // end-of-level payout after region factor, star bonus and replay percent, BEFORE the Gameplay setting bonus (SettingBonusCoins)
-        public int StarBonusCoins;   // part of PayoutCoins that came from the star bonus
-        public int ComboCoins;       // part of PayoutCoins that came from combo steps (5 each, region factor applied)
+        public int PayoutCoins;      // what the run pays without the Gameplay setting bonus: region factor, 50 percent raise, replay percent, rounded to 10 (SettingBonusCoins comes on top)
+        public int StarBonusCoins;   // share of PayoutCoins from the stars (informational: the payout itself is rounded as a whole)
+        public int ComboCoins;       // share of PayoutCoins from combo steps (informational: region factor and raise applied)
         public int PickupCoins;      // always 0 in economy v2 (kept for old callers)
         public int RewardGems;       // FIXED first-clear gems of levels 5/10/15/20/25 (1/2/2/3/4, GemLevels.FixedFirstClearGems), no pickup needed; 0 on a replay and on other levels
         public int PickupGems;       // the collectible gems the run took (levels 5/10/15/20/25, extra to the fixed gems), 0 on a reduced replay
@@ -138,27 +138,25 @@ namespace FluffyClimbers.Economy
             result.Stars = stars;
             result.Mode = mode;
 
-            // Payout: (clear 56 + 48 per star + 4 per combo step) x region factor. Once the level already has 3 stars IN THIS SETTING, replays pay 25 percent
-            // (owner rule); with fewer stars in this setting the coins stay full.
+            // Payout (one source of truth: CoinPayoutRules.Payout): (clear 56 + 48 per star + 4 per combo step) x region factor, the setting bonus, 50 percent more, rounded to 10.
+            // Once the level already has 3 stars IN THIS SETTING, replays pay 25 percent of that (owner rule); with fewer stars in this setting the coins stay full.
             int prevStars = before == null ? 0 : before.StarsIn(mode);
             bool reducedReplay = CoinPayoutRules.IsReducedReplay(prevStars);
             int comboRaw = run.CoinsCollected < 0 ? 0 : run.CoinsCollected;
-            long gross = CoinPayoutRules.Scale(CoinPayoutRules.BaseCoins(stars), region.CoinFactor);
-            long combo = CoinPayoutRules.Scale(CoinPayoutRules.ComboCoins(comboRaw), region.CoinFactor);
-            long starPart = CoinPayoutRules.Scale((long)EconomyRules.StarCoins * stars, region.CoinFactor);
+            long combo = CoinPayoutRules.Scale(CoinPayoutRules.ComboCoins(comboRaw), region.CoinFactor) * CoinPayoutRules.PayoutBoostPercent / 100;
+            long starPart = CoinPayoutRules.Scale((long)EconomyRules.StarCoins * stars, region.CoinFactor) * CoinPayoutRules.PayoutBoostPercent / 100;
             if (reducedReplay)
             {
-                gross = gross * EconomyRules.ReplayPercent / 100;
                 combo = combo * EconomyRules.ReplayPercent / 100;
                 starPart = starPart * EconomyRules.ReplayPercent / 100;
             }
-            result.PayoutCoins = (int)(gross + combo);
+            result.PayoutCoins = CoinPayoutRules.Payout(stars, comboRaw, region.CoinFactor, reducedReplay);
             result.StarBonusCoins = (int)starPart;
             result.ComboCoins = (int)combo;
             result.PickupCoins = 0;
-            // Gameplay setting bonus on the level payout (after the region factor and the replay cut; the fixed hero milestone coins below get none).
+            // The part of the paid total that the Gameplay setting bonus added (the fixed hero milestone coins below get no bonus and no raise).
             result.SettingBonusPercent = CoinPayoutRules.SettingBonusPercent(mode);
-            result.SettingBonusCoins = CoinPayoutRules.ApplySettingBonus(result.PayoutCoins, mode) - result.PayoutCoins;
+            result.SettingBonusCoins = CoinPayoutRules.Payout(stars, comboRaw, region.CoinFactor, reducedReplay, mode) - result.PayoutCoins;
             // Gems, ONCE PER LEVEL whatever the setting: the collectible gems the run took (the pickups are stripped from a level that was cleared before in any setting,
             // so only the first clear can hold them). Fixed first-clear gems below (no pickup needed); no gem for the hidden gem.
             int held = GemsInLevel(level);
@@ -184,9 +182,9 @@ namespace FluffyClimbers.Economy
         public int Floors;
         public int BestBefore;
         public bool NewBest;
-        /// <summary>Coins before the daily cap: floors and combo coins x region factor, then the Gameplay setting bonus (Final Change 1, 2026-11-22).</summary>
+        /// <summary>What the run pays at full rate (no daily cap): floors and combo coins x region factor, the Gameplay setting bonus, 50 percent more, rounded to 10.</summary>
         public int FullRateCoins;
-        /// <summary>Part of the coins that came from combo landings (5 each, region factor applied, before the setting bonus).</summary>
+        /// <summary>Share of the coins that came from combo landings (5 each, region factor and the 50 percent raise applied, before the setting bonus; informational).</summary>
         public int ComboCoins;
         /// <summary>Coins actually paid (the setting bonus included, the daily cap applied).</summary>
         public int Coins;
@@ -206,7 +204,8 @@ namespace FluffyClimbers.Economy
     /// Endless coin rules (owner decision 2026-10-20, doc 08 section 7 and D3): +1 coin per 2 floors and +50 coins for every full 100 floors,
     /// times the region coin factor (rounded half up). The per-landing coin rule does not apply in endless. Per UTC day the first
     /// <c>endlessCoinDailyFullRateRuns</c> (3) paying runs pay in full, later runs pay <c>endlessCoinOverCapMultiplier</c> (0.5) of that.
-    /// A run that earns 0 base coins (under 2 floors) is not counted against the cap. Pure integer math, so a server can recompute it.
+    /// Final Bugs 3 (owner 2026-11-28): the final total (after the cap) is 50 percent higher, rounded to the nearest 10 (CoinPayoutRules.Boost).
+    /// A run that pays 0 coins at full rate (a very short run) is not counted against the cap. Pure integer math, so a server can recompute it.
     /// </summary>
     public static class EndlessRewards
     {
@@ -224,8 +223,14 @@ namespace FluffyClimbers.Economy
             return FullRateCoins(floors, 0, regionCoinFactor);
         }
 
-        /// <summary>Floor coins plus the run's combo coins (SimState.Coins in endless), both scaled by the region factor.</summary>
+        /// <summary>What a full-rate run pays on Relaxed (the 50 percent raise included).</summary>
         public static int FullRateCoins(int floors, int comboCoins, double regionCoinFactor)
+        {
+            return PaidCoins(floors, comboCoins, regionCoinFactor, 0, false, 1.0);
+        }
+
+        /// <summary>The table amount before the setting bonus, the daily cap and the raise: floor coins plus the run's combo coins (SimState.Coins in endless), both scaled by the region factor.</summary>
+        public static int TableCoins(int floors, int comboCoins, double regionCoinFactor)
         {
             long factor = (long)Math.Round(regionCoinFactor * 10000);
             long raw = RawCoins(floors) + (comboCoins < 0 ? 0 : comboCoins);
@@ -233,12 +238,23 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// Full-rate coins of an Endless or Time Attack run in a Gameplay setting (Final Change 1, owner 2026-11-22): the table above (floors and combo coins x region factor),
-        /// then the setting bonus (Relaxed 0, Easy 5, Normal 10, Hard 15, Insane 25 percent, half up). The daily-cap reduction comes after this.
+        /// Full-rate coins of an Endless or Time Attack run in a Gameplay setting: the table (floors and combo coins x region factor), the setting bonus
+        /// (Relaxed 0, Easy 5, Normal 10, Hard 15, Insane 25 percent, half up), then 50 percent more rounded to 10.
         /// </summary>
         public static int FullRateCoins(int floors, int comboCoins, double regionCoinFactor, int mode)
         {
-            return CoinPayoutRules.ApplySettingBonus(FullRateCoins(floors, comboCoins, regionCoinFactor), mode);
+            return PaidCoins(floors, comboCoins, regionCoinFactor, mode, false, 1.0);
+        }
+
+        /// <summary>
+        /// What the run is paid: table x setting bonus, then the daily-cap multiplier when <paramref name="overCap"/>, then the 50 percent raise rounded to the nearest 10
+        /// (applied last, to the final total).
+        /// </summary>
+        public static int PaidCoins(int floors, int comboCoins, double regionCoinFactor, int mode, bool overCap, double overCapMultiplier)
+        {
+            int coins = CoinPayoutRules.ApplySettingBonus(TableCoins(floors, comboCoins, regionCoinFactor), mode);
+            if (overCap) coins = OverCapCoins(coins, overCapMultiplier);
+            return CoinPayoutRules.Boost(coins);
         }
 
         public static int OverCapCoins(int fullRateCoins, double overCapMultiplier)

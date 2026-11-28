@@ -124,12 +124,12 @@ namespace FluffyClimbers.Tests
         public void ABoughtHeroKeepsItsCopyAndItsRolledStatsThroughAReset()
         {
             ProgressService svc = NewService();
-            svc.Data.Coins = 1000000;
+            svc.Data.Gems = 1000000;
             svc.Data.Bundles = new BundleSaveData { Seed = 4242 };
             CharacterSpec hero = null;
             foreach (CharacterRarity r in new[] { CharacterRarity.Epic, CharacterRarity.Rare, CharacterRarity.Uncommon })
             {
-                if (svc.TryBuyHero(r, out hero) == HeroBuyResult.Ok && HeroRolls.IsRollable(hero.Id)) break;
+                if (svc.TryBuyHero(r, PowerUpCurrency.Gems, out hero) == HeroBuyResult.Ok && HeroRolls.IsRollable(hero.Id)) break;
                 hero = null;
             }
             Assert.IsNotNull(hero, "a tier hero of an open region can be bought");
@@ -138,7 +138,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(variant, svc.Ledger.Heroes[hero.Id].Roll);
 
             svc.ResetAll(Now);
-            Assert.AreEqual(0, svc.Coins, "the coins that paid for the hero were earned");
+            Assert.AreEqual(0, svc.Gems, "the gems that paid for the hero were earned (not bought)");
             Assert.AreEqual(1, svc.Copies(hero.Id));
             Assert.IsTrue(svc.OwnsCharacter(hero.Id));
             Assert.AreEqual(variant, svc.HeroVariant(hero.Id), "the same rolled stats come back");

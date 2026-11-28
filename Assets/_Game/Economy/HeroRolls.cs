@@ -7,7 +7,7 @@ namespace FluffyClimbers.Economy
     /// <summary>
     /// Per-player hero stats AND powers (owner 2026-11-12, docs/44 section 11; powers added by owner Final Change 2, 2026-11-23, docs/44 section 14). Every tier hero (Uncommon, Rare, Elite, Legendary of EVERY active line, Momo's four upper tiers included)
     /// has a POOL of variants. A variant is ONE integer: <c>variant = statIndex + StatPoolSize x comboIndex</c>. The STAT part indexes the hero's stat rows (entry 0 is the hero's row in <see cref="HeroTable"/>; entries 1.. are the generated
-    /// <see cref="HeroVariants"/>, every one measured inside the tier's Forgiveness Index window over all shipped levels, Tests/Simulation/HeroVariantGeneratorTests.cs, checked again by HeroVariantTests). The POWER part indexes the tier's power
+    /// <see cref="HeroVariants"/>, every one measured inside the Forgiveness Index window over all shipped levels at home and with the region penalty, Tools/hero_band_select.py, checked again by HeroVariantTests and HeroPenaltyFinalTableTests). The POWER part indexes the tier's power
     /// combinations (<see cref="TierRules.PowerCombos"/>: Rare one of six, Elite one of six, Legendary two of six = 15 pairs, Uncommon none). Powers are not in the Forgiveness Index, so every combination is legal with every stat row.
     /// Variant 0 is the table row with the default combination (what a static spec carries). Two players holding the same hero see slightly different numbers and different powers, never a stronger or weaker hero.
     /// The Common hero of a line (and Momo Common, the 19.0 reference) is NOT rolled: it has one fixed row and no power.

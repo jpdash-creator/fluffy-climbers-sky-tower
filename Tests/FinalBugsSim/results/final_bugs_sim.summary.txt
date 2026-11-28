@@ -1,0 +1,8 @@
+Final bugs headless run
+
+plain Insane solved: 245
+plain Relaxed solved: 245
+
+Not solved with the plain hero (unsolved by bot is not by itself a game bug):
+
+Static anomalies (level / layout; same for both settings):

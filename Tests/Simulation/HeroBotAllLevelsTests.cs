@@ -34,7 +34,13 @@ namespace FluffyClimbers.Simulation.Tests
             if (Environment.GetEnvironmentVariable("HERO_BOT") != "1") return;
             string root = ContentLoader.FindRoot();
             string only = Environment.GetEnvironmentVariable("HERO_BOT_HEROES");
+            bool away = Environment.GetEnvironmentVariable("HERO_BOT_AWAY") == "1";   // play as the game does: a hero away from its line's home region has the region penalty (GameSession.BuildRunCfg)
             CharacterSpec[] heroes = CharacterDefs.AllIncludingInactive.Where(h => string.IsNullOrEmpty(only) || only.Split(',').Contains(h.Id)).ToArray();
+            if (Environment.GetEnvironmentVariable("HERO_BOT_VARIANTS") == "1")   // every stat row of every roll pool, as "id#n" (n = 0 is the table row)
+                heroes = heroes.SelectMany(h => Enumerable.Range(0, Math.Max(1, FluffyClimbers.Economy.HeroRolls.StatPoolSize(h.Id))).Select(v => new CharacterSpec
+                {
+                    Id = h.Id + "#" + v, Rarity = h.Rarity, Region = h.Region, Line = h.Line, Stats = FluffyClimbers.Economy.HeroRolls.StatsFor(h, v)
+                })).ToArray();
             List<LoadedLevel> levels = ContentLoader.LoadRegions(root, 1, 5);
             string onlyLevels = Environment.GetEnvironmentVariable("HERO_BOT_LEVELS");   // optional: restrict to some level ids, e.g. lvl_005_10
             if (!string.IsNullOrEmpty(onlyLevels)) levels = levels.Where(l => onlyLevels.Split(',').Contains(l.Id)).ToList();
@@ -56,7 +62,9 @@ namespace FluffyClimbers.Simulation.Tests
                 CharacterSpec hero = heroes[w.Value];
                 LevelData data = built.GetOrAdd(w.Key, k => LevelBuilder.Build(baseCfg, ll.Spec));
                 SimConfig run = baseCfg.Clone();
-                (hero.Stats ?? CharacterStats.Default).ApplyTo(run);   // exactly what GameSession.BuildRunCfg does
+                CharacterStats stats = hero.Stats ?? CharacterStats.Default;
+                if (away) stats = FluffyClimbers.Economy.HeroRegionPenalty.StatsIn(hero, stats, ll.Region);
+                stats.ApplyTo(run);   // exactly what GameSession.BuildRunCfg does
                 Sim sim = new Sim(run, data, ll.Spec);
                 int budget = envBudget > 0 ? envBudget : SolvabilityT4Tests.NodeBudget * Math.Max(1, ll.Spec.RowsFor() / 60);
                 BotResult br = new LevelBot(sim, ll.Spec, data, budget).Solve();
@@ -83,7 +91,7 @@ namespace FluffyClimbers.Simulation.Tests
             md.AppendLine("| rarity | runs | solved | failed |");
             md.AppendLine("|---|---|---|---|");
             string[] names = { "Common", "Uncommon", "Rare", "Elite", "Legendary" };
-            foreach (var g in all.GroupBy(r => (int)CharacterDefs.GetIncludingInactive(r.Hero).Rarity).OrderBy(g => g.Key)) md.AppendLine("| " + names[g.Key] + " | " + g.Count() + " | " + g.Count(r => r.Solved) + " | " + g.Count(r => !r.Solved) + " |");
+            foreach (var g in all.GroupBy(r => (int)CharacterDefs.GetIncludingInactive(r.Hero.Split('#')[0]).Rarity).OrderBy(g => g.Key)) md.AppendLine("| " + names[g.Key] + " | " + g.Count() + " | " + g.Count(r => r.Solved) + " | " + g.Count(r => !r.Solved) + " |");
             if (failed.Length > 0)
             {
                 md.AppendLine();

@@ -91,7 +91,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(new[] { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare }, BundleCards.Tiers);
             Assert.AreEqual(new[] { 50, 40, 10 }, BundleCards.Weights);
             Assert.AreEqual(new[] { 400, 1200, 3600 }, BundleCards.TierGems);
-            for (int i = 0; i < BundleCards.Tiers.Length; i++) Assert.AreEqual(HeroPurchase.CoinPrice(BundleCards.Tiers[i]) / 20, BundleCards.TierGems[i]);
+            for (int i = 0; i < BundleCards.Tiers.Length; i++) Assert.AreEqual(HeroPurchase.GemPrice(BundleCards.Tiers[i]), BundleCards.TierGems[i]);
             Assert.AreEqual(1040.0, BundleCards.ExpectedGems, 1e-9);
         }
 

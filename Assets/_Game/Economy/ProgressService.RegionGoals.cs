@@ -237,7 +237,7 @@ namespace FluffyClimbers.Economy
 
         // ---- claiming ----
 
-        /// <summary>Claims one goal: gems, coins and power-up units (no goal gives a hero). Atomic and saved once.</summary>
+        /// <summary>Claims one goal: gems, coins, power-up units and the hero cards of the region's Common hero. Atomic and saved once.</summary>
         public RewardClaimOutcome TryClaimRegionGoal(string goalId) { return TryClaimReward(RewardTab.Main, goalId); }
 
         /// <summary>Claims every ready goal of one region in one step (atomic, one save). Result is NotReady when nothing was ready.</summary>

@@ -50,6 +50,7 @@ namespace FluffyClimbers.Content
             // Rival Race (Final Change 6): the ghost path is baked on the level's own layout, so a rival level always plays that layout (a retry is a rematch on the same course); the server replay agrees.
             if (attemptSeed != 0 && goal.Type != GoalType.RivalRace) { spec.AttemptSeed = attemptSeed; spec.BaseSeed = level.Seed; spec.Seed = LevelSpec.MixAttemptSeed(level.Seed, attemptSeed); }
 
+            spec.Layout = ToLayout(level);
             if (level.Overrides != null)
             {
                 if (level.Overrides.FixedChunks != null) spec.FixedChunks = level.Overrides.FixedChunks.ToArray();
@@ -69,6 +70,24 @@ namespace FluffyClimbers.Content
             return spec;
         }
 
+        /// <summary>The level's layout targets in integer form (null when the level has none). Bad values are a content error.</summary>
+        public static LayoutSpec ToLayout(LevelDef level)
+        {
+            LayoutDef d = level.Layout;
+            if (d == null) return null;
+            if (d.WidthPercent == null || d.WidthPercent.Count != 4) throw new ContentException(level.Id, "layout.widthPercent needs four numbers (widths 2, 3, 4, 6).");
+            var l = new LayoutSpec();
+            l.GapMinCenti = (int)System.Math.Round(d.GapMin * 100);
+            l.GapMaxCenti = (int)System.Math.Round(d.GapMax * 100);
+            l.OffsetPercent = d.OffsetPercent;
+            l.Weight2 = d.WidthPercent[0]; l.Weight3 = d.WidthPercent[1]; l.Weight4 = d.WidthPercent[2]; l.Weight6 = d.WidthPercent[3];
+            if (l.Weight2 < 0 || l.Weight3 < 0 || l.Weight4 < 0 || l.Weight6 < 0 || l.Weight2 + l.Weight3 + l.Weight4 + l.Weight6 != 100)
+                throw new ContentException(level.Id, "layout.widthPercent must be four non-negative numbers with sum 100.");
+            if (l.GapMinCenti < LayoutSpec.MinGapCenti || l.GapMaxCenti < l.GapMinCenti) throw new ContentException(level.Id, "layout gap range is invalid (gapMin at least 1.8, gapMax at least gapMin).");
+            if (l.OffsetPercent < 0 || l.OffsetPercent > 100) throw new ContentException(level.Id, "layout.offsetPercent must be 0 to 100.");
+            return l;
+        }
+
         /// <summary>
         /// Endless mode spec of a region: its signature and difficulty offset, the run's seed (kept with the run so a retry or a replay can
         /// rebuild the same tower) and the floor where the layout difficulty reaches 1 (remote config generator.endlessDifficultyFloors).
@@ -77,7 +96,7 @@ namespace FluffyClimbers.Content
         {
             if (region == null) throw new ContentException("(null)", "RegionDef is null.");
             Fx offset = Fx.FromRatio((int)System.Math.Round(region.Rules.DifficultyOffset * 10000), 10000);
-            return EndlessTower.MakeSpec(seed, offset, SignatureKinds.FromModuleId(region.Rules.SignatureModule), difficultyFloors, region.Levels.Count, timeAttack);
+            return EndlessTower.MakeSpec(seed, offset, SignatureKinds.FromModuleId(region.Rules.SignatureModule), difficultyFloors, region.Levels.Count, timeAttack, region.CycleLayouts);
         }
 
         /// <summary>Convenience: spec for a level id using a loaded repository.</summary>

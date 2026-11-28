@@ -116,9 +116,8 @@ namespace FluffyClimbers.Simulation.Tests
                     lr.BotGems = br.Gems;
                     lr.BotCombo = br.Coins;
 
-                    long factor = (long)Math.Round(lr.CoinFactor * 10000);
-                    lr.Coins3Star = (int)(((long)(ClearCoins + StarCoins * 3) * factor + 5000) / 10000);
-                    lr.CoinsCombo = (int)(((long)CoinPayoutRules.ComboCoins(lr.BotCombo) * factor + 5000) / 10000);   // SimState.Coins counts 5 per combo step, a level pays 4
+                    lr.Coins3Star = CoinPayoutRules.Payout(3, 0, lr.CoinFactor, false);   // what the run pays (region factor, 50 percent raise, rounded to 10)
+                    lr.CoinsCombo = CoinPayoutRules.Payout(3, lr.BotCombo, lr.CoinFactor, false) - lr.Coins3Star;   // SimState.Coins counts 5 per combo step, a level pays 4
                     rows.Add(lr);
                 }
 

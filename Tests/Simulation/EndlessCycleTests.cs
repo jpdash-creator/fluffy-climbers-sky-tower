@@ -37,7 +37,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static LevelSpec SpecFor(int region0, int seed)
         {
-            return EndlessTower.MakeSpec(seed, OffsetOf(region0), Signatures[region0], 400);
+            return EndlessTower.MakeSpec(seed, OffsetOf(region0), Signatures[region0], 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(region0 + 1));
         }
 
         // ------------------------------------------------------------------ (1) the function
@@ -293,17 +293,17 @@ namespace FluffyClimbers.Simulation.Tests
             // level 1 has no hazard types at all
             Assert.Equal(0.0, b[0].Hazard);
 
-            // First climb (blocks 0..24 = levels 1..25). Platform width is the layout measure that keeps tightening to level 25 (it never grows beyond sampling noise between
-            // consecutive levels). The mean gap saturates at the builder's gap caps (NormalGapMax, small-platform cap), exactly as in the campaign levels:
-            // it rises through level 14 and then stays within a narrow band.
+            // First climb (blocks 0..24 = levels 1..25). Width and gap follow the per-level layout targets (owner 2026-11-28, Content/config/level_layouts.json): the width never
+            // grows beyond sampling noise between consecutive levels and steps down at the band edges (L1/2, L5/6, L15/16, L20/21); the gap rises band by band
+            // (about 2.7, 2.8, 3.0, 3.15, 3.3, 3.45 u).
             for (int i = 1; i < 25; i++)
             {
                 Assert.True(width(i) <= width(i - 1) + 0.15, "width grew inside the first climb, block " + i);
-                Assert.True(width(i) - width(i - 1) >= (i == 1 ? -0.6 : -0.35), "width cliff in block " + i);   // level 1 -> 2 is the biggest step of the 25-level curve (score 5 -> 20)
+                Assert.True(width(i) - width(i - 1) >= -0.45, "width cliff in block " + i);
             }
             for (int i = 1; i < 14; i++) Assert.True(gap(i) >= gap(i - 1) - 0.08, "gap fell inside the first climb, block " + i);
             for (int i = 14; i < 25; i++) Assert.True(Math.Abs(gap(i) - gap(i - 1)) <= 0.2, "gap cliff in block " + i);
-            Assert.True(gap(13) > gap(1) + 0.6 && width(24) < width(1) - 0.8, "level 25 is clearly harder than level 2");
+            Assert.True(gap(24) > gap(1) + 0.5 && width(24) < width(1) - 0.7, "level 25 is clearly harder than level 2");
             // the reset: floors 2501-2600 (level 15) are clearly easier than floors 2401-2500 (level 25) and play like floors 1401-1500 (level 15)
             Assert.True(width(25) > width(24) + 0.18, "width resets at 2501");
             Assert.True(Math.Abs(gap(25) - gap(14)) < 0.15 && Math.Abs(width(25) - width(14)) < 0.15, "floors 2501-2600 play like floors 1401-1500 (both level 15)");

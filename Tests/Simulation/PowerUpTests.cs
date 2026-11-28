@@ -80,7 +80,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static World Endless(int region, int seed, int rows)
         {
-            LevelSpec spec = EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[region - 1], 10000), Signatures[region - 1], 400);
+            LevelSpec spec = EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[region - 1], 10000), Signatures[region - 1], 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(region));
             World w = new World();
             w.Spec = spec;
             w.Data = EndlessTower.BuildFixed(Cfg, spec, rows);

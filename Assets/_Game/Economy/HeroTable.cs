@@ -37,38 +37,38 @@ namespace FluffyClimbers.Economy
         {
             // momo
             new HeroRow("momo", "momo", 0, 192, 9, 29, 77, true),
-            new HeroRow("momo_u", "momo", 1, 201, 10, 30, 82, true),
-            new HeroRow("momo_r", "momo", 2, 211, 10, 32, 84, true),
-            new HeroRow("momo_e", "momo", 3, 213, 10, 32, 85, true),
-            new HeroRow("momo_l", "momo", 4, 219, 11, 33, 89, true),
+            new HeroRow("momo_u", "momo", 1, 211, 10, 30, 83, true),
+            new HeroRow("momo_r", "momo", 2, 219, 10, 31, 88, true),
+            new HeroRow("momo_e", "momo", 3, 226, 11, 33, 91, true),
+            new HeroRow("momo_l", "momo", 4, 236, 11, 35, 94, true),
 
             // forestgirl
             new HeroRow("forestgirl", "forestgirl", 0, 192, 9, 28, 75, true),
-            new HeroRow("forestgirl_u", "forestgirl", 1, 201, 10, 30, 79, true),
-            new HeroRow("forestgirl_r", "forestgirl", 2, 204, 10, 30, 82, true),
-            new HeroRow("forestgirl_e", "forestgirl", 3, 213, 10, 31, 83, true),
-            new HeroRow("forestgirl_l", "forestgirl", 4, 219, 11, 32, 89, true),
+            new HeroRow("forestgirl_u", "forestgirl", 1, 211, 10, 30, 81, true),
+            new HeroRow("forestgirl_r", "forestgirl", 2, 219, 10, 31, 86, true),
+            new HeroRow("forestgirl_e", "forestgirl", 3, 226, 11, 33, 89, true),
+            new HeroRow("forestgirl_l", "forestgirl", 4, 236, 11, 34, 92, true),
 
             // beachotter
             new HeroRow("beachotter", "beachotter", 0, 192, 9, 28, 78, true),
-            new HeroRow("beachotter_u", "beachotter", 1, 201, 10, 30, 81, true),
-            new HeroRow("beachotter_r", "beachotter", 2, 204, 10, 30, 83, true),
-            new HeroRow("beachotter_e", "beachotter", 3, 213, 10, 31, 88, true),
-            new HeroRow("beachotter_l", "beachotter", 4, 219, 11, 32, 92, true),
+            new HeroRow("beachotter_u", "beachotter", 1, 211, 10, 30, 84, true),
+            new HeroRow("beachotter_r", "beachotter", 2, 219, 10, 31, 89, true),
+            new HeroRow("beachotter_e", "beachotter", 3, 226, 11, 33, 92, true),
+            new HeroRow("beachotter_l", "beachotter", 4, 236, 11, 34, 95, true),
 
             // candygirl
             new HeroRow("candygirl", "candygirl", 0, 192, 9, 28, 79, true),
-            new HeroRow("candygirl_u", "candygirl", 1, 201, 10, 30, 84, true),
-            new HeroRow("candygirl_r", "candygirl", 2, 204, 10, 30, 85, true),
-            new HeroRow("candygirl_e", "candygirl", 3, 213, 10, 31, 88, true),
-            new HeroRow("candygirl_l", "candygirl", 4, 219, 11, 32, 90, true),
+            new HeroRow("candygirl_u", "candygirl", 1, 211, 10, 30, 85, true),
+            new HeroRow("candygirl_r", "candygirl", 2, 219, 10, 31, 90, true),
+            new HeroRow("candygirl_e", "candygirl", 3, 226, 11, 33, 93, true),
+            new HeroRow("candygirl_l", "candygirl", 4, 236, 11, 34, 96, true),
 
             // monk
             new HeroRow("monk", "monk", 0, 192, 9, 28, 76, true),
-            new HeroRow("monk_u", "monk", 1, 201, 10, 30, 79, true),
-            new HeroRow("monk_r", "monk", 2, 204, 10, 30, 83, true),
-            new HeroRow("monk_e", "monk", 3, 213, 10, 31, 86, true),
-            new HeroRow("monk_l", "monk", 4, 219, 11, 32, 88, true),
+            new HeroRow("monk_u", "monk", 1, 211, 10, 30, 82, true),
+            new HeroRow("monk_r", "monk", 2, 219, 10, 31, 87, true),
+            new HeroRow("monk_e", "monk", 3, 226, 11, 33, 90, true),
+            new HeroRow("monk_l", "monk", 4, 236, 11, 34, 93, true),
 
             // bumble
             new HeroRow("bumble", "bumble", 0, 194, 9, 27, 73, false),

@@ -1,5 +1,5 @@
 {
-  "_doc": "Owner Final Change 1 (2026-11-22), docs/26 section 4 and docs/39: Daily 30 tasks = 500 points with five coin gifts (4,000 coins a day), Weekly 40 tasks (15,800 coins, 50 gems, 3 power-ups). Kept identical to RewardCatalog.BuiltIn() (Economy/RewardTables.cs) by RewardsTests. Fields: group (general, levels, setting, endless, timeAttack, endlessTimeAttack, special), stat (the counter; name@N = Gameplay setting N or harder, 1 Easy .. 4 Insane), target, points (daily tasks), gems, coins, powerups (random units). No reward gives a hero. The Main tab region goals are NOT here: they come from RegionGoalTable (Economy/RegionGoals.cs).",
+  "_doc": "Owner Final Bugs 3 (2026-11-28), docs/26 section 4 and docs/39: Daily 30 tasks = 500 points with five gifts (8,000 coins and 80 gems a day), Weekly 40 tasks (40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards). Kept identical to RewardCatalog.BuiltIn() (Economy/RewardTables.cs) by RewardsTests. Fields: group (general, levels, setting, endless, timeAttack, endlessTimeAttack, special), stat (the counter; name@N = Gameplay setting N or harder, 1 Easy .. 4 Insane), target, points (daily tasks), gems, coins, powerups (random units), herocards (random Common hero of an open region). The Main tab region goals are NOT here: they come from RegionGoalTable (Economy/RegionGoals.cs).",
   "dailyActions": [
     {
       "id": "d2_login",
@@ -248,35 +248,38 @@
       "title": "100 points",
       "group": "general",
       "target": 100,
-      "coins": 250
+      "coins": 500
     },
     {
       "id": "dp2_200",
       "title": "200 points",
       "group": "general",
       "target": 200,
-      "coins": 500
+      "coins": 1000
     },
     {
       "id": "dp2_300",
       "title": "300 points",
       "group": "general",
       "target": 300,
-      "coins": 750
+      "coins": 1500,
+      "gems": 10
     },
     {
       "id": "dp2_400",
       "title": "400 points",
       "group": "general",
       "target": 400,
-      "coins": 1000
+      "coins": 2000,
+      "gems": 20
     },
     {
       "id": "dp2_500",
       "title": "500 points",
       "group": "general",
       "target": 500,
-      "coins": 1500
+      "coins": 3000,
+      "gems": 50
     }
   ],
   "weekly": [
@@ -286,7 +289,7 @@
       "group": "general",
       "stat": "loginDays",
       "target": 5,
-      "coins": 200
+      "coins": 550
     },
     {
       "id": "w2_login7",
@@ -294,7 +297,7 @@
       "group": "general",
       "stat": "loginDays",
       "target": 7,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_play120",
@@ -302,7 +305,7 @@
       "group": "general",
       "stat": "playMin",
       "target": 120,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_play300",
@@ -310,7 +313,7 @@
       "group": "general",
       "stat": "playMin",
       "target": 300,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_powerups10",
@@ -318,7 +321,7 @@
       "group": "general",
       "stat": "powerups",
       "target": 10,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_levels20",
@@ -326,7 +329,7 @@
       "group": "levels",
       "stat": "levels",
       "target": 20,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_levels40",
@@ -334,7 +337,8 @@
       "group": "levels",
       "stat": "levels",
       "target": 40,
-      "coins": 400
+      "coins": 1000,
+      "powerups": 1
     },
     {
       "id": "w2_stars30",
@@ -342,7 +346,7 @@
       "group": "levels",
       "stat": "starsEarned",
       "target": 30,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_stars60",
@@ -350,8 +354,8 @@
       "group": "levels",
       "stat": "starsEarned",
       "target": 60,
-      "gems": 5,
-      "coins": 400
+      "coins": 1000,
+      "gems": 20
     },
     {
       "id": "w2_3star10",
@@ -359,7 +363,7 @@
       "group": "levels",
       "stat": "stars3",
       "target": 10,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_combos150",
@@ -367,7 +371,7 @@
       "group": "levels",
       "stat": "combos",
       "target": 150,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_combos300",
@@ -375,8 +379,8 @@
       "group": "levels",
       "stat": "combos",
       "target": 300,
-      "gems": 5,
-      "coins": 400
+      "coins": 1000,
+      "gems": 20
     },
     {
       "id": "w2_medals8",
@@ -384,7 +388,7 @@
       "group": "levels",
       "stat": "medals",
       "target": 8,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_gold5",
@@ -392,8 +396,8 @@
       "group": "levels",
       "stat": "goldMedals",
       "target": 5,
-      "gems": 5,
-      "coins": 400
+      "coins": 1000,
+      "gems": 20
     },
     {
       "id": "w2_settings3",
@@ -401,7 +405,7 @@
       "group": "setting",
       "stat": "settings",
       "target": 3,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_settings5",
@@ -409,7 +413,8 @@
       "group": "setting",
       "stat": "settings",
       "target": 5,
-      "coins": 400
+      "coins": 1000,
+      "powerups": 1
     },
     {
       "id": "w2_easy_levels15",
@@ -417,7 +422,7 @@
       "group": "setting",
       "stat": "levels@1",
       "target": 15,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_normal_levels15",
@@ -425,7 +430,7 @@
       "group": "setting",
       "stat": "levels@2",
       "target": 15,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_hard_levels10",
@@ -433,7 +438,7 @@
       "group": "setting",
       "stat": "levels@3",
       "target": 10,
-      "coins": 500,
+      "coins": 1300,
       "powerups": 1
     },
     {
@@ -442,8 +447,9 @@
       "group": "setting",
       "stat": "levels@4",
       "target": 5,
-      "coins": 600,
-      "powerups": 1
+      "coins": 1550,
+      "powerups": 1,
+      "herocards": 1
     },
     {
       "id": "w2_normal_stars30",
@@ -451,7 +457,7 @@
       "group": "setting",
       "stat": "starsEarned@2",
       "target": 30,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_hard_stars20",
@@ -459,8 +465,9 @@
       "group": "setting",
       "stat": "starsEarned@3",
       "target": 20,
-      "gems": 5,
-      "coins": 500
+      "coins": 1300,
+      "gems": 20,
+      "herocards": 1
     },
     {
       "id": "w2_hard_medals5",
@@ -468,8 +475,8 @@
       "group": "setting",
       "stat": "medals@3",
       "target": 5,
-      "gems": 5,
-      "coins": 500
+      "coins": 1300,
+      "gems": 20
     },
     {
       "id": "w2_normal_gold3",
@@ -477,8 +484,8 @@
       "group": "setting",
       "stat": "goldMedals@2",
       "target": 3,
-      "gems": 5,
-      "coins": 500
+      "coins": 1300,
+      "gems": 20
     },
     {
       "id": "w2_endlessruns15",
@@ -486,7 +493,7 @@
       "group": "endlessTimeAttack",
       "stat": "endlessRuns",
       "target": 15,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_endless100",
@@ -494,7 +501,7 @@
       "group": "endlessTimeAttack",
       "stat": "endlessFloor",
       "target": 100,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_endless200",
@@ -502,8 +509,8 @@
       "group": "endlessTimeAttack",
       "stat": "endlessFloor",
       "target": 200,
-      "gems": 5,
-      "coins": 400
+      "coins": 1000,
+      "gems": 20
     },
     {
       "id": "w2_endless300",
@@ -511,8 +518,8 @@
       "group": "endlessTimeAttack",
       "stat": "endlessFloor",
       "target": 300,
-      "gems": 5,
-      "coins": 500
+      "coins": 1300,
+      "gems": 20
     },
     {
       "id": "w2_normal_endless150",
@@ -520,7 +527,7 @@
       "group": "endlessTimeAttack",
       "stat": "endlessFloor@2",
       "target": 150,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_hard_endless150",
@@ -528,8 +535,9 @@
       "group": "endlessTimeAttack",
       "stat": "endlessFloor@3",
       "target": 150,
-      "coins": 600,
-      "powerups": 1
+      "coins": 1550,
+      "powerups": 1,
+      "herocards": 1
     },
     {
       "id": "w2_ta100",
@@ -537,7 +545,7 @@
       "group": "endlessTimeAttack",
       "stat": "taFloors",
       "target": 100,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_taruns5",
@@ -545,7 +553,7 @@
       "group": "endlessTimeAttack",
       "stat": "taRuns",
       "target": 5,
-      "coins": 300
+      "coins": 750
     },
     {
       "id": "w2_special_nowall",
@@ -553,7 +561,7 @@
       "group": "special",
       "stat": "specialType.1",
       "target": 1,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_special_nopowerups",
@@ -561,7 +569,7 @@
       "group": "special",
       "stat": "specialType.2",
       "target": 1,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_special_skyhoops",
@@ -569,7 +577,7 @@
       "group": "special",
       "stat": "specialType.8",
       "target": 1,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_special_sprintrest",
@@ -577,7 +585,7 @@
       "group": "special",
       "stat": "specialType.10",
       "target": 1,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_special_onelife",
@@ -585,7 +593,7 @@
       "group": "special",
       "stat": "specialType.5",
       "target": 1,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_special_keepmoving",
@@ -593,7 +601,7 @@
       "group": "special",
       "stat": "specialType.6",
       "target": 1,
-      "coins": 400
+      "coins": 1000
     },
     {
       "id": "w2_special_all6",
@@ -601,8 +609,9 @@
       "group": "special",
       "stat": "specialTypes",
       "target": 6,
-      "gems": 5,
-      "coins": 600
+      "coins": 1550,
+      "gems": 20,
+      "herocards": 1
     },
     {
       "id": "w2_hard_special3",
@@ -610,8 +619,9 @@
       "group": "special",
       "stat": "special@3",
       "target": 3,
-      "gems": 5,
-      "coins": 600
+      "coins": 1550,
+      "gems": 20,
+      "herocards": 1
     }
   ]
 }

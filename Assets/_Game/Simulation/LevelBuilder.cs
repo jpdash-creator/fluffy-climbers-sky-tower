@@ -335,6 +335,7 @@ namespace FluffyClimbers.Simulation
                 patternLeft--;
                 int rowPattern = row > LevelGenerator.FixedRows ? pattern : 0;
                 Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
+                if (spec.Layout != null) gap = spec.Layout.DrawGap(spec.Seed, row);   // level layout targets (the draw above stays, so the stream does not move)
                 gap = Fx.Min(gap, cfg.NormalGapMax);
                 if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
                 bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // a jelly pad launches too: the row after it (and after the chain) stays close
@@ -358,6 +359,7 @@ namespace FluffyClimbers.Simulation
                 if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
                 else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
                 w = Fx.Clamp(w, minWidth, maxWidth);
+                if (spec.Layout != null) w = spec.Layout.DrawWidth(spec.Seed, row);
                 if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
                 if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
                 if (row == gemRow && w > Fx.FromRatio(35, 10)) w = Fx.FromRatio(35, 10);
@@ -379,6 +381,7 @@ namespace FluffyClimbers.Simulation
                 if (prevKind == PlatformKind.UndertowPad) jm = cfg.UndertowReachFactor;   // layout rule only (Undertow Pad has no physics of its own since 2026-11-27; kept so layouts do not change)
                 if (prevKind == PlatformKind.TeeterCap) jm = Fx.FromRatio(94, 100);   // Final Change 6: the fair jump from a Teeter Cap is x0.94 or better
                 Fx offFrac = rng.Range(Fx.Lerp(offEasyLo, offHardLo, d), Fx.Lerp(offEasyHi, offHardHi, d));
+                if (spec.Layout != null) offFrac = offFrac * spec.Layout.OffsetPercent / 100;
                 Fx dx = offFrac * screen;
                 Fx dxLimit = cfg.LayoutMaxReachDx(gap, jm) * 6 / 10 + (prevW + w) / 2 + half;
                 if (afterBounce) dxLimit = Fx.Min(dxLimit, cfg.BounceNextDxMax + (prevW + w) / 2);
@@ -395,7 +398,7 @@ namespace FluffyClimbers.Simulation
                 {
                     // Zigzag: sweep to the far side each row; the reach limit still bounds the distance.
                     dir = prevX < screen / 2 ? 1 : -1;
-                    dx = Fx.Max(dx, screen / 3);
+                    dx = Fx.Max(dx, spec.Layout != null ? screen / 3 * spec.Layout.OffsetPercent / 100 : screen / 3);
                     dx = Fx.Min(dx, dxLimit);
                 }
                 if (jellyRun >= 1) dx = Fx.Min(dx, cfg.JellyNextDxMax);   // (again after the zigzag sweep)

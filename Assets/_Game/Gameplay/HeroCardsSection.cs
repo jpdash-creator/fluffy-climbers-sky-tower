@@ -8,16 +8,20 @@ namespace FluffyClimbers.Gameplay
 {
     /// <summary>
     /// The Heroes section of the Shop "Character / Power-ups" page (Bug List 4 E2, docs/26 section 8b): a grid of five hero cards, 2 per row: Common and Uncommon, Rare and Elite
-    /// (code tier Epic), Legendary alone and centred (Common added 2026-11-13). Each card has the same build as a Power-up card (the (i) at the top left, an icon, a brown strip with a green price button) but its plate is a
-    /// light tint of the tier colour (<see cref="BundlesScreen.RarityInk"/>), the icon is the bundle's "?" hero card and the price is the coin price of
-    /// <see cref="HeroPurchase"/>. The (i) opens the tier popup; the green button asks to confirm, pays and gives ONE random hero of that rarity from the player's open regions
+    /// (code tier Epic), Legendary alone and centred (Common added 2026-11-13). Each card has the same build as a Power-up card (the (i) at the top left, an icon, a brown strip with the price buttons) but its plate is a
+    /// light tint of the tier colour (<see cref="BundlesScreen.RarityInk"/>), the icon is the bundle's "?" hero card and the prices are those of
+    /// <see cref="HeroPurchase"/>: coins (green button, on top) or gems (yellow button, below), the shop's two-button pattern. The (i) opens the tier popup; a price button asks to confirm, pays and gives ONE random hero of that rarity from the player's open regions
     /// (<see cref="ProgressService.TryBuyHero"/>), then shows the hero reveal. A tier with no hero in an open region charges nothing and says "No Rare heroes yet".
-    /// Only the two buttons are tappable, never the card as a whole. Menu screen only: no per-frame code.
+    /// Only the (i) and the two price buttons are tappable, never the card as a whole. Menu screen only: no per-frame code.
     /// </summary>
     public sealed partial class ShopScreen
     {
         const float HeroIconSize = 150f;
-        const float HeroStripH = 20f + ButtonH + 12f;
+        /// <summary>Height of each of the two price buttons: the card button height, or 48 dp on the real screen density when that is more (CUX-4).</summary>
+        static float HeroButtonH { get { return Mathf.Max(ButtonH, UiKit.MinTouchRef); } }
+        /// <summary>Space between the two price buttons: at least 8 dp (a sixth of the 48 dp touch size) on the real density (CUX-4).</summary>
+        static float HeroButtonGap { get { return Mathf.Max(24f, Mathf.Ceil(UiKit.MinTouchRef / 6f)); } }
+        static float HeroStripH { get { return 20f + 2f * HeroButtonH + HeroButtonGap + 12f; } }
         static readonly Color HeroStripBrown = new Color(0.66f, 0.36f, 0.08f, 1f);   // the Power-up card strip
 
         /// <summary>The card plate of a tier: a light tint of its colour, dark text on it stays above 4.5:1.</summary>
@@ -26,7 +30,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The card border of a tier: the tier colour, a little lightened.</summary>
         public static Color HeroEdgeColor(CharacterRarity r) { return Color.Lerp(BundlesScreen.RarityInk(r), Color.white, 0.20f); }
 
-        /// <summary>Height of one hero card: (i) row, icon, rarity name (grows with the text size), then the price strip. Measured by content, never clipped.</summary>
+        /// <summary>Height of one hero card: (i) row, icon, rarity name (grows with the text size), then the strip with the two price buttons. Measured by content, never clipped.</summary>
         static float HeroCardH { get { return 12f + HeroIconSize + 10f + (60f + TextK * 100f) + 14f + HeroStripH; } }
 
         /// <summary>Builds the 2 x 2 grid as one layout child of the page list.</summary>
@@ -47,13 +51,14 @@ namespace FluffyClimbers.Gameplay
         void BuildHeroCard(RectTransform grid, float y, int col, CharacterRarity rarity, float offsetCols)
         {
             string rname = HeroPurchase.RarityName(rarity);
-            int price = HeroPurchase.CoinPrice(rarity);
+            int coinPrice = HeroPurchase.CoinPrice(rarity), gemPrice = HeroPurchase.GemPrice(rarity);
+            bool canCoins = progress.Coins >= coinPrice, canGems = progress.Gems >= gemPrice;
             RectTransform crt = ShopChrome.Card(grid, "HeroCard_" + rname, ShopChrome.FrameColor.Gold);
             PlaceCell(crt, y, col, 2, HeroCardH, offsetCols);
             // the tier's own plate: tint the card's border and fill (children 0 and 1 of the shared card builder)
             crt.GetChild(0).GetComponent<Image>().color = HeroEdgeColor(rarity);
             crt.GetChild(1).GetComponent<Image>().color = HeroPlateColor(rarity);
-            crt.gameObject.AddComponent<A11yLabel>().Text = rname + " hero card, " + Num(price) + " coins" + (progress.Coins >= price ? "" : ", not enough coins");
+            crt.gameObject.AddComponent<A11yLabel>().Text = rname + " hero card, " + Num(coinPrice) + " coins or " + Num(gemPrice) + " gems";
 
             Image strip = ToyKit.Sliced(crt, "Strip", Theme.RoundSprite, 26f);
             strip.color = HeroStripBrown;
@@ -78,10 +83,24 @@ namespace FluffyClimbers.Gameplay
             name.rectTransform.offsetMin = new Vector2(6f, -(top + 60f + TextK * 100f));
             name.rectTransform.offsetMax = new Vector2(-6f, -top);
 
-            bool afford = progress.Coins >= price;
-            Button buy = BottomButton(crt, "BuyHero", 1, art != null ? art.CoinIcon : null, Num(price), "Buy a random " + rname + " hero for " + Num(price) + " coins" + (afford ? "" : ", not enough coins"), () => TapHeroBuy(rarity), 20f, 22f);
-            buy.name = "BuyHero";
-            DimIf(buy, !afford);   // too few coins: dimmed; a tap still explains it and offers the coin packs
+            // Two ways to pay, like the shop's two-currency cards: coins on top (green), gems below (yellow). Too little of a currency dims its button; a tap still leads to the matching shop section.
+            Button coinsBuy = BottomButton(crt, "BuyHeroCoins", 1, art != null ? art.CoinIcon : null, Num(coinPrice),
+                "Buy a random " + rname + " hero for " + Num(coinPrice) + " coins" + (canCoins ? "" : ", not enough coins"), () => TapHeroBuy(rarity, PowerUpCurrency.Coins), 20f, 22f);
+            coinsBuy.name = "BuyHeroCoins";
+            DimIf(coinsBuy, !canCoins);
+            Button gemsBuy = BottomButton(crt, "BuyHeroGems", 0, art != null ? art.GemIcon : null, Num(gemPrice),
+                "Buy a random " + rname + " hero for " + Num(gemPrice) + " gems" + (canGems ? "" : ", not enough gems, opens the Gems tab"), () => TapHeroBuy(rarity, PowerUpCurrency.Gems), 20f, 22f);
+            gemsBuy.name = "BuyHeroGems";
+            DimIf(gemsBuy, !canGems);
+            PlaceHeroButton(gemsBuy, 20f);
+            PlaceHeroButton(coinsBuy, 20f + HeroButtonH + HeroButtonGap);
+        }
+
+        static void PlaceHeroButton(Button b, float bottom)
+        {
+            var rt = (RectTransform)b.transform;
+            rt.offsetMin = new Vector2(rt.offsetMin.x, bottom);
+            rt.offsetMax = new Vector2(rt.offsetMax.x, bottom + HeroButtonH);
         }
 
         // ---------------- the (i) popup ----------------
@@ -93,7 +112,9 @@ namespace FluffyClimbers.Gameplay
             int now = progress.HeroBuyPool(rarity).Count;
             var lines = HeroPurchase.InfoLines(rarity);
             string region = "Only heroes from your open regions are offered.";
-            string avail = "Offered now: " + now + (now == 1 ? " hero" : " heroes") + ".";
+            // the odds are shown before the purchase (paid random item): every hero of the pool is equally likely
+            string avail = "Offered now: " + now + (now == 1 ? " hero" : " heroes") + "."
+                + (now > 0 ? "\nEach is equally likely: 1 in " + now + "." : "");
             string away = AwayLine(rarity);   // the home region rule, one short line (empty for Common)
             if (away.Length > 0) lines.Add(away);
             if (host.NewOverlay == null)
@@ -186,44 +207,59 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- buying ----------------
 
-        /// <summary>Tap on the green button of a tier: no hero in an open region says so (nothing charged); too few coins explains it and offers the coin packs; otherwise asks to confirm.</summary>
-        public void TapHeroBuy(CharacterRarity rarity)
+        /// <summary>
+        /// Tap on a price button of a tier: no hero in an open region says so (nothing charged); too few coins explains it and offers the coin packs, too few gems goes to the Gems tab
+        /// (as for a coin pack); otherwise asks to confirm.
+        /// </summary>
+        public void TapHeroBuy(CharacterRarity rarity, PowerUpCurrency currency)
         {
             string rname = HeroPurchase.RarityName(rarity);
-            int price = HeroPurchase.CoinPrice(rarity);
+            bool coins = currency == PowerUpCurrency.Coins;
+            int price = coins ? HeroPurchase.CoinPrice(rarity) : HeroPurchase.GemPrice(rarity);
             if (price <= 0) return;
             if (progress.HeroBuyPool(rarity).Count == 0)
             {
                 ShowNoHeroes(rarity);
                 return;
             }
-            if (progress.Coins < price)
+            if ((coins ? progress.Coins : progress.Gems) < price)
             {
-                ShowNotEnoughCoins(price);
+                ShowHeroShort(currency, price);
                 return;
             }
-            host.OpenPopup("Confirm purchase", "Buy a " + rname + " hero for " + Num(price) + " coins?\nYou get a random hero of this rarity from your open regions.\nYou have " + Num(progress.Coins) + " coins.", 1180f);
-            host.PopupButton("Buy for " + Num(price) + " coins", true, 230f, () => CompleteHeroBuy(rarity));
+            string unit = coins ? " coins" : " gems";
+            host.OpenPopup("Confirm purchase", "Buy a " + rname + " hero for " + Num(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + Num(coins ? progress.Coins : progress.Gems) + unit + ".", 1180f);
+            host.PopupButton("Buy for " + Num(price) + unit, true, 230f, () => CompleteHeroBuy(rarity, currency));
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
 
-        void CompleteHeroBuy(CharacterRarity rarity)
+        /// <summary>Too little of the chosen currency: coins open the "Not enough coins" popup with the coin packs, gems go straight to the Gems banner.</summary>
+        void ShowHeroShort(PowerUpCurrency currency, int price)
+        {
+            if (currency == PowerUpCurrency.Coins) ShowNotEnoughCoins(price);
+            else SelectTab(TabGems, GemsSection);
+        }
+
+        void CompleteHeroBuy(CharacterRarity rarity, PowerUpCurrency currency)
         {
             host.ClosePopup();
+            bool coins = currency == PowerUpCurrency.Coins;
+            int price = coins ? HeroPurchase.CoinPrice(rarity) : HeroPurchase.GemPrice(rarity);
             CharacterSpec hero;
-            HeroBuyResult result = progress.TryBuyHero(rarity, out hero);
+            HeroBuyResult result = progress.TryBuyHero(rarity, currency, out hero);
             switch (result)
             {
                 case HeroBuyResult.Ok:
                     AudioManager.Play(Sfx.PowerUp);
                     RebuildKeepScroll();   // the wallet follows
-                    ShowHeroReveal(hero, HeroPurchase.CoinPrice(rarity));
+                    ShowHeroReveal(hero, price, coins ? " coins" : " gems");
                     break;
                 case HeroBuyResult.NoHeroes:
                     ShowNoHeroes(rarity);
                     break;
                 case HeroBuyResult.NotEnoughCoins:
-                    Info("Not enough coins", "You do not have enough coins for a " + HeroPurchase.RarityName(rarity) + " hero.");
+                case HeroBuyResult.NotEnoughGems:
+                    ShowHeroShort(currency, price);
                     break;
                 default:
                     Info("Not available", "This hero card cannot be bought right now.");
@@ -256,7 +292,7 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>The same reveal as a bundle's hidden card: the hero, "You got: name (rarity)" in the tier colour, OK. The copy is already saved.</summary>
-        void ShowHeroReveal(CharacterSpec hero, int paid)
+        void ShowHeroReveal(CharacterSpec hero, int paid, string unit)
         {
             if (hero == null) return;
             string rarity = BundleCards.RarityName(hero.Rarity);
@@ -286,7 +322,7 @@ namespace FluffyClimbers.Gameplay
             nm.fontStyle = FontStyle.Bold;
             nm.horizontalOverflow = HorizontalWrapMode.Wrap;
             BundlesScreen.PlaceTop((RectTransform)nm.transform, nameY, 780f, nameH);
-            HeroInfoText(panel, "Paid", "Paid " + Num(paid) + " coins", paidY, paidH, 780f, false, UiKit.PanelInk);
+            HeroInfoText(panel, "Paid", "Paid " + Num(paid) + unit, paidY, paidH, 780f, false, UiKit.PanelInk);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
         }
     }

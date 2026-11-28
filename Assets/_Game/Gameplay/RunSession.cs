@@ -11,9 +11,9 @@ namespace FluffyClimbers.Gameplay
     /// </summary>
     public sealed class RunSession
     {
-        /// <summary>Owner decision 2026-10-25 (doc 22, point 9): 5 gems for the first revive of a run, 10 for the second, never more than two. The first can be free through a rewarded ad.</summary>
+        /// <summary>Gem revive prices: 5 gems for the first gem revive of a run, 10 for every later one (gem revives are not capped, docs/32).</summary>
         public const int FirstReviveGems = RevivePolicy.FirstGemCost, SecondReviveGems = RevivePolicy.LaterGemCost;
-        /// <summary>Revive schedule of this run (owner 2026-11-02, new per run): ads 30 s then 60 s then none; gems 5 then 10 and stays 10. See <see cref="RevivePolicy"/>.</summary>
+        /// <summary>Revive schedule of this run (owner 2026-11-02, new per run): ads 30 s, 30 s, 60 s then none; gems 5 then 10 and stays 10. See <see cref="RevivePolicy"/>.</summary>
         public readonly RevivePolicy Revive = new RevivePolicy();
         public static int ReviveCostFor(int gemRevivesUsed) { return RevivePolicy.GemCostFor(gemRevivesUsed); }
         public int NextReviveCost { get { return Revive.NextGemCost; } }
@@ -21,7 +21,7 @@ namespace FluffyClimbers.Gameplay
         public bool AdReviveUsed { get { return Revive.AdsUsed > 0; } }
         /// <summary>An ad was watched to the end but the revive did not happen yet; the next try revives for free without another ad.</summary>
         public bool AdRewardPending { get; private set; }
-        /// <summary>The ad option is offered while the run has an ad left (2 per run).</summary>
+        /// <summary>The ad option is offered while the run has an ad left (3 per run).</summary>
         public bool AdReviveOffered { get { return CanRevive && Revive.AdAvailable; } }
         /// <summary>Gems still missing for the next gem revive (0 when affordable).</summary>
         public int ReviveShortfall(ProgressService progress) { return progress == null ? NextReviveCost : System.Math.Max(0, NextReviveCost - progress.Gems); }
@@ -230,7 +230,7 @@ namespace FluffyClimbers.Gameplay
             if (AdReviveOffered) AdRewardPending = true;
         }
 
-        /// <summary>Free revive after a completed rewarded ad (first revive only, once per run). Costs nothing; keeps gems and effects.</summary>
+        /// <summary>Free revive after a completed rewarded ad (up to 3 per run). Costs nothing; keeps gems and effects.</summary>
         public bool TryReviveFree()
         {
             if (!AdRewardPending || !State.Dead || GoalReached || !AdReviveOffered) return false;

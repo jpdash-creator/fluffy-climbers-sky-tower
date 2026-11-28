@@ -2,8 +2,11 @@
 
 Rewrites Content/levels/region_00N_*_levels.json and the 'levels' list of Content/regions/region_00N_*.json for the MIGRATED regions:
 levels 1..15 keep their ids and seeds, levels 16..25 are new (seed formula of gen_content.py). Goals, classes, rewards and the
-'difficulty' field follow the new curve; the six special level types of every region come from SPECIAL_PLACEMENT (owner Final Change 1, 2026-11-22); the difficulty values come from Content/config/difficulty_curve.json (written by the
-Simulation test DifficultyCurveTests.Calibrate with CALIBRATE_CURVE=1; a provisional straight line is used where it has no entry).
+'difficulty' field follow the new curve; the six special level types of every region come from SPECIAL_PLACEMENT (owner Final Change 1, 2026-11-22); the difficulty values come from Content/config/difficulty_curve.json "d"
+(a provisional straight line is used where it has no entry).
+
+The level field "layout" (row gap range, width weights, sideways offset; owner layout targets 2026-11-28) comes from Content/config/level_layouts.json.
+The 'difficulty' field no longer drives the row gaps and widths of these levels; it still drives the scroll speed, the specials, hazards and pickups.
 
 Run from the repo root:  python Tools/content_cli/migrate_levels_25.py
 Idempotent. Never touches regions above MIGRATED_REGIONS.
@@ -34,7 +37,8 @@ SPECIAL_PLACEMENT = {
 RULE_TYPES = ("noPowerUps", "oneLife", "keepMoving", "sprintRest")
 # Sky Hoops: 10 rings in the level, 8 needed.
 RINGS_NEEDED, RINGS_TOTAL = 8, 10
-# Target difficulty score per level (Bug List 6 item 4), see Tests/Simulation/DIFFICULTY_CURVE_REPORT.md
+# The old difficulty score targets (Bug List 6 item 4). Only the level classes by index and the fallback d are still derived from them; the measured scores of the shipped
+# layouts are in Content/config/difficulty_curve.json "scores" (owner 2026-11-28: the layout targets win over the score).
 TARGET = [5, 20, 26.7, 33.3, 40, 44, 48, 52, 56, 60, 63, 66, 69, 72, 75, 77.5, 80, 82.5, 85, 87.5, 90, 92.5, 95, 97.5, 100]
 # Owner Bug List 8 item 3: rows per level L1 60, L2-5 75, L6-10 90, L11-15 105, L16-20 120, L21-25 150 (speedrun time scaled 75 s per 90 rows -> 100 s per 120 rows)
 SPEEDRUN_VALUE, SPEEDRUN_TIME = 120, 100   # history: no level of regions 1 to 5 is a speedrun since Final Change 1 (2026-11-22)
@@ -104,6 +108,12 @@ def load_curve():
     return {}
 
 
+def load_layouts():
+    p = os.path.join(CONTENT, "config", "level_layouts.json")
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)["levels"]
+
+
 def write(path, data):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=2)
@@ -112,6 +122,7 @@ def write(path, data):
 
 def main():
     curve = load_curve()
+    layouts = load_layouts()
     for n in range(1, MIGRATED_REGIONS + 1):
         lf = glob.glob(os.path.join(CONTENT, "levels", "region_%03d_*_levels.json" % n))[0]
         rf = glob.glob(os.path.join(CONTENT, "regions", "region_%03d_*.json" % n))[0]
@@ -130,6 +141,7 @@ def main():
             }
             ex = extras(n, i)
             if "overrides" in ex: lv["overrides"] = ex["overrides"]
+            lv["layout"] = layouts[lid]
             lv["rewards"] = {"gems": gem_rewards(i)}
             if "special" in ex: lv["special"] = ex["special"]
             # Rival Race: the baked ghost path (Tools/content_cli/bake_rival.py) belongs to the level and survives a regeneration; any other level drops it.

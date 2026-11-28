@@ -1,5 +1,7 @@
 # 14 - In-app store (Shop): requirements
 
+> **Final Bugs 3 (owner 2026-11-28):** every hero card has two buttons, coins (8,000 / 24,000 / 72,000 / 200,000 / 500,000) and gems (400 / 1,200 / 3,600 / 10,000 / 25,000), Common to Legendary.
+
 > **Final Change 1 (owner 2026-11-22): current prices.** Hero cards 8,000 / 24,000 / 72,000 / 200,000 / 500,000 coins (Common to Legendary); power-ups 2,000 coins (Wall Stick, Shield, Wide Platforms), 3,000 (Safety Net, Double Jump, Glide Cape, Slow Time), 4,000 (Flight, Rocket), gem value = coins / 20; Iron chest 400 gems, Gold chest 1,500 gems (open 10 = ten times), each with one hero card; bundles 200 to 1,000 gems; subscriptions $1.99 / $4.99 / $6.99 / $14.99. Tables: doc 27 section 0. Prices quoted in the requirement rows below are those of 2026-11-01 unless a row says otherwise.
 
 > **Corrected 2026-11-01 to match the code (build v0.38.0.40).** Authoritative now: **doc 27** (all economy numbers and tables), **doc 26** (shop look, 5 tabs, Bundles, Subscription, Rewards), **doc 22** (packs, chests, prices, revive) and **doc 20** (characters and chests, gear removed). Where this file differs, those win. This file keeps the shop shell, purchase flows, compliance and billing requirements. Requirement ids are kept; an id that no longer applies is marked "removed or superseded 2026-11-01 (see doc N)" and is not renumbered.

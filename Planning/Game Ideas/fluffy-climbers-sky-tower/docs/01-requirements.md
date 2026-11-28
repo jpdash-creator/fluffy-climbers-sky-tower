@@ -1,5 +1,7 @@
 # 01 - Requirements
 
+> **2026-11-28 (Final Bugs 3):** Shop heroes are sold for coins (8,000 to 500,000) or gems (400 to 25,000), one button each; level and Endless coins are 50 percent higher; rewards pay more and include Common hero cards. Numbers: doc 27 section 0.
+
 Priority: **P0** = launch blocker, **P1** = needed for soft launch, **P2** = post-launch live-ops.
 
 ## 1. Functional requirements

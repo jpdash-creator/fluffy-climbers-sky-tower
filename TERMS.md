@@ -1,13 +1,13 @@
 # Fluffy Climbers: Tower Jump Terms of Use
 
-Last updated: 2026-11-27
+Last updated: 2026-11-28
 
 > **In short**
 >
 > - Fluffy Climbers: Tower Jump is a free arcade game with optional purchases, optional rewarded ads and occasional interstitial ads (shown by Google AdMob). You never need to watch a rewarded ad or buy anything to play, and the one-time purchase "Remove Ads" switches all ads off. You get a personal licence to play it. Do not copy, resell, modify, cheat in or reverse engineer it.
 > - Gems, coins, power-ups, heroes, chests and subscription benefits are virtual items licensed to you, not property. They have no money value, cannot be transferred and are not refunded by us.
 > - Gem packs, the weekly and monthly subscription plans and the one-time Remove Ads purchase are billed by Google Play (or the Apple App Store). Subscriptions renew automatically until you cancel them in the Play Store. Manage, cancel and request refunds through your store account.
-> - Chests and bundles contain random rewards. The odds are shown in the Game and in section 5.
+> - Chests, bundles and the shop's hero cards contain random rewards. The odds are in section 5; the Game shows the chest and bundle odds and, for a hero card, how many heroes it can currently give.
 > - Guests save on their device only; sign in with Google Play to keep a cloud copy. We are not responsible for lost or overwritten progress.
 > - You must be at least 13 to play. Under 18, a parent or guardian must agree to these terms for you and is responsible for purchases.
 > - The Game is provided "as is". These terms are governed by the laws of India.
@@ -76,17 +76,18 @@ We grant you a personal, limited, non-exclusive, non-transferable, non-sublicens
 
 **We may change them.** We may at any time change, rebalance, reprice, cap, expire, convert or remove Virtual Items and the ways to earn or spend them, including gem and coin prices of items, chest contents and odds, daily caps (for example the number of full-reward endless runs per day), revive prices, replay rewards, the first-purchase bonus, promotional prices, reward schedules and subscription benefits. We may do this to keep the Game fair, balanced and sustainable. Where a change would remove a Virtual Item you bought with real money before you could reasonably use it, we will, where feasible, replace it with one of comparable value in the Game. Otherwise you are not entitled to any refund or compensation for Virtual Items except where the law requires it.
 
-**Random rewards (chests and bundles).** Some Virtual Items contain randomised contents:
+**Random rewards (chests, bundles and hero cards).** Some Virtual Items contain randomised contents:
 
 | Item | Paid with | Contents | Hero card odds (current) |
 |---|---|---|---|
 | Iron Chest | 400 gems | 1 power-up, 800 to 1,200 coins, 1 hero card | Common 50 %, Uncommon 30 %, Rare 20 % |
 | Gold Chest | 1,500 gems | 3 power-ups, 3,000 to 4,200 coins, 1 hero card | Rare 60 %, Elite 30 %, Legendary 10 % |
 | Gem bundles | 200 to 1,000 gems, shown on the bundle | The listed items plus one hidden hero card, drawn when you buy | Common 50 %, Uncommon 40 %, Rare 10 % |
+| Shop hero card (you choose the rarity) | Coins or gems, your choice: Common 8,000 coins or 400 gems, Uncommon 24,000 or 1,200, Rare 72,000 or 3,600, Elite 200,000 or 10,000, Legendary 500,000 or 25,000 | 1 hero card of the rarity you choose | Every hero of that rarity in your unlocked regions is equally likely |
 
-A chest's power-ups are drawn with equal chance from the power-up types, and its coins are a random amount in the range shown. Chests opened for you by a subscription or a leaderboard prize use the same odds. A hero's numbers are random too: each copy of an Uncommon, Rare, Elite or Legendary hero, however you obtain it (chest, bundle, shop, merge or prize), gets its own stats drawn from a pre-set pool; a Rare or Elite copy also gets one power from a list of six and a Legendary copy two of six, each possibility being equally likely.
+A chest's power-ups are drawn with equal chance from the power-up types, and its coins are a random amount in the range shown. Chests opened for you by a subscription or a leaderboard prize use the same odds. A hero's numbers are random too: each copy of an Uncommon, Rare, Elite or Legendary hero, however you obtain it (chest, bundle, shop, merge or prize), gets its own stats drawn from a pre-set pool; a Rare or Elite copy also gets one power from a list of six and a Legendary copy two of six, each possibility being equally likely. A shop hero card is bought with gems only. The rarity is the one you choose; which hero of that rarity you get is random. If your unlocked regions hold no hero of that rarity, nothing is charged. Rewards earned by playing can also include Common hero cards: a card from a weekly reward is a random Common hero from the regions you have unlocked (each equally likely), and a card from a Main reward is the Common hero of that goal's region.
 
-Hero cards come only from regions you have unlocked. A hero you already own is granted as another copy, which the Game uses for merging; duplicates are not refunded. "Open 10" is ten independent draws. Odds are the same for every player and do not depend on how much you have spent. The contents and odds shown inside the Game at the time you open a chest or buy a bundle are authoritative and prevail over this table if they differ. Chests and bundles are bought with gems and nothing in the Game can be cashed out, so they are not gambling and no winnings exist.
+Hero cards come only from regions you have unlocked. A hero you already own is granted as another copy, which the Game uses for merging; duplicates are not refunded. "Open 10" is ten independent draws. Odds are the same for every player and do not depend on how much you have spent. The contents and odds shown inside the Game at the time you open a chest or buy a bundle or hero card are authoritative and prevail over this table if they differ. Chests and bundles are bought with gems, shop hero cards with coins or gems, and nothing in the Game can be cashed out, so they are not gambling and no winnings exist.
 
 **Forfeiture.** All Virtual Items are forfeited, without refund, when you reset your progress (except what you bought in the shop and still have, section 11), when your licence ends under section 23, when a save is replaced under section 11, or when the Game is discontinued under section 17, except where the law requires otherwise.
 
@@ -124,10 +125,10 @@ Settings > Restore asks the store for your purchase history and re-grants active
 
 ## 10. Rewarded ads
 
-- Rewarded ads are optional. They are offered to revive (at most two ad revives in a run; revives bought with gems cost 5 gems, then 10), to double the coins of a level and for a daily free power-up, and play only after you tap. You never have to watch an ad or make a purchase to play the Game, and you can always decline; the normal Retry button is never blocked by an ad offer.
+- Rewarded ads are optional. They are offered to revive (at most three ad revives in a run; revives bought with gems cost 5 gems, then 10), to double the coins of a level and for a daily free power-up, and play only after you tap. You never have to watch an ad or make a purchase to play the Game, and you can always decline; the normal Retry button is never blocked by an ad offer.
 - Ads are shown by Google AdMob using the Google Mobile Ads SDK. Where the law requires it, Google's consent form asks for your choices before ads are requested, and you can review or change them at any time under "Privacy choices" in Settings (see the Privacy Policy, section 6).
 - A reward is granted only when AdMob reports that you watched the ad to the end (if a revive ad fails for a technical reason, we may give the revive anyway). If an ad is not available (no connection, no ad to show, network error), the button is disabled or hidden and no reward is given; you may still use the gem option where offered.
-- Interstitial ads: a full-screen ad may be shown when you restart or leave a run: each time you choose Restart, Shop or Home in the pause menu, and on every second such action after a failed or finished run, but never within two minutes of the previous one and only when an ad is already loaded. "Remove Ads" is a one-time purchase that switches off all interstitials and gives every ad reward at once without an ad; it can be restored with "Restore purchases" and is kept when you reset your progress.
+- Interstitial ads: a full-screen ad may be shown when you restart or leave a run, whether the run is paused, failed or finished (for example Restart, Retry, Play again, Next, Shop or Home). All these actions share one count and an ad may be shown on every second one, but never within two minutes of the previous one and only when an ad is already loaded. "Remove Ads" is a one-time purchase that switches off all interstitials and gives every ad reward at once without an ad; it can be restored with "Restore purchases" and is kept when you reset your progress.
 - Ads are limited per run and per day. We may change the placements, rewards, lengths and caps at any time.
 - Ads are supplied by Google AdMob and its advertisers (Privacy Policy section 6). We do not control, endorse or take responsibility for their content, and tapping an ad takes you out of the Game to a third-party page or store listing. Ads may be unavailable in some countries or for some ages.
 - Watching ads to earn rewards for anyone other than yourself, automating ad views, faking completion signals, or manipulating ad delivery is ad fraud and a breach of these terms.

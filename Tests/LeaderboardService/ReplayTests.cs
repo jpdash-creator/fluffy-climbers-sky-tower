@@ -408,18 +408,19 @@ namespace FluffyClimbers.LeaderboardService.Tests
         }
 
         [Fact]
-        public void TheRulesVersionIsThreeOnTheClientAndTheServerRefusesOlderVersions()
+        public void TheRulesVersionIsSixOnTheClientAndTheServerRefusesOlderVersions()
         {
             // owner Final Change 1 (2026-11-22): the speed steps and the crown bonus changed, so a client of the old rules must be told to update (HTTP 426)
             string client = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Assets", "_Game", "Leaderboard", "LeaderboardConfig.cs"));
             Assert.Contains("public const int SimVersion = " + Harness.ClientSimVersion + ";", client);
-            Assert.Equal(5, Harness.ClientSimVersion);
+            Assert.Equal(6, Harness.ClientSimVersion);
             Assert.True(new Limits().SimVersionAllowed(Harness.ClientSimVersion));
             Assert.False(new Limits().SimVersionAllowed(1));
             Assert.False(new Limits().SimVersionAllowed(2), "Final Change 2 (hero bands, powers, region penalty) changed the replay: version 2 runs cannot be replayed");
             string cfg = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Tools", "leaderboard_service", "config.default.json"));
-            Assert.Contains("\"simVersions\": [4, 5]", cfg);
-            Assert.True(new Limits().SimVersionAllowed(4), "version 4 stays accepted until the next release (owner 2026-11-27): only Region 3 funnel runs can differ, and the replay check catches those");
+            Assert.Contains("\"simVersions\": [6]", cfg);
+            Assert.False(new Limits().SimVersionAllowed(4), "the hero rules and level layouts of 2026-11-28 changed what a replay computes");
+            Assert.False(new Limits().SimVersionAllowed(5), "the hero rules and level layouts of 2026-11-28 changed what a replay computes");
 
             RunSession s = Harness.NewLevelSession("lvl_001_01", 2, 9);
             Harness.Play(s, Harness.BotTrace(s, s.State));

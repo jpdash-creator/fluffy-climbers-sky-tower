@@ -1,5 +1,7 @@
 # 09 - Decisions Needed (v2.1 review)
 
+> **2026-11-28, Final Bugs 3 (owner decision):** level and Endless / Time Attack coins +50 percent (rounded to 10); Shop heroes for coins (unchanged) or gems (coin price / 20), two buttons per card; Daily track with gems; Weekly 40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards; Main region 1 50,000 coins, 500 gems, 15 power-ups, 10 cards of the region hero (coins alone scale by region).
+
 > **2026-11-22 update (owner, Final Change 1):** the decision log at the end of section G has new rows for that day. They supersede every older row on scroll steps, the crown and score, the level payout, shop prices, subscriptions, bundles, chests, rewards and special levels. Full list with the reward tables: `.claude/pendingdecisions/decisions-2026-11-22-final-change-1.md` (repo). Open questions 2, 3 and 4 of section G (Daily and Weekly amounts, subscription value, power-up prices) are answered by it.
 
 > **2026-11-01 update (economy re-check against the code, build v0.38.0.40):** section G at the end records the corrections to the economy decisions (1 gem = 20 coins fixed, no gear, Subscription instead of VIP/battle pass, revive 5/10, payout 70 + 60 per star) and the open questions from [27-economy-tables-from-code.md](27-economy-tables-from-code.md) section 18. Where an older row below mentions the 100:1 rate, a $4.99 battle pass, gems per level of 10, 2/5 gem revives or an equipped trail/outfit slot, read the correction in section G. Doc 27 is the economy source of truth.

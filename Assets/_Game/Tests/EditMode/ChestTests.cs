@@ -80,14 +80,14 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void TheHeroCardTableIsTheHeroCoinPriceOver20()
+        public void TheHeroCardTableIsTheHeroGemPrice()
         {
             Assert.AreEqual(400, ChestRolls.CardGems(CharacterRarity.Common));      // 8,000 coins / 20 (owner Final Change 1, 2026-11-22)
             Assert.AreEqual(1200, ChestRolls.CardGems(CharacterRarity.Uncommon));   // 24,000
             Assert.AreEqual(3600, ChestRolls.CardGems(CharacterRarity.Rare));       // 72,000
             Assert.AreEqual(10000, ChestRolls.CardGems(CharacterRarity.Epic));      // 200,000
             Assert.AreEqual(25000, ChestRolls.CardGems(CharacterRarity.Legendary)); // 500,000
-            Assert.AreEqual(ChestRolls.CommonCardGems, HeroPurchase.CoinPrice(CharacterRarity.Common) / ChestRolls.CoinsPerGem);
+            Assert.AreEqual(ChestRolls.CommonCardGems, HeroPurchase.GemPrice(CharacterRarity.Common));
             for (int i = 0; i < BundleCards.Tiers.Length; i++) Assert.AreEqual(BundleCards.TierGems[i], ChestRolls.CardGems(BundleCards.Tiers[i]), "chests and bundles value a card identically");
             Assert.AreEqual(1280.0, ChestRolls.ExpectedCardGems(ChestKind.Iron), 1e-9);     // 0.5 x 400 + 0.3 x 1,200 + 0.2 x 3,600
             Assert.AreEqual(7660.0, ChestRolls.ExpectedCardGems(ChestKind.Golden), 1e-9);   // 0.6 x 3,600 + 0.3 x 10,000 + 0.1 x 25,000

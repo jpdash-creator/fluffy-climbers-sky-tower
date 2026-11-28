@@ -379,21 +379,18 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>
-        /// Restart (Retry on a failed popup or game over, Restart in a pause popup, "Play again" on the results). Final Bugs 1 item 7: from a PAUSED run (pause or "Get ready" popup)
-        /// an interstitial is attempted every time; from a failed or finished run it follows the every-2nd-exit counter (<see cref="InterstitialPolicy"/>). Consent, a loaded ad
-        /// and 120 s since the last close apply to both. The new run starts when the ad closes or fails, never later (CUX-7: the one-tap retry is never blocked).
+        /// Restart (Retry on a failed popup or game over, Restart in a pause popup, "Play again" on the results). Owner 2026-11-28: paused, failed and finished exits share one
+        /// every-2nd-exit counter (<see cref="InterstitialPolicy"/>); consent, a loaded ad and 120 s since the last close apply. The new run starts when the ad closes or fails,
+        /// never later (CUX-7: the one-tap retry is never blocked).
         /// </summary>
         void Restart()
         {
             ExitWithAd(RestartNow);
         }
 
-        /// <summary>True while the run is paused by the player (pause popup or the "Get ready" pause after a revive), not after a fail or finish.</summary>
-        bool InPausedRun { get { return Paused && Session != null && !Session.Over; } }
-
         /// <summary>
         /// Every way out of a run (Restart, Retry, Play again, Next, Home, X, Shop gate) goes through here. The ad (when due) shows BEFORE the player goes on; then
-        /// <paramref name="go"/> runs whether the ad showed, failed or was not due, so leaving is never blocked. Paused run: <c>OnPausedExit</c> (every time); otherwise <c>OnExit</c> (every 2nd).
+        /// <paramref name="go"/> runs whether the ad showed, failed or was not due, so leaving is never blocked. Paused or not, each call is one exit event (<c>OnExit</c>, every 2nd).
         /// </summary>
         void ExitWithAd(System.Action go)
         {
@@ -402,7 +399,7 @@ namespace FluffyClimbers.Gameplay
             float now = Time.realtimeSinceStartup;
             bool consent = Services.ConsentGiven;
             bool ready = AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial);
-            bool show = InPausedRun ? policy.OnPausedExit(now, consent, ready) : policy.OnExit(now, consent, ready);
+            bool show = policy.OnExit(now, consent, ready);
             if (!show) { go(); return; }
             adBusy = true;
             AdGate.ShowInterstitial(AdPlacements.RestartInterstitial, shown =>
@@ -456,7 +453,7 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>
-        /// Free revive through a rewarded ad (2 per run: 30 s, then 60 s). Nothing is spent. If the ad was watched but the revive did not go through,
+        /// Free revive through a rewarded ad (3 per run: 30 s, 30 s, 60 s). Nothing is spent. If the ad was watched but the revive did not go through,
         /// the next tap revives for free without another ad. An early close or an error grants nothing.
         /// </summary>
         void ReviveByAd()

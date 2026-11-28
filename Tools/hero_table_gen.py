@@ -3,16 +3,17 @@
 
 Inputs
   Tests/Simulation/hero_gen/heroes.csv  columns id,line,tier,launchTenths,speed,control,wall,fi15,mean75,maxdev,attempts,status
-                                        only rows with status OK are used (the last OK row of an id wins). A missing or empty file is fine.
-  Tools/hero_band_select.py             writes heroes_new.csv / variants_new.csv (the selection of the Final Change 2 rules); copy them over heroes.csv / variants.csv rows, then run this script.
-  Assets/_Game/Economy/HeroTable.cs     heroes missing from the csv keep their rows from the existing file.
+                                        only rows with status OK are used (the last OK row of an id wins). EVERY hero of an active line needs an OK row: an old table row is never
+                                        kept silently for them (a tier without a passing row stops the script).
+  Tools/hero_band_select.py             --apply writes the active rows of heroes.csv and all of variants.csv from the measured FI table; then run this script.
+  Assets/_Game/Economy/HeroTable.cs     heroes of INACTIVE lines missing from the csv keep their rows from the existing file.
 
 The output has exactly the format of the committed file, so running the script on an empty csv reproduces the table (after Momo's ladder is applied).
 Usage:  python Tools/hero_table_gen.py [--csv PATH] [--out PATH] [--check]
         --check only compares and exits 1 when the file would change.
 
 Per-player hero variants (owner 2026-11-12, docs/44 section 11): the same run also writes Assets/_Game/Economy/HeroVariants.cs from
-  Tests/Simulation/hero_gen/variants.csv  columns id,variant,launchTenths,speed,control,wall,fi15,mean75,maxdev,attempt  (every row passed the measured FI gate; HeroVariantGeneratorTests, HERO_VAR=1)
+  Tests/Simulation/hero_gen/variants.csv  columns id,variant,launchTenths,speed,control,wall,fi15,mean75,maxdev,attempt,away  (every row passed the measured FI gate at home and away; Tools/hero_band_select.py)
 Only the four upper tiers of the ACTIVE lines are emitted (Common stays fixed). --variants-csv / --variants-out override the paths; --check covers both files.
 """
 import argparse
@@ -153,6 +154,8 @@ def build(existing_rows, existing_legacy, csv_rows):
             hid = hero_id(line, tier)
             if hid in csv_rows:
                 row = csv_rows[hid]
+            elif line in ACTIVE_LINES:
+                raise SystemExit("no OK row in heroes.csv for the active hero " + hid + " (an old table row is never kept silently)")
             elif hid in existing_rows:
                 row = existing_rows[hid]
                 if hid in existing_legacy:
@@ -245,6 +248,9 @@ def main():
         existing_rows = {k: tuple(v) for k, v in seed.items()}
         existing_legacy = [k for k in seed if not k.startswith("momo")]
     rows, legacy = build(existing_rows, existing_legacy, read_csv(a.csv))
+    empty = [h for h in (hero_id(l, t) for l in ACTIVE_LINES for t in range(1, 5)) if not read_variants(a.variants_csv).get(h)]
+    if empty:
+        raise SystemExit("no variants for " + ", ".join(empty))
     text = emit(rows, legacy)
     old = open(a.out, encoding="utf-8").read() if os.path.exists(a.out) else None
     vtext = emit_variants(read_variants(a.variants_csv))

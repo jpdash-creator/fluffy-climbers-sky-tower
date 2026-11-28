@@ -64,6 +64,39 @@ namespace FluffyClimbers.Simulation.Tests
             }
         }
 
+        /// <summary>The level's "layout" object as the Simulation takes it (same conversion as Content/LevelSpecFactory.ToLayout); null when absent.</summary>
+        private static LayoutSpec ReadLayout(JsonElement lv)
+        {
+            JsonElement l;
+            if (!lv.TryGetProperty("layout", out l)) return null;
+            LayoutSpec s = new LayoutSpec();
+            s.GapMinCenti = (int)Math.Round(l.GetProperty("gapMin").GetDouble() * 100);
+            s.GapMaxCenti = (int)Math.Round(l.GetProperty("gapMax").GetDouble() * 100);
+            s.OffsetPercent = l.GetProperty("offsetPercent").GetInt32();
+            JsonElement w = l.GetProperty("widthPercent");
+            s.Weight2 = w[0].GetInt32(); s.Weight3 = w[1].GetInt32(); s.Weight4 = w[2].GetInt32(); s.Weight6 = w[3].GetInt32();
+            return s;
+        }
+
+        private static readonly Dictionary<int, LayoutSpec[]> cycleCache = new Dictionary<int, LayoutSpec[]>();
+
+        /// <summary>The Endless / Time Attack layout targets of a shipped region 1..30 (index = level, 0 unused), null when the region has none.</summary>
+        public static LayoutSpec[] CycleLayouts(int region)
+        {
+            lock (cycleCache)
+            {
+                LayoutSpec[] cycle;
+                if (cycleCache.TryGetValue(region, out cycle)) return cycle;
+                List<LoadedLevel> levels = LoadRegions(FindRoot(), region, region);
+                cycle = new LayoutSpec[levels.Count + 1];
+                bool any = false;
+                foreach (LoadedLevel l in levels) { cycle[l.Spec.LevelIndex] = l.Spec.Layout; any |= l.Spec.Layout != null; }
+                if (!any) cycle = null;
+                cycleCache[region] = cycle;
+                return cycle;
+            }
+        }
+
         public static List<LoadedLevel> LoadRegions(string root, int firstRegion, int lastRegion)
         {
             List<LoadedLevel> result = new List<LoadedLevel>();
@@ -141,6 +174,7 @@ namespace FluffyClimbers.Simulation.Tests
                             foreach (JsonElement r in ghost.EnumerateArray()) rows.Add(r.GetInt32());
                             if (rows.Count > 0) spec.GhostRowAtTick = rows.ToArray();
                         }
+                        spec.Layout = ReadLayout(lv);
                         ll.Spec = spec;
                         result.Add(ll);
                     }

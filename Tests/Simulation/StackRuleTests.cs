@@ -79,6 +79,30 @@ namespace FluffyClimbers.Simulation.Tests
                 }
         }
 
+        [Fact]
+        public void NoStackAboveTheLimitInEndlessTowersWithTheShippedLayouts()
+        {
+            SimConfig cfg = new SimConfig();
+            for (int region = 1; region <= 5; region++)
+            {
+                Fx offset;
+                SignatureKind signature;
+                ContentLoader.LoadRegionRules(ContentLoader.FindRoot(), region, out offset, out signature);
+                for (int seed = 1; seed <= 4; seed++)
+                {
+                    LevelSpec spec = EndlessTower.MakeSpec(seed * 4099, offset, signature, 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(region));
+                    Platform[] ps = EndlessTower.BuildFixed(cfg, spec, 2600).Platforms;
+                    string v = FindViolation(ps);
+                    Assert.True(v == null, "endless region " + region + " seed " + seed + ": " + v);
+                    Platform[] byY = (Platform[])ps.Clone();
+                    System.Array.Sort(byY, (a, b) => a.Y.Raw.CompareTo(b.Y.Raw));
+                    for (int k = 1; k < byY.Length; k++)
+                        if (byY[k].Row != byY[k - 1].Row)
+                            Assert.True(byY[k].Y - byY[k - 1].Y >= MinRowGapFloor, "endless region " + region + " seed " + seed + ": rows " + byY[k - 1].Row + "/" + byY[k].Row + " too close");
+                }
+            }
+        }
+
         /// <summary>
         /// Owner 2026-11-26 (ladders removed): no generated level may hold two platforms of different rows closer vertically than the smallest row gap the normal layouts use.
         /// The floor is MinRowGapFloor (measured over all 125 shipped levels and every attempt seed of the random-layout sweep; the old combo ladders had 1.2 u rungs,

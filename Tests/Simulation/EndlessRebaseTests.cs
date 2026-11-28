@@ -28,7 +28,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static LevelSpec SpecFor(int region0, int seed)
         {
-            return EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[region0], 10000), Signatures[region0], 400);
+            return EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[region0], 10000), Signatures[region0], 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(region0 + 1));
         }
 
         /// <summary>A grounded state on a plain platform of row >= <paramref name="row"/> with every time step-up of the scroll speed on (as the cycle tests do).</summary>

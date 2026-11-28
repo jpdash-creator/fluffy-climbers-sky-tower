@@ -74,7 +74,7 @@ namespace FluffyClimbers.Economy
         public RewardClaimResult Result;
         public int Gems, Coins;
         public readonly List<string> PowerUpIds = new List<string>();
-        /// <summary>Hero copies granted (one entry per copy). Always empty for Main, Daily and Weekly rewards since 2026-11-22 (no reward gives a hero); only the weekly leaderboard prizes (chests, bundles) fill it.</summary>
+        /// <summary>Hero copies granted (one entry per copy): the Common hero cards of Main and Weekly rewards, and the hero cards of a weekly leaderboard prize (chests, bundles).</summary>
         public readonly List<string> HeroIds = new List<string>();
     }
 
@@ -608,7 +608,8 @@ namespace FluffyClimbers.Economy
 
         /// <summary>
         /// Claims one reward. Atomic: the wallet, the power-up stock and the claimed mark change together and are saved once; any failure
-        /// (unknown id, not complete, already claimed) changes nothing. Power-up units are random from the implemented types.
+        /// (unknown id, not complete, already claimed) changes nothing. Power-up units are random from the implemented types; hero cards are free copies of Common heroes
+        /// (<see cref="RewardEntry.HeroCardId"/>, or a random one of the open regions).
         /// </summary>
         public RewardClaimOutcome TryClaimReward(RewardTab tab, string id)
         {
@@ -651,7 +652,7 @@ namespace FluffyClimbers.Economy
         void PayReward(RewardTab tab, RewardEntry e, RewardClaimOutcome outcome)
         {
             RewardsData r = Rw;
-            int coins = Math.Max(0, e.Coins);   // gems, coins and random power-up units only: no reward gives a hero (owner Final Change 1, 2026-11-22)
+            int coins = Math.Max(0, e.Coins);
             Data.Gems = SaturatingAdd(Data.Gems, Math.Max(0, e.Gems));
             Data.Coins = SaturatingAdd(Data.Coins, coins);
             outcome.Gems = SaturatingAdd(outcome.Gems, Math.Max(0, e.Gems));
@@ -673,10 +674,34 @@ namespace FluffyClimbers.Economy
                     }
                 }
             }
+            if (e.HeroCards > 0) GrantRewardHeroCards(e, outcome);
             if (tab == RewardTab.Main) r.GoalsClaimed.Add(e.Id);
             else if (tab == RewardTab.Daily) r.Day.Claimed.Add(e.Id);
             else r.Week.Claimed.Add(e.Id);
             r.Claims++;
+        }
+
+        /// <summary>
+        /// The Common hero cards of a reward, one free copy each, without saving (the claim saves once). The hero is the one the row names (a region goal: the region's Common
+        /// hero), else a random Common hero of the regions the player has open (Momo included), repeatable from the entry, the claim counter and the day.
+        /// Free copies: they are NOT written to the purchase ledger (the same rule as the copies of a subscription chest or a leaderboard prize).
+        /// </summary>
+        void GrantRewardHeroCards(RewardEntry e, RewardClaimOutcome outcome)
+        {
+            string fixedId = e.HeroCardId;
+            List<CharacterSpec> pool = fixedId == null ? HeroBuyPool(CharacterRarity.Common) : null;
+            if (pool != null && pool.Count == 0) return;
+            unchecked
+            {
+                var rng = new Rng(StableHash(e.Id) ^ ((Rw.Claims + 1) * (int)0x85EBCA6B) ^ StableHash(Rw.Day.Key) ^ 0x48455230);
+                for (int i = 0; i < e.HeroCards; i++)
+                {
+                    string id = fixedId ?? pool[rng.Next(pool.Count)].Id;
+                    if (!CharacterInventory.Exists(id)) continue;
+                    AddCopiesUnsaved(id, 1, false);
+                    outcome.HeroIds.Add(id);
+                }
+            }
         }
     }
 }

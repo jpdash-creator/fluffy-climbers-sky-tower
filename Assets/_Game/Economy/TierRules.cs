@@ -130,16 +130,27 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// The stat band of a tier as the "i" popup and the hero list print it: "+3 to +7% on every stat" (percent over the Common hero of the line, owner Final Change 2). Common is "-3 to +3% of Momo".
+        /// The jump band of a tier as the "i" popup and the hero list print it: "Jump power +5 to +10%" (percent over the Common hero of the line, owner rules of 2026-11-28, <see cref="HeroIndex"/>). Common is "-3 to +3% of Momo".
         /// </summary>
         public static string JumpBandText(CharacterRarity r)
         {
             int t = (int)r;
             if (t < 0 || t >= HeroIndex.Tiers) return "";
-            int lo = HeroIndex.BandPctMin[t], hi = HeroIndex.BandPctMax[t];
-            string lows = lo > 0 ? "+" + lo : lo.ToString();
-            return t == 0 ? lows + " to +" + hi + "% of Momo" : lows + " to +" + hi + "% on every stat";
+            if (t == 0) return HeroIndex.CommonPctMin + " to +" + HeroIndex.CommonPctMax + "% of Momo";
+            return "Jump power " + PercentRange(HeroIndex.LaunchTextPctMin[t], HeroIndex.LaunchTextPctMax[t]);
         }
+
+        /// <summary>All four stat bands of a tier in one sentence (starts with <see cref="JumpBandText"/>). Control of Momo's line and of the other lines is given as one range.</summary>
+        public static string StatBandText(CharacterRarity r)
+        {
+            int t = (int)r;
+            if (t <= 0 || t >= HeroIndex.Tiers) return JumpBandText(r);
+            int lo = System.Math.Min(HeroIndex.ControlBandMin[t], HeroIndex.MomoControlBandMin[t]), hi = System.Math.Max(HeroIndex.ControlBandMax[t], HeroIndex.MomoControlBandMax[t]);
+            return JumpBandText(r) + ", Wall Bounce " + PercentRange(HeroIndex.WallPctMin[t], HeroIndex.WallPctMax[t]) + " over the Common hero of the line; Speed " + HeroIndex.SpeedBand[t] +
+                   ", Control " + (lo == hi ? lo.ToString() : lo + " to " + hi);
+        }
+
+        static string PercentRange(int lo, int hi) { return lo == hi ? "+" + lo + "%" : "+" + lo + " to +" + hi + "%"; }
 
         /// <summary>Gain lines between two shown stat blocks ("Jump +17%", "Run coins +60"); the percent is the whole percent between the printed numbers, a line only when the stat rose. Used by the merge screen (MergeRules.ShownGainLines).</summary>
         public static List<string> GainLines(ShownStats from, ShownStats to)

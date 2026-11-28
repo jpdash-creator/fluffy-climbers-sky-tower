@@ -19,7 +19,7 @@ namespace FluffyClimbers.Economy
         public static readonly int[] Weights = { 50, 40, 10 };
 
         /// <summary>
-        /// THE ONE TABLE: gem value of one hero card per tier (Common, Uncommon, Rare) = the coin price of the card / 20 (<see cref="HeroPurchase.Prices"/>, owner Final Change 1, 2026-11-22: 8,000 / 24,000 / 72,000 coins). The owner may change the numbers here only; the generator reads the same numbers
+        /// THE ONE TABLE: gem value of one hero card per tier (Common, Uncommon, Rare) = the shop gem price of the card (<see cref="HeroPurchase.GemPrices"/>, owner Final Bugs 3, 2026-11-28; the same values as before). The owner may change the numbers here only; the generator reads the same numbers
         /// from Tools/content_cli/gen_bundles.py (keep both in step: a test compares them). The EXPECTED value of the card (<see cref="ExpectedGems"/>) is part of every
         /// bundle's worth, so a bundle shows its worth with the card at its expected value.
         /// </summary>

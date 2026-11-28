@@ -10,7 +10,7 @@ namespace FluffyClimbers.Tests
 {
     /// <summary>
     /// Main tab = per-region goals (owner Final Change 1, 2026-11-22: 75 goals per region, docs/39): the goal lists, region gating, progress read from an existing save
-    /// (ready, never auto-paid), the per-setting families, Endless per setting, the Time Attack counters, the special level goals, claiming (single, per region, no hero)
+    /// (ready, never auto-paid), the per-setting families, Endless per setting, the Time Attack counters, the special level goals, claiming (single, per region, hero cards)
     /// and the Admin "Main rewards ON" switch. The table itself is checked row by row in Tests/Simulation/RewardTablesTests.cs.
     /// </summary>
     public class RegionGoalTests
@@ -104,7 +104,7 @@ namespace FluffyClimbers.Tests
                 {
                     Assert.AreEqual(75, goals.Count, "region " + r);
                     Assert.IsFalse(svc.IsRegionComingSoon(r));
-                    int coins = 0, gems = 0, units = 0;
+                    int coins = 0, gems = 0, units = 0, cards = 0;
                     foreach (RegionGoal g in goals)
                     {
                         Assert.IsTrue(ids.Add(g.Id), "unique id " + g.Id);
@@ -116,11 +116,12 @@ namespace FluffyClimbers.Tests
                         Assert.Greater(g.Coins, 0, g.Id + " pays coins");
                         Assert.AreEqual(0, g.Coins % 10, g.Id + ": rounded to 10");
                         Assert.AreEqual(0, svc.RegionGoalProgress(g), g.Id + " starts at 0 on a fresh save");
-                        coins += g.Coins; gems += g.Gems; units += g.PowerUps;
+                        coins += g.Coins; gems += g.Gems; units += g.PowerUps; cards += g.HeroCards;
                     }
-                    Assert.AreEqual(r == 1 ? 19200 : 20320, coins, "region " + r + " coins (region 1 x the region coin factor " + CoinPayoutRules.RegionFactorPercentOf(r) + " percent, each rounded to 10)");
-                    Assert.AreEqual(50, gems, "region " + r);
-                    Assert.AreEqual(5, units, "region " + r);
+                    Assert.AreEqual(r == 1 ? 50000 : 52500, coins, "region " + r + " coins (region 1 x the region coin factor " + CoinPayoutRules.RegionFactorPercentOf(r) + " percent)");
+                    Assert.AreEqual(500, gems, "region " + r);
+                    Assert.AreEqual(15, units, "region " + r);
+                    Assert.AreEqual(10, cards, "region " + r);
                 }
                 else
                 {
@@ -168,29 +169,35 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void NoGoalGivesAHeroAndThereIsNoSeparateRegionBonus()
+        public void ClaimingARegionPaysItsCommonHeroCardsAsFreeCopiesAndThereIsNoSeparateRegionBonus()
         {
-            // Owner Final Change 1 (2026-11-22): no hero anywhere in the rewards. Even with every goal of a region claimed at once, no hero copy is added.
+            // Owner Final Bugs 3 (2026-11-28): every region pays 500 gems, 15 power-ups and 10 cards of ITS Common hero; only the coins follow the region factor.
             ProgressService.TestMainRewardsAllowed = true;
             ProgressService svc = NewService();
             Assert.IsTrue(svc.AdminSetMainRewardsReady(true));
-            int heroes = TotalHeroCopies(svc), coins = svc.Coins, gems = svc.Gems;
+            int momo = svc.Copies("momo"), coins = svc.Coins, gems = svc.Gems, saves = 0;
+            svc.Changed += () => saves++;
             RewardClaimOutcome res = svc.ClaimAllRegion(1);
             Assert.AreEqual(RewardClaimResult.Ok, res.Result);
-            Assert.AreEqual(0, res.HeroIds.Count);
-            Assert.AreEqual(heroes, TotalHeroCopies(svc));
-            Assert.AreEqual(19200, res.Coins, "all 75 goals of region 1");
-            Assert.AreEqual(50, res.Gems);
-            Assert.AreEqual(5, res.PowerUpIds.Count);
-            Assert.AreEqual(coins + 19200, svc.Coins);
-            Assert.AreEqual(gems + 50, svc.Gems);
+            Assert.AreEqual(1, saves, "one save for the whole claim, hero cards included");
+            Assert.AreEqual(10, res.HeroIds.Count);
+            foreach (string id in res.HeroIds) Assert.AreEqual("momo", id);
+            Assert.AreEqual(momo + 10, svc.Copies("momo"));
+            Assert.AreEqual(0, svc.Ledger.Heroes.Count, "free copies are not bought copies");
+            Assert.AreEqual(50000, res.Coins, "all 75 goals of region 1");
+            Assert.AreEqual(500, res.Gems);
+            Assert.AreEqual(15, res.PowerUpIds.Count);
+            Assert.AreEqual(coins + 50000, svc.Coins);
+            Assert.AreEqual(gems + 500, svc.Gems);
             foreach (string pid in res.PowerUpIds) Assert.IsTrue(svc.PowerUpDefs.Get(pid).Implemented, pid + ": power-up rewards are random implemented power-up units");
             Assert.AreEqual(75, svc.RegionGoalsClaimedCount(1));
             Assert.AreEqual(RewardClaimResult.NotReady, svc.ClaimAllRegion(1).Result, "nothing is paid twice");
             RewardClaimOutcome two = svc.ClaimAllRegion(2);
-            Assert.AreEqual(20320, two.Coins, "region 2: every reward x 1.05, rounded to the nearest 10");
-            Assert.AreEqual(50, two.Gems);
-            Assert.AreEqual(0, two.HeroIds.Count);
+            Assert.AreEqual(52500, two.Coins, "region 2: every reward x 1.05");
+            Assert.AreEqual(500, two.Gems);
+            Assert.AreEqual(10, two.HeroIds.Count);
+            foreach (string id in two.HeroIds) Assert.AreEqual("forestgirl", id, "region 2 gives Capi only");
+            Assert.AreEqual(momo + 10, NewService().Copies("momo"), "the cards are in the saved file");
         }
 
         // ---- gating and progress from an existing save ----
@@ -366,13 +373,13 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(25, Progress(svc, "g2_1_clear_25"), "the best single setting (Normal)");
             Assert.AreEqual(36 + 75 + 9, Progress(svc, "g2_1_stars_150"), "stars of all settings");
             // the rewards of the Hard and Insane goals carry the power-ups
-            Assert.AreEqual(1, Goal(svc, "g2_1_hard_clear_25").PowerUps);
-            Assert.AreEqual(1, Goal(svc, "g2_1_insane_clear_25").PowerUps);
-            Assert.AreEqual(1, Goal(svc, "g2_1_insane_stars_75").PowerUps);
+            Assert.AreEqual(3, Goal(svc, "g2_1_hard_clear_25").PowerUps);
+            Assert.AreEqual(3, Goal(svc, "g2_1_insane_clear_25").PowerUps);
+            Assert.AreEqual(3, Goal(svc, "g2_1_insane_stars_75").PowerUps);
             Assert.AreEqual(0, Goal(svc, "g2_1_normal_clear_25").PowerUps);
             RewardClaimOutcome res = svc.TryClaimRegionGoal("g2_1_normal_clear_25");
             Assert.AreEqual(RewardClaimResult.Ok, res.Result);
-            Assert.AreEqual(300, res.Coins);
+            Assert.AreEqual(800, res.Coins);
             Assert.AreEqual(RewardClaimResult.NotReady, svc.TryClaimRegionGoal("g2_1_easy_clear_25").Result);
         }
 
@@ -430,8 +437,8 @@ namespace FluffyClimbers.Tests
             Assert.IsFalse(Ready(svc, "g2_1_insane_endless_200"));
             Assert.IsFalse(Ready(svc, "g2_1_relaxed_endless_200"), "199 is not 200");
             Assert.AreEqual(0, Progress(svc, "g2_2_normal_endless_200"), "per region");
-            Assert.AreEqual(1, Goal(svc, "g2_1_hard_endless_200").PowerUps);
-            Assert.AreEqual(1, Goal(svc, "g2_1_insane_endless_200").PowerUps);
+            Assert.AreEqual(3, Goal(svc, "g2_1_hard_endless_200").PowerUps);
+            Assert.AreEqual(3, Goal(svc, "g2_1_insane_endless_200").PowerUps);
             Assert.AreEqual(0, Goal(svc, "g2_1_normal_endless_200").PowerUps);
             // a save round trip keeps the per-setting floors (they are the saved Endless records)
             Assert.AreEqual(260, Progress(NewService(), "g2_1_normal_endless_200"));
@@ -533,11 +540,12 @@ namespace FluffyClimbers.Tests
             foreach (LevelDef l in specials) svc.ApplyRun(l.Id, Won(1, Insane));
             Assert.IsTrue(Ready(svc, "g2_1_hardup_special_all"));
             Assert.IsTrue(Ready(svc, "g2_1_insane_special_all"));
-            // rewards of the group: 100 each, 200, 250, 300 + 2 gems, 300, 350 + 4 gems, 400
-            Assert.AreEqual(100, Goal(svc, "g2_1_special_keepmoving").Coins);
-            Assert.AreEqual(2, Goal(svc, "g2_1_special_stars3").Gems);
-            Assert.AreEqual(4, Goal(svc, "g2_1_hardup_special_all").Gems);
-            Assert.AreEqual(400, Goal(svc, "g2_1_insane_special_all").Coins);
+            // rewards of the group: 200 each, 600, 600, 800 + 20 gems, 800, 1,000 + 40 gems, 1,000 + a hero card
+            Assert.AreEqual(200, Goal(svc, "g2_1_special_keepmoving").Coins);
+            Assert.AreEqual(20, Goal(svc, "g2_1_special_stars3").Gems);
+            Assert.AreEqual(40, Goal(svc, "g2_1_hardup_special_all").Gems);
+            Assert.AreEqual(1000, Goal(svc, "g2_1_insane_special_all").Coins);
+            Assert.AreEqual(1, Goal(svc, "g2_1_insane_special_all").HeroCards);
             // regular levels never count for the special goals
             Assert.AreEqual(0, Progress(svc, "g2_3_special_all"));
             svc.ApplyRun("lvl_003_01", Won(7, Insane));
@@ -552,16 +560,16 @@ namespace FluffyClimbers.Tests
         {
             ProgressService svc = SeededService();
             int gems = svc.Gems, coins = svc.Coins, heroes = TotalHeroCopies(svc);
-            RegionGoal g = Goal(svc, "g2_1_clear_25");   // clear 25 levels: 400 coins + 10 gems
+            RegionGoal g = Goal(svc, "g2_1_clear_25");   // clear 25 levels: 1,000 coins + 100 gems + a Momo card
             RewardClaimOutcome ok = svc.TryClaimRegionGoal(g.Id);
             Assert.AreEqual(RewardClaimResult.Ok, ok.Result);
-            Assert.AreEqual(10, ok.Gems);
-            Assert.AreEqual(400, ok.Coins);
-            Assert.AreEqual(gems + 10, svc.Gems);
-            Assert.AreEqual(coins + 400, svc.Coins);
+            Assert.AreEqual(100, ok.Gems);
+            Assert.AreEqual(1000, ok.Coins);
+            Assert.AreEqual(gems + 100, svc.Gems);
+            Assert.AreEqual(coins + 1000, svc.Coins);
             Assert.AreEqual(0, ok.PowerUpIds.Count);
-            Assert.AreEqual(0, ok.HeroIds.Count, "clearing all levels pays coins and gems, not a hero (owner 2026-11-22)");
-            Assert.AreEqual(heroes, TotalHeroCopies(svc));
+            CollectionAssert.AreEqual(new[] { "momo" }, ok.HeroIds);
+            Assert.AreEqual(heroes + 1, TotalHeroCopies(svc));
             Assert.IsTrue(svc.IsRegionGoalClaimed(g));
             Assert.IsFalse(svc.IsRegionGoalReady(g), "a claimed goal is no longer ready, its progress stays");
             Assert.AreEqual(25, svc.RegionGoalProgress(g));
@@ -570,18 +578,18 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(RewardClaimResult.AlreadyClaimed, svc.TryClaimRegionGoal(g.Id).Result);
             Assert.AreEqual(RewardClaimResult.NotReady, svc.TryClaimRegionGoal("g2_1_endless_750").Result);
             Assert.AreEqual(RewardClaimResult.Invalid, svc.TryClaimRegionGoal("nope").Result);
-            Assert.AreEqual(gems + 10, svc.Gems);
-            // a goal with a power-up: clear all 25 levels on Relaxed pays none, the Relaxed clears make "g2_1_relaxed_stars_75" ready (200 coins)
-            Assert.AreEqual(200, svc.TryClaimRegionGoal("g2_1_relaxed_stars_75").Coins);
+            Assert.AreEqual(gems + 100, svc.Gems);
+            // a goal with a power-up: clear all 25 levels on Relaxed pays none, the Relaxed clears make "g2_1_relaxed_stars_75" ready (600 coins)
+            Assert.AreEqual(600, svc.TryClaimRegionGoal("g2_1_relaxed_stars_75").Coins);
         }
 
         [Test]
         public void ClaimAllRegionPaysEverythingReadyOfThatRegionOnlyInOneSave()
         {
             ProgressService svc = SeededService();
-            int expectGems = 0, expectCoins = 0, expectUnits = 0;
+            int expectGems = 0, expectCoins = 0, expectUnits = 0, expectCards = 0;
             foreach (RegionGoal g in svc.RegionGoals(1))
-                if (svc.IsRegionGoalReady(g)) { expectGems += g.Gems; expectCoins += g.Coins; expectUnits += g.PowerUps; }
+                if (svc.IsRegionGoalReady(g)) { expectGems += g.Gems; expectCoins += g.Coins; expectUnits += g.PowerUps; expectCards += g.HeroCards; }
             Assert.Greater(expectCoins, 0);
             int gems = svc.Gems, coins = svc.Coins, saves = 0, heroes = TotalHeroCopies(svc);
             svc.Changed += () => saves++;
@@ -592,8 +600,8 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(expectUnits, res.PowerUpIds.Count);
             Assert.AreEqual(gems + expectGems, svc.Gems);
             Assert.AreEqual(coins + expectCoins, svc.Coins);
-            Assert.AreEqual(0, res.HeroIds.Count, "no goal gives a hero");
-            Assert.AreEqual(heroes, TotalHeroCopies(svc));
+            Assert.AreEqual(expectCards, res.HeroIds.Count);
+            Assert.AreEqual(heroes + expectCards, TotalHeroCopies(svc));
             Assert.IsFalse(svc.HasClaimableInRegion(1));
             Assert.AreEqual(RewardClaimResult.NotReady, svc.ClaimAllRegion(1).Result, "nothing left");
             Assert.AreEqual(RewardClaimResult.NotReady, svc.ClaimAllRegion(2).Result);
@@ -642,7 +650,7 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(svc.HasClaimable(RewardTab.Main));
             RewardClaimOutcome all = svc.ClaimAll(RewardTab.Main);
             Assert.AreEqual(RewardClaimResult.Ok, all.Result);
-            Assert.AreEqual(0, all.HeroIds.Count);
+            Assert.Greater(all.HeroIds.Count, 0);
             Assert.IsFalse(svc.HasClaimable(RewardTab.Main));
         }
 
@@ -660,7 +668,7 @@ namespace FluffyClimbers.Tests
             foreach (RegionGoal g in svc.RegionGoals(1)) Assert.IsFalse(svc.IsRegionGoalClaimed(g), g.Id);
             Assert.IsTrue(Ready(svc, "g2_1_clear_25"), "the old progress makes the new goal ready to claim");
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimRegionGoal("g2_1_clear_25").Result);
-            Assert.AreEqual(1234 + 400, svc.Coins, "paid once, on the claim");
+            Assert.AreEqual(1234 + 1000, svc.Coins, "paid once, on the claim");
             CollectionAssert.Contains(svc.Data.Rewards.GoalsClaimed, "g_1_levels_5", "the old marks stay in the save untouched");
         }
 

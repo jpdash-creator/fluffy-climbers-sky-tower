@@ -128,12 +128,12 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void Region4GoalsNameNoHeroAndDrawsOnlyGiveActiveHeroes()
+        public void Region4GoalsGiveOnlyItsCommonHeroAndDrawsOnlyGiveActiveHeroes()
         {
             var svc = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
             foreach (string id in Inactive) Assert.IsFalse(svc.OwnsCharacter(id), id);
-            // owner Final Change 1 (2026-11-22): no reward gives a hero any more. Every goal of the region pays gems, coins and power-ups only; claiming all of them
-            // (Admin switch: every goal reads as complete) adds no hero copy, active or inactive.
+            // owner Final Bugs 3 (2026-11-28): the region's goals pay cards of its Common hero only; claiming all of them
+            // (Admin switch: every goal reads as complete) adds those copies and no other hero, active or inactive.
             ProgressService.TestMainRewardsAllowed = true;
             try
             {
@@ -143,10 +143,11 @@ namespace FluffyClimbers.Tests
                 RewardClaimOutcome res = svc.ClaimAllRegion(4);
                 Assert.AreEqual(RewardClaimResult.Ok, res.Result);
                 Assert.AreEqual(RegionGoalTable.GoalsPerRegion, svc.RegionGoalsClaimedCount(4));
-                Assert.AreEqual(0, res.HeroIds.Count, "the goals of region 4 give no hero");
+                foreach (string hid in res.HeroIds) Assert.AreEqual("candygirl", hid, "the cards of region 4 are its Common hero only");
                 int after = 0;
                 foreach (CharacterSpec c in CharacterDefs.All) after += svc.Copies(c.Id);
-                Assert.AreEqual(copies, after);
+                Assert.AreEqual(RegionGoalTable.HeroCardsPerRegion, res.HeroIds.Count);
+                Assert.AreEqual(copies + RegionGoalTable.HeroCardsPerRegion, after);
                 foreach (string id in Inactive) Assert.IsFalse(svc.OwnsCharacter(id), id);
             }
             finally { ProgressService.TestMainRewardsAllowed = false; }

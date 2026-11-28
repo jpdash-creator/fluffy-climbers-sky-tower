@@ -79,7 +79,7 @@ namespace FluffyClimbers.Tests
                             if (nb.yMin < yb.yMax - 1f) problems.Add(tag + "the note must be above the button row");
                             var label = badge.GetComponent<A11yLabel>();
                             if (label == null || string.IsNullOrEmpty(label.Text) || !label.Text.Contains("Away from home")) problems.Add(tag + "the badge needs an accessibility label with the message");
-                            if (!note.GetComponent<Text>().text.Contains("Away from home: -8% stats")) problems.Add(tag + "the note must name the Legendary numbers");
+                            if (!note.GetComponent<Text>().text.Contains("Away from home: -10% stats")) problems.Add(tag + "the note must name the Legendary numbers");
                             PenaltyNoOverlap(tag, panel, badge, problems);
                             PenaltyNoOverlap(tag, panel, note, problems);
                             if (popup == 1)
@@ -133,7 +133,7 @@ namespace FluffyClimbers.Tests
             Assert.Less(PenaltyUi.TriangleShape(0.5f, 0.4f), 0f, "the triangle body is filled");
             Assert.Greater(PenaltyUi.TriangleShape(0.05f, 0.9f), 0f, "outside the triangle");
             Assert.Less(PenaltyUi.ArrowShape(0.5f, 0.5f), 0f, "the down arrow shaft");
-            string[] want = { null, "-5%", "-3%", "-7%", "-8%" };
+            string[] want = { null, "-7%", "-5%", "-10%", "-10%" };
             for (int r = 1; r < want.Length; r++) StringAssert.Contains(want[r], HeroRegionPenalty.BadgeText((CharacterRarity)r));
             Assert.IsNull(HeroRegionPenalty.BadgeText(CharacterRarity.Common));
         }

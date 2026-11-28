@@ -14,12 +14,15 @@ namespace FluffyClimbers.Simulation.Tests
         static CharacterSpec Tier(string id, string line, CharacterRarity r) { return new CharacterSpec { Id = id, Name = id, Rarity = r, Line = line, IsMergeTier = true }; }
 
         [Fact]
-        public void PriceTableIsCommon8000Uncommon24000Rare72000Elite200000Legendary500000Coins()
+        public void PriceTablesAreInCoinsAndInGemsAtTwentyToOne()
         {
-            // owner Final Change 1 (2026-11-22); before 2,000 / 5,000 / 12,000 / 32,000 / 80,000
+            // owner Final Bugs 3 (2026-11-28): a card is sold for coins or for gems, the player chooses; gems = coins / 20
             Assert.Equal(new[] { 8000, 24000, 72000, 200000, 500000 }, HeroPurchase.Tiers.Select(HeroPurchase.CoinPrice).ToArray());
-            Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(r => ChestRolls.CardGems(r)).ToArray());   // card gem value = price / 20
+            Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(HeroPurchase.GemPrice).ToArray());
+            foreach (CharacterRarity r in HeroPurchase.Tiers) Assert.Equal(HeroPurchase.CoinPrice(r), HeroPurchase.GemPrice(r) * ChestRolls.CoinsPerGem);
+            Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(r => ChestRolls.CardGems(r)).ToArray());   // card gem value = shop gem price (worth numbers unchanged)
             Assert.Equal(0, HeroPurchase.CoinPrice((CharacterRarity)99));
+            Assert.Equal(0, HeroPurchase.GemPrice((CharacterRarity)99));
             Assert.Equal(new[] { "Common", "Uncommon", "Rare", "Elite", "Legendary" }, HeroPurchase.Tiers.Select(HeroPurchase.RarityName).ToArray());
         }
 

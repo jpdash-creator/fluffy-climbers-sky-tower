@@ -221,6 +221,8 @@ def validate():
             errors.append("%s: expected %d levels, found %d" % (r["id"], levels_in_region(r.get("index", 0)), len(r.get("levels", []))))
     curve_path = os.path.join(CONTENT, "config", "difficulty_curve.json")
     curve = load_abs(curve_path).get("d", {}) if os.path.exists(curve_path) else {}
+    layouts_path = os.path.join(CONTENT, "config", "level_layouts.json")
+    layouts = load_abs(layouts_path).get("levels", {}) if os.path.exists(layouts_path) else {}
     listed = {lid for r in regions.values() for lid in r.get("levels", [])}
     for lid in levels:
         if lid not in listed:
@@ -237,6 +239,12 @@ def validate():
         if lid != "lvl_%s_%02d" % (lv["region"].split("_")[1], i):
             errors.append("%s: id does not match region/index" % lid)
         if n <= MIGRATED_REGIONS:
+            # layout targets (owner 2026-11-28): exactly the table, gap range at least 1.8 and ordered, the four width weights sum to 100
+            lay = lv.get("layout")
+            if lay is None or lay != layouts.get(lid):
+                errors.append("%s: layout should be %s (config/level_layouts.json)" % (lid, layouts.get(lid)))
+            elif lay["gapMin"] < 1.8 or lay["gapMax"] < lay["gapMin"] or sum(lay["widthPercent"]) != 100:
+                errors.append("%s: invalid layout (gapMin >= 1.8, gapMax >= gapMin, widthPercent sums to 100)" % lid)
             if lv["class"] != class_25(i):
                 errors.append("%s: class should be %s" % (lid, class_25(i)))
             if lid not in curve or abs(lv["difficulty"] - curve[lid]) > 1e-9:

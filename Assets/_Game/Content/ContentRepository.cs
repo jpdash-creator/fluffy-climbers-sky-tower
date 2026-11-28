@@ -103,6 +103,7 @@ namespace FluffyClimbers.Content
                 if (r.IsLive) repo._liveRegions.Add(r);
             }
             repo.Validate();
+            repo.BuildCycleLayouts();
             return repo;
         }
 
@@ -149,6 +150,22 @@ namespace FluffyClimbers.Content
             }
             foreach (string lid in _levelsById.Keys)
                 if (!referenced.Contains(lid)) throw new ContentException(lid, "level is not listed by any region");
+        }
+
+        /// <summary>Collects the layout targets of every region's levels for Endless and Time Attack (a floor at level N plays with the targets of level N).</summary>
+        void BuildCycleLayouts()
+        {
+            foreach (RegionDef r in _regions)
+            {
+                var cycle = new FluffyClimbers.Simulation.LayoutSpec[r.Levels.Count + 1];
+                bool any = false;
+                for (int i = 0; i < r.Levels.Count; i++)
+                {
+                    cycle[i + 1] = LevelSpecFactory.ToLayout(_levelsById[r.Levels[i]]);
+                    any |= cycle[i + 1] != null;
+                }
+                r.CycleLayouts = any ? cycle : null;
+            }
         }
 
         // ---- lookups ----

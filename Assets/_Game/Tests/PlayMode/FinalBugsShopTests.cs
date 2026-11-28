@@ -692,12 +692,13 @@ namespace FluffyClimbers.Tests
 
         IEnumerator ShopHeroes()
         {
-            int[] prices = { 8000, 24000, 72000, 200000, 500000 };
+            int[] prices = { 400, 1200, 3600, 10000, 25000 }, coinPrices = { 8000, 24000, 72000, 200000, 500000 };   // gems or coins (owner Final Bugs 3, 2026-11-28)
             for (int i = 0; i < HeroPurchase.Tiers.Length; i++)
             {
                 CharacterRarity tier = HeroPurchase.Tiers[i];
                 string name = HeroPurchase.RarityName(tier);
-                Eq(prices[i], HeroPurchase.CoinPrice(tier), name + " hero price");
+                Eq(prices[i], HeroPurchase.GemPrice(tier), name + " hero gem price");
+                Eq(coinPrices[i], HeroPurchase.CoinPrice(tier), name + " hero coin price");
                 SetWallet(0, 0);
                 yield return Shop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
                 yield return TapIn("Info", FindT("HeroCard_" + name), name + " (i)");
@@ -706,11 +707,11 @@ namespace FluffyClimbers.Tests
 
                 List<CharacterSpec> pool = P.HeroBuyPool(tier);
                 Note(name + " pool with region 1 only: " + string.Join(", ", pool.Select(c => c.Id).ToArray()));
-                SetWallet(prices[i] - 1, 0);
+                SetWallet(coinPrices[i] - 1, prices[i] - 1);
                 yield return Shop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
                 Wallet w = Now();
-                yield return TapIn("BuyHero", FindT("HeroCard_" + name), name + " one coin short");
-                Unchanged(w, name + " hero one coin short");
+                yield return TapIn("BuyHeroGems", FindT("HeroCard_" + name), name + " one gem short");
+                Unchanged(w, name + " hero one gem short");
                 if (pool.Count == 0)
                 {
                     PopupSays("No " + name + " heroes", name + " empty pool");
@@ -718,22 +719,39 @@ namespace FluffyClimbers.Tests
                     yield return CloseAnyPopup();
                     continue;
                 }
+                Check(Popup() == null && meta.CurrentShop != null && meta.CurrentShop.Tab == ShopScreen.TabGems, name + " short of gems: no popup, goes to the Gems tab, popup says \"" + TextOf(Popup()) + "\"");
+                if (i == 0) yield return Snap("hero_short_goes_to_gems");
+
+                yield return Shop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
+                w = Now();
+                yield return TapIn("BuyHeroCoins", FindT("HeroCard_" + name), name + " one coin short");
+                Unchanged(w, name + " hero one coin short");
                 PopupSays("Not enough coins", name);
-                if (i == 0) yield return Snap("hero_not_enough");
+                if (i == 0) yield return Snap("hero_not_enough_coins");
                 yield return CloseAnyPopup();
 
-                SetWallet(prices[i], 0);
+                SetWallet(coinPrices[i], 0);
+                yield return Shop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
+                w = Now();
+                yield return TapIn("BuyHeroCoins", FindT("HeroCard_" + name), "buy " + name + " for coins");
+                PopupSays("Confirm purchase", name);
+                yield return Tap(BtnStarting("Buy for", Popup()), "confirm " + name + " hero for coins");
+                Delta(w, -coinPrices[i], 0, 0, 1, name + " hero for coins");
+                Saved(name + " hero for coins");
+                yield return CloseAnyPopup();
+
+                SetWallet(0, prices[i]);
                 yield return Shop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
                 w = Now();
                 Dictionary<string, int> copies = CopyMap();
-                yield return TapIn("BuyHero", FindT("HeroCard_" + name), "buy " + name);
+                yield return TapIn("BuyHeroGems", FindT("HeroCard_" + name), "buy " + name);
                 PopupSays("Confirm purchase", name);
                 if (i == 0) yield return Snap("hero_confirm");
                 yield return TapPopup("Cancel");
                 Unchanged(w, name + " hero cancelled");
-                yield return TapIn("BuyHero", FindT("HeroCard_" + name), "buy " + name + " again");
+                yield return TapIn("BuyHeroGems", FindT("HeroCard_" + name), "buy " + name + " again");
                 yield return Tap(BtnStarting("Buy for", Popup()), "confirm " + name + " hero");
-                Delta(w, -prices[i], 0, 0, 1, name + " hero");
+                Delta(w, 0, -prices[i], 0, 1, name + " hero");
                 List<string> got = CopyMap().Where(kv => kv.Value > copies[kv.Key]).Select(kv => kv.Key).ToList();
                 Check(got.Count == 1 && pool.Any(c => c.Id == got[0]), name + " hero comes from the pool: " + string.Join(",", got.ToArray()));
                 PopupSays("You got", name + " reveal");
@@ -1121,23 +1139,26 @@ namespace FluffyClimbers.Tests
             RewardCatalog d = P.RewardDefs;
             Eq(30, d.DailyActions.Count, "daily tasks");
             Eq(500, d.DailyActions.Sum(e => e.Points), "daily points");
-            int[] track = { 250, 500, 750, 1000, 1500 };
+            int[] track = { 500, 1000, 1500, 2000, 3000 }, trackGems = { 0, 0, 10, 20, 50 };
             Eq(5, d.DailyMilestones.Count, "daily gifts");
             for (int i = 0; i < Mathf.Min(5, d.DailyMilestones.Count); i++)
             {
                 Eq((i + 1) * 100, d.DailyMilestones[i].Target, "gift " + i + " points");
                 Eq(track[i], d.DailyMilestones[i].Coins, "gift " + i + " coins");
+                Eq(trackGems[i], d.DailyMilestones[i].Gems, "gift " + i + " gems");
             }
             Eq(40, d.WeeklyTasks.Count, "weekly tasks");
-            Eq(15800, d.WeeklyTasks.Sum(e => e.Coins), "weekly coins");
-            Eq(50, d.WeeklyTasks.Sum(e => e.Gems), "weekly gems");
-            Eq(3, d.WeeklyTasks.Sum(e => e.PowerUps), "weekly power-ups");
+            Eq(40000, d.WeeklyTasks.Sum(e => e.Coins), "weekly coins");
+            Eq(200, d.WeeklyTasks.Sum(e => e.Gems), "weekly gems");
+            Eq(5, d.WeeklyTasks.Sum(e => e.PowerUps), "weekly power-ups");
+            Eq(5, d.WeeklyTasks.Sum(e => e.HeroCards), "weekly hero cards");
             for (int r = 1; r <= 5; r++)
             {
                 Eq(75, d.RegionGoals(r).Count, "region " + r + " goals");
-                Eq(r == 1 ? 19200 : 20320, d.RegionGoals(r).Sum(g => g.Coins), "region " + r + " coins");
-                Eq(50, d.RegionGoals(r).Sum(g => g.Gems), "region " + r + " gems");
-                Eq(5, d.RegionGoals(r).Sum(g => g.PowerUps), "region " + r + " power-ups");
+                Eq(r == 1 ? 50000 : 52500, d.RegionGoals(r).Sum(g => g.Coins), "region " + r + " coins");
+                Eq(500, d.RegionGoals(r).Sum(g => g.Gems), "region " + r + " gems");
+                Eq(15, d.RegionGoals(r).Sum(g => g.PowerUps), "region " + r + " power-ups");
+                Eq(10, d.RegionGoals(r).Sum(g => g.HeroCards), "region " + r + " hero cards");
             }
             yield return null;
         }
@@ -1172,7 +1193,7 @@ namespace FluffyClimbers.Tests
         {
             Wallet w = Now();
             yield return Tap(b, "claim " + e.Id);
-            Delta(w, e.Coins, e.Gems, e.PowerUps, 0, "claim " + e.Id);
+            Delta(w, e.Coins, e.Gems, e.PowerUps, e.HeroCards, "claim " + e.Id);
             Saved("claim " + e.Id);
             Check(P.IsRewardClaimed(tab, e), e.Id + " marked claimed");
             Check(meta.CurrentRewards != null && meta.CurrentRewards.CoinText.text == P.Coins.ToString() && meta.CurrentRewards.GemText.text == P.Gems.ToString(), e.Id + " wallet pills follow");
@@ -1188,7 +1209,7 @@ namespace FluffyClimbers.Tests
         {
             Wallet w = Now();
             yield return Tap(Btn("ClaimAll"), name + " Claim All");
-            Delta(w, ready.Sum(e => e.Coins), ready.Sum(e => e.Gems), ready.Sum(e => e.PowerUps), 0, name + " Claim All (" + ready.Count + " rewards)");
+            Delta(w, ready.Sum(e => e.Coins), ready.Sum(e => e.Gems), ready.Sum(e => e.PowerUps), ready.Sum(e => e.HeroCards), name + " Claim All (" + ready.Count + " rewards)");
             Saved(name + " Claim All");
             yield return Snap(name + "_claim_all_card");
             yield return CloseAnyPopup();

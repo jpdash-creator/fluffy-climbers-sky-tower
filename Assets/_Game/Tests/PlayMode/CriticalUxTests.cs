@@ -2345,6 +2345,53 @@ namespace FluffyClimbers.Tests
             Restore(holder);
         }
 
+        /// <summary>
+        /// Both price buttons of every hero card (coins on top, gems below): present, inside the card, at least 48 dp, at least 8 dp apart, not overlapping, each with its
+        /// currency icon and its price as a number that fits (never colour alone), on every aspect with and without a notch.
+        /// </summary>
+        static IEnumerator CheckHeroPriceButtons(MetaController meta, List<string> problems)
+        {
+            var holder = new RenderTexture[1];
+            foreach (Aspect a in Aspects)
+            {
+                foreach (Rect safe in new[] { FullSafe, NotchSafe })
+                {
+                    Rect s = safe;
+                    UiKit.SafeAreaNormalized = () => s;
+                    meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
+                    yield return ApplyAspect(a, holder);
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    string tag = "hero-price-buttons@" + a.Name + (safe == NotchSafe ? "+notch" : "");
+                    foreach (CharacterRarity tier in HeroPurchase.Tiers)
+                    {
+                        string name = HeroPurchase.RarityName(tier);
+                        RectTransform card = FindRt("HeroCard_" + name);
+                        if (card == null) { problems.Add(tag + ": no card " + name); continue; }
+                        var coins = card.Find("BuyHeroCoins") as RectTransform;
+                        var gems = card.Find("BuyHeroGems") as RectTransform;
+                        if (coins == null || gems == null) { problems.Add(tag + ": " + name + " needs a coin button and a gem button"); continue; }
+                        Rect box = CanvasBox(card), cb = CanvasBox(coins), gb = CanvasBox(gems);
+                        foreach (var pair in new[] { new { Button = coins, Box = cb, Price = HeroPurchase.CoinPrice(tier), What = "coin" }, new { Button = gems, Box = gb, Price = HeroPurchase.GemPrice(tier), What = "gem" } })
+                        {
+                            string who = tag + ": " + name + " " + pair.What + " button";
+                            if (pair.Box.width < UiKit.MinTouchPx - 1f || pair.Box.height < UiKit.MinTouchPx - 1f) problems.Add(who + " is under 48 dp " + pair.Box);
+                            if (pair.Box.xMin < box.xMin - 1f || pair.Box.xMax > box.xMax + 1f || pair.Box.yMin < box.yMin - 1f || pair.Box.yMax > box.yMax + 1f) problems.Add(who + " leaves its card " + pair.Box + " " + box);
+                            Transform icon = pair.Button.Find("Icon");
+                            if (icon == null || icon.GetComponent<Image>().sprite == null) problems.Add(who + " has no currency icon");
+                            var label = pair.Button.Find("Label").GetComponent<Text>();
+                            if (label.text != pair.Price.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)) problems.Add(who + " shows '" + label.text + "' instead of " + pair.Price);
+                            if (label.preferredWidth > label.rectTransform.rect.width + 1f) problems.Add(who + ": the price is wider than its room");
+                        }
+                        if (cb.Overlaps(gb)) problems.Add(tag + ": " + name + " buttons overlap");
+                        float gap = Mathf.Max(cb.yMin, gb.yMin) - Mathf.Min(cb.yMax, gb.yMax);
+                        if (gap < UiKit.MinTouchPx / 6f - 1f) problems.Add(tag + ": " + name + " buttons are only " + gap + " apart (8 dp)");
+                    }
+                }
+            }
+            Restore(holder);
+        }
+
         IEnumerator ShopAudit(int textPercent)
         {
             GameSettings.TextPercent = textPercent;
@@ -2364,7 +2411,7 @@ namespace FluffyClimbers.Tests
             GameSession.Progress.Data.AdsRemoved = false;
             yield return CheckScreen("shop-tab-character-powerups", () => meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.PowerupsSection), problems);
             yield return CheckScreen("shop-tab-character-powerups-bought", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.PowerupsSection); meta.CurrentShop.TapBuyPowerUp(GameSession.Progress.PowerUpDefs.Get("pw_flight"), PowerUpCurrency.Coins); }, problems);
-            // Shop 2a: Heroes and Power-ups are coins only: no gem buy button anywhere on the Character page (CriticalUX)
+            // Shop 2a: Power-ups are coins only: no power-up gem buy button anywhere on the Character page (the hero cards have their own two buttons, checked below) (CriticalUX)
             meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.PowerupsSection);
             yield return null;
             foreach (UnityEngine.UI.Button b in Object.FindObjectsByType<UnityEngine.UI.Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -2374,21 +2421,24 @@ namespace FluffyClimbers.Tests
             // VIP tab (owner issue 35): one scrollable page, Subscription section first, Chests under it; the old 'Chests' tab is gone
             yield return CheckScreen("shop-tab-vip", () => meta.ShowShop(ShopScreen.TabVip), problems);
             yield return CheckScreen("shop-tab-vip-chests-section", () => meta.ShowShop(ShopScreen.TabVip, ShopScreen.VipChestsSection), problems);
-            yield return CheckScreen("shop-tab-character-heroes-section", () => meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection), problems);   // Heroes banner + the 2 x 2 hero cards (Bug List 4 E2)
+            yield return CheckScreen("shop-tab-character-heroes-section", () => meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection), problems);   // Heroes banner + the 2 x 2 hero cards (Bug List 4 E2), coin and gem price buttons
+            // Owner Final Bugs 3 (2026-11-28): every hero card has TWO price buttons, coins and gems, on every aspect and safe area
+            yield return CheckHeroPriceButtons(meta, problems);
             // Heroes section popups (E2.c, E2.e): the (i) of each tier, "No Rare heroes yet" (nothing charged), the confirm popup and the hero reveal (gems topped up first, so later screens see the same wallet)
             foreach (CharacterRarity tier in HeroPurchase.Tiers)
             {
                 CharacterRarity t = tier;
                 yield return CheckScreen("shop-heroes-info-" + HeroPurchase.RarityName(t).ToLowerInvariant(), () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroInfo(t); }, problems);
             }
-            yield return CheckScreen("shop-heroes-none-popup", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Rare); }, problems);
-            yield return CheckScreen("shop-heroes-none-popup-legendary", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Legendary); }, problems);
-            yield return CheckScreen("shop-heroes-confirm-popup", () => { GameSession.Progress.AddCoins(HeroPurchase.CoinPrice(CharacterRarity.Uncommon)); meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon); }, problems);   // coins for the card first (24,000 since Final Change 1), else the not-enough-coins popup shows
+            yield return CheckScreen("shop-heroes-none-popup", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Rare, PowerUpCurrency.Gems); }, problems);
+            yield return CheckScreen("shop-heroes-none-popup-legendary", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Legendary, PowerUpCurrency.Gems); }, problems);
+            yield return CheckScreen("shop-heroes-confirm-popup", () => { GameSession.Progress.AddGems(HeroPurchase.GemPrice(CharacterRarity.Uncommon)); meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon, PowerUpCurrency.Gems); }, problems);   // gems for the card first (1,200), else the tap goes to the Gems tab
+            yield return CheckScreen("shop-heroes-confirm-popup-coins", () => { GameSession.Progress.AddCoins(HeroPurchase.CoinPrice(CharacterRarity.Uncommon)); meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon, PowerUpCurrency.Coins); }, problems);
             yield return CheckScreen("shop-heroes-reveal", () =>
             {
-                GameSession.Progress.AddCoins(HeroPurchase.CoinPrice(CharacterRarity.Uncommon));
+                GameSession.Progress.AddGems(HeroPurchase.GemPrice(CharacterRarity.Uncommon));
                 meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection);
-                meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon);
+                meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon, PowerUpCurrency.Gems);
                 ClickByName("Buy for");
             }, problems);
             yield return CheckScreen("treasure-confirm", () => { GameSession.Progress.AddGems(ChestRolls.Price(ChestKind.Golden, 10)); meta.ShowTreasureChests(); meta.CurrentTreasure.TapBuy(ChestKind.Golden, 10); }, problems);
@@ -2424,7 +2474,8 @@ namespace FluffyClimbers.Tests
             yield return CheckScreen("treasure-need-gems", () => { GameSession.Progress.TrySpendGems(GameSession.Progress.Gems); meta.ShowTreasureChests(); meta.CurrentTreasure.TapBuy(ChestKind.Iron, 1); }, problems);
             yield return CheckScreen("shop-tab2-not-enough-popup", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.PowerupsSection); meta.CurrentShop.TapBuyPowerUp(GameSession.Progress.PowerUpDefs.Get("pw_rocket"), PowerUpCurrency.Coins); }, problems);
 
-            yield return CheckScreen("shop-heroes-not-enough-popup", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon); }, problems);   // empty wallet
+            yield return CheckScreen("shop-heroes-short-goes-to-gems", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon, PowerUpCurrency.Gems); }, problems);   // empty wallet: to the Gems tab
+            yield return CheckScreen("shop-heroes-not-enough-popup", () => { meta.ShowShop(ShopScreen.TabCharacter, ShopScreen.HeroesSection); meta.CurrentShop.TapHeroBuy(CharacterRarity.Uncommon, PowerUpCurrency.Coins); }, problems);   // empty wallet: the coin popup
 
             // Rewards (docs/26 section 4): the three tabs with something claimable (stars, points, play time), and the "Reward!" card
             for (int lvl = 1; lvl <= 9; lvl++) GameSession.Progress.ApplyRun("lvl_001_0" + lvl, new RunOutcome { Completed = true, StarMask = 7, Score = 100, CoinsCollected = 10 });
@@ -2437,7 +2488,7 @@ namespace FluffyClimbers.Tests
             yield return CheckScreen("rewards-main-comingsoon", () => { meta.ShowRewards(RewardTab.Main); meta.CurrentRewards.SelectRegion(8); }, problems);   // Coming Soon: one centred locked card, no goals
             yield return CheckScreen("rewards-reward-card", () =>
             {
-                // the small icon card: gem, coin, two power-up types and a hero face per hero copy (two rows of chips, the widest case)
+                // the small icon card: gem, coin, two power-up types and one hero face with "x2" (rows of chips, the widest case)
                 meta.ShowRewards(RewardTab.Main);
                 var sample = new RewardClaimOutcome { Result = RewardClaimResult.Ok, Gems = 40, Coins = 2000 };
                 sample.PowerUpIds.Add("pw_flight"); sample.PowerUpIds.Add("pw_flight"); sample.PowerUpIds.Add("pw_shield");

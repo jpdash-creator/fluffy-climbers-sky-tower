@@ -159,17 +159,27 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void NoRewardRowCanGiveAHero()
+        public void RewardHeroCardsAreOnlyTheRegionsActiveCommonHero()
         {
-            // Owner Final Change 1 (2026-11-22): no hero anywhere in the Main, Daily and Weekly rewards. The reward row type has no hero field left at all,
-            // so neither an active nor an inactive hero can be handed out by a reward table.
-            foreach (System.Reflection.FieldInfo f in typeof(RegionGoal).GetFields())
-                Assert.True(f.Name.IndexOf("Hero", StringComparison.OrdinalIgnoreCase) < 0, "reward rows have no hero field: " + f.Name);
-            foreach (System.Reflection.PropertyInfo p in typeof(RegionGoal).GetProperties())
-                Assert.True(p.Name.IndexOf("Hero", StringComparison.OrdinalIgnoreCase) < 0, "reward rows have no hero property: " + p.Name);
+            // Owner Final Bugs 3 (2026-11-28): rewards give Common hero cards. A region goal names its region's starter hero; Daily and Weekly rows name nobody
+            // (a random Common hero of the open regions, drawn from the same active pool).
+            string[] heroes = { "momo", "forestgirl", "beachotter", "candygirl", "monk" };
             for (int region = 1; region <= RegionGoalTable.PlayableRegions; region++)
+            {
+                Assert.Equal(heroes[region - 1], RegionGoalTable.RegionHeroId(region));
                 foreach (RegionGoal g in RegionGoalTable.Build(region))
-                    Assert.True(g.Gems > 0 || g.Coins > 0 || g.PowerUps > 0, g.Id + " pays gems, coins or power-ups");
+                {
+                    if (g.HeroCards == 0) { Assert.Null(g.HeroCardId); continue; }
+                    CharacterSpec c = CharacterDefs.Get(g.HeroCardId);
+                    Assert.NotNull(c);
+                    Assert.Equal(CharacterRarity.Common, c.Rarity);
+                    Assert.Equal(region, c.Region);
+                    Assert.True(CharacterDefs.IsActive(c));
+                }
+            }
+            Assert.Null(RegionGoalTable.RegionHeroId(6));
+            foreach (RewardEntry w in RewardTables.WeeklyTasks()) Assert.Null(w.HeroCardId);
+            Assert.All(ChestRolls.Pool(CharacterRarity.Common, CharacterDefs.All, null), c => Assert.Contains(c.Id, heroes));
         }
 
         [Fact]

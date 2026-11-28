@@ -140,7 +140,7 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void EveryActiveTableRowObeysTheBandsOverItsLinesCommon()
         {
-            // owner Final Change 2: the 25 heroes of the five active lines are bands over the line's Common (Commons over Momo Common); the 100 rows of the inactive lines are data only
+            // owner 2026-11-28: the 25 heroes of the five active lines are inside the ranges of their rarity (Commons over Momo Common); the 100 rows of the inactive lines are data only
             foreach (HeroRow row in HeroTable.Rows)
                 if (row.Active) Assert.Null(TierRules.ValidatePhysics(row));
             Assert.Empty(HeroTable.Legacy);
@@ -164,7 +164,7 @@ namespace FluffyClimbers.Simulation.Tests
             HeroPhysics m = HeroIndex.MomoCommon;
             Assert.Null(TierRules.ValidatePhysics(new HeroRow("x", "momo", 0, m.LaunchTenths, m.Speed, m.Control, m.Wall)));
             Assert.NotNull(TierRules.ValidatePhysics(new HeroRow("x", "momo", 0, m.LaunchTenths + 20, m.Speed, m.Control, m.Wall)));   // Common is -3 to +3 percent of Momo
-            Assert.NotNull(TierRules.ValidatePhysics(new HeroRow("x", "momo", 1, m.LaunchTenths, m.Speed, m.Control, m.Wall)));        // Uncommon is +3 to +7 percent on every stat
+            Assert.NotNull(TierRules.ValidatePhysics(new HeroRow("x", "momo", 1, m.LaunchTenths, m.Speed, m.Control, m.Wall)));        // a Common launch is below the Uncommon range
             Assert.NotNull(TierRules.ValidatePhysics(new HeroRow("x", "momo", 4, 228, 13, 30, 100)));
             Assert.NotNull(TierRules.ValidatePhysics(new HeroRow("x", "momo", 5, 228, 11, 41, 100)));   // no such tier
             Assert.NotNull(TierRules.ValidatePhysics(null));
@@ -269,10 +269,12 @@ namespace FluffyClimbers.Simulation.Tests
         public void TheJumpBandTextReadsTheIndexBands()
         {
             Assert.Equal("-3 to +3% of Momo", TierRules.JumpBandText(CharacterRarity.Common));
-            Assert.Equal("+3 to +7% on every stat", TierRules.JumpBandText(CharacterRarity.Uncommon));
-            Assert.Equal("+6 to +10% on every stat", TierRules.JumpBandText(CharacterRarity.Rare));
-            Assert.Equal("+10 to +14% on every stat", TierRules.JumpBandText(CharacterRarity.Epic));
-            Assert.Equal("+14 to +18% on every stat", TierRules.JumpBandText(CharacterRarity.Legendary));
+            Assert.Equal("Jump power +5 to +10%", TierRules.JumpBandText(CharacterRarity.Uncommon));
+            Assert.Equal("Jump power +13 to +15%", TierRules.JumpBandText(CharacterRarity.Rare));
+            Assert.Equal("Jump power +16 to +20%", TierRules.JumpBandText(CharacterRarity.Epic));
+            Assert.Equal("Jump power +23%", TierRules.JumpBandText(CharacterRarity.Legendary));
+            Assert.Equal("Jump power +5 to +10%, Wall Bounce +5 to +10% over the Common hero of the line; Speed 10, Control 30", TierRules.StatBandText(CharacterRarity.Uncommon));
+            Assert.Equal("Jump power +23%, Wall Bounce +20 to +25% over the Common hero of the line; Speed 11, Control 34 to 36", TierRules.StatBandText(CharacterRarity.Legendary));
         }
 
         [Fact]

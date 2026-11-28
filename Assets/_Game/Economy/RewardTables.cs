@@ -125,18 +125,18 @@ namespace FluffyClimbers.Economy
     }
 
     /// <summary>
-    /// THE Daily and Weekly reward tables (owner Final Change 1, 2026-11-22; every title, point, coin, gem and power-up below is owner-approved, see
-    /// .claude/pendingdecisions/decisions-2026-11-22-final-change-1.md section 7). Pure data: RewardCatalog.BuiltIn() is built from here and the dotnet tests read it directly.
-    /// Content/economy/rewards.json is the editable copy (a Unity test keeps the two identical). No row gives a hero.
+    /// THE Daily and Weekly reward tables (titles, targets and points: owner Final Change 1, 2026-11-22; coins, gems, power-ups and hero cards: owner Final Bugs 3,
+    /// 2026-11-28, split over the same tasks in proportion). Pure data: RewardCatalog.BuiltIn() is built from here and the dotnet tests read it directly.
+    /// Content/economy/rewards.json is the editable copy (a Unity test keeps the two identical). A hero card of a row is a random Common hero of the player's open regions.
     /// Ids: this is the second generation of the tables, so every id starts with "d2_" (daily task), "dp2_" (daily points gift) or "w2_" (weekly task); the ids of the older
     /// tables (d_, dp_, w_) are never reused, so a claim stored under an old id is simply ignored.
     /// </summary>
     public static class RewardTables
     {
-        /// <summary>Daily: 30 tasks worth exactly 500 points; five gifts every 100 points paying 4,000 coins in all.</summary>
-        public const int DailyTaskCount = 30, DailyTotalPoints = 500, DailyMilestoneCount = 5, DailyTotalCoins = 4000;
-        /// <summary>Weekly: 40 tasks paying 15,800 coins, 50 gems and 3 power-ups.</summary>
-        public const int WeeklyTaskCount = 40, WeeklyTotalCoins = 15800, WeeklyTotalGems = 50, WeeklyTotalPowerUps = 3;
+        /// <summary>Daily: 30 tasks worth exactly 500 points; five gifts every 100 points paying 8,000 coins and 80 gems in all.</summary>
+        public const int DailyTaskCount = 30, DailyTotalPoints = 500, DailyMilestoneCount = 5, DailyTotalCoins = 8000, DailyTotalGems = 80;
+        /// <summary>Weekly: 40 tasks paying 40,000 coins, 200 gems, 5 power-ups and 5 Common hero cards.</summary>
+        public const int WeeklyTaskCount = 40, WeeklyTotalCoins = 40000, WeeklyTotalGems = 200, WeeklyTotalPowerUps = 5, WeeklyTotalHeroCards = 5;
 
         const int Easy = 1, Normal = 2, Hard = 3, Insane = 4;
 
@@ -145,9 +145,9 @@ namespace FluffyClimbers.Economy
             return new RewardEntry { Id = id, Title = title, Stat = stat, Target = target, Points = points, Group = group };
         }
 
-        static RewardEntry W(RewardGroup group, string id, string title, string stat, int target, int coins, int gems = 0, int powerUps = 0)
+        static RewardEntry W(RewardGroup group, string id, string title, string stat, int target, int coins, int gems = 0, int powerUps = 0, int heroCards = 0)
         {
-            return new RewardEntry { Id = id, Title = title, Stat = stat, Target = target, Coins = coins, Gems = gems, PowerUps = powerUps, Group = group };
+            return new RewardEntry { Id = id, Title = title, Stat = stat, Target = target, Coins = coins, Gems = gems, PowerUps = powerUps, HeroCards = heroCards, Group = group };
         }
 
         /// <summary>The thirty daily tasks in the order of the owner table (a fresh list of fresh rows on every call).</summary>
@@ -194,10 +194,10 @@ namespace FluffyClimbers.Economy
             };
         }
 
-        /// <summary>The five daily points gifts: 100 points 250 coins, 200 points 500, 300 points 750, 400 points 1,000, 500 points 1,500 (4,000 coins a day).</summary>
+        /// <summary>The five daily points gifts {points, coins, gems}: 500 / 1,000 / 1,500 + 10 gems / 2,000 + 20 gems / 3,000 + 50 gems (8,000 coins and 80 gems a day).</summary>
         public static readonly int[][] DailyMilestoneRows =
         {
-            new[] { 100, 250 }, new[] { 200, 500 }, new[] { 300, 750 }, new[] { 400, 1000 }, new[] { 500, 1500 },
+            new[] { 100, 500, 0 }, new[] { 200, 1000, 0 }, new[] { 300, 1500, 10 }, new[] { 400, 2000, 20 }, new[] { 500, 3000, 50 },
         };
 
         /// <summary>Id of the daily gift at a points threshold ("dp2_100" .. "dp2_500").</summary>
@@ -206,7 +206,7 @@ namespace FluffyClimbers.Economy
         public static List<RewardEntry> DailyMilestones()
         {
             var list = new List<RewardEntry>(DailyMilestoneRows.Length);
-            foreach (int[] r in DailyMilestoneRows) list.Add(new RewardEntry { Id = DailyMilestoneId(r[0]), Title = r[0] + " points", Stat = null, Target = r[0], Coins = r[1], Group = RewardGroup.General });
+            foreach (int[] r in DailyMilestoneRows) list.Add(new RewardEntry { Id = DailyMilestoneId(r[0]), Title = r[0] + " points", Stat = null, Target = r[0], Coins = r[1], Gems = r[2], Group = RewardGroup.General });
             return list;
         }
 
@@ -238,47 +238,47 @@ namespace FluffyClimbers.Economy
             const RewardGroup G = RewardGroup.General, L = RewardGroup.Levels, S = RewardGroup.GameplaySetting, E = RewardGroup.EndlessAndTimeAttack, X = RewardGroup.SpecialLevels;
             var list = new List<RewardEntry>(WeeklyTaskCount)
             {
-                W(G, "w2_login5", "Log in on 5 days", RewardStat.LoginDays, 5, 200),
-                W(G, "w2_login7", "Log in every day", RewardStat.LoginDays, 7, 300),
-                W(G, "w2_play120", "Play for 120 minutes", RewardStat.PlayMinutes, 120, 300),
-                W(G, "w2_play300", "Play for 300 minutes", RewardStat.PlayMinutes, 300, 400),
-                W(G, "w2_powerups10", "Use 10 power-ups", RewardStat.PowerUps, 10, 300),
+                W(G, "w2_login5", "Log in on 5 days", RewardStat.LoginDays, 5, 550),
+                W(G, "w2_login7", "Log in every day", RewardStat.LoginDays, 7, 750),
+                W(G, "w2_play120", "Play for 120 minutes", RewardStat.PlayMinutes, 120, 750),
+                W(G, "w2_play300", "Play for 300 minutes", RewardStat.PlayMinutes, 300, 1000),
+                W(G, "w2_powerups10", "Use 10 power-ups", RewardStat.PowerUps, 10, 750),
 
-                W(L, "w2_levels20", "Clear 20 levels", RewardStat.Levels, 20, 300),
-                W(L, "w2_levels40", "Clear 40 levels", RewardStat.Levels, 40, 400),
-                W(L, "w2_stars30", "Earn 30 stars", RewardStat.StarsEarned, 30, 300),
-                W(L, "w2_stars60", "Earn 60 stars", RewardStat.StarsEarned, 60, 400, 5),
-                W(L, "w2_3star10", "Get 3 stars on 10 levels", RewardStat.Stars3, 10, 400),
-                W(L, "w2_combos150", "Make 150 combos", RewardStat.Combos, 150, 300),
-                W(L, "w2_combos300", "Make 300 combos", RewardStat.Combos, 300, 400, 5),
-                W(L, "w2_medals8", "Earn 8 medals", RewardStat.Medals, 8, 300),
-                W(L, "w2_gold5", "Earn 5 gold medals", RewardStat.GoldMedals, 5, 400, 5),
+                W(L, "w2_levels20", "Clear 20 levels", RewardStat.Levels, 20, 750),
+                W(L, "w2_levels40", "Clear 40 levels", RewardStat.Levels, 40, 1000, 0, 1),
+                W(L, "w2_stars30", "Earn 30 stars", RewardStat.StarsEarned, 30, 750),
+                W(L, "w2_stars60", "Earn 60 stars", RewardStat.StarsEarned, 60, 1000, 20),
+                W(L, "w2_3star10", "Get 3 stars on 10 levels", RewardStat.Stars3, 10, 1000),
+                W(L, "w2_combos150", "Make 150 combos", RewardStat.Combos, 150, 750),
+                W(L, "w2_combos300", "Make 300 combos", RewardStat.Combos, 300, 1000, 20),
+                W(L, "w2_medals8", "Earn 8 medals", RewardStat.Medals, 8, 750),
+                W(L, "w2_gold5", "Earn 5 gold medals", RewardStat.GoldMedals, 5, 1000, 20),
 
-                W(S, "w2_settings3", "Clear levels on 3 different settings", RewardStat.Settings, 3, 300),
-                W(S, "w2_settings5", "Clear a level on all 5 settings", RewardStat.Settings, 5, 400),
-                W(S, "w2_easy_levels15", "Clear 15 levels on Easy or harder", RewardStat.AtLeast(RewardStat.Levels, Easy), 15, 300),
-                W(S, "w2_normal_levels15", "Clear 15 levels on Normal or harder", RewardStat.AtLeast(RewardStat.Levels, Normal), 15, 400),
-                W(S, "w2_hard_levels10", "Clear 10 levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Levels, Hard), 10, 500, 0, 1),
-                W(S, "w2_insane_levels5", "Clear 5 levels on Insane", RewardStat.AtLeast(RewardStat.Levels, Insane), 5, 600, 0, 1),
-                W(S, "w2_normal_stars30", "Earn 30 stars on Normal or harder", RewardStat.AtLeast(RewardStat.StarsEarned, Normal), 30, 400),
-                W(S, "w2_hard_stars20", "Earn 20 stars on Hard or Insane", RewardStat.AtLeast(RewardStat.StarsEarned, Hard), 20, 500, 5),
-                W(S, "w2_hard_medals5", "Earn 5 medals on Hard or Insane", RewardStat.AtLeast(RewardStat.Medals, Hard), 5, 500, 5),
-                W(S, "w2_normal_gold3", "Earn 3 gold medals on Normal or harder", RewardStat.AtLeast(RewardStat.GoldMedals, Normal), 3, 500, 5),
+                W(S, "w2_settings3", "Clear levels on 3 different settings", RewardStat.Settings, 3, 750),
+                W(S, "w2_settings5", "Clear a level on all 5 settings", RewardStat.Settings, 5, 1000, 0, 1),
+                W(S, "w2_easy_levels15", "Clear 15 levels on Easy or harder", RewardStat.AtLeast(RewardStat.Levels, Easy), 15, 750),
+                W(S, "w2_normal_levels15", "Clear 15 levels on Normal or harder", RewardStat.AtLeast(RewardStat.Levels, Normal), 15, 1000),
+                W(S, "w2_hard_levels10", "Clear 10 levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Levels, Hard), 10, 1300, 0, 1),
+                W(S, "w2_insane_levels5", "Clear 5 levels on Insane", RewardStat.AtLeast(RewardStat.Levels, Insane), 5, 1550, 0, 1, 1),
+                W(S, "w2_normal_stars30", "Earn 30 stars on Normal or harder", RewardStat.AtLeast(RewardStat.StarsEarned, Normal), 30, 1000),
+                W(S, "w2_hard_stars20", "Earn 20 stars on Hard or Insane", RewardStat.AtLeast(RewardStat.StarsEarned, Hard), 20, 1300, 20, 0, 1),
+                W(S, "w2_hard_medals5", "Earn 5 medals on Hard or Insane", RewardStat.AtLeast(RewardStat.Medals, Hard), 5, 1300, 20),
+                W(S, "w2_normal_gold3", "Earn 3 gold medals on Normal or harder", RewardStat.AtLeast(RewardStat.GoldMedals, Normal), 3, 1300, 20),
 
-                W(E, "w2_endlessruns15", "Finish 15 Endless runs", RewardStat.EndlessRuns, 15, 300),
-                W(E, "w2_endless100", "Reach floor 100 in Endless", RewardStat.EndlessFloor, 100, 300),
-                W(E, "w2_endless200", "Reach floor 200 in Endless", RewardStat.EndlessFloor, 200, 400, 5),
-                W(E, "w2_endless300", "Reach floor 300 in Endless", RewardStat.EndlessFloor, 300, 500, 5),
-                W(E, "w2_normal_endless150", "Reach floor 150 in Endless on Normal or harder", RewardStat.AtLeast(RewardStat.EndlessFloor, Normal), 150, 400),
-                W(E, "w2_hard_endless150", "Reach floor 150 in Endless on Hard or Insane", RewardStat.AtLeast(RewardStat.EndlessFloor, Hard), 150, 600, 0, 1),
-                W(E, "w2_ta100", "Time Attack: 100 floors", RewardStat.TimeAttackFloors, 100, 300),
-                W(E, "w2_taruns5", "Finish 5 Time Attack runs", RewardStat.TimeAttackRuns, 5, 300),
+                W(E, "w2_endlessruns15", "Finish 15 Endless runs", RewardStat.EndlessRuns, 15, 750),
+                W(E, "w2_endless100", "Reach floor 100 in Endless", RewardStat.EndlessFloor, 100, 750),
+                W(E, "w2_endless200", "Reach floor 200 in Endless", RewardStat.EndlessFloor, 200, 1000, 20),
+                W(E, "w2_endless300", "Reach floor 300 in Endless", RewardStat.EndlessFloor, 300, 1300, 20),
+                W(E, "w2_normal_endless150", "Reach floor 150 in Endless on Normal or harder", RewardStat.AtLeast(RewardStat.EndlessFloor, Normal), 150, 1000),
+                W(E, "w2_hard_endless150", "Reach floor 150 in Endless on Hard or Insane", RewardStat.AtLeast(RewardStat.EndlessFloor, Hard), 150, 1550, 0, 1, 1),
+                W(E, "w2_ta100", "Time Attack: 100 floors", RewardStat.TimeAttackFloors, 100, 750),
+                W(E, "w2_taruns5", "Finish 5 Time Attack runs", RewardStat.TimeAttackRuns, 5, 750),
             };
             // Final Change 6: the owner's reward tables keep six slots (SpecialLevels.RewardTypes: Sky Hoops took the Combo Climb slot, Sprint and Rest the Boss Rise slot since 2026-11-26)
             foreach (SpecialLevelType type in SpecialLevels.RewardTypes)
-                list.Add(W(X, "w2_special_" + SpecialToken(type), SpecialClearTitle(type), RewardStat.SpecialTypeStat(type), 1, 400));
-            list.Add(W(X, "w2_special_all6", "Clear all 6 special level types", RewardStat.SpecialTypes, SpecialLevels.RewardCount, 600, 5));
-            list.Add(W(X, "w2_hard_special3", "Clear 3 special levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Special, Hard), 3, 600, 5));
+                list.Add(W(X, "w2_special_" + SpecialToken(type), SpecialClearTitle(type), RewardStat.SpecialTypeStat(type), 1, 1000));
+            list.Add(W(X, "w2_special_all6", "Clear all 6 special level types", RewardStat.SpecialTypes, SpecialLevels.RewardCount, 1550, 20, 0, 1));
+            list.Add(W(X, "w2_hard_special3", "Clear 3 special levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Special, Hard), 3, 1550, 20, 0, 1));
             return list;
         }
     }

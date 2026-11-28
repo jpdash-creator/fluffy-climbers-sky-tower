@@ -6,15 +6,15 @@ namespace FluffyClimbers.Economy
     /// Region penalty (owner Final Change 2, 2026-11-23, docs/44 section 12): a non-Common hero played away from its HOME region (the region of its line's Common hero) loses part of
     /// its stat gain over that Common hero and some of its powers. ONE pure function set, plain C#, integer maths only, used by the client run build (GameSession.BuildRunCfg,
     /// RunSession.ApplyHeroPowers) and by the server replay (RunReplayer.Replay), so a replay is identical to the live run.
-    /// Percentage POINTS of the Common stat taken off: Uncommon 5, Rare 3, Elite 7, Legendary 8. Per physics stat: <c>stat' = stat - round(commonStat * points / 100)</c>
+    /// Percentage POINTS of the Common stat taken off (owner 2026-11-28): Uncommon 7, Rare 5, Elite 10, Legendary 10. Per physics stat: <c>stat' = stat - round(commonStat * points / 100)</c>
     /// (half up), never below the Common value of the line (a stat that was already below Common stays as it is). Speed and Control are whole numbers, so a small point
-    /// value on a small stat can round to 0 (Speed 9 loses 0 at 5 points); that is the accepted rounding of the rule.
+    /// value on a small stat can round to 0 (Speed 9 loses 0 at 5 points and 1 at 7 or 10); that is the accepted rounding of the rule.
     /// Powers away from home: Rare and Elite lose their single power, a Legendary loses ONE power drawn from the run seed (<see cref="DisabledPowerIndex"/>), Common and Uncommon have none.
     /// </summary>
     public static class HeroRegionPenalty
     {
-        /// <summary>Points off the stat gain by rarity (index = <see cref="CharacterRarity"/>): Common 0, Uncommon 5, Rare 3, Elite 7, Legendary 8.</summary>
-        public static readonly int[] PointsByRarity = { 0, 5, 3, 7, 8 };
+        /// <summary>Points off the stat gain by rarity (index = <see cref="CharacterRarity"/>): Common 0, Uncommon 7, Rare 5, Elite 10, Legendary 10.</summary>
+        public static readonly int[] PointsByRarity = { 0, 7, 5, 10, 10 };
 
         /// <summary>Points of the rarity (0 for Common or an unknown value).</summary>
         public static int Points(CharacterRarity rarity)

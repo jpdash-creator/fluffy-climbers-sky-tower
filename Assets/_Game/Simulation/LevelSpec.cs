@@ -221,6 +221,41 @@ namespace FluffyClimbers.Simulation
         }
     }
 
+    /// <summary>
+    /// Layout targets of one campaign level (owner 2026-11-28), level JSON field "layout" (source table Content/config/level_layouts.json). It replaces ONLY the
+    /// difficulty-driven draws of the main path: the row gap, the platform width and (scaled) the sideways offset. Everything else (special platform plan and share,
+    /// hazards, pickups, scroll speed) still follows the level's difficulty. Integers only. Each row draws from its own Rng stream, so the other streams are untouched.
+    /// The painted-width, per-kind and reach rules still apply on top. Null = the old difficulty-driven draws (regions 6 to 30).
+    /// </summary>
+    public sealed class LayoutSpec
+    {
+        /// <summary>Lowest allowed row gap parameter, hundredths of a unit (StackRuleTests keeps rows at 1.79 u or more apart).</summary>
+        public const int MinGapCenti = 180;
+
+        /// <summary>Row gap range in hundredths of a unit; a draw above SimConfig.NormalGapMax is capped by the usual rule.</summary>
+        public int GapMinCenti, GapMaxCenti;
+        /// <summary>Weights in percent (sum 100) of the 2, 3, 4 and 6 unit widths.</summary>
+        public int Weight2, Weight3, Weight4, Weight6;
+        /// <summary>Sideways offset between rows, percent of the difficulty-driven offset.</summary>
+        public int OffsetPercent = 100;
+
+        public Fx DrawGap(int seed, int row)
+        {
+            Rng r = new Rng(unchecked(seed ^ (row * 104729 + 7)));
+            return r.Range(Fx.FromRatio(GapMinCenti, 100), Fx.FromRatio(GapMaxCenti, 100));
+        }
+
+        public Fx DrawWidth(int seed, int row)
+        {
+            Rng r = new Rng(unchecked(seed ^ (row * 7919 + 13)));
+            int roll = r.Next(100);
+            if (roll < Weight2) return Fx.FromInt(2);
+            if (roll < Weight2 + Weight3) return Fx.FromInt(3);
+            if (roll < Weight2 + Weight3 + Weight4) return Fx.FromInt(4);
+            return Fx.FromInt(6);
+        }
+    }
+
     /// <summary>Everything the builder needs for one campaign level. Pure data, no JSON.</summary>
     public sealed class LevelSpec
     {
@@ -268,6 +303,10 @@ namespace FluffyClimbers.Simulation
 
         /// <summary>Effective difficulty d in 0..1 (region offset already applied, see LevelGenerator.EffectiveDifficulty).</summary>
         public Fx Difficulty;
+        /// <summary>Layout targets of this campaign level (null = difficulty-driven draws). See <see cref="LayoutSpec"/>.</summary>
+        public LayoutSpec Layout;
+        /// <summary>Endless and Time Attack: the layout targets per campaign level of the region (index = level, 0 unused); a floor at level N uses entry N. Null or a null entry = difficulty-driven draws.</summary>
+        public LayoutSpec[] CycleLayouts;
         /// <summary>
         /// New special platform kinds this level may use (RegionPlatformSets). Null = the set of <see cref="Signature"/>, empty = none.
         /// </summary>

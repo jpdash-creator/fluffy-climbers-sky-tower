@@ -20,7 +20,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static LevelSpec SpecFor(int regionIndex0, int seed)
         {
-            return EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[regionIndex0], 10000), Signatures[regionIndex0], 400);
+            return EndlessTower.MakeSpec(seed, Fx.FromRatio(OffsetTenThousandths[regionIndex0], 10000), Signatures[regionIndex0], 400, SimConfig.LevelsPerRegion, false, ContentLoader.CycleLayouts(regionIndex0 + 1));
         }
 
         [Fact]
@@ -186,7 +186,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(GoldenR3S12345, d.ComputeHash());
         }
 
-        private const long GoldenR3S12345 = 2451175331482952123L;   // re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
+        private const long GoldenR3S12345 = 3493491785793400809L;   // re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
     }
 }
 

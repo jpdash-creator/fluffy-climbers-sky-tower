@@ -39,8 +39,8 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(100, BundleCards.WeightTotal);
             Assert.Equal(new[] { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare }, BundleCards.Tiers);
             Assert.Equal(new[] { 50, 40, 10 }, new[] { BundleCards.ChancePercent(0), BundleCards.ChancePercent(1), BundleCards.ChancePercent(2) });
-            Assert.Equal(new[] { 400, 1200, 3600 }, BundleCards.TierGems);   // hero card coin price / 20: 8,000 / 24,000 / 72,000 (owner Final Change 1, 2026-11-22)
-            Assert.Equal(BundleCards.Tiers.Select(t => HeroPurchase.CoinPrice(t) / 20).ToArray(), BundleCards.TierGems);
+            Assert.Equal(new[] { 400, 1200, 3600 }, BundleCards.TierGems);   // the hero card shop gem prices (owner Final Bugs 3, 2026-11-28; unchanged values)
+            Assert.Equal(BundleCards.Tiers.Select(t => HeroPurchase.GemPrice(t)).ToArray(), BundleCards.TierGems);
             Assert.Equal(1040.0, BundleCards.ExpectedGems, 6);   // (50 x 400 + 40 x 1,200 + 10 x 3,600) / 100
         }
 
