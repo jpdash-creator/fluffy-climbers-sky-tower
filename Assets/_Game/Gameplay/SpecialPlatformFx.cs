@@ -64,6 +64,7 @@ namespace FluffyClimbers.Gameplay
             switch (p.Kind)
             {
                 case PlatformKind.DewdropMirrorLeaf: return Part("dewdrop");
+                case PlatformKind.DizzySpores: return Part("spore_cloud_1");   // the swirl above the cap turns all the time (painted part, no drawn cue)
                 case PlatformKind.DragonflyDart: second = Part("dragonfly_buzz"); return Part("dragonfly_perched");
                 case PlatformKind.FogPuffDrift: return Part("spore_cloud_" + (1 + p.Id % 3));
                 case PlatformKind.SeaFoamPad: second = Part("foam_heap_2"); return Part("foam_heap_1");
@@ -228,7 +229,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Air fields (spore clouds, magnet, jet, mist) are drawn behind the platforms so they never cover the next platform (CUX-3).</summary>
         static bool BehindPlatforms(PlatformKind k)
         {
-            return k == PlatformKind.FogPuffDrift
+            return k == PlatformKind.FogPuffDrift || k == PlatformKind.DizzySpores
                 || k == PlatformKind.CaramelMagnet || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.IncenseMistBank;
         }
 
@@ -260,17 +261,24 @@ namespace FluffyClimbers.Gameplay
         {
             if (p.Kind == PlatformKind.TeeterCap)
             {
-                // the cap tilts up to 8 degrees toward the side the hero stands on (a code rotation of the painted level cap, no painted tipped art)
+                // the cap rocks left and right up to 8 degrees all the time (the Sim tilt: the hero slides to the low side)
+                if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, -sim.TeeterTilt(in p, tick).F() * 8f);
+                return;
+            }
+            if (p.Kind == PlatformKind.SurfBoostWave || p.Kind == PlatformKind.KelpTangle)
+            {
+                // the wave rolls and the kelp sways all the time (a small rotation of the painted piece; none with reduced motion)
+                float speed = p.Kind == PlatformKind.SurfBoostWave ? 0.1f : 0.045f;
+                if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : Mathf.Sin(tick * speed + p.Id) * (p.Width.F() > 4f ? 2.5f : 4f));
+                return;
+            }
+            if (p.Kind == PlatformKind.MoonJellyChain)
+            {
+                // the jelly pulses all the time (a slow soft brightness pulse, 1.2 s; far below 3 per second)
                 if (baseSr != null)
                 {
-                    float ang = 0f;
-                    if (s.GroundId == p.Id && painted[i])
-                    {
-                        float tilt = Mathf.Clamp((s.X.F() - x) / Mathf.Max(0.5f, p.Width.F() * 0.5f), -1f, 1f);
-                        float ease = reduced ? 1f : Mathf.Clamp01((tick - s.LandTick) / 8f);
-                        ang = -tilt * 8f * ease;
-                    }
-                    baseSr.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+                    float v = reduced ? 1f : 0.88f + 0.12f * Mathf.Sin(tick * 0.087f + p.Id);
+                    Color c = baseSr.color; c.r = v; c.g = v; baseSr.color = c;
                 }
                 return;
             }
@@ -291,7 +299,11 @@ namespace FluffyClimbers.Gameplay
                         Place(ov, pic, 1.3f, x, y + 0.02f, false);
                         break;
                     }
-                case PlatformKind.FogPuffDrift: Place(ov, a1, 2.4f, sim.FogX(p.Id, tick).F(), y + 1.6f, true); break;
+                case PlatformKind.FogPuffDrift: Place(ov, a1, sim.Cfg.FogCloudWidth.F(), sim.FogX(p.Id, tick).F(), y + 1.4f, true); break;
+                case PlatformKind.DizzySpores:
+                    Place(ov, a1, Mathf.Min(2f, p.Width.F() * 0.6f), x, y + 0.05f, true);
+                    t.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : tick * 3f);
+                    break;
                 case PlatformKind.SeaFoamPad:
                     {
                         float fade = 0f;
@@ -303,7 +315,8 @@ namespace FluffyClimbers.Gameplay
                     }
                 case PlatformKind.CaramelMagnet:
                     {
-                        bool pull = !reduced && s.GroundId != p.Id && Mathf.Abs(s.X.F() - x) < sim.Cfg.MagnetRadius.F() && s.Y.F() > y && s.Y.F() - y < sim.Cfg.MagnetHeight.F();
+                        bool near = s.GroundId != p.Id && Mathf.Abs(s.X.F() - x) < sim.Cfg.MagnetRadius.F() && s.Y.F() > y && s.Y.F() - y < sim.Cfg.MagnetHeight.F();
+                        bool pull = !reduced && (tick / (near ? 8 : 20)) % 2 == 1;   // pulses all the time, faster while it pulls
                         Place(ov, pull && a2 != null ? a2 : Part("magnet_idle"), 0.9f, x, y + 0.5f, true);
                         break;
                     }
@@ -311,7 +324,7 @@ namespace FluffyClimbers.Gameplay
                     {
                         bool fire = sim.SprinklerFiring(in p, tick);
                         ov.enabled = fire;
-                        if (fire) Place(ov, (!reduced && a2 != null && (tick / 5) % 2 == 1) ? a2 : Part("sour_burst_a"), 1.4f, x, y + 0.35f, true);
+                        if (fire) Place(ov, (!reduced && a2 != null && (tick / 5) % 2 == 1) ? a2 : Part("sour_burst_a"), 2f, x, y + 0.35f, true);
                         break;
                     }
                 case PlatformKind.ToriiLintel:
@@ -325,7 +338,7 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.IncenseMistBank:
                     {
                         Sprite f = (!reduced && a2 != null && (tick / 20) % 2 == 1) ? a2 : Part("incense_mist_a");
-                        Place(ov, f != null ? f : a1, 2.6f, x + (reduced ? 0f : Mathf.Sin(tick * 0.03f) * 0.1f), y + 0.9f, true);
+                        Place(ov, f != null ? f : a1, sim.Cfg.MistHalfWidth.F() * 2f, sim.MistX(p.Id, tick).F(), y + 0.9f, true);   // the cloud drifts with the Sim zone
                         break;
                     }
                 case PlatformKind.SplittingPier:
@@ -414,11 +427,8 @@ namespace FluffyClimbers.Gameplay
                         {
                             // The painted turtle looks RIGHT: it faces the way of its next glide (right from the end of the left pause to the end of the right glide, then left),
                             // so it never swims backwards. The art is mirrored about the shell centre; the position itself comes from the Sim (TurtleOffset).
-                            int period = p.Period > 0 ? p.Period : sim.Cfg.TurtlePeriodTicks;
-                            int glide = sim.Cfg.TurtleGlideTicks;
-                            int pause = (period - 2 * glide) / 2;
-                            int ph = (tick + p.Phase) % period;
-                            baseSr.flipX = ph >= pause + glide;
+                            float ahead = sim.PlatformX(p.Id, tick + sim.Cfg.TurtlePauseTicks + 2).F();
+                            if (Mathf.Abs(ahead - x) > 0.02f) baseSr.flipX = ahead < x;
                         }
                         break;
                     }
@@ -440,7 +450,7 @@ namespace FluffyClimbers.Gameplay
                         Transform lt = lg.transform;
                         if (painted[i] && logArt != null)
                         {
-                            float ks = baseSr != null ? baseSr.transform.localScale.x : 1f;
+                            float ks = (baseSr != null ? baseSr.transform.localScale.x : 1f) * sim.Cfg.LogWidth.F() / 1.2f;   // the log is a quarter bigger (uniform scale)
                             float lh = logArt.rect.height / logArt.pixelsPerUnit * ks;
                             lt.position = new Vector3(lx, y + lh * 0.5f, 0f);
                             lt.localScale = new Vector3(ks, ks, 1f);

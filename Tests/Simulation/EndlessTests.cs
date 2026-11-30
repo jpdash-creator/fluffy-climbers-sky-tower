@@ -103,7 +103,7 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void DifficultyFollowsTheLevelOfTheFloorNotTheFloorItself()
         {
-            // Endless cycle (owner 2026-11-05): d(floor) is the difficulty of campaign level LevelForFloor(floor); the full table is in EndlessCycleTests.
+            // One ramp (owner 2026-11-30): d(floor) is the difficulty of campaign level LevelForFloor(floor); the full table is in EndlessCycleTests.
             SimConfig cfg = new SimConfig();
             EndlessTower t = new EndlessTower(cfg, SpecFor(4, 1), 10);
             Fx offset = Fx.FromRatio(345, 10000);
@@ -113,9 +113,8 @@ namespace FluffyClimbers.Simulation.Tests
             Fx top = LevelSpec.DifficultyForLevel(cfg, 25, offset);                                                      // level 25: the top of the 25-level rule
             Assert.Equal(top.Raw, t.DifficultyAt(2401).Raw);
             Assert.Equal(top.Raw, t.DifficultyAt(2500).Raw);
-            Assert.True(t.DifficultyAt(2501) < t.DifficultyAt(2500));                                                    // reset to level 15
-            Assert.Equal(t.DifficultyAt(1450).Raw, t.DifficultyAt(2501).Raw);
-            Assert.Equal(top.Raw, t.DifficultyAt(3500 + 400).Raw);                                                       // the hold of the cycle 2501-3900 is level 25 again
+            Assert.Equal(top.Raw, t.DifficultyAt(2501).Raw);                                                             // never easier again: level 25 is held
+            Assert.Equal(top.Raw, t.DifficultyAt(100000).Raw);
         }
 
         [Fact]
@@ -186,7 +185,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(GoldenR3S12345, d.ComputeHash());
         }
 
-        private const long GoldenR3S12345 = 3493491785793400809L;   // re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
+        private const long GoldenR3S12345 = 3689481753696136152L;   // re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
     }
 }
 
@@ -196,7 +195,7 @@ namespace FluffyClimbers.Simulation.Tests
     public class EndlessPaintedWidthTests
     {
         static readonly double[] Normal = { 1.5, 2, 3, 4, 6, 8 };
-        static readonly double[] Special = { 2, 4 };
+        static readonly double[] Special = { 2, 3, 4 };
 
         [Xunit.Fact]
         public void EndlessPlatformsUseOnlyPaintedWidthsAndStayApart()

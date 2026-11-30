@@ -88,6 +88,34 @@
       "pose": "half"
     },
     {
+      "w": 396,
+      "h": 186,
+      "bodyLeft": 30,
+      "bodyRight": 364,
+      "surfaceY": 60,
+      "bodyBottom": 143,
+      "width": 2.0,
+      "file": "reg005_prayerscrollrunner_open_w2.png",
+      "ppu": 167.0,
+      "kind": "prayerscrollrunner",
+      "dir": -1,
+      "pose": "open"
+    },
+    {
+      "w": 329,
+      "h": 186,
+      "bodyLeft": 30,
+      "bodyRight": 297,
+      "surfaceY": 60,
+      "bodyBottom": 143,
+      "width": 1.6,
+      "file": "reg005_prayerscrollrunner_half_w1_6.png",
+      "ppu": 166.875,
+      "kind": "prayerscrollrunner",
+      "dir": 1,
+      "pose": "half"
+    },
+    {
       "w": 224,
       "h": 171,
       "bodyLeft": 9,

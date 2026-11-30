@@ -494,6 +494,7 @@ namespace FluffyClimbers.Tests
                 Audit(tag + " game over 9x21", 450, 1050, layout);
                 yield return Aspect(holder, 540, 960);
 
+                rc.SettleEndlessRun();   // since 2026-11-30 the run is paid and recorded when the player leaves it (it may still be revived)
                 RunResult last = GameSession.LastResult;
                 walletDelta = GameSession.Progress.Coins - walletBefore;
                 if (last == null || !last.Endless) Finding(tag, "GameSession.LastResult is not an endless result");

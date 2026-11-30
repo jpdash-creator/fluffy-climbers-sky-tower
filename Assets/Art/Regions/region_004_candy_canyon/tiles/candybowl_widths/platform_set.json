@@ -4,6 +4,32 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 353,
+      "h": 126,
+      "bodyLeft": 9,
+      "bodyRight": 343,
+      "surfaceY": 30,
+      "bodyBottom": 115,
+      "width": 2.0,
+      "file": "reg004_candybowl_w2.png",
+      "ppu": 167.0,
+      "kind": "candybowl",
+      "dir": 0
+    },
+    {
+      "w": 520,
+      "h": 126,
+      "bodyLeft": 9,
+      "bodyRight": 510,
+      "surfaceY": 30,
+      "bodyBottom": 115,
+      "width": 3.0,
+      "file": "reg004_candybowl_w3.png",
+      "ppu": 167.0,
+      "kind": "candybowl",
+      "dir": 0
+    },
+    {
       "w": 685,
       "h": 125,
       "bodyLeft": 8,

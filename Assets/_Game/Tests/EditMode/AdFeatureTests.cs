@@ -46,10 +46,14 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(p.OnExit(1f, true, true), "2nd exit event");
             p.MarkShown(1f);
             Assert.IsFalse(p.OnExit(2f, true, true), "3rd");
+            Assert.IsNull(p.LastSkipReason, "nothing was due");
             Assert.IsFalse(p.OnExit(3f, true, true), "4th, but 2 s after the last ad");
-            Assert.AreEqual(0, p.Restarts, "the blocked candidate is not made up later");
-            Assert.IsFalse(p.OnExit(4f, true, true), "5th");
-            Assert.IsTrue(p.OnExit(1f + InterstitialPolicy.MinSecondsBetween, true, true), "6th, 120 s after the close");
+            Assert.AreEqual(InterstitialPolicy.SkipTooSoon, p.LastSkipReason);
+            Assert.IsTrue(p.Pending, "a blocked ad is not thrown away");
+            Assert.IsFalse(p.OnExit(4f, true, true), "5th, still inside the gap");
+            Assert.IsTrue(p.OnExit(1f + InterstitialPolicy.MinSecondsBetween, true, true), "the next allowed exit, 60 s after the close");
+            p.MarkShown(1f + InterstitialPolicy.MinSecondsBetween);
+            Assert.AreEqual(0, p.Restarts);
         }
 
         [Test]
@@ -59,12 +63,13 @@ namespace FluffyClimbers.Tests
             var p = new InterstitialPolicy();
             p.OnExit(0f, true, true);
             Assert.IsFalse(p.OnExit(0f, false, true), "no consent: no ad");
-            Assert.AreEqual(0, p.Restarts, "a skipped candidate starts the count over");
-            p.OnExit(0f, true, true);
+            Assert.AreEqual(InterstitialPolicy.SkipNoConsent, p.LastSkipReason);
+            Assert.IsTrue(p.Pending);
             Assert.IsFalse(p.OnExit(0f, true, false), "no ad loaded: skipped at once");
-            Assert.AreEqual(0, p.Restarts);
-            p.OnExit(0f, true, true);
-            Assert.IsTrue(p.OnExit(0f, true, true), "control: with consent and an ad the same 2nd exit shows");
+            Assert.AreEqual(InterstitialPolicy.SkipNotLoaded, p.LastSkipReason);
+            Assert.IsTrue(p.Pending);
+            Assert.IsTrue(p.OnExit(0f, true, true), "the pending ad shows at the first exit that allows it");
+            Assert.IsTrue(p.OnExit(0f, true, true), "and stays pending until it was really shown");
         }
 
         [Test]
@@ -99,12 +104,12 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void IntervalIsTwoMinutesAfterTheLastClose()
+        public void IntervalIsOneMinuteAfterTheLastClose()
         {
             Assert.IsTrue(InterstitialPolicy.IntervalPassed(false, 0f, 0f), "nothing shown yet");
-            Assert.IsFalse(InterstitialPolicy.IntervalPassed(true, 100f, 219f));
-            Assert.IsTrue(InterstitialPolicy.IntervalPassed(true, 100f, 220f));
-            Assert.AreEqual(120f, InterstitialPolicy.MinSecondsBetween);
+            Assert.IsFalse(InterstitialPolicy.IntervalPassed(true, 100f, 159f));
+            Assert.IsTrue(InterstitialPolicy.IntervalPassed(true, 100f, 160f));
+            Assert.AreEqual(60f, InterstitialPolicy.MinSecondsBetween);
         }
 
         [Test]

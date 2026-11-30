@@ -99,34 +99,43 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ Prayer Scroll Runner
 
-        [Fact]
-        public void PrayerScrollRunner_StaysOpen90TicksThenRollsUpAt3UnitsPerSecondTowardItsRollEndHoldsThenUnfurls()
+        /// <summary>A tick, at least one cycle in, at which the open time of a scroll starts.</summary>
+        private static int OpenTick(Sim sim, int id)
         {
+            Platform p = sim.Platforms[id];
+            int cycle = sim.ScrollCycleTicks(in p);
+            return 2 * cycle - Movers.Phase(in p, cycle);
+        }
+
+        [Fact]
+        public void PrayerScrollRunner_StaysOpenThenRollsUpTowardItsRollEndHoldsAndUnfurlsForEver()
+        {
+            // owner 2026-11-30: it rolls all the time, on its own clock
             SimConfig cfg = new SimConfig();
             Sim sim = World(Start(), P(1, 1, PlatformKind.PrayerScrollRunner, 300, 300, 450, dir: 1));
-            SimState s = Land(sim, 1, 480);   // standing at the roll end
-            int landed = s.CrumbleTick[1];
-            Assert.True(landed >= 0);
             Platform p = sim.Platforms[1];
+            int open = cfg.ScrollOpenTicks, t0 = OpenTick(sim, 1);
+            Assert.Equal(60, open);
             int retract = sim.ScrollRetractTicks(in p);
-            Assert.InRange(retract, 66, 67);   // (4.5 - 1.2) u at 3 u/s = 66 ticks (67 with the fixed-point rounding of 0.05 u per tick)
-            // open for 90 ticks after the landing
-            Assert.Equal(p.Width.Raw, sim.ScrollLength(in p, 1, landed + 89, s.CrumbleTick).Raw);
-            // half way through the retract: 33 ticks x 0.05 u
-            Fx half = sim.ScrollLength(in p, 1, landed + 90 + 33, s.CrumbleTick);
-            Assert.InRange(D(p.Width - half), 1.60, 1.70);
-            // the roll end stays solid: 1.2 u, centre moved toward Dir
-            Assert.Equal(cfg.ScrollRollWidth.Raw, sim.ScrollLength(in p, 1, landed + 90 + retract + 10, s.CrumbleTick).Raw);
-            Assert.InRange(D(sim.PlatformX(1, landed + 90 + retract + 10, s.CrumbleTick)), 3.0 + 1.60, 3.0 + 1.70);   // 3.0 + (4.5 - 1.2) / 2
-            Assert.Equal(cfg.ScrollRollWidth.Raw, sim.ScrollLength(in p, 1, landed + 90 + retract + 59, s.CrumbleTick).Raw);   // hold 60
-            // unfurls again at 4 u/s: 3.3 u in 50 ticks, then open for good
-            Assert.True(sim.ScrollLength(in p, 1, landed + 90 + retract + 60 + 20, s.CrumbleTick) > cfg.ScrollRollWidth);
+            Assert.InRange(retract, 66, 67);
             int cycle = sim.ScrollCycleTicks(in p);
-            Assert.InRange(cycle, 90 + 66 + 60 + 49, 90 + 67 + 60 + 50);
-            Assert.Equal(p.Width.Raw, sim.ScrollLength(in p, 1, landed + cycle, s.CrumbleTick).Raw);
-            Assert.Equal(p.X.Raw, sim.PlatformX(1, landed + cycle + 5, s.CrumbleTick).Raw);
-            // the roll end player is never dropped, through the whole cycle
-            Steps(sim, ref s, cycle + 30);
+            Assert.InRange(cycle, open + 66 + 60 + 49, open + 67 + 60 + 50);
+            for (int k = 0; k < 3; k++)
+            {
+                int c = t0 + k * cycle;
+                Assert.Equal(p.Width.Raw, sim.ScrollLength(in p, 1, c, null).Raw);
+                Assert.Equal(p.Width.Raw, sim.ScrollLength(in p, 1, c + open - 1, null).Raw);
+                Assert.InRange(D(p.Width - sim.ScrollLength(in p, 1, c + open + 33, null)), 1.60, 1.70);
+                Assert.Equal(cfg.ScrollRollWidth.Raw, sim.ScrollLength(in p, 1, c + open + retract + 10, null).Raw);
+                Assert.InRange(D(sim.PlatformX(1, c + open + retract + 10)), 3.0 + 1.60, 3.0 + 1.70);
+                Assert.Equal(cfg.ScrollRollWidth.Raw, sim.ScrollLength(in p, 1, c + open + retract + 59, null).Raw);
+                Assert.True(sim.ScrollLength(in p, 1, c + open + retract + 60 + 20, null) > cfg.ScrollRollWidth);
+                Assert.Equal(p.X.Raw, sim.PlatformX(1, c + cycle).Raw);
+            }
+            // the roll end player is never dropped, through whole cycles
+            SimState s = Stand(sim, 1, 480);
+            s.Tick = t0;
+            Steps(sim, ref s, 2 * cycle);
             Assert.True(s.Grounded && s.GroundId == 1 && !s.Dead, "a player at the roll end keeps his footing for the whole cycle");
         }
 
@@ -134,39 +143,30 @@ namespace FluffyClimbers.Simulation.Tests
         public void PrayerScrollRunner_APlayerWhoStaysAtTheBackEndIsDroppedWhenTheScrollRollsUpUnderHimButOneWhoRunsTowardTheRollIsNot()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.PrayerScrollRunner, 300, 300, 450, dir: 1));
-            SimState stay = Land(sim, 1, 100);   // 0.25 u from the back end (0.75)
-            int landed = stay.CrumbleTick[1];
-            while (stay.Tick < landed + 89 && stay.Grounded) sim.Step(ref stay, 0);
-            Assert.True(stay.Grounded, "still on the open scroll just before it rolls up");
-            Steps(sim, ref stay, 40);
-            Assert.False(stay.Grounded && stay.GroundId == 1 && stay.Tick > landed + 130, "the back end has rolled away under the standing player");
+            SimState stay = Stand(sim, 1, 100);   // 0.25 u from the back end (0.75)
+            stay.Tick = OpenTick(sim, 1);
+            int start = stay.Tick;
+            Steps(sim, ref stay, sim.Cfg.ScrollOpenTicks - 2);
+            Assert.True(stay.Grounded && stay.GroundId == 1, "still on the open scroll just before it rolls up");
+            Steps(sim, ref stay, 50);
+            Assert.False(stay.Grounded && stay.GroundId == 1, "the back end has rolled away under the standing player");
 
-            SimState run = Land(sim, 1, 100);
-            // runs toward the roll end (Dir = +1) at the top speed: always ahead of the 3 u/s retract
-            for (int t = 0; t < 140; t++) sim.Step(ref run, D(run.X) < 4.3 ? SimInput.Right : 0);
+            SimState run = Stand(sim, 1, 100);
+            run.Tick = start;
+            for (int t = 0; t < 160; t++) sim.Step(ref run, D(run.X) < 4.3 ? SimInput.Right : 0);
             Assert.True(run.Grounded && run.GroundId == 1, "a player who keeps running toward the roll end is never dropped");
         }
 
         [Fact]
-        public void PrayerScrollRunner_ALandingInsideTheRunningCycleDoesNotRestartItAndAnyDropIsOrdinary()
+        public void PrayerScrollRunner_ALandingNeverRestartsTheCycle()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.PrayerScrollRunner, 300, 300, 450, dir: 1));
-            SimState s = Land(sim, 1, 480);
-            int landed = s.CrumbleTick[1];
-            Steps(sim, ref s, 20);
-            SimState again = s;
-            again.CrumbleTick = (int[])s.CrumbleTick.Clone();
-            // hop away and land again inside the 90 open ticks: the clock is kept
-            sim.Step(ref again, SimInput.Jump);
-            for (int t = 0; t < 120 && !again.Grounded; t++) sim.Step(ref again, 0);
-            Assert.True(again.Grounded && again.GroundId == 1);
-            Assert.Equal(landed, again.CrumbleTick[1]);
-            // after the whole cycle a new landing starts a new one
-            SimState later = Drop(sim, 1, 480);
-            later.CrumbleTick = (int[])s.CrumbleTick.Clone();
-            later.Tick = landed + sim.ScrollCycleTicks(sim.Platforms[1]) + 5;
-            for (int t = 0; t < 100 && !(later.Grounded && later.GroundId == 1); t++) sim.Step(ref later, 0);
-            Assert.True(later.CrumbleTick[1] > landed + sim.ScrollCycleTicks(sim.Platforms[1]), "a landing after the cycle restarts it");
+            Platform p = sim.Platforms[1];
+            SimState s = Drop(sim, 1, 480);
+            s.Tick = OpenTick(sim, 1);
+            for (int t = 0; t < 100 && !(s.Grounded && s.GroundId == 1); t++) sim.Step(ref s, 0);
+            Assert.True(s.Grounded && s.GroundId == 1);
+            for (int t = 0; t < 600; t += 9) Assert.Equal(sim.ScrollLength(in p, 1, t, null).Raw, sim.ScrollLength(in p, 1, t, s.CrumbleTick).Raw);
         }
 
         // ------------------------------------------------------------------ Torii Lintel
@@ -233,20 +233,20 @@ namespace FluffyClimbers.Simulation.Tests
             SimState b = Drop(plain, 1, 500, 150); b.Vx = F(10, 100);
             mist.Step(ref a, 0); plain.Step(ref b, 0);
             Assert.Equal(b.Vx.Raw, F(10, 100).Raw);
-            Assert.InRange((double)a.Vx.Raw / b.Vx.Raw, 0.955, 0.965);
-            // steering from rest: half the accel, then the 4 percent drag
+            Assert.InRange((double)a.Vx.Raw / b.Vx.Raw, 0.935, 0.945);
+            // steering from rest: 35 percent of the accel, then the 6 percent drag (owner 2026-11-30: bigger and stronger)
             SimState c = Drop(mist, 1, 500, 150), d = Drop(plain, 1, 500, 150);
             mist.Step(ref c, SimInput.Right); plain.Step(ref d, SimInput.Right);
             Assert.True(c.Vx.Raw > 0, "the steering is reduced, never inverted");
-            Assert.InRange((double)c.Vx.Raw / d.Vx.Raw, 0.47, 0.49);
+            Assert.InRange((double)c.Vx.Raw / d.Vx.Raw, 0.32, 0.34);
             // outside the column (beside it and above it) nothing changes
-            SimState e = Drop(mist, 1, 500 + 140, 150); e.Vx = F(10, 100);
+            SimState e = Drop(mist, 1, 500, 150); e.X = mist.MistX(1, 1) + F(180); e.Vx = F(10, 100);
             mist.Step(ref e, 0);
             Assert.Equal(F(10, 100).Raw, e.Vx.Raw);
             SimState f = Drop(mist, 1, 500, 350); f.Vx = F(10, 100);
             mist.Step(ref f, 0);
             Assert.Equal(F(10, 100).Raw, f.Vx.Raw);
-            Assert.Equal(cfg.MistDragPercent, 4);
+            Assert.Equal(6, cfg.MistDragPercent);
             // vertical speed is untouched
             SimState g = Drop(mist, 1, 500, 150), h = Drop(plain, 1, 500, 150);
             Steps(mist, ref g, 3); Steps(plain, ref h, 3);
@@ -268,34 +268,34 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Water Bamboo Tipper
 
         [Fact]
-        public void WaterBambooTipper_StandingFor120TicksTipsItAndCarries24TicksAt3UnitsPerSecondAlongDirNeverPastTheEnd()
+        public void WaterBambooTipper_TipsAfterOneSecondAndCarriesHardAlongDirNeverPastTheEnd()
         {
+            // owner 2026-11-30: tips after 1 s, twice as hard
             SimConfig cfg = new SimConfig();
+            Assert.Equal(60, cfg.TipperFillTicks);
             Sim sim = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 300, 300, 450, dir: 1));
             SimState s = Land(sim, 1, 250);
             int landed = s.CrumbleTick[1];
             double x0 = D(s.X);
-            while (s.Tick < landed + 119) sim.Step(ref s, 0);
+            while (s.Tick < landed + 59) sim.Step(ref s, 0);
             Assert.Equal(0, sim.TipperPhase(1, s.Tick, s.CrumbleTick));
             Assert.InRange(D(s.X) - x0, -0.001, 0.001);
             Steps(sim, ref s, 1 + cfg.TipperCarryTicks);
-            Assert.Equal(1.2, D(s.X) - x0, 1);   // 24 ticks x 0.05 u
+            Assert.Equal(2.4, D(s.X) - x0, 1);   // 24 ticks x 0.1 u
             Assert.True(s.Grounded && s.GroundId == 1);
             Assert.Equal(2, sim.TipperPhase(1, s.Tick, s.CrumbleTick));
             Steps(sim, ref s, 200);
             Assert.True(s.Grounded && s.GroundId == 1 && !s.Dead, "after the tip the player stays put and nothing else happens");
-            // the carry stops at the end of the slab: a player already at the end is not carried off
             Sim sim2 = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 300, 300, 450, dir: 1));
             SimState e = Land(sim2, 1, 300 + 222);
             Steps(sim2, ref e, 200);
             Assert.True(e.Grounded && e.GroundId == 1, "never carried off the slab");
             Assert.True(D(e.X) <= 3.0 + 2.25 + 0.001);
-            // mirrored platform carries left
             Sim sim3 = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 700, 300, 450, dir: -1));
             SimState m = Land(sim3, 1, 750);
             double mx = D(m.X);
             Steps(sim3, ref m, 150);
-            Assert.True(D(m.X) < mx - 1.1);
+            Assert.True(D(m.X) < mx - 2.3);
         }
 
         [Fact]
@@ -304,14 +304,15 @@ namespace FluffyClimbers.Simulation.Tests
             Sim sim = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 300, 300, 450, dir: 1));
             SimState s = Land(sim, 1, 300);
             int first = s.CrumbleTick[1];
-            Steps(sim, ref s, 60);
-            sim.Step(ref s, SimInput.Jump);
-            for (int t = 0; t < 120 && !(s.Grounded && s.GroundId == 1); t++) sim.Step(ref s, 0);
+            Steps(sim, ref s, 20);
+            // off it and back down before the fill is over (a short hop: the fill lasts only 1 s since 2026-11-30)
+            s.Grounded = false; s.GroundId = 0; s.Coyote = 0; s.Y = s.Y + F(30); s.Vy = -F(1, 100);
+            for (int t = 0; t < 30 && !(s.Grounded && s.GroundId == 1); t++) sim.Step(ref s, 0);
             Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.True(s.CrumbleTick[1] > first + 60, "the second landing started a fresh fill");
+            Assert.True(s.CrumbleTick[1] > first + 20, "the second landing started a fresh fill");
             double x1 = D(s.X);
-            while (s.Tick < s.CrumbleTick[1] + 100) sim.Step(ref s, 0);
-            Assert.InRange(D(s.X) - x1, -0.001, 0.001);   // not tipped yet 100 ticks after the new landing
+            while (s.Tick < s.CrumbleTick[1] + 50) sim.Step(ref s, 0);
+            Assert.InRange(D(s.X) - x1, -0.001, 0.001);   // not tipped yet 50 ticks after the new landing
         }
 
         // ------------------------------------------------------------------ generator
@@ -375,10 +376,10 @@ namespace FluffyClimbers.Simulation.Tests
             foreach (string b in bad.Take(20)) output.WriteLine(b);
             Assert.True(bad.Count == 0, bad.Count + " violations, first: " + (bad.Count > 0 ? bad[0] : ""));
             foreach (PlatformKind k in NewKinds) Assert.True(seen.ContainsKey(k), k + " is never placed");
-            Assert.True(widths[PlatformKind.PrayerScrollRunner].IsSubsetOf(new HashSet<int> { 30, 45, 60 }));
+            Assert.True(widths[PlatformKind.PrayerScrollRunner].IsSubsetOf(new HashSet<int> { 20, 30, 45, 60 }));
             Assert.True(widths[PlatformKind.ToriiLintel].IsSubsetOf(new HashSet<int> { 45, 60 }));
-            Assert.True(widths[PlatformKind.IncenseMistBank].IsSubsetOf(new HashSet<int> { 30, 45 }));
-            Assert.True(widths[PlatformKind.WaterBambooTipper].IsSubsetOf(new HashSet<int> { 30, 45 }));
+            Assert.True(widths[PlatformKind.IncenseMistBank].IsSubsetOf(new HashSet<int> { 20, 30, 45 }));
+            Assert.True(widths[PlatformKind.WaterBambooTipper].IsSubsetOf(new HashSet<int> { 20, 30, 45 }));
         }
 
         [Fact]
@@ -490,7 +491,7 @@ namespace FluffyClimbers.Simulation.Tests
             foreach (PlatformKind k in NewKinds)
             {
                 Sim sim = World(Start(), P(1, 1, k, 300, 300, 450, 1));
-                SimState s = Land(sim, 1, 300);
+                SimState s = Drop(sim, 1, 300);
                 for (int t = 0; t < 1200 && !s.Dead; t++) sim.Step(ref s, 0);
                 Assert.False(s.Dead, k + " ended the run of a player standing in the middle");
             }

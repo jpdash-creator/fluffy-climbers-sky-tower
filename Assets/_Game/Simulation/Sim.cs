@@ -146,6 +146,12 @@ namespace FluffyClimbers.Simulation
         /// <summary>Rival Race: the ghost reached the top row before the player did (set by RivalRace.Update). The goal is lost for good: IsComplete is false from then on and GoalEvaluator.IsFailed is true ("Rival won").</summary>
         public bool RivalWon;
 
+        // ---- Revives after a lost goal (owner 2026-11-30, see Revival). Both stay 0 until such a revive. ----
+        /// <summary>Rival Race: ticks the ghost's clock has been moved back by revives (RivalRace.Elapsed subtracts them).</summary>
+        public int GhostLag;
+        /// <summary>Time Attack: ticks the "Time up" revives have added to the countdown.</summary>
+        public int TimeBonusTicks;
+
         // ---- Power-ups. Plain ints for the stacked timers (no maximum, additions saturate at int.MaxValue); the OWNED STOCK lives outside the
         // state (RunSession counts it and only passes an activation bit while units are left), so the bot, which copies SimState on every
         // recursion level, stays small. Read and write the fields through the int properties. ----
@@ -266,8 +272,6 @@ namespace FluffyClimbers.Simulation
         private readonly Fx bobMargin;
         /// <summary>True when the level has a Fizz Vent or Pinwheel Gust (the air zones are only scanned then).</summary>
         private readonly bool hasAirZones;
-        /// <summary>True when the level has a Dewdrop Mirror Leaf (Final Change 6, region 1): the mirror slide is only scanned then.</summary>
-        private readonly bool hasMirror;
         /// <summary>Moon Jelly Chain member index per platform id (0 to 2), null when the level has no jelly pad.</summary>
         private readonly int[] jellyIndex;
         /// <summary>Largest height of an air zone above its platform (scan window below the player).</summary>
@@ -339,20 +343,12 @@ namespace FluffyClimbers.Simulation
                 if (bk == PlatformKind.FizzVent) { zones = true; if (cfg.VentHeight > reach) reach = cfg.VentHeight; }
                 else if (bk == PlatformKind.PinwheelGust) { zones = true; if (cfg.PinwheelHeight > reach) reach = cfg.PinwheelHeight; }
                 else if (bk == PlatformKind.FogPuffDrift) { zones = true; if (cfg.FogHeight > reach) reach = cfg.FogHeight; }
-                if (bk == PlatformKind.HiveLift && cfg.HiveBobAmplitude > bob) bob = cfg.HiveBobAmplitude;
-                else if (bk == PlatformKind.SproutLift && cfg.SproutRise > bob) bob = cfg.SproutRise;
-                else if (bk == PlatformKind.LanternLift && cfg.LanternRise > bob) bob = cfg.LanternRise;
-                else if (bk == PlatformKind.SwingPlank && cfg.PlankRise > bob) bob = cfg.PlankRise;
-                else if (bk == PlatformKind.OrbitCap && cfg.OrbitAmplitudeY > bob) bob = cfg.OrbitAmplitudeY;
-                else if (bk == PlatformKind.SinkingRaft && cfg.RaftSinkDepth > bob) bob = cfg.RaftSinkDepth;
-                else if (bk == PlatformKind.SandcastleStep && Platforms[i].Amplitude > bob) bob = Platforms[i].Amplitude;
+                Platform bp = Platforms[i];
+                Fx el, er, eu, ed;
+                Movers.Extent(cfg, in bp, out el, out er, out eu, out ed);
+                if (eu > bob) bob = eu;
+                if (ed > bob) bob = ed;
             }
-            bool mirrors = false;
-            for (int i = 0; i < Platforms.Length; i++)
-            {
-                if (Platforms[i].Kind == PlatformKind.DewdropMirrorLeaf) mirrors = true;
-            }
-            hasMirror = mirrors;
             bobMargin = bob;
             hasAirZones = zones;
             zoneReach = reach;
@@ -571,67 +567,20 @@ namespace FluffyClimbers.Simulation
         public Fx PlatformX(int id, int tick, int[] aux)
         {
             Platform p = Platforms[id];
-            int shift = 0;
-            if (p.Kind == PlatformKind.Ladybug) { if (aux != null && aux[id] > 0) shift = aux[id]; }
-            else if (p.Kind == PlatformKind.OrbitCap)
-            {
-                if (p.Period <= 0) return p.X;
-                return p.X + SpecialPlatforms.Cos((tick + p.Phase) % p.Period, p.Period) * p.Amplitude;   // counter-clockwise lap: x = cos, y = sin
-            }
-            else if (p.Kind == PlatformKind.TurtleShuttle) return p.X + TurtleOffset(in p, tick);
-            else if (p.Kind == PlatformKind.JellyWobble) return p.X + JellyOffset(in p, id, tick, aux);
-            else if (p.Kind == PlatformKind.LanternLift || p.Kind == PlatformKind.SwingPlank)
-            {
-                // region 5: a lantern sways and a plank swings on a sine of its own period (Platform.Amplitude each way)
-                if (p.Period <= 0) return p.X;
-                return p.X + SpecialPlatforms.Sin((tick + p.Phase) % p.Period, p.Period) * p.Amplitude;
-            }
-            else if (p.Kind == PlatformKind.PrayerScrollRunner) return p.X + (p.Width - ScrollLength(in p, id, tick, aux)) * (p.Dir == 0 ? 1 : p.Dir) / 2;   // Final Change 6: the scroll rolls up toward its roll end (side Dir)
-            else if (p.Kind == PlatformKind.DragonflyDart) return p.X + DartOffset(in p, id, tick, aux);
-            else if (p.Kind == PlatformKind.DewdropMirrorLeaf) return p.X + MirrorOffset(id, aux);
-            else if (p.Kind == PlatformKind.CloverSwap) return p.X + CloverOffset(in p, tick);   // 2026-11-26: the pair swaps places on the global clock
-            else if (p.Kind != PlatformKind.Moving) return p.X;
-            int half = p.Period / 2;
-            int phase = (tick + p.Phase + shift) % p.Period;
-            int tri = phase < half ? phase : p.Period - phase;
-            Fx t = Fx.FromRatio(tri, half);
-            return p.X + (t * 2 - Fx.One) * p.Amplitude;
+            if (p.Kind == PlatformKind.PrayerScrollRunner) return p.X + (p.Width - ScrollLength(in p, id, tick, aux)) * (p.Dir == 0 ? 1 : p.Dir) / 2;   // the scroll rolls up toward its roll end (side Dir)
+            return p.X + Movers.OffsetX(Cfg, in p, tick);
         }
 
-        /// <summary>
-        /// Turtle Shuttle: sideways offset from the base X at a tick, -Amplitude to +Amplitude. Stop-and-go: pause at the left, glide right (eased,
-        /// TurtleGlideTicks), pause at the right, glide back; the pauses fill the rest of TurtlePeriodTicks.
-        /// </summary>
+        /// <summary>Turtle Shuttle: sideways offset from the lane centre at a tick (tiny pause, glide across the free row, tiny pause, glide back).</summary>
         public Fx TurtleOffset(in Platform p, int tick)
         {
-            int period = p.Period > 0 ? p.Period : Cfg.TurtlePeriodTicks;
-            int glide = Cfg.TurtleGlideTicks;
-            int pause = (period - 2 * glide) / 2;
-            int t = (tick + p.Phase) % period;
-            Fx u;   // 0 = left end, 1 = right end
-            if (t < pause) u = Fx.Zero;
-            else if (t < pause + glide) u = Ease(t - pause, glide);
-            else if (t < 2 * pause + glide) u = Fx.One;
-            else u = Fx.One - Ease(t - 2 * pause - glide, glide);
-            return (u * 2 - Fx.One) * p.Amplitude;
+            return Movers.TurtleOffset(Cfg, in p, tick);
         }
 
-        /// <summary>
-        /// Jelly Wobble: sideways offset at a tick. <paramref name="aux"/> is SimState.CrumbleTick (the landing tick lives there; -1 or null = calm). After a landing
-        /// the cube swings on a triangle wave of JellyWaveTicks (3 Hz) that starts at 0, with an amplitude that fades linearly to 0 over JellyWobbleTicks.
-        /// </summary>
+        /// <summary>Jelly Wobble: sideways offset at a tick (it shakes all the time, owner 2026-11-30; <paramref name="aux"/> is not read).</summary>
         public Fx JellyOffset(in Platform p, int id, int tick, int[] aux)
         {
-            if (aux == null) return Fx.Zero;
-            int landed = aux[id];
-            if (landed < 0) return Fx.Zero;
-            int e = tick - landed;
-            if (e < 0 || e >= Cfg.JellyWobbleTicks) return Fx.Zero;
-            // smooth sine sway (integer table), eased in over JellyAttackTicks so the cube does not jerk, and a raised-cosine fade-out (flat start, zero slope at the end) so the decay is natural
-            Fx sway = SpecialPlatforms.Sin(e % Cfg.JellyWaveTicks, Cfg.JellyWaveTicks);
-            Fx env = (Fx.One + SpecialPlatforms.Cos(e, 2 * Cfg.JellyWobbleTicks)) / 2;
-            if (e < Cfg.JellyAttackTicks) env = env * Ease(e, Cfg.JellyAttackTicks);
-            return p.Amplitude * sway * env;
+            return Movers.OffsetX(Cfg, in p, tick);
         }
 
         /// <summary>Width of a platform at a tick without the landing snap (the plain breathing): see <see cref="WidthAt(int,int,int[])"/>.</summary>
@@ -743,41 +692,15 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>
-        /// Surface height of a platform at a tick: Bee Hive Lift bob, Orbit Cap lap (sin), Sprout Lift rise. <paramref name="aux"/> is SimState.CrumbleTick
-        /// (the Sprout Lift's rise clock lives there; null = not risen), may be null for every other kind.
+        /// Surface height of a platform at a tick: the path of the mover (<see cref="Movers.OffsetY"/>), minus the sink of a Sinking Raft under the hero. <paramref name="aux"/> is
+        /// SimState.CrumbleTick (the raft's sink clock lives there; null = not sunk), may be null for every other kind.
         /// </summary>
         public Fx PlatformY(int id, int tick, int[] aux)
         {
             Platform p = Platforms[id];
-            switch (p.Kind)
-            {
-                case PlatformKind.HiveLift:
-                    {
-                        if (p.Period <= 0) return p.Y;
-                        int half = p.Period / 2;
-                        int phase = (tick + p.Phase) % p.Period;
-                        int tri = phase < half ? phase : p.Period - phase;
-                        return p.Y + (Fx.FromRatio(tri, half) * 2 - Fx.One) * Cfg.HiveBobAmplitude;
-                    }
-                case PlatformKind.OrbitCap:
-                    if (p.Period <= 0) return p.Y;
-                    return p.Y + SpecialPlatforms.Sin((tick + p.Phase) % p.Period, p.Period) * Cfg.OrbitAmplitudeY;
-                case PlatformKind.SproutLift:
-                    return p.Y + Cfg.SproutRise * SproutLevel(id, tick, aux) / Cfg.SproutRiseTicks;
-                case PlatformKind.SinkingRaft:
-                    return p.Y - Cfg.RaftSinkDepth * SproutLevel(id, tick, aux) / Cfg.RaftSinkTicks;
-                case PlatformKind.LanternLift:
-                    return p.Y + Cfg.LanternRise * SproutLevel(id, tick, aux) / Cfg.LanternRiseTicks;
-                case PlatformKind.SwingPlank:
-                    {
-                        // pendulum: lowest in the middle, PlankRise higher at both ends (y = rise x sin^2)
-                        if (p.Period <= 0) return p.Y;
-                        Fx sn = SpecialPlatforms.Sin((tick + p.Phase) % p.Period, p.Period);
-                        return p.Y + Cfg.PlankRise * sn * sn;
-                    }
-                default:
-                    return p.Y;
-            }
+            Fx y = p.Y + Movers.OffsetY(Cfg, in p, tick);
+            if (p.Kind == PlatformKind.SinkingRaft) y = y - Cfg.RaftSinkDepth * SproutLevel(id, tick, aux) / Cfg.RaftSinkTicks;
+            return y;
         }
 
         /// <summary>
@@ -863,30 +786,24 @@ namespace FluffyClimbers.Simulation
         // Region 1 additions 2026-11-26: Clover Swap (62, a pair of slabs that exchange places). Integer maths only; never a hazard.
         // ------------------------------------------------------------------------------------------
 
-        /// <summary>Clover Swap: how far the pair has travelled toward the exchanged state at a tick, 0 (resting at the home x) to 1 (exchanged). The exchange runs in the last CloverSwapSlideTicks of every period (smoothstep) and alternates direction.</summary>
+        /// <summary>Clover Swap: how far a pair has travelled from its homes toward the exchanged places at a tick, 0 to 1 and back, without a pause (owner 2026-11-30: swaps non-stop).</summary>
         public Fx CloverSwapProgress(int tick)
         {
             int period = Cfg.CloverSwapPeriodTicks;
-            int slide = Cfg.CloverSwapSlideTicks;
-            int n = tick / period;
-            int c = tick - n * period;
-            Fx u = c >= period - slide ? Ease(c - (period - slide) + 1, slide) : Fx.Zero;   // the last tick of the period is exactly 1, so the next period starts where this one ended
-            return (n & 1) == 1 ? Fx.One - u : u;
+            return (Fx.One - SpecialPlatforms.Cos(tick % period, period)) / 2;
         }
 
-        /// <summary>Clover Swap: sideways offset of a member from its home x at a tick (member 0 = Platform.Phase 0 moves right by Platform.Amplitude, member 1 moves left by it).</summary>
+        /// <summary>Clover Swap: sideways offset of a platform from its Platform.X at a tick.</summary>
         public Fx CloverOffset(in Platform p, int tick)
         {
-            Fx f = CloverSwapProgress(tick) * p.Amplitude;
-            return p.Phase == 0 ? f : -f;
+            return Movers.OffsetX(Cfg, in p, tick);
         }
 
-        /// <summary>Clover Swap: true while the 'swap' pose is shown: the CloverSwapTelegraphTicks before the slide and the slide itself, i.e. the last (telegraph + slide) ticks of each period.</summary>
+        /// <summary>Clover Swap: true while the 'swap' pose is shown: the middle of each crossing, when the pair passes.</summary>
         public bool CloverTelegraph(int tick)
         {
             int period = Cfg.CloverSwapPeriodTicks;
-            int c = tick % period;
-            return c >= period - Cfg.CloverSwapTelegraphTicks - Cfg.CloverSwapSlideTicks;
+            return Fx.Abs(SpecialPlatforms.Cos(tick % period, period)) < Fx.FromRatio(7, 10);
         }
 
         /// <summary>Sour Sprinkler Cannon: true while the jet fires (the last SprinklerOnTicks of the global SprinklerCycleTicks cycle).</summary>
@@ -924,7 +841,7 @@ namespace FluffyClimbers.Simulation
         public Fx RaftSink(int id, int tick, int[] aux)
         {
             if (Platforms[id].Kind != PlatformKind.SinkingRaft) return Fx.Zero;
-            return Platforms[id].Y - PlatformY(id, tick, aux);
+            return Cfg.RaftSinkDepth * SproutLevel(id, tick, aux) / Cfg.RaftSinkTicks;
         }
 
         /// <summary>Sandcastle Step: surface height at x (the half on side Platform.Dir is Platform.Amplitude higher than Platform.Y; the centre line belongs to the low half).</summary>
@@ -1016,23 +933,17 @@ namespace FluffyClimbers.Simulation
             return p.X - travel / 2 + travel * Fx.FromRatio(tri, half);
         }
 
-        /// <summary>Squish Cap: how far the cap has sunk under the player standing on it (0 to SquishDepth); the player and the cap are drawn this much lower.</summary>
+        /// <summary>Squish Cap: how far the cap is pushed down right now (it pulses all the time, owner 2026-11-30); the hero on it and the cap are drawn this much lower.</summary>
         public Fx SquishSink(in SimState s, int id)
         {
-            if (!s.Grounded || s.GroundId != id || Platforms[id].Kind != PlatformKind.SquishCap) return Fx.Zero;
-            int e = s.WorldTick - s.LandTick;
-            if (e < 0) e = 0;
-            if (e > Cfg.SquishTicks) e = Cfg.SquishTicks;
-            return Cfg.SquishDepth * e / Cfg.SquishTicks;
+            Platform p = Platforms[id];
+            return p.Kind != PlatformKind.SquishCap ? Fx.Zero : -Movers.OffsetY(Cfg, in p, s.WorldTick);
         }
 
-        /// <summary>Jump speed factor of a jump from the Squish Cap in <paramref name="s"/>: 1 right after the landing, 1 + SquishJumpBonusPercent / 100 when fully squashed.</summary>
+        /// <summary>Jump speed factor of a jump from the Squish Cap in <paramref name="s"/>: 1 until the hero has stood SquishChargeTicks (0.5 s), then 1 + SquishJumpBonusPercent / 100.</summary>
         private Fx SquishJumpMultiplier(in SimState s)
         {
-            int e = s.WorldTick - s.LandTick;
-            if (e < 0) e = 0;
-            if (e > Cfg.SquishTicks) e = Cfg.SquishTicks;
-            return Fx.FromRatio(100 * Cfg.SquishTicks + Cfg.SquishJumpBonusPercent * e, 100 * Cfg.SquishTicks);
+            return s.WorldTick - s.LandTick >= Cfg.SquishChargeTicks ? Fx.FromRatio(100 + Cfg.SquishJumpBonusPercent, 100) : Fx.One;
         }
 
         /// <summary>Teeter Cap: half width of the centre zone where a jump keeps its full power (0.3 u at width 1.5, 0.4 u at 2, 0.5 u from 3 up).</summary>
@@ -1059,16 +970,19 @@ namespace FluffyClimbers.Simulation
             return Fx.FromRaw(Fx.OneRaw - (int)(Fx.OneRaw * num / den));
         }
 
-        /// <summary>Teeter Cap: outward drift per tick of a player standing at x (0 for a platform that is not a Teeter Cap).</summary>
-        public Fx TeeterDrift(in Platform p, Fx x)
+        /// <summary>Teeter Cap: how far it is tipped at a tick, -1 (left end low) to 1 (right end low); it rocks on a TeeterCycleTicks cycle and rests a moment at each side.</summary>
+        public Fx TeeterTilt(in Platform p, int tick)
         {
-            Fx off = x - p.X;
-            Fx mag = Fx.Abs(off);
-            int side = off.Sign();
-            if (side == 0) { side = p.Dir == 0 ? 1 : p.Dir; mag = Cfg.TeeterSeed; }
-            Fx d = Cfg.TeeterGrowth * mag;
-            if (d > Cfg.TeeterDriftMax) d = Cfg.TeeterDriftMax;
-            return d * side;
+            if (p.Kind != PlatformKind.TeeterCap) return Fx.Zero;
+            int period = Cfg.TeeterCycleTicks;
+            Fx v = SpecialPlatforms.Sin((tick + Movers.Phase(in p, period)) % period, period) * Fx.FromRatio(14, 10);
+            return Fx.Clamp(v, -Fx.One, Fx.One);
+        }
+
+        /// <summary>Teeter Cap: drift per tick of a hero standing on it, toward the low side.</summary>
+        public Fx TeeterDrift(in Platform p, int tick)
+        {
+            return Cfg.TeeterSlide * TeeterTilt(in p, tick);
         }
 
         /// <summary>Fog Puff Drift: centre x of the cloud at a tick (triangle path of Platform.Amplitude either side of the platform centre, Platform.Period for there and back).</summary>
@@ -1084,10 +998,10 @@ namespace FluffyClimbers.Simulation
             return p.X - amp + amp * 2 * Fx.FromRatio(tri, half);
         }
 
-        /// <summary>Fog Puff Drift: how far the cloud centre travels either side of the platform centre: (width + 1 - cloud width) / 2 (the lane is the platform plus 1 u), between FogMinAmplitude and FogMaxAmplitude.</summary>
+        /// <summary>Fog Puff Drift: how far the cloud centre travels either side of the platform centre: (width + 3 - cloud width) / 2 (the lane is the platform plus 3 u), between FogMinAmplitude and FogMaxAmplitude.</summary>
         public Fx FogAmplitude(in Platform p)
         {
-            return Fx.Clamp((p.Width + Fx.One - Cfg.FogCloudWidth) / 2, Cfg.FogMinAmplitude, Cfg.FogMaxAmplitude);
+            return Fx.Clamp((p.Width + Fx.FromInt(3) - Cfg.FogCloudWidth) / 2, Cfg.FogMinAmplitude, Cfg.FogMaxAmplitude);
         }
 
         /// <summary>Fog Puff Drift: ticks for there and back (4 x amplitude / FogSpeed, even, at least 2).</summary>
@@ -1109,7 +1023,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Splitting Pier: the full gap width (u) of a pier of width <paramref name="w"/>: 1.2 at 4, 1.6 at 6, 2.0 at 8 (narrower or wider pieces use the nearest step).</summary>
         public Fx PierGapOf(Fx w)
         {
-            return w < Fx.FromInt(5) ? Cfg.PierGap4 : (w < Fx.FromInt(7) ? Cfg.PierGap6 : Cfg.PierGap8);
+            return Movers.PierGap(Cfg, w);
         }
 
         /// <summary>Splitting Pier: how open the pier is at a tick, 0 (closed) to 1 (widest). Cycle of PierCycleTicks: closed, smoothstep open, hold, smoothstep close. Platform.Phase offsets the cycle.</summary>
@@ -1150,15 +1064,20 @@ namespace FluffyClimbers.Simulation
             return p.Kind == PlatformKind.FairyRing && Fx.Abs(x - p.X) < p.Amplitude;
         }
 
-        /// <summary>Spore Pop phase at a tick: 0 calm, 1 swelling (the pop comes at its end), 2 flat after the pop. Uses SimState.CrumbleTick (landing tick).</summary>
+        /// <summary>Spore Pop: position in its own pop cycle at a tick; 0 is the tick of the pop.</summary>
+        public int SporePopClock(in Platform p, int tick)
+        {
+            return (tick + Movers.Phase(in p, Cfg.SporePopCycleTicks)) % Cfg.SporePopCycleTicks;
+        }
+
+        /// <summary>Spore Pop phase at a tick: 0 calm, 1 swelling (the pop comes at its end), 2 flat after the pop. It pops by itself every SporePopCycleTicks (owner 2026-11-30); <paramref name="crumbleTick"/> is not read.</summary>
         public int SporePopPhase(int id, int tick, int[] crumbleTick)
         {
-            if (Platforms[id].Kind != PlatformKind.SporePop) return 0;
-            int landed = crumbleTick[id];
-            if (landed < 0) return 0;
-            int e = tick - landed;
-            if (e < Cfg.SporePopTicks) return 1;
-            return e < Cfg.SporePopTicks + Cfg.SporePopFlatTicks ? 2 : 0;
+            Platform p = Platforms[id];
+            if (p.Kind != PlatformKind.SporePop) return 0;
+            int c = SporePopClock(in p, tick);
+            if (c < Cfg.SporePopFlatTicks) return 2;
+            return c >= Cfg.SporePopCycleTicks - Cfg.SporePopTicks ? 1 : 0;
         }
 
         /// <summary>Wind Petal: direction (-1 left, +1 right) of the gust at a tick; it flips every WindFlipTicks.</summary>
@@ -1455,7 +1374,7 @@ namespace FluffyClimbers.Simulation
             int dir = ((input & SimInput.Right) != 0 ? 1 : 0) - ((input & SimInput.Left) != 0 ? 1 : 0);
             if (s.SteerLock > 0) dir = 0;   // Dizzy Spores: steering is ignored (never inverted); momentum and friction still work
             PlatformKind groundKind = Platforms[s.GroundId].Kind;
-            int sproutId = s.Grounded && (groundKind == PlatformKind.SproutLift || groundKind == PlatformKind.SinkingRaft || groundKind == PlatformKind.LanternLift || groundKind == PlatformKind.MeltingScoop) ? s.GroundId : -1;
+            int sproutId = s.Grounded && (groundKind == PlatformKind.SinkingRaft || groundKind == PlatformKind.MeltingScoop) ? s.GroundId : -1;
             Fx maxSpeed = CurrentMaxSpeed(s.Row);
 
             // --- power-ups: activation edges, then the effect flags of this tick ---
@@ -1482,7 +1401,7 @@ namespace FluffyClimbers.Simulation
             bool holding = s.WallHold > 0;
 
             // --- horizontal acceleration ---
-            bool inMist = hasMist && !s.Grounded && !flying && !holding && InMist(in s);   // Incense Mist Bank (Final Change 6): drag and half steering in the column
+            bool inMist = hasMist && !s.Grounded && !flying && !holding && InMist(in s, tick);   // Incense Mist Bank (Final Change 6): drag and half steering in the column
             PlatformKind surface = Platforms[s.GroundId].Kind;
             Fx accel = Cfg.Accel;
             Fx friction = Cfg.Accel * Cfg.BrakeFactor;
@@ -1506,8 +1425,8 @@ namespace FluffyClimbers.Simulation
                 if (fe < 0) fe = 0;
                 if (fe > Cfg.FoamFadeTicks) fe = Cfg.FoamFadeTicks;
                 Fx fade = Fx.FromRatio(fe, Cfg.FoamFadeTicks);
-                accel = accel * (Fx.One - (Fx.One - Cfg.SlipperyAccel) * fade);
-                friction = friction * (Fx.One - (Fx.One - Cfg.SlipperyFriction) * fade);
+                accel = accel * (Fx.One - (Fx.One - Cfg.FoamAccel) * fade);
+                friction = friction * (Fx.One - (Fx.One - Cfg.FoamFriction) * fade);
             }
             if (dir != 0)
             {
@@ -1544,8 +1463,8 @@ namespace FluffyClimbers.Simulation
                 if (surface == PlatformKind.Sticky) v0 = v0 * Cfg.StickyJumpMultiplier;
                 else if (surface == PlatformKind.SquishCap && s.Grounded) v0 = v0 * SquishJumpMultiplier(in s);   // a charged cap launches up to x1.45
                 else if (surface == PlatformKind.TeeterCap) v0 = v0 * TeeterJumpMultiplier(in Platforms[s.GroundId], s.X);   // the farther out, the weaker (x1.00 centre to x0.78 edge)
-                else if (surface == PlatformKind.PuffFloat) s.FloatTicks = Cfg.PuffFloatTicks;                      // the fall after this jump is slowed
-                else if (surface == PlatformKind.FlossGlide) s.GlideTicks = Cfg.GlideAirTicks;                      // the air steering after this jump is doubled
+                else if (surface == PlatformKind.PuffFloat) { v0 = v0 * Cfg.PuffJumpMultiplier; s.FloatTicks = Cfg.PuffFloatTicks; }   // a bit higher, and the fall after this jump is slowed
+                else if (surface == PlatformKind.FlossGlide) s.GlideTicks = Cfg.GlideAirTicks;                      // after this jump: slow fall with doubled steering
                 else if (surface == PlatformKind.KoiStone && s.Grounded && s.KoiStill >= Cfg.KoiStillTicks)
                 {
                     v0 = v0 * Cfg.KoiJumpMultiplier;   // a rested player launches about 10 percent higher and keeps the full air steering for a second
@@ -1577,11 +1496,15 @@ namespace FluffyClimbers.Simulation
             Fx prevX = s.X;
             if (s.Grounded)
             {
-                if (Platforms[s.GroundId].Kind == PlatformKind.Moving)
+                PlatformKind gk = Platforms[s.GroundId].Kind;
+                if (Movers.Carries(gk))
                 {
-                    s.X = s.X + PlatformX(s.GroundId, tick) - PlatformX(s.GroundId, s.WorldTick);
+                    // the platform's own motion carries the hero (the jelly only most of the way, so the footing slides a little)
+                    Fx move = PlatformX(s.GroundId, tick, s.CrumbleTick) - PlatformX(s.GroundId, s.WorldTick, s.CrumbleTick);
+                    s.X = s.X + (gk == PlatformKind.JellyWobble ? move * Cfg.JellyCarryPercent / 100 : move);
                 }
-                else if (Platforms[s.GroundId].Kind >= PlatformKind.WindPetal) CarryOnNewPlatform(ref s, tick);
+                if (Movers.MovesVertically(gk)) s.Y = PlatformY(s.GroundId, tick, s.CrumbleTick);
+                if (gk >= PlatformKind.WindPetal) CarryOnNewPlatform(ref s, tick);
                 s.X = s.X + s.Vx;
             }
             else
@@ -1622,6 +1545,11 @@ namespace FluffyClimbers.Simulation
                 {
                     s.Vy = s.Vy - Cfg.Gravity * Cfg.PuffGravityPercent / 100 / d;   // Puff Float: rising is normal, falling is slow
                     if (s.Vy < -Cfg.PuffMaxFall) s.Vy = -Cfg.PuffMaxFall;
+                }
+                else if (s.GlideTicks > 0 && s.Vy < Fx.Zero)
+                {
+                    s.Vy = s.Vy - Cfg.Gravity * Cfg.FurGravityPercent / 100 / d;    // Floss Glide: a slow, steerable fall
+                    if (s.Vy < -Cfg.FurMaxFall) s.Vy = -Cfg.FurMaxFall;
                 }
                 else
                 {
@@ -1728,8 +1656,7 @@ namespace FluffyClimbers.Simulation
                             else if (p.Y <= prevY && p.Y >= s.Y) surfaceY = p.Y;
                             else continue;
                         }
-                        else if (p.Kind == PlatformKind.HiveLift || p.Kind == PlatformKind.OrbitCap || p.Kind == PlatformKind.SproutLift || p.Kind == PlatformKind.SinkingRaft
-                            || p.Kind == PlatformKind.LanternLift || p.Kind == PlatformKind.SwingPlank)
+                        else if (Movers.MovesVertically(p.Kind))
                         {
                             // a bobbing, orbiting or rising surface is crossed when the feet were above it last tick and are at or below it now
                             surfaceY = PlatformY(i, tick, s.CrumbleTick);
@@ -1775,8 +1702,6 @@ namespace FluffyClimbers.Simulation
                 }
             }
 
-            if (hasMirror) UpdateMirrors(ref s, tick);   // Dewdrop Mirror Leaf: slides away from the airborne hero, frozen while he stands on it (Final Change 6, region 1)
-
             // --- pickups and hazards ---
             if (Pickups.Length > 0) CollectPickups(ref s, prevX, prevY + Cfg.PlayerCenterY, Fx.Zero);
             if (Hazards.Length > 0 && !flying && s.SlowFall == 0 && s.ShieldTicks == 0) HitHazards(ref s, tick);   // Shield, Flight and Rocket: gongs cannot hurt
@@ -1806,7 +1731,7 @@ namespace FluffyClimbers.Simulation
             if (s.PwUsed > 0) TickPowerUps(ref s);
             if (s.SteerLock > 0) s.SteerLock--;
             if (s.JumpLock > 0) s.JumpLock--;
-            if (s.GlideTicks > 0) s.GlideTicks--;
+            if (s.GlideTicks > 0 && s.Vy < Fx.Zero) s.GlideTicks--;   // Floss Glide: the window runs while the hero falls
             if (s.KoiAir > 0) s.KoiAir--;
             if (s.FloatTicks > 0 && s.Vy < Fx.Zero) s.FloatTicks--;   // Puff Float: the window runs while the player falls (the rise does not eat it)
             if (sproutId >= 0 && !(s.Grounded && s.GroundId == sproutId)) ReleaseSprout(ref s, sproutId, tick);   // the Sprout Lift starts to sink once it is empty
@@ -2153,107 +2078,34 @@ namespace FluffyClimbers.Simulation
         // All fixed point; per-platform state lives in SimState.CrumbleTick; none of them can end the run by itself.
         // ------------------------------------------------------------------------------------------
 
-        /// <summary>Dragonfly Dart: ticks of the dart (Amplitude at DartSpeed, rounded; at least 1).</summary>
-        public int DartOutTicks(in Platform p)
-        {
-            int sp = Cfg.DartSpeed.Raw > 0 ? Cfg.DartSpeed.Raw : 1;
-            int t = (p.Amplitude.Raw + sp / 2) / sp;
-            return t < 1 ? 1 : t;
-        }
+        /// <summary>Dragonfly Dart: ticks of the dart (Amplitude at DartSpeed).</summary>
+        public int DartOutTicks(in Platform p) { return Movers.DartOutTicks(Cfg, in p); }
 
-        /// <summary>Dragonfly Dart: ticks of the glide back (Amplitude at DartBackSpeed, rounded; at least 1).</summary>
-        public int DartBackTicks(in Platform p)
-        {
-            int sp = Cfg.DartBackSpeed.Raw > 0 ? Cfg.DartBackSpeed.Raw : 1;
-            int t = (p.Amplitude.Raw + sp / 2) / sp;
-            return t < 1 ? 1 : t;
-        }
+        /// <summary>Dragonfly Dart: ticks of the glide back (Amplitude at DartBackSpeed).</summary>
+        public int DartBackTicks(in Platform p) { return Movers.DartBackTicks(Cfg, in p); }
 
-        /// <summary>Dragonfly Dart: length of a whole episode (wing buzz, dart, pause, glide back); after it the dragonfly rests and the next landing starts a new one.</summary>
-        public int DartTotalTicks(in Platform p)
-        {
-            return Cfg.DartDelayTicks + DartOutTicks(in p) + Cfg.DartPauseTicks + DartBackTicks(in p);
-        }
+        /// <summary>Dragonfly Dart: length of a whole cycle (wing buzz, dart, glide back); it repeats for ever (owner 2026-11-30).</summary>
+        public int DartTotalTicks(in Platform p) { return Movers.DartTotalTicks(Cfg, in p); }
 
-        /// <summary>
-        /// Dragonfly Dart: sideways offset from the resting x at a tick, along Platform.Dir. <paramref name="aux"/> is SimState.CrumbleTick (the landing tick that started the episode; -1 or null = resting).
-        /// 0 for DartDelayTicks, then a straight dart to Platform.Amplitude at DartSpeed, a pause of DartPauseTicks, a glide back at DartBackSpeed.
-        /// </summary>
-        public Fx DartOffset(in Platform p, int id, int tick, int[] aux)
-        {
-            if (aux == null || p.Amplitude <= Fx.Zero) return Fx.Zero;
-            int landed = aux[id];
-            if (landed < 0) return Fx.Zero;
-            int e = tick - landed - Cfg.DartDelayTicks;
-            if (e < 0) return Fx.Zero;
-            int dir = p.Dir == 0 ? 1 : p.Dir;
-            int outT = DartOutTicks(in p);
-            if (e < outT) return p.Amplitude * (e + 1) / outT * dir;
-            e -= outT;
-            if (e < Cfg.DartPauseTicks) return p.Amplitude * dir;
-            e -= Cfg.DartPauseTicks;
-            int backT = DartBackTicks(in p);
-            if (e < backT) return p.Amplitude * (backT - e) / backT * dir;
-            return Fx.Zero;
-        }
+        /// <summary>Dragonfly Dart: sideways offset from Platform.X (its start side) at a tick. <paramref name="aux"/> is not read.</summary>
+        public Fx DartOffset(in Platform p, int id, int tick, int[] aux) { return Movers.OffsetX(Cfg, in p, tick); }
 
-        /// <summary>Dragonfly Dart episode phase for the view: 0 resting, 1 wing buzz (the last DartDelayTicks before the dart), 2 darting, 3 pause at the far end, 4 gliding back.</summary>
+        /// <summary>Dragonfly Dart phase for the view: 1 wing buzz, 2 darting, 4 gliding back (0 = not a dragonfly or no room to move).</summary>
         public int DartPhase(int id, int tick, int[] aux)
         {
             Platform p = Platforms[id];
-            if (p.Kind != PlatformKind.DragonflyDart || aux == null || aux[id] < 0) return 0;
-            int e = tick - aux[id];
-            if (e < 0 || e >= DartTotalTicks(in p)) return 0;
+            if (p.Kind != PlatformKind.DragonflyDart || p.Amplitude <= Fx.Zero) return 0;
+            int e = (tick + p.Phase) % DartTotalTicks(in p);
             if (e < Cfg.DartDelayTicks) return 1;
-            e -= Cfg.DartDelayTicks;
-            if (e < DartOutTicks(in p)) return 2;
-            e -= DartOutTicks(in p);
-            return e < Cfg.DartPauseTicks ? 3 : 4;
+            return e - Cfg.DartDelayTicks < DartOutTicks(in p) ? 2 : 4;
         }
 
-        /// <summary>Dewdrop Mirror Leaf: sideways offset from its home x (Platform.X) right now. <paramref name="aux"/> is SimState.CrumbleTick: -1 (never moved) or (freeze deadline tick shifted left 12) | (offset in 1/1024 u + 2048).</summary>
-        public Fx MirrorOffset(int id, int[] aux)
+        /// <summary>Crystal ball (Dewdrop Mirror Leaf): true while it is on the move (the view shows the blue look).</summary>
+        public bool WanderMoving(int id, int tick)
         {
-            if (aux == null) return Fx.Zero;
-            int v = aux[id];
-            if (v < 0) return Fx.Zero;
-            return Fx.FromRaw(((v & 4095) - 2048) << 6);
-        }
-
-        /// <summary>Dewdrop Mirror Leaf: true while the leaf is held still (the hero stands on it or left it less than MirrorFreezeTicks ago).</summary>
-        public bool MirrorFrozen(int id, int tick, int[] aux)
-        {
-            if (aux == null || aux[id] < 0) return false;
-            return tick < (aux[id] >> 12);
-        }
-
-        /// <summary>
-        /// Dewdrop Mirror Leaf: once per tick, after the landing test. A leaf the hero stands on holds still and keeps holding for MirrorFreezeTicks after he left it. While the hero is airborne within MirrorRange
-        /// (horizontally and vertically) and the leaf is free, it slides toward home + (home - hero x) x factor (limited to Platform.Amplitude), at most MirrorSpeed per tick. The hero's controls are never touched.
-        /// </summary>
-        private void UpdateMirrors(ref SimState s, int tick)
-        {
-            Fx range = Cfg.MirrorRange;
-            int step = Cfg.MirrorSpeed.Raw >> 6;
-            for (int i = LowerBound(s.Y - range); i < Platforms.Length && Platforms[i].Y <= s.Y + range; i++)
-            {
-                if (Platforms[i].Kind != PlatformKind.DewdropMirrorLeaf) continue;
-                Platform p = Platforms[i];
-                int v = s.CrumbleTick[i];
-                int off = v < 0 ? 0 : (v & 4095) - 2048;
-                int freeze = v < 0 ? 0 : v >> 12;
-                int nOff = off, nFreeze = freeze;
-                if (s.Grounded && s.GroundId == i) nFreeze = tick + Cfg.MirrorFreezeTicks;
-                else if (!s.Grounded && tick >= freeze && Fx.Abs(s.X - p.X) < range)
-                {
-                    int factor = p.Period > 0 ? p.Period : Cfg.MirrorFactorPercent;
-                    Fx target = Fx.Clamp((p.X - s.X) * factor / 100, -p.Amplitude, p.Amplitude);
-                    int dq = (target.Raw >> 6) - off;
-                    if (dq > step) dq = step; else if (dq < -step) dq = -step;
-                    nOff = off + dq;
-                }
-                if (nOff != off || nFreeze != freeze) s.CrumbleTick[i] = (nFreeze << 12) | (nOff + 2048);
-            }
+            Platform p = Platforms[id];
+            if (p.Kind != PlatformKind.DewdropMirrorLeaf) return false;
+            return Fx.Abs(Movers.OffsetX(Cfg, in p, tick + 1) - Movers.OffsetX(Cfg, in p, tick)) > Fx.FromRatio(1, 100);
         }
 
         private void Land(ref SimState s, int id, int tick, Fx surfaceY)
@@ -2351,13 +2203,6 @@ namespace FluffyClimbers.Simulation
         {
             switch (p.Kind)
             {
-                case PlatformKind.PrayerScrollRunner:
-                    {
-                        // one retract cycle per landing episode: a landing inside the running cycle does not restart it
-                        int landed = s.CrumbleTick[id];
-                        if (landed < 0 || tick - landed >= ScrollCycleTicks(in p)) s.CrumbleTick[id] = tick;
-                        break;
-                    }
                 case PlatformKind.WaterBambooTipper:
                     {
                         // the fill restarts with every landing until the spout has tipped; a tip and its righting run to the end
@@ -2381,9 +2226,7 @@ namespace FluffyClimbers.Simulation
                         if (landed < 0 || tick - landed >= Cfg.SnapCloseTicks + Cfg.SnapReopenTicks) s.CrumbleTick[id] = tick;
                         break;
                     }
-                case PlatformKind.SproutLift:
                 case PlatformKind.SinkingRaft:
-                case PlatformKind.LanternLift:
                 case PlatformKind.MeltingScoop:   // Final Change 6: the melt clock is the sprout clock (the dwell time since the landing)
                     OccupySprout(ref s, id, tick);
                     break;
@@ -2432,13 +2275,6 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.DizzySpores:
                     s.SteerLock = Cfg.DizzyLockTicks;
                     break;
-                case PlatformKind.JellyWobble:
-                    {
-                        // a new wobble starts unless the cube is still wobbling from the last landing
-                        int landed = s.CrumbleTick[id];
-                        if (landed < 0 || tick - landed >= Cfg.JellyWobbleTicks) s.CrumbleTick[id] = tick;
-                        break;
-                    }
                 case PlatformKind.TaffyStretch:
                     {
                         // a snapping taffy records the landing; the snap closes it a moment later (one sequence per landing episode)
@@ -2447,20 +2283,6 @@ namespace FluffyClimbers.Simulation
                             int landed = s.CrumbleTick[id];
                             if (landed < 0 || tick - landed >= Cfg.TaffySnapTotalTicks) s.CrumbleTick[id] = tick;
                         }
-                        break;
-                    }
-                case PlatformKind.SporePop:
-                    {
-                        // a new countdown starts unless the puffball is already swelling or flat
-                        int landed = s.CrumbleTick[id];
-                        if (landed < 0 || tick - landed >= Cfg.SporePopTicks + Cfg.SporePopFlatTicks) s.CrumbleTick[id] = tick;
-                        break;
-                    }
-                case PlatformKind.DragonflyDart:
-                    {
-                        // a new episode starts unless the dragonfly is still darting, pausing or gliding back from the last landing
-                        int landed = s.CrumbleTick[id];
-                        if (landed < 0 || tick - landed >= DartTotalTicks(in p)) s.CrumbleTick[id] = tick;
                         break;
                     }
                 case PlatformKind.Dandelion:
@@ -2499,18 +2321,6 @@ namespace FluffyClimbers.Simulation
                         }
                         break;
                     }
-                case PlatformKind.Ladybug:
-                    {
-                        Fx before = PlatformX(id, s.WorldTick, s.CrumbleTick);
-                        int extra = Cfg.LadybugBoostPercent - 100;
-                        int add = tick * extra / 100 - (tick - 1) * extra / 100;   // 1.5x speed: the path clock gains one tick every second tick
-                        if (add > 0) s.CrumbleTick[id] = (s.CrumbleTick[id] > 0 ? s.CrumbleTick[id] : 0) + add;
-                        s.X = s.X + PlatformX(id, tick, s.CrumbleTick) - before;
-                        break;
-                    }
-                case PlatformKind.HiveLift:
-                    s.Y = PlatformY(id, tick);
-                    break;
                 case PlatformKind.WindPetal:
                     s.X = s.X + Cfg.WindPush * WindDirection(id, tick);
                     break;
@@ -2518,24 +2328,10 @@ namespace FluffyClimbers.Simulation
                     s.X = s.X + Cfg.SeesawSlide * s.TiltDir;
                     break;
                 case PlatformKind.TeeterCap:
-                    s.X = s.X + TeeterDrift(in Platforms[id], s.X);   // balanced on a thin stalk: the farther out, the faster it tips you out
+                    s.X = s.X + TeeterDrift(in Platforms[id], tick);   // it tips left and right: the hero slides to the low side
                     break;
-                case PlatformKind.SquishCap:
-                    s.Y = Platforms[id].Y - SquishSink(in s, id);   // the cap sinks under the player (the sink of the previous tick; the cap is drawn the same)
-                    break;
-                case PlatformKind.SproutLift:
-                case PlatformKind.SinkingRaft:
-                    s.Y = PlatformY(id, tick, s.CrumbleTick);
-                    break;
-                case PlatformKind.LanternLift:
-                    // the lantern sways (x) and rises (y) under the player
-                    s.X = s.X + PlatformX(id, tick) - PlatformX(id, s.WorldTick);
-                    s.Y = PlatformY(id, tick, s.CrumbleTick);
-                    break;
-                case PlatformKind.SwingPlank:
-                    // the pendulum carries the player along its arc
-                    s.X = s.X + PlatformX(id, tick) - PlatformX(id, s.WorldTick);
-                    s.Y = PlatformY(id, tick);
+                case PlatformKind.UndertowPad:
+                    s.X = s.X + Cfg.UndertowDrag * (Platforms[id].Dir != 0 ? Platforms[id].Dir : (Platforms[id].X < Cfg.ScreenWidth / 2 ? 1 : -1));   // the current drags toward one edge
                     break;
                 case PlatformKind.KoiStone:
                     s.KoiStill = s.Vx.Raw == 0 ? s.KoiStill + 1 : 0;   // standing still: no horizontal speed
@@ -2556,21 +2352,6 @@ namespace FluffyClimbers.Simulation
                         s.Vx = Fx.Clamp(s.Vx + Cfg.SurfAccel * sd, -top, top);
                         break;
                     }
-                case PlatformKind.TurtleShuttle:
-                    s.X = s.X + PlatformX(id, tick) - PlatformX(id, s.WorldTick);
-                    break;
-                case PlatformKind.JellyWobble:
-                    // the wobbling cube carries the player most of the way (JellyCarryPercent), so the footing slides a little under an edge-standing player
-                    s.X = s.X + (PlatformX(id, tick, s.CrumbleTick) - PlatformX(id, s.WorldTick, s.CrumbleTick)) * Cfg.JellyCarryPercent / 100;
-                    break;
-                case PlatformKind.DragonflyDart:
-                    // the dragonfly carries the player along its dart and glide back (the whole move)
-                    s.X = s.X + PlatformX(id, tick, s.CrumbleTick) - PlatformX(id, s.WorldTick, s.CrumbleTick);
-                    break;
-                case PlatformKind.CloverSwap:
-                    // a clover slab carries the player along its slide to the other home
-                    s.X = s.X + PlatformX(id, tick) - PlatformX(id, s.WorldTick);
-                    break;
                 case PlatformKind.CandyBowl:
                     {
                         // outside the centre share of the dish a gentle pull moves the player back toward the middle
@@ -2599,20 +2380,12 @@ namespace FluffyClimbers.Simulation
                         else s.GlassDwell = 0;
                         break;
                     }
-                case PlatformKind.OrbitCap:
-                    {
-                        Fx before = PlatformX(id, s.WorldTick);
-                        s.X = s.X + PlatformX(id, tick) - before;
-                        s.Y = PlatformY(id, tick);
-                        break;
-                    }
                 case PlatformKind.SporePop:
                     {
-                        // still standing on it when the swelling ends: it pops and flings the player up and toward the middle of the screen
-                        int landed = s.CrumbleTick[id];
-                        if (landed >= 0 && tick - landed == Cfg.SporePopTicks)
+                        // standing on it when it pops: flung up and toward the middle of the screen
+                        Platform pp = Platforms[id];
+                        if (SporePopClock(in pp, tick) == 0)
                         {
-                            Platform pp = Platforms[id];
                             s.Grounded = false;
                             s.Vy = Cfg.SporePopVy;
                             s.Vx = Cfg.SporePopVx * (pp.Dir == 0 ? 1 : pp.Dir);
@@ -2648,7 +2421,11 @@ namespace FluffyClimbers.Simulation
                 else if (p.Kind == PlatformKind.FogPuffDrift)
                 {
                     // the cloud drifts over the lane; inside it the horizontal air speed is capped (flag only, the cap is applied by Step)
-                    if (s.Y - p.Y < Cfg.FogHeight && Fx.Abs(s.X - FogX(p.Id, tick)) < Cfg.FogCloudWidth / 2) fogCap = Fx.One;
+                    if (s.Y - p.Y < Cfg.FogHeight && Fx.Abs(s.X - FogX(p.Id, tick)) < Cfg.FogCloudWidth / 2)
+                    {
+                        fogCap = Fx.One;
+                        push = push + (FogX(p.Id, tick) - FogX(p.Id, tick - 1));   // the cloud carries the hero along while he is inside
+                    }
                 }
             }
         }
@@ -2664,7 +2441,7 @@ namespace FluffyClimbers.Simulation
             return travel <= Fx.Zero ? 0 : (travel.Raw + Cfg.ScrollRetractSpeed.Raw - 1) / Cfg.ScrollRetractSpeed.Raw;
         }
 
-        /// <summary>Prayer Scroll Runner: ticks from a landing to the scroll being open again (open, retract, hold, unfurl). A new landing restarts the clock only after this.</summary>
+        /// <summary>Prayer Scroll Runner: ticks of one whole cycle (open, roll up, hold, unroll); it repeats for ever (owner 2026-11-30).</summary>
         public int ScrollCycleTicks(in Platform p)
         {
             Fx travel = p.Width - Cfg.ScrollRollWidth;
@@ -2673,15 +2450,14 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>
-        /// Prayer Scroll Runner: walkable length of the scroll at a tick. <paramref name="aux"/> is SimState.CrumbleTick (the landing tick that started the cycle; -1 or null = open): open for ScrollOpenTicks,
-        /// then retracting at ScrollRetractSpeed to the roll (ScrollRollWidth), held ScrollHoldTicks, then unfurling at ScrollUnfurlSpeed. The roll sits at the end on side Platform.Dir and never moves.
+        /// Prayer Scroll Runner: walkable length of the scroll at a tick: open for ScrollOpenTicks, retracting at ScrollRetractSpeed to the roll (ScrollRollWidth), held ScrollHoldTicks,
+        /// unfurling at ScrollUnfurlSpeed, and again. The roll sits at the end on side Platform.Dir and never moves. <paramref name="aux"/> is not read.
         /// </summary>
         public Fx ScrollLength(in Platform p, int id, int tick, int[] aux)
         {
-            if (aux == null) return p.Width;
-            int landed = aux[id];
-            if (landed < 0) return p.Width;
-            int e = tick - landed - Cfg.ScrollOpenTicks;
+            if (p.Width <= Cfg.ScrollRollWidth) return p.Width;
+            int cycle = ScrollCycleTicks(in p);
+            int e = (tick + Movers.Phase(in p, cycle)) % cycle - Cfg.ScrollOpenTicks;
             if (e < 0) return p.Width;
             int r = ScrollRetractTicks(in p);
             if (e < r) return Fx.Max(Cfg.ScrollRollWidth, p.Width - Cfg.ScrollRetractSpeed * e);
@@ -2702,12 +2478,21 @@ namespace FluffyClimbers.Simulation
             return e < Cfg.TipperFillTicks + Cfg.TipperCarryTicks + Cfg.TipperRightTicks ? 2 : 0;
         }
 
+        /// <summary>Incense Mist Bank: centre x of the cloud at a tick (it drifts side to side all the time).</summary>
+        public Fx MistX(int id, int tick)
+        {
+            Platform p = Platforms[id];
+            if (p.Kind != PlatformKind.IncenseMistBank) return p.X;
+            int period = Cfg.MistDriftTicks;
+            return p.X + SpecialPlatforms.Sin((tick + Movers.Phase(in p, period)) % period, period) * Cfg.MistDrift;
+        }
+
         /// <summary>Incense Mist Bank: true when the airborne player is inside a mist column (MistHalfWidth either side of a burner, MistHeight above it).</summary>
-        private bool InMist(in SimState s)
+        private bool InMist(in SimState s, int tick)
         {
             for (int i = LowerBound(s.Y - zoneReach); i < Platforms.Length && Platforms[i].Y < s.Y; i++)
             {
-                if (Platforms[i].Kind == PlatformKind.IncenseMistBank && Fx.Abs(s.X - Platforms[i].X) < Cfg.MistHalfWidth && s.Y - Platforms[i].Y < Cfg.MistHeight) return true;
+                if (Platforms[i].Kind == PlatformKind.IncenseMistBank && Fx.Abs(s.X - MistX(i, tick)) < Cfg.MistHalfWidth && s.Y - Platforms[i].Y < Cfg.MistHeight) return true;
             }
             return false;
         }

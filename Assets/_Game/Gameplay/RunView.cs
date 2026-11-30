@@ -11,14 +11,6 @@ namespace FluffyClimbers.Gameplay
     /// </summary>
     public sealed class RunView : MonoBehaviour
     {
-        sealed class Layer
-        {
-            public SpriteRenderer[] Tiles;
-            public float Factor;
-            public float Height;
-            public float Scale;
-        }
-
         sealed class Pop
         {
             public Transform Tf;
@@ -48,7 +40,7 @@ namespace FluffyClimbers.Gameplay
         bool[] pickupSeen;
         Transform[] hazardTf;
         SpriteRenderer[] hazardSr;
-        readonly List<Layer> layers = new List<Layer>();
+        SpriteRenderer backdrop, backdropVeil;   // the one still picture of this attempt and the calm veil over it
         SpriteRenderer[] wallL, wallR;
         float wallSegHeight = 3.2f;
         const float wallWidth = 1.0f;
@@ -64,8 +56,8 @@ namespace FluffyClimbers.Gameplay
         bool endless;
         int builtVersion;
         // Endless re-base (EndlessWorld): the Sim heights and the platform / gong ids of the window are shifted about every 500 floors. The view follows in the same frame
-        // (SyncRebase): its index-based caches move down, every stored world position moves by the same amount, and the parallax / wall patterns use the ABSOLUTE height
-        // (originY + camera) so they stay seamless. Between re-bases nothing here costs anything.
+        // (SyncRebase): its index-based caches move down, every stored world position moves by the same amount, and the wall pattern uses the ABSOLUTE height
+        // (originY + camera) so it stays seamless. Between re-bases nothing here costs anything.
         int seenRebase, seenDropP, seenDropH;
         double originY;   // absolute height (u) of the window's zero
         int actLo, actHi;             // active platform views are [actLo, actHi)
@@ -91,7 +83,7 @@ namespace FluffyClimbers.Gameplay
         SpriteRenderer dangerBand;
         SpecialPlatformFx specialFx;   // motion of the region 1 special platforms (squash, tilt, mirror; no drawn cues, doc 24)
 
-        /// <summary>Tallest supported aspect (9:21 and a margin). Backgrounds and walls are sized for it so any phone is covered.</summary>
+        /// <summary>Tallest supported aspect (9:21 and a margin). The walls are sized for it so any phone is covered.</summary>
         public const float TallestAspect = 0.4f;
 
         /// <summary>Test hook: forces the view aspect (width / height). 0 = use the camera.</summary>
@@ -189,18 +181,11 @@ namespace FluffyClimbers.Gameplay
         public bool WarpDone { get { return warpStart >= 0f && Time.time - warpStart >= WarpSeconds; } }
 
 
-        /// <summary>Debug/test hook: hides the parallax layers so the gameplay objects can be inspected on their own.</summary>
+        /// <summary>Debug/test hook: hides the background so the gameplay objects can be inspected on their own.</summary>
         public void SetBackgroundVisible(bool visible)
         {
-            for (int i = 0; i < layers.Count; i++)
-                for (int k = 0; k < layers[i].Tiles.Length; k++) layers[i].Tiles[k].enabled = visible;
-        }
-
-        /// <summary>Debug/test hook: shows only the first n parallax layers (0 = none).</summary>
-        public void SetBackgroundLayerCount(int n)
-        {
-            for (int i = 0; i < layers.Count; i++)
-                for (int k = 0; k < layers[i].Tiles.Length; k++) layers[i].Tiles[k].enabled = i < n;
+            if (backdrop != null) backdrop.enabled = visible;
+            if (backdropVeil != null) backdropVeil.enabled = visible;
         }
 
         public string DebugPlayer()
@@ -239,7 +224,7 @@ namespace FluffyClimbers.Gameplay
             cam.backgroundColor = new Color32(0x14, 0x16, 0x24, 0xff);
             cam.clearFlags = CameraClearFlags.SolidColor;
 
-            BuildBackground(screenW);
+            BuildBackground();
             BuildWalls();
             BuildPlatforms();
             BuildPickups();
@@ -312,46 +297,69 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The calm veil over the background. Region 4 gets a heavier, neutral veil: laid over the pink it also takes colour out of it (a code desaturation, Final Bugs 2 #35).</summary>
         public static Color VeilColorFor(int regionIndex)
         {
-            return regionIndex == 4 ? new Color(0.13f, 0.15f, 0.22f, 0.55f) : new Color(0.08f, 0.2f, 0.42f, 0.42f);
+            if (regionIndex == 4) return new Color(0.13f, 0.15f, 0.22f, 0.55f);
+            // Region 5 (owner 2026-11-30): its busy green pagodas and painted lanterns are softened more, so green platforms and the real gongs stand out
+            if (regionIndex == 5) return new Color(0.10f, 0.14f, 0.30f, 0.60f);
+            return new Color(0.08f, 0.2f, 0.42f, 0.42f);
         }
 
-        void BuildBackground(float screenW)
-        {
-            Sprite[] sprites = region != null ? new[] { region.BgFar, region.BgMid, region.BgNear } : new Sprite[3];
-            float[] factor = { 0.12f, 0.25f, 0.45f };
-            float[] alpha = { 1f, 0f, 0f };   // the mid and near layers are full pictures: faint, so they never ghost into a double image behind the platforms (owner, T15, 2026-10-20)
-            int regionIndex = session.Region.Index;
-            for (int i = 0; i < 3; i++)
-            {
-                if (sprites[i] == null || alpha[i] <= 0f) continue;   // owner issue 14: calm background, no ghost layers behind the platforms
-                Vector2 size = sprites[i].bounds.size;
-                float scale = Mathf.Max(screenW * 1.1f / size.x, designHalfH * 2f * 1.05f / size.y);
-                var layer = new Layer { Factor = factor[i], Height = size.y * scale, Scale = scale, Tiles = new SpriteRenderer[3] };
-                Color tint = i == 0 ? BackgroundTintFor(regionIndex) : new Color(1f, 1f, 1f, alpha[i]);
-                for (int k = 0; k < 3; k++)
-                {
-                    var sr = NewSprite("bg" + i + "_" + k, sprites[i], -100 + i * 10);
-                    sr.transform.localScale = new Vector3(scale, scale, 1f);
-                    sr.color = tint;
-                    layer.Tiles[k] = sr;
-                }
-                layers.Add(layer);
-            }
+        // The background is completely STILL (owner 2026-11-30): ONE painted picture per attempt, cover-fitted to the screen with one uniform scale and held at the same place
+        // on screen. No parallax, no scrolling, no cross-fade. The picture is picked when the view is built: every start and retry builds a new view, a revive keeps it.
+        // The pick is view-only randomness (its own generator: nothing in the Simulation or the replays depends on it).
+        public const string BackdropName = "Backdrop", BackdropVeilName = "BackdropVeil";
+        static readonly System.Random backdropRng = new System.Random();
 
-            // A light veil between the painted layers and the platforms calms the picture so platforms and pickups read clearly in every region.
-            if (white != null && sprites[0] != null)
-            {
-                float vs = designHalfH * 2f * 1.7f / Mathf.Max(0.01f, white.bounds.size.y);
-                var veil = new Layer { Factor = 0f, Height = white.bounds.size.y * vs, Scale = vs, Tiles = new SpriteRenderer[3] };
-                for (int k = 0; k < 3; k++)
-                {
-                    var sr = NewSprite("veil" + k, white, -75);
-                    sr.transform.localScale = new Vector3(vs, vs, 1f);
-                    sr.color = VeilColorFor(regionIndex);
-                    veil.Tiles[k] = sr;
-                }
-                layers.Add(veil);
-            }
+        /// <summary>Test hook: forces which of the region's pictures is shown (index into <see cref="BackgroundPicturesFor"/>). Negative = random.</summary>
+        public static int BackgroundPickOverride = -1;
+
+        /// <summary>The picture of this attempt (null when the region has no background art).</summary>
+        public Sprite BackgroundPicture { get { return backdrop != null ? backdrop.sprite : null; } }
+
+        /// <summary>The pictures a run of this region may show: far, mid and near, without the missing ones. Region 4 never uses its near picture (owner 2026-11-30).</summary>
+        public static List<Sprite> BackgroundPicturesFor(RegionArt regionArt)
+        {
+            var list = new List<Sprite>(3);
+            if (regionArt == null) return list;
+            if (regionArt.BgFar != null) list.Add(regionArt.BgFar);
+            if (regionArt.BgMid != null) list.Add(regionArt.BgMid);
+            if (regionArt.BgNear != null && regionArt.Index != 4) list.Add(regionArt.BgNear);
+            return list;
+        }
+
+        void BuildBackground()
+        {
+            List<Sprite> pictures = BackgroundPicturesFor(region);
+            if (pictures.Count == 0) return;   // no art: the camera clear colour shows
+            int pick = BackgroundPickOverride >= 0 ? BackgroundPickOverride % pictures.Count : backdropRng.Next(pictures.Count);
+            int regionIndex = session.Region.Index;
+            backdrop = NewSprite(BackdropName, pictures[pick], -100);
+            backdrop.color = BackgroundTintFor(regionIndex);
+            // A light veil between the picture and the platforms calms it so platforms and pickups read clearly in every region.
+            backdropVeil = NewSprite(BackdropVeilName, white, -75);
+            backdropVeil.color = VeilColorFor(regionIndex);
+            FitBackground();
+            PlaceBackground();
+        }
+
+        /// <summary>Cover-fit: the smallest uniform scale at which the picture fills the whole screen (the rest is cropped evenly, never stretched). Only when the screen shape changes.</summary>
+        void FitBackground()
+        {
+            if (backdrop == null) return;
+            Vector2 size = backdrop.sprite.bounds.size;
+            float scale = Mathf.Max(camHalfW * 2f / size.x, camHalfH * 2f / size.y) * 1.002f;   // a hair over, so no edge pixel row can show
+            backdrop.transform.localScale = new Vector3(scale, scale, 1f);
+            float veilScale = Mathf.Max(camHalfW, camHalfH) * 2.1f / white.bounds.size.x;   // flat colour, kept square
+            backdropVeil.transform.localScale = new Vector3(veilScale, veilScale, 1f);
+        }
+
+        /// <summary>Keeps the picture at the same place on screen: it moves exactly with the camera, in the same call.</summary>
+        void PlaceBackground()
+        {
+            if (backdrop == null) return;
+            Vector3 centre = backdrop.sprite.bounds.center;   // zero for a centred pivot
+            float scale = backdrop.transform.localScale.x;
+            backdrop.transform.position = new Vector3(camHalfW - centre.x * scale, camY - centre.y * scale, 0f);
+            backdropVeil.transform.position = new Vector3(camHalfW, camY, 0f);
         }
 
         void BuildWalls()
@@ -512,24 +520,20 @@ namespace FluffyClimbers.Gameplay
                 // Region 4: the belt and the pinwheel alternate two loop frames (reduced motion: still); the taffy picks the painted width nearest its Sim width; the jelly is squashed for the first
                 // 24 ticks of a wobble (the wobble itself is the Sim movement of the cube)
                 case PlatformKind.LicoriceBelt: return reduced ? -1 : ((tick / 6) % 2 == 0 ? -1 : 1);
-                case PlatformKind.PinwheelGust: return reduced ? -1 : ((tick / 8) % 2 == 0 ? -1 : 1);
+                case PlatformKind.PinwheelGust: return reduced ? -1 : ((tick / 5) % 2 == 0 ? -1 : 1);
                 case PlatformKind.TaffyStretch:
                     {
                         float span = 2f * p.Amplitude.F();
                         int step = span < 0.01f ? 0 : Mathf.RoundToInt((session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() - p.Width.F()) / span * 3f);   // nearest of the four painted widths
                         return step <= 0 ? -1 : step;
                     }
-                case PlatformKind.JellyWobble:
-                    {
-                        int landed = s.CrumbleTick[p.Id];
-                        return landed >= 0 && tick - landed < 24 ? 1 : -1;
-                    }
+                case PlatformKind.JellyWobble: return !reduced && (tick / (session.Sim.Cfg.JellyWaveTicks / 2)) % 2 == 0 ? 1 : -1;   // it shakes all the time (owner 2026-11-30)
                 // Region 5: the Bamboo Flick is sprung for the half second after it flicked the player (rest -1, sprung 1); the Mallet Smash is down from the smash until it lifts again (raised -1, smashed 1); both read the Sim clocks
                 case PlatformKind.BambooFlick: return s.GroundId == p.Id && tick - s.LandTick < 30 ? 1 : -1;
                 case PlatformKind.MalletSmash: return session.Sim.MalletDown(p.Id, tick) ? 1 : -1;
                 // Final Change 6: the painted state of the new kinds follows the Sim clocks (mirror motion, chain arm window, melt width, glass crack, sprinkler lid, tipper fill, scroll length)
-                case PlatformKind.DewdropMirrorLeaf: return !session.Sim.MirrorFrozen(p.Id, tick, s.CrumbleTick) && session.Sim.MirrorOffset(p.Id, s.CrumbleTick).Raw != 0 ? 1 : -1;
-                case PlatformKind.CloverSwap: return p.Amplitude.Raw != 0 && session.Sim.CloverTelegraph(tick) ? 1 : -1;   // 2026-11-26: the swap pose from the telegraph until the slide ends (the Sim clock)
+                case PlatformKind.DewdropMirrorLeaf: return session.Sim.WanderMoving(p.Id, tick) ? 1 : -1;
+                case PlatformKind.CloverSwap: return p.Mode == 0 && p.Amplitude.Raw != 0 && session.Sim.CloverTelegraph(tick) ? 1 : -1;   // the swap pose while the pair passes (the Sim clock)
                 case PlatformKind.MoonJellyChain:
                     {
                         int k = session.Sim.JellyIndexOf(p.Id);
@@ -1425,6 +1429,18 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- per tick / per frame ----------------
 
+        /// <summary>A revive moved the hero (maybe floors down): jump straight to the new state, no interpolation from where the run ended.</summary>
+        public void SnapToState()
+        {
+            SimState s = session.State;
+            curX = prevX = s.X.F();
+            curY = prevY = s.Y.F();
+            prevKill = curKill = s.KillY.F();
+            wasGrounded = true;
+            wasDead = false;
+            squash = 0f;
+        }
+
         /// <summary>Call once after every Sim tick: remembers the previous and current player position for interpolation and spawns effects.</summary>
         public void OnTick(bool coinTaken, float coinX, float coinY)
         {
@@ -1441,6 +1457,8 @@ namespace FluffyClimbers.Gameplay
             DerivePowerFx();
             if (grounded && !wasGrounded) { squash = 1f; Spawn(curX, curY + 0.1f, 0.9f, new Color(1f, 1f, 1f, 0.6f), 0.25f, 0.2f, ArtCatalog.Pick(art != null ? art.DustPuff : null, 0)); }
             wasGrounded = grounded;
+            // Floss Glide (owner 2026-11-30): a pink fur trail while its slow fall lasts (pooled effects, none with reduced motion)
+            if (!grounded && session.State.GlideTicks > 0 && session.State.Tick % 4 == 0) Spawn(curX, curY + 0.4f, 0.55f, new Color(1f, 0.55f, 0.82f, 0.75f), 0.35f, 0.1f, ArtCatalog.Pick(art != null ? art.DustPuff : null, 0));
             if (coinTaken) SpawnPickupEffects();
         }
 
@@ -1585,19 +1603,9 @@ namespace FluffyClimbers.Gameplay
                 float y = p.Y.F();
                 if (SpecialPlatformFx.Handles(p.Kind))
                 {
-                    // Ladybug path (with its boost) and Bee Hive bob come from the Sim; the motion layer animates the rest (Snap Daisy squash, Seesaw tilt, Ladybug mirror).
-                    if (p.Kind == PlatformKind.Ladybug) x = session.Sim.PlatformXAt(in s, p.Id).F();
-                    else if (p.Kind == PlatformKind.HiveLift) y = session.Sim.PlatformY(p.Id, tick).F();
-                    else if (p.Kind == PlatformKind.OrbitCap) { x = session.Sim.PlatformX(p.Id, tick).F(); y = session.Sim.PlatformY(p.Id, tick).F(); }   // region 2: the lap comes from the Sim
-                    else if (p.Kind == PlatformKind.SproutLift) y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F();                                  // rises while stood on, sinks when empty
-                    else if (p.Kind == PlatformKind.SquishCap) y = p.Y.F() - session.Sim.SquishSink(in s, p.Id).F();                                       // sinks under the player
-                    else if (p.Kind == PlatformKind.TurtleShuttle) x = session.Sim.PlatformX(p.Id, tick).F();                                              // region 3: stop-and-go glide from the Sim
-                    else if (p.Kind == PlatformKind.DragonflyDart || p.Kind == PlatformKind.DewdropMirrorLeaf || p.Kind == PlatformKind.CloverSwap) x = session.Sim.PlatformX(p.Id, tick, s.CrumbleTick).F();   // Final Change 6, region 1: the dart / the mirror slide come from the Sim
-                    else if (p.Kind == PlatformKind.JellyWobble) x = session.Sim.PlatformX(p.Id, tick, s.CrumbleTick).F();                                 // region 4: the wobble after a landing comes from the Sim
-                    else if (p.Kind == PlatformKind.SinkingRaft) y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F();                                 // sinks while stood on, springs back when empty
-                    else if (p.Kind == PlatformKind.LanternLift) { x = session.Sim.PlatformX(p.Id, tick).F(); y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F(); }   // region 5: the lantern sways and rises while stood on (Sim)
-                    else if (p.Kind == PlatformKind.SwingPlank) { x = session.Sim.PlatformX(p.Id, tick).F(); y = session.Sim.PlatformY(p.Id, tick).F(); }                       // region 5: the pendulum swing from the Sim
-                    else if (p.Kind == PlatformKind.PrayerScrollRunner) x = session.Sim.PlatformX(p.Id, tick, s.CrumbleTick).F();                                           // Final Change 6: the scroll rolls up toward its roll end (Sim)
+                    // Every motion (movers, pulses, raft sink, scroll) comes from the Sim; the motion layer animates the rest (Snap Daisy squash, Seesaw tilt, turns and sways).
+                    x = session.Sim.PlatformX(p.Id, tick, s.CrumbleTick).F();
+                    y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F();
                 }
                 var sr = platformSr[i];
                 if (platformPose[i] != 0)
@@ -1671,7 +1679,6 @@ namespace FluffyClimbers.Gameplay
 
             UpdatePortal(deltaTime);
             UpdateCamera(Mathf.Lerp(prevKill, curKill, alpha));
-            UpdateBackground();
             UpdateWalls();
         }
 
@@ -1685,6 +1692,7 @@ namespace FluffyClimbers.Gameplay
                 camHalfH = h;
                 cam.orthographicSize = h;
                 RunLayout.StripsWorld(aspect, camHalfW * 2f, out topWorld, out bottomWorld);   // only when the shape changes: no per-frame work
+                FitBackground();
             }
         }
 
@@ -1702,27 +1710,7 @@ namespace FluffyClimbers.Gameplay
         void ApplyCamera()
         {
             cam.transform.position = new Vector3(camHalfW, camY, -10f);
-        }
-
-        void UpdateBackground()
-        {
-            double absCam = (double)camY + originY;   // endless: the pattern follows the ABSOLUTE height, so a re-base of the window does not move the background
-            for (int i = 0; i < layers.Count; i++)
-            {
-                Layer l = layers[i];
-                double scrolled = reduced ? 0.0 : absCam * l.Factor;
-                double cell = System.Math.Floor(scrolled / l.Height);
-                float offset = (float)(scrolled - cell * l.Height);
-                long baseIdx = (long)cell;
-                for (int k = 0; k < l.Tiles.Length; k++)
-                {
-                    // Every other tile is mirrored vertically so neighbouring tiles meet on identical pixels: no visible seam.
-                    bool mirror = (((baseIdx + k - 1) % 2) + 2) % 2 == 1;
-                    l.Tiles[k].transform.localScale = new Vector3(l.Scale, mirror ? -l.Scale : l.Scale, 1f);
-                    float cy = camY - offset + (k - 1) * l.Height;
-                    l.Tiles[k].transform.position = new Vector3(camHalfW, cy + l.Height * 0.5f - camHalfH * 0.0f, 0f);
-                }
-            }
+            PlaceBackground();
         }
 
         void UpdateWalls()

@@ -1624,6 +1624,8 @@ namespace FluffyClimbers.Tests
             yield return CheckScreen("run-hud", () => { }, problems);
             yield return CheckScreen("run-pause", () => rc.Hud.ShowPause(), problems);
             rc.Hud.CloseOverlay();
+            yield return CheckScreen("run-get-ready", () => rc.Hud.ShowPause(RunHud.GetReadyTitle), problems);
+            rc.Hud.CloseOverlay();
             yield return CheckScreen("run-failed", () => rc.Hud.ShowFailed(rc.Session, 10, true), problems);
             rc.Hud.CloseOverlay();
             yield return CheckScreen("run-failed-ad-dimmed", () => rc.Hud.ShowFailed(rc.Session, 10, false), problems);   // Watch Ad dimmed, never hidden
@@ -3380,6 +3382,130 @@ namespace FluffyClimbers.Tests
             return false;
         }
 
+        // ---- owner 2026-11-30: ONE run pop-up for every pause and game over (RunHud.Popup.cs) ----
+
+        [UnityTest]
+        public IEnumerator EveryGameOverIsTheSamePopupOnEveryAspect() { return GameOverVariantsAudit(100, false); }
+
+        [UnityTest]
+        public IEnumerator EveryGameOverSurvives130PercentTextAndLeftHandedLayout() { return GameOverVariantsAudit(130, true); }
+
+        static void AssertRunPopup(string what, bool gameOver, bool revive)
+        {
+            RectTransform overlay = FindRt("Overlay");
+            Assert.IsNotNull(overlay, what);
+            Assert.IsNull(FindRt("CloseX", overlay), what + ": no close X");
+            foreach (string part in new[] { RunHud.ReasonName, RunHud.FloorsRowName, "Progress", RunHud.CoinsValueName, RunHud.CoinNoteName })
+                Assert.IsNotNull(FindRt(part, overlay), what + ": " + part);
+            foreach (string button in gameOver ? new[] { "Try again", "Shop", "Level select" } : new[] { "Resume", "Restart", "Shop", "Level select" })
+                Assert.IsNotNull(FindRt(button, overlay), what + ": button " + button);
+            Assert.AreEqual(revive, HasReviveButton(overlay), what + ": revive buttons");
+        }
+
+        IEnumerator GameOverVariantsAudit(int textPercent, bool leftHanded)
+        {
+            GameSettings.TextPercent = textPercent;
+            GameSettings.LeftHanded = leftHanded;
+            GameSettings.ReducedMotion = leftHanded;
+            GameSession.Progress.AddGems(500);
+            var problems = new List<string>();
+            // No Wall Touch, Sky Hoops, Rival Race, One Life: the same component, with the revive everywhere but One Life
+            foreach (string levelId in new[] { "lvl_001_06", "lvl_001_08", "lvl_001_12", "lvl_001_09" })
+            {
+                GameSession.CurrentLevelId = levelId;
+                yield return Load("Run");
+                var rc = Object.FindFirstObjectByType<RunController>();
+                rc.Hud.SkipIntro();
+                yield return null;
+                rc.enabled = false;
+                if (levelId == "lvl_001_06") { rc.Session.State.WallBounces = 1; rc.Session.Step(0); }
+                else if (levelId == "lvl_001_08") { rc.Session.State.Row = rc.Session.Spec.TargetRow(); rc.Session.Step(0); }
+                else if (levelId == "lvl_001_12") { rc.Session.State.RivalWon = true; rc.Session.Step(0); }
+                else { rc.Session.State.Grounded = false; rc.Session.State.Y = Fx.FromInt(-200); rc.Session.Step(0); }
+                Assert.IsTrue(rc.Session.Over, levelId);
+                bool revive = levelId != "lvl_001_09";
+                yield return CheckScreen("run-over-" + levelId, () => rc.Hud.ShowFailed(rc.Session, 500, true), problems);
+                AssertRunPopup(levelId, true, revive);
+                if (revive)
+                {
+                    yield return CheckScreen("run-over-dimmed-" + levelId, () => { rc.Hud.ShowFailed(rc.Session, 0, false); rc.Hud.ShowAdNotReady(); }, problems);
+                    rc.Hud.CloseOverlay();
+                }
+                yield return CheckScreen("run-pause-" + levelId, () => rc.Hud.ShowPause(), problems);
+                AssertRunPopup(levelId + " pause", false, false);
+                rc.Hud.CloseOverlay();
+            }
+            // Endless and Time Attack: pause and game over, with the unranked note
+            foreach (bool timeAttack in new[] { false, true })
+            {
+                yield return Load("Run");
+                var rc = Object.FindFirstObjectByType<RunController>();
+                string region = GameSession.Repo.GetRegionByIndex(1).Id;
+                if (timeAttack) rc.StartTimeAttackRun(region); else rc.StartEndlessRun(region);
+                rc.Hud.SkipIntro();
+                yield return null;
+                rc.enabled = false;
+                string tag = timeAttack ? "timeattack" : "endless";
+                yield return CheckScreen("run-pause-" + tag, () => rc.Hud.ShowPause(), problems);
+                AssertRunPopup(tag + " pause", false, false);
+                var er = new EndlessReward { Floors = 12345, BestBefore = 12000, NewBest = true, FullRateCoins = 9990, Coins = 9990, RunsToday = 1 };
+                GameSession.LastResult = new RunResult { Endless = true, TimeAttack = timeAttack, RegionId = region, Floors = 12345, Ticks = 10800, Record = new RecordResult { Kind = timeAttack ? RunKind.TimeAttack : RunKind.Endless, Floors = 12345, Ticks = 10800, Counted = true, NewBestPace = true, NewBestSurvived = true } };
+                yield return CheckScreen("run-over-" + tag, () => { rc.Hud.UnrankedNote = "Not ranked: no connection"; rc.Hud.ShowEndlessFailed(rc.Session, er, false); }, problems);
+                AssertRunPopup(tag, true, true);
+                Assert.IsNotNull(FindRt(RunHud.GameOverCrownName), tag + ": the score stays");
+                rc.Hud.CloseOverlay();
+            }
+            Report(problems);
+        }
+
+        // ---- the "Not ranked: no connection" line of the level-complete pop-up (2026-11-30): one line, inside the panel, on every aspect ----
+
+        [UnityTest]
+        public IEnumerator ResultsNotRankedNoteSitsCleanlyOnEveryAspect() { return ResultsNoteAudit(100, false); }
+
+        [UnityTest]
+        public IEnumerator ResultsNotRankedNoteSurvives130PercentTextAndLeftHandedLayout() { return ResultsNoteAudit(130, true); }
+
+        IEnumerator ResultsNoteAudit(int textPercent, bool leftHanded)
+        {
+            GameSettings.TextPercent = textPercent;
+            GameSettings.LeftHanded = leftHanded;
+            GameSettings.ReducedMotion = leftHanded;
+            const string id = "lvl_001_03", note = "Not ranked: no connection";
+            for (int i = 1; i <= 2; i++)
+                GameSession.Progress.ApplyRun("lvl_001_0" + i, new RunOutcome { Completed = true, StarMask = 1, Score = 100, CoinsCollected = 10 });
+            GameSession.CurrentLevelId = id;
+            yield return Load("Run");
+            var rc = Object.FindFirstObjectByType<RunController>();
+            rc.Hud.SkipIntro();
+            yield return null;
+            rc.enabled = false;
+            RewardResult reward = GameSession.Progress.ApplyRun(id, new RunOutcome { Completed = true, StarMask = 7, Score = 300, CoinsCollected = 20 });
+            // the tallest results card: both NEW BEST ribbons with their differences
+            var both = new RecordResult { Kind = RunKind.Level, Floors = 30, Ticks = 1400, Counted = true, NewBestTime = true, NewBestPace = true, HasPrevTime = true, HasPrevPace = true, DeltaTicks = -100, DeltaPaceHundredths = 7 };
+            var problems = new List<string>();
+            foreach (bool doubleOffer in new[] { false, true })
+            {
+                GameSession.LastResult = new RunResult { LevelId = id, Completed = true, Floors = 30, Ticks = 1400, Record = both };
+                yield return CheckScreen(doubleOffer ? "run-results-unranked-x2" : "run-results-unranked", () => { rc.Hud.UnrankedNote = note; rc.Hud.ShowResults(rc.Session, reward, true, doubleOffer); }, problems);
+                RectTransform overlay = FindRt("Overlay");
+                RectTransform line = FindRt(RunHud.UnrankedLineName, overlay);
+                Assert.IsNotNull(line, "the note is shown");
+                Assert.AreEqual("Panel", line.parent.name, "the note is a row of the panel, not a box under it");
+                Text t = line.GetComponent<Text>();
+                Assert.AreEqual(note, t.text);
+                Assert.Less(t.preferredHeight, t.fontSize * 1.8f, "one line, never wrapped into two");
+                Assert.LessOrEqual(t.preferredWidth, line.rect.width + 1f, "the line fits its width");
+                rc.Hud.CloseOverlay();
+                yield return null;
+            }
+            // without a note the card has no such row
+            rc.Hud.ShowResults(rc.Session, reward, true);
+            yield return null;
+            Assert.IsNull(FindRt(RunHud.UnrankedLineName, FindRt("Overlay")));
+            Report(problems);
+        }
+
         static IEnumerator FallUntilFailedPopup(RunController rc)
         {
             rc.Session.State.Grounded = false;
@@ -3445,7 +3571,7 @@ namespace FluffyClimbers.Tests
             yield return null;
             yield return FallUntilFailedPopup(rc);
             Assert.IsTrue(HasReviveButton(FindRt("Overlay")), "a Regular Run keeps its revive");
-            Assert.IsNull(FindRt("Reason", FindRt("Overlay")), "no reason line on a plain fall");
+            Assert.AreEqual(RunSession.FellReason, FindRt("Reason", FindRt("Overlay")).GetComponent<Text>().text, "every game over names its reason");
             Report(problems);
         }
 

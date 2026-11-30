@@ -7,7 +7,7 @@ namespace FluffyClimbers.Economy
     /// <summary>
     /// Timed records (doc 46): best Pace and Time per level and Gameplay mode, medals, endless and Time Attack records, and the counters of
     /// the timed reward goals. The rules themselves are pure (<see cref="RecordRules"/>); this part finds the records in the save, applies
-    /// them and saves at once. Revived runs never set a best Time or Pace (they still get their numbers back for the result screen).
+    /// them and saves at once. Revived runs count like any other (owner 2026-11-10 levels, 2026-11-30 Endless and Time Attack).
     /// </summary>
     public sealed partial class ProgressService
     {
@@ -94,7 +94,7 @@ namespace FluffyClimbers.Economy
         /// <summary>
         /// Applies a finished run to the records and saves at once. Level: call when a level run completed (together with ApplyRun). Endless: when the
         /// run ended (together with ApplyEndlessRun; set run.Coins and run.Gems for the per-minute captures). TimeAttack: when the 3:00 run ended.
-        /// A revived run changes nothing and only returns its own numbers. Records only ever improve.
+        /// A revived run counts like any other. Records only ever improve.
         /// </summary>
         public RecordResult RecordRun(RunRecord run)
         {
@@ -315,7 +315,7 @@ namespace FluffyClimbers.Economy
 
         // ---- counters of the timed reward goals (doc 46 section 8; T4 reads them) ----
 
-        /// <summary>Not revived level clears at 0.6 plat/s or more today (local day, like the Daily tab).</summary>
+        /// <summary>Level clears at 0.6 plat/s or more today (local day, like the Daily tab).</summary>
         public int TimedPaceClearsToday() { return TimedNow().PaceClearsToday; }
 
         /// <summary>Distinct levels with a new best Pace this week.</summary>

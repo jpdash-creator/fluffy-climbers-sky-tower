@@ -78,10 +78,13 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 62be651ccf47fda428f49a81196978eb, type: 3}
     - {fileID: 21300000, guid: d71a1ceeb85149f438df4c1cb5da84ad, type: 3}
     - {fileID: 21300000, guid: 9f281e64a9b2c5f408c4a405e2506dde, type: 3}
+    - {fileID: 21300000, guid: 6ff3c53fb58c41846be4b596414ef954, type: 3}
     - {fileID: 21300000, guid: f2981469f33ad6e4eb0add571908b9e5, type: 3}
     - {fileID: 21300000, guid: e5db0ef4041fc714887ef3aed0446333, type: 3}
+    - {fileID: 21300000, guid: d5ce17e861e9c504f990a74b7433aa45, type: 3}
     - {fileID: 21300000, guid: c51edd1baa522c946a92d6e5bb7fdc07, type: 3}
     - {fileID: 21300000, guid: 08821c30b3de7ff4bbe4b5064e5048cc, type: 3}
+    - {fileID: 21300000, guid: 61968c4fe8a8dfd47853f30d4402a12e, type: 3}
     - {fileID: 21300000, guid: 2c631b5621076c34f9341cfdaf5da174, type: 3}
     WidthMetrics:
     - W: 272
@@ -132,6 +135,12 @@ MonoBehaviour:
       BodyRight: 440
       SurfaceY: 30
       BodyBottom: 111
+    - W: 716
+      H: 384
+      BodyLeft: 107
+      BodyRight: 608
+      SurfaceY: 31
+      BodyBottom: 112
     - W: 880
       H: 386
       BodyLeft: 106
@@ -144,6 +153,12 @@ MonoBehaviour:
       BodyRight: 440
       SurfaceY: 30
       BodyBottom: 111
+    - W: 716
+      H: 384
+      BodyLeft: 107
+      BodyRight: 608
+      SurfaceY: 31
+      BodyBottom: 112
     - W: 880
       H: 386
       BodyLeft: 106
@@ -156,6 +171,12 @@ MonoBehaviour:
       BodyRight: 440
       SurfaceY: 30
       BodyBottom: 111
+    - W: 716
+      H: 384
+      BodyLeft: 107
+      BodyRight: 608
+      SurfaceY: 31
+      BodyBottom: 112
     - W: 880
       H: 386
       BodyLeft: 106
@@ -171,12 +192,15 @@ MonoBehaviour:
     - 8
     - 10
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
-    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000002000000020000000300000003000000
+    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000001000000020000000200000002000000030000000300000003000000
     WallTileL: {fileID: 21300000, guid: 4ac2f7f0d37fdef4a954ac099dba5680, type: 3}
     WallTileR: {fileID: 21300000, guid: 1ab090affd2130e499e998621191fdbb, type: 3}
     Metrics:
@@ -238,7 +262,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 834e6e878d2c60c40908c516f7decba0, type: 3}
     - {fileID: 21300000, guid: 1a21225fff064b949ab77bd6a203767d, type: 3}
     - {fileID: 21300000, guid: 06569d273b1388340b2c8ce354912f93, type: 3}
-    - {fileID: 21300000, guid: b88890fb45a4eca4eb1d04efee4769f8, type: 3}
+    - {fileID: 21300000, guid: bef3cf1b628b7b64da1741d0e221d18c, type: 3}
     - {fileID: 21300000, guid: 505057e595290a14f8e2893b4f864255, type: 3}
     - {fileID: 21300000, guid: db076940eaa421346a8b10e78c87f236, type: 3}
     - {fileID: 0}
@@ -686,6 +710,17 @@ MonoBehaviour:
         BodyRight: 1051
         SurfaceY: 55
         BodyBottom: 140
+    - Kind: 14
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: ceffcbf318d40204d8dd111ca9830c92, type: 3}
+      Metric:
+        W: 403
+        H: 147
+        BodyLeft: 34
+        BodyRight: 368
+        SurfaceY: 43
+        BodyBottom: 126
     - Kind: 10
       Dir: 0
       WidthUnits: 2
@@ -741,6 +776,50 @@ MonoBehaviour:
         BodyRight: 1347
         SurfaceY: 19
         BodyBottom: 102
+    - Kind: 12
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 08694784ce3087b43b7e2171ceda427a, type: 3}
+      Metric:
+        W: 395
+        H: 196
+        BodyLeft: 32
+        BodyRight: 366
+        SurfaceY: 85
+        BodyBottom: 169
+    - Kind: 12
+      Dir: 1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: e2f471a9cdbe49f4e92a8afe5e1ff6ab, type: 3}
+      Metric:
+        W: 395
+        H: 196
+        BodyLeft: 28
+        BodyRight: 362
+        SurfaceY: 85
+        BodyBottom: 169
+    - Kind: 12
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: bef3cf1b628b7b64da1741d0e221d18c, type: 3}
+      Metric:
+        W: 561
+        H: 196
+        BodyLeft: 32
+        BodyRight: 532
+        SurfaceY: 85
+        BodyBottom: 169
+    - Kind: 12
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 52986f7b1cf19ff45a3befe1d721a09f, type: 3}
+      Metric:
+        W: 561
+        H: 196
+        BodyLeft: 28
+        BodyRight: 528
+        SurfaceY: 85
+        BodyBottom: 169
     - Kind: 12
       Dir: -1
       WidthUnits: 4
@@ -807,6 +886,17 @@ MonoBehaviour:
         BodyRight: 1364
         SurfaceY: 85
         BodyBottom: 169
+    - Kind: 8
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 2204fe86bf7f1de49b1167d401fd57e2, type: 3}
+      Metric:
+        W: 383
+        H: 164
+        BodyLeft: 24
+        BodyRight: 358
+        SurfaceY: 52
+        BodyBottom: 139
     - Kind: 8
       Dir: 0
       WidthUnits: 3
@@ -921,10 +1011,13 @@ MonoBehaviour:
     - {fileID: 21300000, guid: f173099a493fba44a9d8ee88fa3e1633, type: 3}
     - {fileID: 21300000, guid: 07770b7e5d515f34990d302fcb388e40, type: 3}
     - {fileID: 21300000, guid: e469cdd20ab62fa4bae899ad0cbece1c, type: 3}
+    - {fileID: 21300000, guid: 2f6ee0035b246764db50f529972a30e2, type: 3}
     - {fileID: 21300000, guid: cc1dbb4d7527b6f4db7a582485294782, type: 3}
     - {fileID: 21300000, guid: bf35957d555026b49bb960fbde71809b, type: 3}
+    - {fileID: 21300000, guid: 4c9b7baedc3ae9d4aae582d6786dc21d, type: 3}
     - {fileID: 21300000, guid: 837e5449d40a7844288abec7f204e084, type: 3}
     - {fileID: 21300000, guid: 328007b63280e544babf2ad74dbd4e5a, type: 3}
+    - {fileID: 21300000, guid: 4ddf3bc096deecd4796eede59dd33c4a, type: 3}
     - {fileID: 21300000, guid: 250f5b65ab60b47468a4cdb4d8a69de0, type: 3}
     WidthMetrics:
     - W: 287
@@ -975,6 +1068,12 @@ MonoBehaviour:
       BodyRight: 447
       SurfaceY: 43
       BodyBottom: 125
+    - W: 730
+      H: 404
+      BodyLeft: 113
+      BodyRight: 615
+      SurfaceY: 48
+      BodyBottom: 131
     - W: 894
       H: 422
       BodyLeft: 112
@@ -987,6 +1086,12 @@ MonoBehaviour:
       BodyRight: 447
       SurfaceY: 43
       BodyBottom: 125
+    - W: 730
+      H: 404
+      BodyLeft: 113
+      BodyRight: 615
+      SurfaceY: 48
+      BodyBottom: 131
     - W: 894
       H: 422
       BodyLeft: 112
@@ -999,6 +1104,12 @@ MonoBehaviour:
       BodyRight: 447
       SurfaceY: 43
       BodyBottom: 125
+    - W: 730
+      H: 404
+      BodyLeft: 113
+      BodyRight: 615
+      SurfaceY: 48
+      BodyBottom: 131
     - W: 894
       H: 422
       BodyLeft: 112
@@ -1014,12 +1125,15 @@ MonoBehaviour:
     - 8
     - 10
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
-    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000002000000020000000300000003000000
+    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000001000000020000000200000002000000030000000300000003000000
     WallTileL: {fileID: 21300000, guid: 8d8c416ac7b93b44583898454228c7f1, type: 3}
     WallTileR: {fileID: 21300000, guid: 7f7d14f9a053137469f12c4f5ea4b75e, type: 3}
     Metrics:
@@ -1774,10 +1888,13 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 04e2a61db8c357b418b99709baabd3f2, type: 3}
     - {fileID: 21300000, guid: da78844bfe4e63c49bca3f37ad7a38ec, type: 3}
     - {fileID: 21300000, guid: 4fee104ff9a80ee4ea7e35a66ddeb90e, type: 3}
+    - {fileID: 21300000, guid: 28601c87460c45046920ec3bb44e30a5, type: 3}
     - {fileID: 21300000, guid: 4d8d240f8e61fdf499123b788e6931d0, type: 3}
     - {fileID: 21300000, guid: 7ab16b42a52906e459ea93b382a82caf, type: 3}
+    - {fileID: 21300000, guid: ca40ab1b3c9e4bb4ca723ef37f5818bb, type: 3}
     - {fileID: 21300000, guid: c7e45a90000cb6040a51ebca38325631, type: 3}
     - {fileID: 21300000, guid: f2ce2c777bc31bc40837d7d47ec81c40, type: 3}
+    - {fileID: 21300000, guid: 3605f373c6cbb41498bf53d54318b98c, type: 3}
     - {fileID: 21300000, guid: ab5fdec13ef6af04fbf5de81314299a3, type: 3}
     WidthMetrics:
     - W: 270
@@ -1828,6 +1945,12 @@ MonoBehaviour:
       BodyRight: 439
       SurfaceY: 32
       BodyBottom: 109
+    - W: 713
+      H: 446
+      BodyLeft: 107
+      BodyRight: 607
+      SurfaceY: 67
+      BodyBottom: 156
     - W: 862
       H: 400
       BodyLeft: 97
@@ -1840,6 +1963,12 @@ MonoBehaviour:
       BodyRight: 439
       SurfaceY: 32
       BodyBottom: 109
+    - W: 713
+      H: 446
+      BodyLeft: 107
+      BodyRight: 607
+      SurfaceY: 67
+      BodyBottom: 156
     - W: 862
       H: 400
       BodyLeft: 97
@@ -1852,6 +1981,12 @@ MonoBehaviour:
       BodyRight: 439
       SurfaceY: 32
       BodyBottom: 109
+    - W: 713
+      H: 446
+      BodyLeft: 107
+      BodyRight: 607
+      SurfaceY: 67
+      BodyBottom: 156
     - W: 862
       H: 400
       BodyLeft: 97
@@ -1867,12 +2002,15 @@ MonoBehaviour:
     - 8
     - 10
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
-    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000002000000020000000300000003000000
+    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000001000000020000000200000002000000030000000300000003000000
     WallTileL: {fileID: 21300000, guid: 34b4381e3cab5384889368ac44811ad8, type: 3}
     WallTileR: {fileID: 21300000, guid: a76bf2aeeb1c41d4088ab6064f1ce63c, type: 3}
     Metrics:
@@ -1945,8 +2083,8 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-    - {fileID: 21300000, guid: ac9bd42c529b8e144973caa8f6b3960c, type: 3}
-    - {fileID: 21300000, guid: ff83c767d7e040c4ab57a884cc222102, type: 3}
+    - {fileID: 21300000, guid: d752904c96876fc47b6385613d70b4b6, type: 3}
+    - {fileID: 21300000, guid: cb64849a4d5504f479a8978457f578a8, type: 3}
     - {fileID: 21300000, guid: 0e1db3ccfc61ad44293c4264c72fec91, type: 3}
     - {fileID: 21300000, guid: fb2e1128964bd004d8673d1aa298f7a5, type: 3}
     - {fileID: 21300000, guid: f2943dd2926e0ac44a1de2e4a651d549, type: 3}
@@ -2156,6 +2294,17 @@ MonoBehaviour:
         BodyBottom: 100
     - Kind: 28
       Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 377825ec3b3707149b4885696ea812cc, type: 3}
+      Metric:
+        W: 387
+        H: 125
+        BodyLeft: 26
+        BodyRight: 360
+        SurfaceY: 24
+        BodyBottom: 108
+    - Kind: 28
+      Dir: -1
       WidthUnits: 3
       Sprite: {fileID: 21300000, guid: b8665ccaf6a324f4186211affb9867f3, type: 3}
       Metric:
@@ -2187,6 +2336,17 @@ MonoBehaviour:
         BodyRight: 1028
         SurfaceY: 24
         BodyBottom: 108
+    - Kind: 28
+      Dir: 1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: d26ff0f40cc9c8545835b18d29ccdad7, type: 3}
+      Metric:
+        W: 355
+        H: 153
+        BodyLeft: 10
+        BodyRight: 344
+        SurfaceY: 54
+        BodyBottom: 138
     - Kind: 28
       Dir: 1
       WidthUnits: 3
@@ -2222,6 +2382,17 @@ MonoBehaviour:
         BodyBottom: 138
     - Kind: 28
       Dir: 2
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: ef243fc445f8c8340bf6e4900cd5ff7a, type: 3}
+      Metric:
+        W: 365
+        H: 170
+        BodyLeft: 15
+        BodyRight: 349
+        SurfaceY: 72
+        BodyBottom: 155
+    - Kind: 28
+      Dir: 2
       WidthUnits: 3
       Sprite: {fileID: 21300000, guid: 8eb0a60e860f75441a4fed7656516393, type: 3}
       Metric:
@@ -2253,6 +2424,50 @@ MonoBehaviour:
         BodyRight: 1017
         SurfaceY: 72
         BodyBottom: 155
+    - Kind: 23
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 8078fc25285e90941b11fceb1e78a56c, type: 3}
+      Metric:
+        W: 357
+        H: 145
+        BodyLeft: 11
+        BodyRight: 345
+        SurfaceY: 54
+        BodyBottom: 137
+    - Kind: 23
+      Dir: 1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 1213f1ddf8870504eb050ce824eed0d7, type: 3}
+      Metric:
+        W: 357
+        H: 145
+        BodyLeft: 11
+        BodyRight: 345
+        SurfaceY: 54
+        BodyBottom: 137
+    - Kind: 23
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: cb64849a4d5504f479a8978457f578a8, type: 3}
+      Metric:
+        W: 523
+        H: 145
+        BodyLeft: 11
+        BodyRight: 511
+        SurfaceY: 54
+        BodyBottom: 137
+    - Kind: 23
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: eeacb65cd66c3724484a71f3b575da00, type: 3}
+      Metric:
+        W: 523
+        H: 145
+        BodyLeft: 11
+        BodyRight: 511
+        SurfaceY: 54
+        BodyBottom: 137
     - Kind: 23
       Dir: -1
       WidthUnits: 4
@@ -2319,6 +2534,17 @@ MonoBehaviour:
         BodyRight: 1013
         SurfaceY: 43
         BodyBottom: 126
+    - Kind: 53
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 1eba433fab014a5439a62817407e6e5d, type: 3}
+      Metric:
+        W: 389
+        H: 153
+        BodyLeft: 27
+        BodyRight: 361
+        SurfaceY: 36
+        BodyBottom: 120
     - Kind: 53
       Dir: 0
       WidthUnits: 3
@@ -2409,6 +2635,28 @@ MonoBehaviour:
         BodyBottom: 108
     - Kind: 51
       Dir: -1
+      WidthUnits: 1.5
+      Sprite: {fileID: 21300000, guid: 7fd3410093ccef44db50f218a9072523, type: 3}
+      Metric:
+        W: 266
+        H: 122
+        BodyLeft: 8
+        BodyRight: 258
+        SurfaceY: 19
+        BodyBottom: 102
+    - Kind: 51
+      Dir: 1
+      WidthUnits: 1.5
+      Sprite: {fileID: 21300000, guid: 945caf89e5714e44eb2383b8c558dd89, type: 3}
+      Metric:
+        W: 266
+        H: 122
+        BodyLeft: 7
+        BodyRight: 257
+        SurfaceY: 19
+        BodyBottom: 102
+    - Kind: 51
+      Dir: -1
       WidthUnits: 2
       Sprite: {fileID: 21300000, guid: 16b9d118dfd9ddb44a6503f0498d3678, type: 3}
       Metric:
@@ -2473,6 +2721,28 @@ MonoBehaviour:
         BodyRight: 675
         SurfaceY: 19
         BodyBottom: 102
+    - Kind: 22
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 3bd80c6ad871884499df0204eaae2c1b, type: 3}
+      Metric:
+        W: 530
+        H: 172
+        BodyLeft: 14
+        BodyRight: 515
+        SurfaceY: 81
+        BodyBottom: 165
+    - Kind: 22
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: d752904c96876fc47b6385613d70b4b6, type: 3}
+      Metric:
+        W: 530
+        H: 172
+        BodyLeft: 14
+        BodyRight: 515
+        SurfaceY: 81
+        BodyBottom: 165
     - Kind: 22
       Dir: 1
       WidthUnits: 4
@@ -2719,10 +2989,13 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 96dd6df8e77ea4e4c926705dd179af86, type: 3}
     - {fileID: 21300000, guid: fe6c21c305f027e4b87c8927dda1d720, type: 3}
     - {fileID: 21300000, guid: 0f580be6e00dec145b5c3aa812a6a8fc, type: 3}
+    - {fileID: 21300000, guid: f9d7c5f301af92145b125364a85a3afb, type: 3}
     - {fileID: 21300000, guid: d73ce313384db0c43b8c9b29ac811d79, type: 3}
     - {fileID: 21300000, guid: 7e8bb876144025f42a051e31d47600cb, type: 3}
+    - {fileID: 21300000, guid: 7d32606a7deba3a4ea125decf7343715, type: 3}
     - {fileID: 21300000, guid: 3975c1b02a422ae4a84527b8067de454, type: 3}
     - {fileID: 21300000, guid: 048f70071e5b813458108240bf4e4867, type: 3}
+    - {fileID: 21300000, guid: f265d959d44249a438325529bce8c8a7, type: 3}
     - {fileID: 21300000, guid: b45e2da51e078394e9ee232dc31262d8, type: 3}
     WidthMetrics:
     - W: 269
@@ -2773,6 +3046,12 @@ MonoBehaviour:
       BodyRight: 438
       SurfaceY: 29
       BodyBottom: 119
+    - W: 712
+      H: 400
+      BodyLeft: 105
+      BodyRight: 606
+      SurfaceY: 35
+      BodyBottom: 124
     - W: 879
       H: 402
       BodyLeft: 105
@@ -2785,6 +3064,12 @@ MonoBehaviour:
       BodyRight: 438
       SurfaceY: 29
       BodyBottom: 119
+    - W: 712
+      H: 400
+      BodyLeft: 105
+      BodyRight: 606
+      SurfaceY: 35
+      BodyBottom: 124
     - W: 879
       H: 402
       BodyLeft: 105
@@ -2797,6 +3082,12 @@ MonoBehaviour:
       BodyRight: 438
       SurfaceY: 29
       BodyBottom: 119
+    - W: 712
+      H: 400
+      BodyLeft: 105
+      BodyRight: 606
+      SurfaceY: 35
+      BodyBottom: 124
     - W: 879
       H: 402
       BodyLeft: 105
@@ -2812,12 +3103,15 @@ MonoBehaviour:
     - 8
     - 10
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
-    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000002000000020000000300000003000000
+    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000001000000020000000200000002000000030000000300000003000000
     WallTileL: {fileID: 21300000, guid: 5d8a89bdb8b571b4f9555a35fcf118b2, type: 3}
     WallTileR: {fileID: 21300000, guid: fe1e8e12f65524845abe30fbe057b9f8, type: 3}
     Metrics:
@@ -2897,12 +3191,12 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
-    - {fileID: 21300000, guid: bb1fa17a74b142c4fb985f216e5996e8, type: 3}
+    - {fileID: 21300000, guid: 39205a1e1a30a394395276246092c2ab, type: 3}
     - {fileID: 21300000, guid: cf5869838cca99e439c80e6d8e449cb6, type: 3}
     - {fileID: 21300000, guid: 5e4de1c9f72cb774caf4c5b8125f2a6d, type: 3}
-    - {fileID: 21300000, guid: eb3d2c21c4d21da43863546488110eb3, type: 3}
+    - {fileID: 21300000, guid: a0006245cf264cf48a1091bb0b8f5611, type: 3}
     - {fileID: 21300000, guid: 1a088db92f77d6047a0f2bc70dd18f7b, type: 3}
-    - {fileID: 21300000, guid: 2236f53bb5383484ab45a3dde3cd319a, type: 3}
+    - {fileID: 21300000, guid: 1b2f1f4a666781d409e58fc630db488c, type: 3}
     - {fileID: 21300000, guid: 08df92b9b875d8245be0ead6bfe9c499, type: 3}
     - {fileID: 0}
     - {fileID: 0}
@@ -2925,8 +3219,30 @@ MonoBehaviour:
     - {fileID: 21300000, guid: e6bcabed30fb5504dafb8ddd27a8cd83, type: 3}
     - {fileID: 21300000, guid: 51f895157a83fa045af5fcf30055243d, type: 3}
     - {fileID: 21300000, guid: ba67dcefbcbb9b94aa906d1a94047f81, type: 3}
-    - {fileID: 21300000, guid: 75c33c785d7d99c4fa9775aa1ed9ab42, type: 3}
+    - {fileID: 21300000, guid: 2466fb20c92ad174881f3d3b90e8aac0, type: 3}
     KindPieces:
+    - Kind: 29
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 67338a5d7e0248b4eb051c029ab32854, type: 3}
+      Metric:
+        W: 353
+        H: 126
+        BodyLeft: 9
+        BodyRight: 343
+        SurfaceY: 30
+        BodyBottom: 115
+    - Kind: 29
+      Dir: 0
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 39205a1e1a30a394395276246092c2ab, type: 3}
+      Metric:
+        W: 520
+        H: 126
+        BodyLeft: 9
+        BodyRight: 510
+        SurfaceY: 30
+        BodyBottom: 115
     - Kind: 29
       Dir: 0
       WidthUnits: 4
@@ -3114,6 +3430,72 @@ MonoBehaviour:
         BodyRight: 1009
         SurfaceY: 24
         BodyBottom: 108
+    - Kind: 34
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 0c279630d838da0408ac4ebe367f96ee, type: 3}
+      Metric:
+        W: 349
+        H: 168
+        BodyLeft: 7
+        BodyRight: 341
+        SurfaceY: 77
+        BodyBottom: 161
+    - Kind: 34
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 1b2f1f4a666781d409e58fc630db488c, type: 3}
+      Metric:
+        W: 516
+        H: 168
+        BodyLeft: 7
+        BodyRight: 508
+        SurfaceY: 77
+        BodyBottom: 161
+    - Kind: 34
+      Dir: 1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 8a87130516c15994c80db3e2f19802d7, type: 3}
+      Metric:
+        W: 349
+        H: 146
+        BodyLeft: 7
+        BodyRight: 341
+        SurfaceY: 53
+        BodyBottom: 137
+    - Kind: 34
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: be9589e0421300d4ba76df505a7e3344, type: 3}
+      Metric:
+        W: 516
+        H: 146
+        BodyLeft: 7
+        BodyRight: 508
+        SurfaceY: 53
+        BodyBottom: 137
+    - Kind: 32
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: a0006245cf264cf48a1091bb0b8f5611, type: 3}
+      Metric:
+        W: 518
+        H: 135
+        BodyLeft: 8
+        BodyRight: 509
+        SurfaceY: 29
+        BodyBottom: 112
+    - Kind: 32
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 382871524c4f1134c9bdf25428d23657, type: 3}
+      Metric:
+        W: 518
+        H: 136
+        BodyLeft: 8
+        BodyRight: 509
+        SurfaceY: 30
+        BodyBottom: 113
     - Kind: 32
       Dir: -1
       WidthUnits: 4
@@ -3224,6 +3606,28 @@ MonoBehaviour:
         BodyRight: 702
         SurfaceY: 34
         BodyBottom: 118
+    - Kind: 54
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 555e577dbf065744b8e98ebd2a488767, type: 3}
+      Metric:
+        W: 383
+        H: 180
+        BodyLeft: 24
+        BodyRight: 358
+        SurfaceY: 54
+        BodyBottom: 138
+    - Kind: 54
+      Dir: 1
+      WidthUnits: 1.3
+      Sprite: {fileID: 21300000, guid: a2f8878ff791f86449163dea1a0a5b0f, type: 3}
+      Metric:
+        W: 308
+        H: 165
+        BodyLeft: 49
+        BodyRight: 266
+        SurfaceY: 36
+        BodyBottom: 120
     - Kind: 54
       Dir: 2
       WidthUnits: 1
@@ -3367,6 +3771,39 @@ MonoBehaviour:
         BodyRight: 517
         SurfaceY: 89
         BodyBottom: 172
+    - Kind: 57
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 2466fb20c92ad174881f3d3b90e8aac0, type: 3}
+      Metric:
+        W: 526
+        H: 139
+        BodyLeft: 10
+        BodyRight: 511
+        SurfaceY: 40
+        BodyBottom: 123
+    - Kind: 57
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 874177b75d3a9764aa1be54b5538d346, type: 3}
+      Metric:
+        W: 517
+        H: 155
+        BodyLeft: 7
+        BodyRight: 508
+        SurfaceY: 56
+        BodyBottom: 140
+    - Kind: 57
+      Dir: 2
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 73d8736add9aab34cac3e923252cc8f8, type: 3}
+      Metric:
+        W: 517
+        H: 155
+        BodyLeft: 7
+        BodyRight: 508
+        SurfaceY: 56
+        BodyBottom: 140
     - Kind: 57
       Dir: -1
       WidthUnits: 4
@@ -3580,10 +4017,13 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 67b96bbe0538f1244a5b7c94f243d9c4, type: 3}
     - {fileID: 21300000, guid: a45f63b2191342a4bb7d4e3d400aaebd, type: 3}
     - {fileID: 21300000, guid: 5b1cebebce7ec3447b5b3a96de3ca7b7, type: 3}
+    - {fileID: 21300000, guid: 752492bbbda41b34eb1a0f14cdeba93f, type: 3}
     - {fileID: 21300000, guid: 268d13f1792576749a2145bda51deca6, type: 3}
     - {fileID: 21300000, guid: a6ae50e260f232d4cbb4fec0b2a18bc0, type: 3}
+    - {fileID: 21300000, guid: 67a65924bbf78b046b10cc38458cc5d9, type: 3}
     - {fileID: 21300000, guid: 81353bcc5029a45488da92be15b8d7b9, type: 3}
     - {fileID: 21300000, guid: 3c8fedcccd9cddf4f8c3e3a8c095e98d, type: 3}
+    - {fileID: 21300000, guid: fe206dcf1f1d6cb4dad20fe1e81cd52f, type: 3}
     - {fileID: 21300000, guid: e4530766fa261d44ead55b02a0d5cebd, type: 3}
     WidthMetrics:
     - W: 282
@@ -3634,6 +4074,12 @@ MonoBehaviour:
       BodyRight: 449
       SurfaceY: 40
       BodyBottom: 118
+    - W: 714
+      H: 400
+      BodyLeft: 107
+      BodyRight: 607
+      SurfaceY: 68
+      BodyBottom: 127
     - W: 880
       H: 402
       BodyLeft: 106
@@ -3646,6 +4092,12 @@ MonoBehaviour:
       BodyRight: 449
       SurfaceY: 40
       BodyBottom: 118
+    - W: 714
+      H: 400
+      BodyLeft: 107
+      BodyRight: 607
+      SurfaceY: 68
+      BodyBottom: 127
     - W: 880
       H: 402
       BodyLeft: 106
@@ -3658,6 +4110,12 @@ MonoBehaviour:
       BodyRight: 449
       SurfaceY: 40
       BodyBottom: 118
+    - W: 714
+      H: 400
+      BodyLeft: 107
+      BodyRight: 607
+      SurfaceY: 68
+      BodyBottom: 127
     - W: 880
       H: 402
       BodyLeft: 106
@@ -3673,12 +4131,15 @@ MonoBehaviour:
     - 8
     - 10
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
     - 2
+    - 3
     - 4
-    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000002000000020000000300000003000000
+    WidthKinds: 00000000000000000000000000000000000000000000000000000000010000000100000001000000020000000200000002000000030000000300000003000000
     WallTileL: {fileID: 21300000, guid: 2304a807df8213b40b5ac04d7be1d668, type: 3}
     WallTileR: {fileID: 21300000, guid: 09a30e00bfe8b7a4899cf46086280093, type: 3}
     Metrics:
@@ -3767,11 +4228,11 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 21300000, guid: c3cbc4081c03600408292984b036ecbf, type: 3}
     - {fileID: 21300000, guid: 0bbbf781baf99c244b7c2ddbfe4c9bc8, type: 3}
-    - {fileID: 21300000, guid: c42e2aee6800c5d44b7258fba56e71ff, type: 3}
+    - {fileID: 21300000, guid: 75e16002f17d5884d83a72134899b30d, type: 3}
     - {fileID: 21300000, guid: 61d8783519ce5ca42a644214e154dbd6, type: 3}
-    - {fileID: 21300000, guid: 05f89388c447d054eafe9431d062dd61, type: 3}
-    - {fileID: 21300000, guid: c6ce2f515f040b44581467c4c8028c17, type: 3}
-    - {fileID: 21300000, guid: 46c8271af92ea854891addb62e49ee6c, type: 3}
+    - {fileID: 21300000, guid: 541d61526a8d1344e94ea43cd9f76161, type: 3}
+    - {fileID: 21300000, guid: 8eecf2fda5401b74eab56f4f275f4120, type: 3}
+    - {fileID: 21300000, guid: aa0b7834a84949b488268b65846f7b05, type: 3}
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 0}
@@ -3788,7 +4249,7 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 0}
     - {fileID: 21300000, guid: 35654c8b28872ae458843330ca5b6791, type: 3}
-    - {fileID: 21300000, guid: 00dffe4895bd2ba4c938905a021673fc, type: 3}
+    - {fileID: 21300000, guid: 40c26a95c68b9814c8d12e8e3237698c, type: 3}
     - {fileID: 21300000, guid: 40b7c2bdb1e9133428a4c60c8768ef5c, type: 3}
     - {fileID: 21300000, guid: 2e73e5ee1f6654348b712a51cbb68232, type: 3}
     KindPieces:
@@ -3814,6 +4275,39 @@ MonoBehaviour:
         BodyRight: 646
         SurfaceY: 199
         BodyBottom: 253
+    - Kind: 36
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: de7c4a05d836cdd4a83783d44d4b1e12, type: 3}
+      Metric:
+        W: 357
+        H: 107
+        BodyLeft: 11
+        BodyRight: 345
+        SurfaceY: 22
+        BodyBottom: 63
+    - Kind: 36
+      Dir: 1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 84ab1c11371db7b40a968b07f7d9a8e1, type: 3}
+      Metric:
+        W: 707
+        H: 255
+        BodyLeft: 186
+        BodyRight: 520
+        SurfaceY: 175
+        BodyBottom: 219
+    - Kind: 60
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 83b3450cda98565468e6c66f3e6d4204, type: 3}
+      Metric:
+        W: 404
+        H: 174
+        BodyLeft: 34
+        BodyRight: 368
+        SurfaceY: 51
+        BodyBottom: 134
     - Kind: 60
       Dir: 0
       WidthUnits: 3
@@ -3838,6 +4332,17 @@ MonoBehaviour:
         BodyBottom: 165
     - Kind: 38
       Dir: 0
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 75e16002f17d5884d83a72134899b30d, type: 3}
+      Metric:
+        W: 525
+        H: 149
+        BodyLeft: 11
+        BodyRight: 513
+        SurfaceY: 63
+        BodyBottom: 142
+    - Kind: 38
+      Dir: 0
       WidthUnits: 5
       Sprite: {fileID: 21300000, guid: c42e2aee6800c5d44b7258fba56e71ff, type: 3}
       Metric:
@@ -3858,6 +4363,28 @@ MonoBehaviour:
         BodyRight: 1181
         SurfaceY: 63
         BodyBottom: 142
+    - Kind: 38
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 30efe9acc86155445bd2d5d46bd8bae5, type: 3}
+      Metric:
+        W: 359
+        H: 172
+        BodyLeft: 12
+        BodyRight: 346
+        SurfaceY: 62
+        BodyBottom: 160
+    - Kind: 37
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: bc49616e9222e694fa4ef0a534beaf69, type: 3}
+      Metric:
+        W: 349
+        H: 155
+        BodyLeft: 7
+        BodyRight: 341
+        SurfaceY: 26
+        BodyBottom: 106
     - Kind: 37
       Dir: 0
       WidthUnits: 3
@@ -3924,6 +4451,39 @@ MonoBehaviour:
         BodyRight: 1012
         SurfaceY: 124
         BodyBottom: 205
+    - Kind: 41
+      Dir: -1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 8eecf2fda5401b74eab56f4f275f4120, type: 3}
+      Metric:
+        W: 516
+        H: 337
+        BodyLeft: 7
+        BodyRight: 508
+        SurfaceY: 245
+        BodyBottom: 328
+    - Kind: 41
+      Dir: 1
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: cc7ed9663fdea20418038c74a538d436, type: 3}
+      Metric:
+        W: 520
+        H: 263
+        BodyLeft: 9
+        BodyRight: 510
+        SurfaceY: 163
+        BodyBottom: 246
+    - Kind: 40
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 9b80dced24924bc4980dcddeadda8bcf, type: 3}
+      Metric:
+        W: 361
+        H: 119
+        BodyLeft: 13
+        BodyRight: 347
+        SurfaceY: 27
+        BodyBottom: 112
     - Kind: 40
       Dir: 0
       WidthUnits: 2.5
@@ -3933,6 +4493,17 @@ MonoBehaviour:
         H: 117
         BodyLeft: 14
         BodyRight: 432
+        SurfaceY: 27
+        BodyBottom: 110
+    - Kind: 40
+      Dir: 0
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 541d61526a8d1344e94ea43cd9f76161, type: 3}
+      Metric:
+        W: 530
+        H: 117
+        BodyLeft: 14
+        BodyRight: 515
         SurfaceY: 27
         BodyBottom: 110
     - Kind: 40
@@ -4024,6 +4595,28 @@ MonoBehaviour:
         SurfaceY: 65
         BodyBottom: 148
     - Kind: 58
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 3ae96543395278d4bb239a2c245ed098, type: 3}
+      Metric:
+        W: 396
+        H: 186
+        BodyLeft: 30
+        BodyRight: 364
+        SurfaceY: 60
+        BodyBottom: 143
+    - Kind: 58
+      Dir: 1
+      WidthUnits: 1.6
+      Sprite: {fileID: 21300000, guid: 394b69e8f8d4c0b42872a1bf8b83e6d9, type: 3}
+      Metric:
+        W: 329
+        H: 186
+        BodyLeft: 30
+        BodyRight: 297
+        SurfaceY: 60
+        BodyBottom: 143
+    - Kind: 58
       Dir: 2
       WidthUnits: 1.2
       Sprite: {fileID: 21300000, guid: bccc769250db7374cb8e799a30b81ee5, type: 3}
@@ -4036,6 +4629,17 @@ MonoBehaviour:
         BodyBottom: 161
     - Kind: 42
       Dir: 0
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: aa0b7834a84949b488268b65846f7b05, type: 3}
+      Metric:
+        W: 516
+        H: 130
+        BodyLeft: 7
+        BodyRight: 508
+        SurfaceY: 39
+        BodyBottom: 122
+    - Kind: 42
+      Dir: 0
       WidthUnits: 5
       Sprite: {fileID: 21300000, guid: 46c8271af92ea854891addb62e49ee6c, type: 3}
       Metric:
@@ -4045,6 +4649,17 @@ MonoBehaviour:
         BodyRight: 842
         SurfaceY: 39
         BodyBottom: 122
+    - Kind: 39
+      Dir: 0
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: cec1e783612ed1f46a43886f1b2024df, type: 3}
+      Metric:
+        W: 369
+        H: 312
+        BodyLeft: 17
+        BodyRight: 351
+        SurfaceY: 220
+        BodyBottom: 305
     - Kind: 39
       Dir: 0
       WidthUnits: 3
@@ -4080,6 +4695,17 @@ MonoBehaviour:
         BodyBottom: 290
     - Kind: 59
       Dir: 0
+      WidthUnits: 3
+      Sprite: {fileID: 21300000, guid: 40c26a95c68b9814c8d12e8e3237698c, type: 3}
+      Metric:
+        W: 559
+        H: 154
+        BodyLeft: 27
+        BodyRight: 531
+        SurfaceY: 43
+        BodyBottom: 126
+    - Kind: 59
+      Dir: 0
       WidthUnits: 4.5
       Sprite: {fileID: 21300000, guid: 00dffe4895bd2ba4c938905a021673fc, type: 3}
       Metric:
@@ -4100,6 +4726,17 @@ MonoBehaviour:
         BodyRight: 1030
         SurfaceY: 40
         BodyBottom: 124
+    - Kind: 61
+      Dir: -1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: c95d8748e55aad34aa16f97d9cf22e19, type: 3}
+      Metric:
+        W: 391
+        H: 207
+        BodyLeft: 29
+        BodyRight: 363
+        SurfaceY: 95
+        BodyBottom: 178
     - Kind: 61
       Dir: -1
       WidthUnits: 3
@@ -4124,6 +4761,17 @@ MonoBehaviour:
         BodyBottom: 178
     - Kind: 61
       Dir: 1
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 0163742d1cbc91446922038fa023f0ec, type: 3}
+      Metric:
+        W: 408
+        H: 266
+        BodyLeft: 35
+        BodyRight: 369
+        SurfaceY: 142
+        BodyBottom: 225
+    - Kind: 61
+      Dir: 1
       WidthUnits: 3
       Sprite: {fileID: 21300000, guid: 35af613b68b25974584da33d0a9fca71, type: 3}
       Metric:
@@ -4146,6 +4794,17 @@ MonoBehaviour:
         BodyBottom: 225
     - Kind: 61
       Dir: 2
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: c71f29e16eb20d945b2ee3a91c087ddd, type: 3}
+      Metric:
+        W: 439
+        H: 287
+        BodyLeft: 34
+        BodyRight: 368
+        SurfaceY: 164
+        BodyBottom: 248
+    - Kind: 61
+      Dir: 2
       WidthUnits: 3
       Sprite: {fileID: 21300000, guid: a669cc1eb40258c4f9a11f6619c0fb90, type: 3}
       Metric:
@@ -4166,6 +4825,17 @@ MonoBehaviour:
         BodyRight: 786
         SurfaceY: 164
         BodyBottom: 248
+    - Kind: 61
+      Dir: 3
+      WidthUnits: 2
+      Sprite: {fileID: 21300000, guid: 581d4b5a1576fbc4496b88fee5516548, type: 3}
+      Metric:
+        W: 437
+        H: 269
+        BodyLeft: 34
+        BodyRight: 368
+        SurfaceY: 149
+        BodyBottom: 233
     - Kind: 61
       Dir: 3
       WidthUnits: 3

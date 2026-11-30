@@ -4,6 +4,58 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 395,
+      "h": 196,
+      "bodyLeft": 32,
+      "bodyRight": 366,
+      "surfaceY": 85,
+      "bodyBottom": 169,
+      "width": 2.0,
+      "file": "reg001_thornbush_left_w2.png",
+      "ppu": 167.0,
+      "kind": "thornbush",
+      "dir": -1
+    },
+    {
+      "w": 395,
+      "h": 196,
+      "bodyLeft": 28,
+      "bodyRight": 362,
+      "surfaceY": 85,
+      "bodyBottom": 169,
+      "width": 2.0,
+      "file": "reg001_thornbush_right_w2.png",
+      "ppu": 167.0,
+      "kind": "thornbush",
+      "dir": 1
+    },
+    {
+      "w": 561,
+      "h": 196,
+      "bodyLeft": 32,
+      "bodyRight": 532,
+      "surfaceY": 85,
+      "bodyBottom": 169,
+      "width": 3.0,
+      "file": "reg001_thornbush_left_w3.png",
+      "ppu": 166.667,
+      "kind": "thornbush",
+      "dir": -1
+    },
+    {
+      "w": 561,
+      "h": 196,
+      "bodyLeft": 28,
+      "bodyRight": 528,
+      "surfaceY": 85,
+      "bodyBottom": 169,
+      "width": 3.0,
+      "file": "reg001_thornbush_right_w3.png",
+      "ppu": 166.667,
+      "kind": "thornbush",
+      "dir": 1
+    },
+    {
       "w": 729,
       "h": 196,
       "bodyLeft": 32,

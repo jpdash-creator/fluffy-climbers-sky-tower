@@ -155,8 +155,12 @@ namespace FluffyClimbers.Gameplay
             return t;
         }
 
+        /// <summary>The run this HUD was built for (the pause pop-up reads it).</summary>
+        RunSession run;
+
         public void Build(RunSession session, ArtCatalog catalog)
         {
+            run = session;
             mirror = GameSettings.LeftHanded;
             art = catalog;
             canvas = UiKit.CreateCanvas("RunHud", 10);
@@ -1052,20 +1056,6 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
-        public void ShowPause(string title = "Paused")
-        {
-            // Sized to its content (title + one row of icon buttons with captions, no empty middle) and with ONE way to resume: the Resume button
-            // (no extra X). Buttons are at least 48 dp on this device.
-            OpenOverlay(title, TitleAndRowHeight(150f), false);
-            OnClose = () => { if (OnResume != null) OnResume(); };
-            // Four equal round buttons (owner issue 15.3): resume, restart, shop (opens over the paused run) and home.
-            OverlayRow(
-                MakeAct("Resume", "Resume", 1, ToyKit.Get("icon_play"), 150f, () => { if (OnResume != null) OnResume(); }),
-                MakeAct("Restart", "Restart", 0, Glyphs.Restart, 150f, () => { if (OnRetry != null) OnRetry(); }),
-                MakeAct("Shop", "Shop", 0, ToyKit.Get("icon_shop"), 150f, OpenShop),
-                MakeAct("Home", "Level select", 2, ToyKit.Get("icon_home"), 150f, () => { if (OnMenu != null) OnMenu(); }));
-        }
-
         // ---------------- shop over the paused run ----------------
 
         RectTransform shopRoot, shopPopup;
@@ -1184,103 +1174,6 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(t.rectTransform);
         }
 
-        /// <summary>Names and texts of the "Rival won!" labels (tests).</summary>
-        public const string ProgressLabelName = "ProgressLabel", RivalLostCaptionName = "RivalResultCaption", RivalLostCaption = "Race lost";
-
-        /// <summary>
-        /// Run failed. ONE line with [Watch Ad] (always while the run has an ad revive left; dimmed when no ad is loaded) next to [gem icon + 5 or 10]; schedule in <see cref="RevivePolicy"/>.
-        /// Retry, Shop and Home stay one tap away (the revive never blocks the retry). Every revive button carries an icon and a text (ad length or price).
-        /// </summary>
-        public void ShowFailed(RunSession s, int gems, bool adReady)
-        {
-            // The Watch Ad button is ALWAYS shown while the schedule still has an ad revive (owner 2026-11-10); without a loaded ad it is dimmed and a tap explains why.
-            // A One Life level offers NO revive at all (owner Final Change 1, 2026-11-22): RunSession.CanRevive is false there, so neither button is built; Retry stays one tap (CUX-7).
-            adHint = null;
-            bool offerAd = s.AdReviveOffered;
-            bool adDim = offerAd && !adReady && !s.AdRewardPending;
-            bool offerGems = s.CanRevive;
-            float hintH = adDim ? AdHintH + 8f : 0f;   // reserved line above the revive row for the "Ad not ready" message (hidden until the player taps)
-            // Compact popup (owner 2026-11-02): title, result pills, progress bar, then ONE line with the ad and gem buttons next to each other, then the action row.
-            // The height follows the real content: the action row grows with big touch targets / 130 percent text, the revive line with the touch size.
-            string reason = s.FailReason;   // a special rule ended the run or forbids the revive: one line under the progress bar
-            float contentBottom = reason != null ? 505f : 395f;   // from the top of the panel: end of the progress bar (or of the reason line)
-            bool rivalLostIcon = s.RivalWon && ToyKit.Get("icon_rival_lost") != null;   // "Rival won!": the grey flag badge under the reason (owner Final Change 6, batch 7)
-            float iconY = contentBottom + 10f;
-            if (rivalLostIcon) contentBottom += RivalResultIconRoom;
-            float reviveH = ReviveButtonH;
-            float actionTop = ButtonY + ButtonSizeFor(150f);   // from the bottom of the panel: top of the action buttons
-            float reviveY = actionTop + 24f;
-            OpenOverlay(s.FailTitle, contentBottom + 30f + (offerGems ? reviveH + 24f + hintH : 0f) + actionTop);
-            AudioManager.Play(Sfx.Fail);
-            OnClose = () => { if (OnMenu != null) OnMenu(); };
-            Transform panel = PanelOf();
-            // How far you got: tower = the floor reached, flag = the goal, and a bar between the ground and the flag.
-            int target = Mathf.Max(1, s.Spec.TargetRow());
-            RectTransform row = ToyKit.PillRow(panel, "Result", 215f, 104f);
-            ToyKit.InfoPill(row, ToyKit.Get("icon_tower"), s.State.Row.ToString(), Color.white, 270f, 104f);
-            ToyKit.InfoPill(row, ToyKit.Get("icon_flag"), target.ToString(), new Color(1f, 0.95f, 0.6f), 270f, 104f);
-            ProgressBar(panel, 345f, s.State.Row / (float)target, s.RivalWon ? "Your climb: " + s.State.Row + " of " + target : null);
-            if (reason != null)
-            {
-                // The reason, crisp and centred under the progress bar.
-                Text why = UiKit.AddText(panel, "Reason", reason, 38, Theme.Ink, TextAnchor.MiddleCenter, true);
-                why.fontStyle = FontStyle.Italic;
-                UiKit.Place((RectTransform)why.transform, new Vector2(0.5f, 1f), new Vector2(0f, -415f), new Vector2(780f, 90f));
-            }
-            if (rivalLostIcon)
-            {
-                // the grey flag badge with its words beside it (Final Bugs 2 #41): badge left of the middle, caption right of it, same height as before
-                AddRivalResultIcon(panel, "icon_rival_lost", iconY);
-                RectTransform badge = (RectTransform)panel.Find(RivalResultIconName);
-                badge.anchoredPosition = new Vector2(-120f, -iconY);
-                Text cap = UiKit.AddText(panel, RivalLostCaptionName, RivalLostCaption, 44, Theme.Ink, TextAnchor.MiddleLeft, true);
-                UiKit.OnPanel(cap);
-                cap.horizontalOverflow = HorizontalWrapMode.Overflow;
-                UiKit.Place((RectTransform)cap.transform, new Vector2(0.5f, 1f), new Vector2(100f, -iconY), new Vector2(300f, RivalResultIconSize));
-                cap.rectTransform.pivot = new Vector2(0.5f, 1f);
-            }
-            if (offerGems)
-            {
-                // ONE line, two equal buttons side by side (ad left, gems right; a lone gem button is centred and wider). Schedule: RevivePolicy.
-                float w = offerAd ? ReviveBtnW : ReviveBtnWSolo;
-                float step = ReviveBtnW + ReviveGap;
-                int cost = s.NextReviveCost;
-                if (offerAd)
-                {
-                    // The Ads icon replaces the "Watch Ad" text (owner 2026-11-17); a revive whose ad was already watched keeps the word FREE.
-                    bool adIconOnly = !s.AdRewardPending;
-                    string adLabel = s.AdRewardPending ? "FREE" : "";
-                    string adA11y = s.AdRewardPending ? "Revive for free, ad watched" : (adDim ? "Watch an ad to revive, not ready yet" : "Watch an ad to revive");
-                    Button adBtn = ReviveButton(panel, adLabel, adA11y, ToyKit.AdsIcon, 1, -step * 0.5f, reviveY, w, () => { if (OnReviveAd != null) OnReviveAd(); }, adIconOnly);
-                    if (adDim)
-                    {
-                        // Dimmed, never hidden or disabled: the tap still reaches RunController, which starts an ad load and calls ShowAdNotReady.
-                        Image bi = adBtn.GetComponent<Image>();
-                        if (bi != null) bi.color = new Color(0.55f, 0.55f, 0.55f, 0.85f);
-                        Text bt = adBtn.GetComponentInChildren<Text>();
-                        Image adIc = adBtn.transform.Find("Icon") != null ? adBtn.transform.Find("Icon").GetComponent<Image>() : null;
-                        if (adIc != null) adIc.color = new Color(1f, 1f, 1f, 0.6f);
-                        if (bt != null) bt.color = new Color(0.10f, 0.06f, 0.14f, 0.8f);
-                        Text hint = UiKit.AddText(panel, "AdHint", AdNotReadyText, 38, Theme.Ink, TextAnchor.MiddleCenter, true);
-                        hint.fontStyle = FontStyle.Bold;
-                        UiKit.Place((RectTransform)hint.transform, new Vector2(0.5f, 0f), new Vector2(0f, reviveY + reviveH + 8f + AdHintH * 0.5f), new Vector2(780f, AdHintH));
-                        hint.gameObject.SetActive(false);
-                        adHint = hint;
-                    }
-                }
-                // Too few gems: the button stays enabled and opens the Gems tab of the shop; the revive is taken by tapping again.
-                ReviveButton(panel, cost.ToString(), "Revive for " + cost + " gems", ToyKit.Get("icon_gem"), 0, offerAd ? step * 0.5f : 0f, reviveY, w, () =>
-                {
-                    if (GameSession.Progress != null && GameSession.Progress.Gems < cost) OpenShopTab(ShopScreen.TabGems);
-                    else if (OnRevive != null) OnRevive();
-                });
-            }
-            OverlayRow(
-                MakeAct("Retry", "Try again", 1, Glyphs.Restart, 150f, () => { if (OnRetry != null) OnRetry(); }),
-                MakeAct("Shop", "Shop", 0, ToyKit.Get("icon_shop"), 150f, OpenShop),
-                MakeAct("Home", "Level select", 2, ToyKit.Get("icon_home"), 150f, () => { if (OnMenu != null) OnMenu(); }));
-        }
-
         // Revive line geometry (reference px, panel is 860 wide): two buttons of 380 and a 20 gap fill 780; both are far above the 48 dp / 8 dp rules.
         const float ReviveBtnW = 380f, ReviveBtnWSolo = 520f, ReviveGap = 20f;
         static float ReviveButtonH { get { return Mathf.Max(130f, UiKit.MinTouchRef); } }
@@ -1330,48 +1223,6 @@ namespace FluffyClimbers.Gameplay
             return b;
         }
 
-        /// <summary>Names of the best-floors and crown (score) values of the Endless / Time Attack game over (tests).</summary>
-        public const string GameOverBestName = "BestFloorsValue", GameOverCrownName = "CrownScoreValue";
-
-        /// <summary>
-        /// Endless game over (and the end of a 3:00 Time Attack): floor, best (or NEW BEST), score and coins paid; then (doc 46) the run Time (the time survived, or the full 3:00), the Pace
-        /// and the difference to the previous best, and the NEW BEST badge. No revive in endless. Try again starts a new tower.
-        /// </summary>
-        public void ShowEndlessFailed(RunSession s, EndlessReward r)
-        {
-            RecordResult rec = LastRecord(true);
-            bool ta = s.IsTimeAttack;
-            ResultTiming timing = ResultTiming.For(s, rec, true, r.NewBest);
-            float contentEnd = 670f + timing.TailHeight;
-            float actionTop = ButtonY + ButtonSizeFor(150f);
-            OpenOverlay(ta ? (s.TimeUp ? "Time up!" : "You fell!") : "You fell!", contentEnd + 20f + actionTop);
-            OnClose = () => { if (OnMenu != null) OnMenu(); };
-            Transform panel = PanelOf();
-            Transform endTitle = panel.Find("Title");
-            if (endTitle != null) { var etr = (RectTransform)endTitle; etr.anchoredPosition = new Vector2(0f, etr.anchoredPosition.y); etr.sizeDelta = new Vector2(540f, etr.sizeDelta.y); }   // centred on the panel (the frame shifts it 30 left to leave room for the X)
-            RectTransform row1 = ToyKit.PillRow(panel, "Result", 215f, 104f);
-            ToyKit.InfoPill(row1, ToyKit.Get("icon_tower"), r.Floors.ToString(), Color.white, 270f, 104f);
-            // Final Bugs 2 #23/#25: best floors use the tower icon and say "Best" (Endless: the region's best; Time Attack: its OWN best), and the crown is always the score.
-            Text bestPill = ToyKit.InfoPill(row1, ToyKit.Get("icon_tower"), "Best " + (r.NewBest ? r.Floors : r.BestBefore), new Color(1f, 0.9f, 0.4f), 380f, 104f);
-            bestPill.name = GameOverBestName;
-            bestPill.resizeTextForBestFit = true;   // a five digit floor still fits the pill
-            bestPill.horizontalOverflow = HorizontalWrapMode.Wrap;
-            bestPill.verticalOverflow = VerticalWrapMode.Truncate;
-            bestPill.resizeTextMinSize = 28;
-            bestPill.resizeTextMaxSize = 50;
-            RectTransform row2 = ToyKit.PillRow(panel, "Result2", 335f, 104f);
-            Text crownPill = ToyKit.InfoPill(row2, ToyKit.Get("icon_crown"), CrownScore.FromScore(s.State.Score, s.Mode).ToString(), Color.white, 270f, 104f);
-            crownPill.name = GameOverCrownName;
-            ToyKit.InfoPill(row2, art != null ? art.CoinIcon : null, "+" + r.Coins, new Color(1f, 0.92f, 0.5f), 270f, 104f);
-            timing.Build(panel, 450f, 560f, 670f);
-            OverlayRow(
-                MakeAct("Retry", "Try again", 1, Glyphs.Restart, 150f, () => { if (OnRetry != null) OnRetry(); }),
-                MakeAct("Shop", "Shop", 0, ToyKit.Get("icon_shop"), 150f, OpenShop),
-                MakeAct("Home", "Level select", 2, ToyKit.Get("icon_home"), 150f, () => { if (OnMenu != null) OnMenu(); }));
-            FitPanelToSafeArea();
-            AddUnrankedNote();
-        }
-
         public void ShowResults(RunSession s, RewardResult reward, bool hasNext, bool doubleOffer = false)
         {
             RecordResult rec = LastRecord(false);
@@ -1391,7 +1242,11 @@ namespace FluffyClimbers.Gameplay
             bool earned2 = showCombo || reward.FirstClear || !string.IsNullOrEmpty(reward.UnlockedRegionId);
             float rowsH = (earned2 ? 2f : 1f) * PillPitch + 2f * PillPitch - SectionGap;   // 6 px gaps between the pill rows; the ribbons start right under the pace row
             float actionTopL = ButtonY + ButtonSizeFor(150f);
-            float fixedH = yMedals + rowsH + 12f + actionTopL;
+            // "Not ranked: no connection" is a line of the panel, budgeted like every other row (it used to be a small box under the panel).
+            string note = UnrankedNote;
+            UnrankedNote = null;
+            float noteH = string.IsNullOrEmpty(note) ? 0f : NoteH + 8f;
+            float fixedH = yMedals + rowsH + noteH + 12f + actionTopL;
             // "Double the coins" (rewarded ad, owner 2026-11-17): its own row between the earned rows and the action row, sized by the real touch minimum and shown only when an ad is ready.
             float dblRow = doubleOffer ? DoubleCoinsRowH : 0f;
             // Final Bugs 2: the x2 offer is never dropped on a short screen. The popup gives up room in this order until it fits the safe area: one ribbon instead of two,
@@ -1456,6 +1311,7 @@ namespace FluffyClimbers.Gameplay
                 if (!string.IsNullOrEmpty(reward.UnlockedRegionId)) ToyKit.InfoPill(row2, ToyKit.Get("icon_flag"), "New", new Color(0.7f, 1f, 0.75f), 270f, PillH);
             }
             timing.Build(panel, yTime, yTime + PillPitch, yTail);
+            if (noteH > 0f) PopupLine(panel, UnrankedLineName, note, yTail + timing.TailHeight + 4f, 780f, NoteH);
             doubleCoinsButton = null;
             doubleCoinsCaption = null;
             if (doubleOffer && !doubleInRow)
@@ -1494,7 +1350,6 @@ namespace FluffyClimbers.Gameplay
             }
             else OverlayRow(next, again, home);
             FitPanelToSafeArea();
-            AddUnrankedNote();
         }
 
         public const string DoubleCoinsButtonName = "DoubleCoins";
@@ -1522,32 +1377,13 @@ namespace FluffyClimbers.Gameplay
             if (doubleCoinsButton != null) doubleCoinsButton.gameObject.SetActive(false);
         }
 
+        /// <summary>Set by RunController before the end card: "Not ranked: no connection" when the run began without a server ticket (owner item 11). Cleared once drawn (a line inside the panel).</summary>
+        public string UnrankedNote;
+
         /// <summary>
         /// Guard for tall popups (CUX-3): centres the overlay panel in the safe area. It NEVER scales the panel: scaling shrank the buttons and the close X below 48 dp. The callers budget the height
         /// from the real line heights instead (compact rows); if a panel is still taller than the safe area the overflow is logged so the layout test and the owner see it.
         /// </summary>
-        /// <summary>Set by RunController before the end card: "Not ranked: no connection" when the run began without a server ticket (owner item 11). Cleared once drawn.</summary>
-        public string UnrankedNote;
-
-        /// <summary>A small one-line note with its own dark backing at the bottom of the safe area, OUTSIDE the result panel, so it never overlaps the panel content (CUX-3).</summary>
-        void AddUnrankedNote()
-        {
-            string note = UnrankedNote;
-            UnrankedNote = null;
-            if (string.IsNullOrEmpty(note) || overlay == null) return;
-            Rect sa = UiKit.SafeAreaNormalized();
-            Vector2 canvasSize = UiKit.CanvasSizeRef();
-            Image back = UiKit.AddPanel(overlay, "UnrankedNote", new Color(0.08f, 0.10f, 0.2f, 0.92f));
-            var br = (RectTransform)back.transform;
-            br.anchorMin = br.anchorMax = new Vector2(0.5f, 0f);
-            br.pivot = new Vector2(0.5f, 0f);
-            br.sizeDelta = new Vector2(640f, 72f);
-            br.anchoredPosition = new Vector2(0f, sa.yMin * canvasSize.y + 24f);
-            Text t = UiKit.AddText(br, "Text", note, 36, Color.white);
-            var tr = (RectTransform)t.transform;
-            tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one; tr.offsetMin = new Vector2(16f, 0f); tr.offsetMax = new Vector2(-16f, 0f);
-        }
-
         void FitPanelToSafeArea()
         {
             Transform p = overlay != null ? overlay.Find("Panel") : null;

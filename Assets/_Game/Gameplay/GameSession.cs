@@ -26,7 +26,7 @@ namespace FluffyClimbers.Gameplay
         public int Ticks;
         /// <summary>Pace as the exact ratio PaceNumerator floors in PaceDenominator ticks (plat/s = numerator x 60 / denominator; use TimeRecords.FormatPace(PaceNumerator, PaceDenominator)).</summary>
         public int PaceNumerator, PaceDenominator;
-        /// <summary>The run used a revive (no record, no medal).</summary>
+        /// <summary>The run used a revive (it counts like any other run).</summary>
         public bool Revived;
         /// <summary>What RecordRun reported: new bests, deltas against the previous bests, medal. Null when records were not applied (failed level).</summary>
         public RecordResult Record;
@@ -190,6 +190,7 @@ namespace FluffyClimbers.Gameplay
             GameSettings.ApplyTextScale();
             Repo = ContentRepository.LoadFromResources();
             Progress = new ProgressService(Repo, new FileSaveStore(Path.Combine(Application.persistentDataPath, "save.json")), PlayableRegions);
+            EndlessSettlement.Recover(Progress);   // an Endless / Time Attack game over the app was closed on is paid and recorded now
             Art = Resources.Load<ArtCatalog>("ArtCatalog");
             ToyKit.ApplyTo(Art);
             Initialized = true;
@@ -200,6 +201,7 @@ namespace FluffyClimbers.Gameplay
         {
             Repo = ContentRepository.LoadFromResources();
             Progress = new ProgressService(Repo, store, PlayableRegions);
+            EndlessSettlement.Discard();
             Art = art ?? Resources.Load<ArtCatalog>("ArtCatalog");
             ToyKit.ApplyTo(Art);
             CurrentLevelId = null;

@@ -91,20 +91,26 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 2.1 Squish Cap
 
         [Fact]
-        public void SquishCap_SinksPoint35UnitsInPoint8SecondsAndTheChargedJumpIs1Point45Times()
+        public void SquishCap_PulsesAllTheTimeAndTheJumpIsChargedAfterHalfASecond()
         {
+            // owner 2026-11-30: it pulses by itself; the high jump (x1.45) is charged after 0.5 s of standing
             Sim sim = World(Start(), P(1, 1, PlatformKind.SquishCap, 500, 300, 600));
+            SimConfig cfg = sim.Cfg;
             SimState s = Stand(sim, 1);
-            Steps(sim, ref s, 24);
-            Assert.InRange(3.0 - D(s.Y), 0.16, 0.19);   // half way
-            Steps(sim, ref s, 60);
-            Assert.True(s.Grounded);
-            Assert.InRange(3.0 - D(s.Y), 0.345, 0.351); // fully sunk
-            Assert.Equal(sim.SquishSink(s, 1).Raw, (Fx.FromInt(3) - s.Y).Raw);
-
-            SimConfig cfg = new SimConfig();
+            double lo = 99, hi = -99;
+            for (int t = 0; t < 180; t++)
+            {
+                sim.Step(ref s, 0);
+                Assert.True(s.Grounded && s.GroundId == 1);
+                double sink = 3.0 - D(sim.PlatformY(1, s.Tick));
+                Assert.InRange(3.0 - D(s.Y) - sink, -0.001, 0.001);   // the hero rides the pulse
+                lo = Math.Min(lo, sink); hi = Math.Max(hi, sink);
+            }
+            Assert.InRange(lo, -0.001, 0.01);
+            Assert.InRange(hi, 0.34, 0.351);
             SimState quick = Stand(sim, 1), charged = Stand(sim, 1);
-            Steps(sim, ref charged, 60);
+            Steps(sim, ref charged, cfg.SquishChargeTicks);
+            Assert.Equal(30, cfg.SquishChargeTicks);
             sim.Step(ref quick, SimInput.Jump);
             sim.Step(ref charged, SimInput.Jump);
             double a = D(quick.Vy + cfg.Gravity), b = D(charged.Vy + cfg.Gravity);   // launch speeds (gravity of the jump tick added back)
@@ -130,58 +136,50 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 2.2 Sprout Lift
 
         [Fact]
-        public void SproutLift_Rises1Point6UnitsIn1Point2SecondsStaysWhileStoodOnAndSinksBackWhenEmpty()
+        public void SproutLift_GrowsAndSinksAllTheTimeAndCarriesTheRider()
         {
+            // owner 2026-11-30: it moves whether or not anyone stands on it
             Sim sim = World(Start(), P(1, 1, PlatformKind.SproutLift, 500, 300, 400));
-            SimState s = Drop(sim, 1, 500, 100);
+            SimState s = Drop(sim, 1, 500, 200);
             StepUntilGrounded(sim, ref s, 1);
-            Steps(sim, ref s, 36);
-            Assert.InRange(D(s.Y) - 3.0, 0.75, 0.85);
-            Steps(sim, ref s, 40);
-            Assert.InRange(D(s.Y) - 3.0, 1.58, 1.62);
-            Steps(sim, ref s, 200);
-            Assert.True(s.Grounded);
-            Assert.InRange(D(s.Y) - 3.0, 1.58, 1.62);   // stays up while stood on
-            Assert.Equal(sim.PlatformY(1, s.Tick, s.CrumbleTick).Raw, s.Y.Raw);
-
-            // jump off: the empty sprout sinks 1.6 u in 1.0 s (120 percent of the rise speed)
-            sim.Step(ref s, SimInput.Jump);
-            Assert.False(s.Grounded);
-            int left = s.Tick;
-            Assert.True(s.CrumbleTick[1] < -1, "released state");
-            Assert.InRange(D(sim.PlatformY(1, left + 30, s.CrumbleTick)) - 3.0, 0.75, 0.85);
-            Assert.Equal(Fx.FromInt(3).Raw, sim.PlatformY(1, left + 60, s.CrumbleTick).Raw);
-            Assert.Equal(Fx.FromInt(3).Raw, sim.PlatformY(1, left + 600, s.CrumbleTick).Raw);
+            double lo = 99, hi = -99;
+            for (int t = 0; t < 2 * sim.Cfg.SproutPeriodTicks; t++)
+            {
+                sim.Step(ref s, 0);
+                Assert.True(s.Grounded && s.GroundId == 1);
+                Assert.Equal(sim.PlatformY(1, s.Tick, s.CrumbleTick).Raw, s.Y.Raw);
+                Assert.Equal(sim.PlatformY(1, s.Tick).Raw, s.Y.Raw);
+                lo = Math.Min(lo, D(s.Y) - 3.0); hi = Math.Max(hi, D(s.Y) - 3.0);
+            }
+            Assert.InRange(lo, -0.001, 0.05);
+            Assert.InRange(hi, 1.55, 1.601);
         }
 
         [Fact]
-        public void SproutLift_AFallingPlayerLandsOnTheRisenAndSinkingSurfaceAndTheRiseContinuesFromThere()
+        public void SproutLift_AFallingPlayerLandsOnTheMovingSurfaceAtAnyMomentOfItsCycle()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.SproutLift, 500, 300, 400));
-            SimState s = Drop(sim, 1, 500, 100);
-            StepUntilGrounded(sim, ref s, 1);
-            Steps(sim, ref s, 100);
-            sim.Step(ref s, SimInput.Jump);
-            // fall back onto the same sprout while it is still partly risen
-            for (int i = 0; i < 300 && !s.Grounded; i++) sim.Step(ref s, 0);
-            Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.Equal(sim.PlatformY(1, s.Tick, s.CrumbleTick).Raw, s.Y.Raw);
-            Assert.True(s.CrumbleTick[1] >= 0, "occupied state again");
-            Steps(sim, ref s, 100);
-            Assert.InRange(D(s.Y) - 3.0, 1.58, 1.62);
+            for (int start = 0; start < sim.Cfg.SproutPeriodTicks; start += 7)
+            {
+                SimState s = Drop(sim, 1, 500, 300);
+                s.Tick = start;
+                for (int i = 0; i < 300 && !s.Grounded; i++) sim.Step(ref s, 0);
+                Assert.True(s.Grounded && s.GroundId == 1, "start tick " + start);
+                Assert.Equal(sim.PlatformY(1, s.Tick).Raw, s.Y.Raw);
+            }
         }
 
         [Fact]
-        public void SproutLift_WalkingOffAlsoReleasesIt()
+        public void SproutLift_WalkingOffIsAnOrdinaryFallAndTheSproutKeepsItsClock()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.SproutLift, 500, 300, 200));
-            SimState s = Drop(sim, 1, 580, 100);
+            SimState s = Drop(sim, 1, 580, 200);
             StepUntilGrounded(sim, ref s, 1);
             Steps(sim, ref s, 30);
             for (int i = 0; i < 60 && s.GroundId == 1 && s.Grounded; i++) sim.Step(ref s, SimInput.Right);
             Assert.False(s.Grounded && s.GroundId == 1);
-            Assert.True(s.CrumbleTick[1] < -1);
             Assert.False(s.Dead);
+            Assert.Equal(sim.PlatformY(1, s.Tick + 50).Raw, sim.PlatformY(1, s.Tick + 50, s.CrumbleTick).Raw);
         }
 
         [Fact]
@@ -218,7 +216,7 @@ namespace FluffyClimbers.Simulation.Tests
                 {
                     sim.Step(ref s, 0);
                     if (D(s.Vy) > vyMax) vyMax = D(s.Vy);
-                    worstFall[variant] = Math.Min(worstFall[variant], D(s.Vy));
+                    if (variant == 1 || s.FloatTicks > 0) worstFall[variant] = Math.Min(worstFall[variant], D(s.Vy));   // the puff is capped while its window runs
                     n++;
                 }
                 airTicks[variant] = n;
@@ -237,7 +235,10 @@ namespace FluffyClimbers.Simulation.Tests
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 600));
             SimState a = Stand(sim, 1), b = Stand(plain, 1);
             sim.Step(ref a, SimInput.Jump); plain.Step(ref b, SimInput.Jump);
-            while (a.Vy > Fx.Zero) { Assert.Equal(b.Vy.Raw, a.Vy.Raw); Assert.Equal(b.Y.Raw, a.Y.Raw); sim.Step(ref a, 0); plain.Step(ref b, 0); }
+            // owner 2026-11-30: the launch is x1.12; gravity on the way up is normal
+            SimConfig launch = new SimConfig();
+            Assert.InRange(D(a.Vy + launch.Gravity) / D(b.Vy + launch.Gravity), 1.119, 1.121);
+            while (b.Vy > Fx.Zero) { int av = a.Vy.Raw, bv = b.Vy.Raw; sim.Step(ref a, 0); plain.Step(ref b, 0); Assert.Equal(bv - b.Vy.Raw, av - a.Vy.Raw); }
             Assert.True(a.FloatTicks > 0 || a.Grounded);
             // the window runs while falling: 72 slow ticks, then normal gravity again
             SimConfig cfg = new SimConfig();
@@ -498,24 +499,32 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 2.7 Spore Pop
 
         [Fact]
-        public void SporePop_SwellsFor1Point2SecondsThenFlingsAStandingPlayer2UnitsUpAndAboutThreeTowardItsDir()
+        public void SporePop_PopsByItselfEveryTwoAndAHalfSecondsAndFlingsAStandingPlayer()
         {
+            // owner 2026-11-30: its own clock, 2.5 s; swell, pop, flat
             foreach (int dir in new[] { 1, -1 })
             {
                 Sim sim = World(Start(), P(1, 1, PlatformKind.SporePop, 500, 300, 600, dir: dir));
+                SimConfig cfg = sim.Cfg;
+                Assert.Equal(150, cfg.SporePopCycleTicks);
+                Platform p = sim.Platforms[1];
+                int pop = 300;
+                while (sim.SporePopClock(in p, pop) != 0) pop++;
+                Assert.Equal(2, sim.SporePopPhase(1, pop, null));
+                Assert.Equal(2, sim.SporePopPhase(1, pop + cfg.SporePopFlatTicks - 1, null));
+                Assert.Equal(0, sim.SporePopPhase(1, pop + cfg.SporePopFlatTicks, null));
+                Assert.Equal(1, sim.SporePopPhase(1, pop - cfg.SporePopTicks, null));
+                Assert.Equal(1, sim.SporePopPhase(1, pop - 1, null));
+                Assert.Equal(0, sim.SporePopPhase(1, pop - cfg.SporePopTicks - 1, null));
+
                 SimState s = Drop(sim, 1, 500, 100);
+                s.Tick = pop - 90;
                 StepUntilGrounded(sim, ref s, 1);
-                int land = s.Tick;
-                int[] c = s.CrumbleTick;
-                Assert.Equal(land, c[1]);
-                Assert.Equal(1, sim.SporePopPhase(1, land + 71, c));
-                Assert.Equal(2, sim.SporePopPhase(1, land + 72, c));
-                Assert.Equal(2, sim.SporePopPhase(1, land + 191, c));
-                Assert.Equal(0, sim.SporePopPhase(1, land + 192, c));
-                while (s.Tick < land + 71) sim.Step(ref s, 0);
+                while (s.Tick < pop - 1) sim.Step(ref s, 0);
                 Assert.True(s.Grounded);
                 Assert.Equal(0, s.SporePops);
-                sim.Step(ref s, 0);   // tick land + 72
+                sim.Step(ref s, 0);
+                if (s.Grounded) sim.Step(ref s, 0);
                 Assert.False(s.Grounded);
                 Assert.Equal(1, s.SporePops);
                 Assert.True(s.Vy > Fx.Zero);
@@ -529,28 +538,19 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void SporePop_LeavingBeforeThePopCostsNothingAndALandingDuringTheFlatPhaseStartsNoCountdown()
+        public void SporePop_LeavingBeforeThePopCostsNothingAndALandingNeverChangesItsClock()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.SporePop, 500, 300, 600, dir: 1));
+            Platform p = sim.Platforms[1];
+            int pop = 300;
+            while (sim.SporePopClock(in p, pop) != 0) pop++;
             SimState s = Drop(sim, 1, 500, 100);
+            s.Tick = pop + 10;   // lands in the flat time after a pop
             StepUntilGrounded(sim, ref s, 1);
-            Steps(sim, ref s, 40);
-            sim.Step(ref s, SimInput.Jump);
-            Steps(sim, ref s, 300);
+            sim.Step(ref s, SimInput.Jump | SimInput.Right);
+            for (int i = 0; i < 300; i++) sim.Step(ref s, s.X < Fx.FromRatio(92, 10) ? SimInput.Right : 0);
             Assert.Equal(0, s.SporePops);
-            Assert.False(s.Dead);
-
-            // after a pop the flat platform is still solid; landing on it again does not restart the countdown until the flat phase is over
-            SimState t = Drop(sim, 1, 500, 100);
-            StepUntilGrounded(sim, ref t, 1);
-            int land = t.CrumbleTick[1];
-            Steps(sim, ref t, 75);
-            Assert.Equal(1, t.SporePops);
-            for (int i = 0; i < 300 && !(t.Grounded && t.GroundId == 1); i++) sim.Step(ref t, 0);
-            Assert.True(t.Grounded && t.GroundId == 1);
-            if (t.Tick < land + 192) Assert.Equal(land, t.CrumbleTick[1]);
-            Steps(sim, ref t, 250);
-            Assert.True(t.Dead == false);
+            for (int t = pop; t < pop + 450; t += 11) Assert.Equal(sim.SporePopPhase(1, t, null), sim.SporePopPhase(1, t, s.CrumbleTick));
         }
 
         [Fact]

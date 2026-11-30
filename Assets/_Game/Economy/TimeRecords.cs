@@ -454,7 +454,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Gameplay mode index 0..4 (GameSettings.Difficulty).</summary>
         public int Mode;
         public string GameVersion = "";
-        /// <summary>The run used a revive: it never sets a best Time or Pace and earns no medal.</summary>
+        /// <summary>The run used a revive. Information only: a revived run counts like any other (owner 2026-11-10 for levels, 2026-11-30 for Endless and Time Attack).</summary>
         public bool Revived;
         /// <summary>Run-length encoded per-tick inputs (<see cref="InputCodec"/>), about 1 to 3 KB. Empty when not recorded.</summary>
         public byte[] Inputs = new byte[0];
@@ -474,8 +474,8 @@ namespace FluffyClimbers.Economy
         public PaceValue Pace { get { return new PaceValue(Floors, Ticks); } }
         public int PaceHundredths { get { return TimeRecords.PaceHundredths(Floors, Ticks); } }
         public int PaceMilli { get { return TimeRecords.PaceMilli(Floors, Ticks); } }
-        /// <summary>The numbers are usable for a record: floors and time are positive and no revive was used.</summary>
-        public bool Counts { get { return !Revived && Floors > 0 && Ticks > 0; } }
+        /// <summary>The numbers are usable for a record: floors and time are positive (revived runs included).</summary>
+        public bool Counts { get { return Floors > 0 && Ticks > 0; } }
     }
 
     /// <summary>Run-length coding of the per-tick input values (SimInput bit sets, up to 17 bits). Format: repeated (value varint, run varint).</summary>

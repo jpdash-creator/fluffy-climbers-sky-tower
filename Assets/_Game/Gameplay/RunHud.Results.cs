@@ -16,7 +16,7 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>
         /// The timed rows of a result screen (doc 46 section 5): the run Time with the difference to the previous best, the Pace with its difference, and under them either the NEW BEST
-        /// badge or, for a revived run, a line saying why no record was set. A tick or a cross in front of each difference says better or worse (never colour alone).
+        /// badge (revived runs count like any other). A tick or a cross in front of each difference says better or worse (never colour alone).
         /// Heights are known before the popup is opened (<see cref="TailHeight"/>), so the popup is sized to its content.
         /// </summary>
         struct ResultTiming

@@ -397,19 +397,19 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void ARevivedRunNeverSetsAnEndlessRateOrSplit()
+        public void ARevivedEndlessRunSetsRecordsRatesAndSplits()
         {
             RecordResult rr;
             var run = new RunRecord { Kind = RunKind.Endless, RegionId = region1.Id, Floors = 300, Ticks = 9000, Mode = 2, Revived = true, Gems = 9, Splits = new[] { 100 } };
             svc.FinishEndlessRun(run, "20261109", out rr);
-            Assert.IsFalse(rr.Counted);
-            Assert.AreEqual(0, svc.EndlessSplits(region1.Id, 2).Length);
-            Assert.AreEqual(0, svc.BestGemsPerMinX100(region1.Id));
-            Assert.IsNull(svc.EndlessRecord(region1.Id, 2));
+            Assert.IsTrue(rr.Counted);   // owner 2026-11-30
+            Assert.Greater(svc.EndlessSplits(region1.Id, 2).Length, 0);
+            Assert.Greater(svc.BestGemsPerMinX100(region1.Id), 0);
+            Assert.AreEqual(300, svc.EndlessRecord(region1.Id, 2).BestFloors);
         }
 
         [Test]
-        public void ATimeAttackSessionEndsOnTheThreeMinuteClockHasNoReviveAndBuildsATimeAttackRecord()
+        public void ATimeAttackSessionEndsOnTheThreeMinuteClockAndBuildsATimeAttackRecord()
         {
             var cfg = new SimConfig();
             var session = new RunSession(repo, cfg, region1, 4321, true);
@@ -417,7 +417,7 @@ namespace FluffyClimbers.Tests
             session.HeroId = "momo";
             Assert.IsTrue(session.IsTimeAttack);
             Assert.IsTrue(session.IsEndless);
-            Assert.IsFalse(session.CanRevive);
+            Assert.IsTrue(session.CanRevive);   // owner 2026-11-30: a fall or "Time up!" can be revived
             Assert.AreEqual(TimeRecords.TimeAttackTicks, session.TimeAttackTicksLeft, "the full 3:00 before the first jump");
             Assert.IsFalse(session.TimeUp);
             int guard = 0;

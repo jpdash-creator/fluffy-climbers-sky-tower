@@ -53,7 +53,7 @@ namespace FluffyClimbers.Economy
                 if (rolls.Count > held) rolls.RemoveRange(held, rolls.Count - held);
                 if (nos.Count > rolls.Count) nos.RemoveRange(rolls.Count, nos.Count - rolls.Count);
                 for (int i = 0; i < rolls.Count; i++)
-                    if (!HeroRolls.IsValidVariant(id, rolls[i])) { rolls[i] = -1; nos[i] = -1; }
+                    if (!HeroRolls.IsValidVariant(id, rolls[i])) rolls[i] = -1;   // the counter stays until the copy is dealt again: MigrateHeroRolls matches the ledger by it
                 SyncLegacyRoll(id);
             }
             var orphans = new List<string>(Data.HeroCopyRollNos.Keys);
@@ -160,13 +160,14 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// One-time re-roll under new hero rules (<see cref="SaveData.HeroRollRulesCurrent"/>; last change owner 2026-11-28): every owned upper-tier copy gets a fresh roll (stats inside the new ranges AND its power(s)); tier and line are kept, nothing is lost. The copies keep
+        /// One-time re-roll under new hero rules (<see cref="SaveData.HeroRollRulesCurrent"/>). A save at rules 3 re-rolls only its Legendary copies (rules 4 changed only the Legendary pool); an older save every owned upper-tier copy. A re-rolled copy gets a fresh roll (stats inside the new ranges AND its power(s)); tier and line are kept, nothing is lost. The copies keep
         /// their card position, so the chosen copy stays valid. The purchase ledger keeps one roll per bought copy: the entry of a copy follows it to its new roll (matched by the roll counter), an entry without a match is re-rolled too.
         /// Stamps <see cref="SaveData.HeroRollRules"/>; runs on load and after a cloud save replaces the data. Idempotent.
         /// </summary>
         void MigrateHeroRolls()
         {
             if (Data.HeroRollRules >= SaveData.HeroRollRulesCurrent) return;
+            bool legendaryOnly = Data.HeroRollRules >= 3;   // rules 3 -> 4 changed only the Legendary pool: the other tiers keep their rolls
             EnsureRollFields();
             BundleSaveData b = BundleState;
             bool anyRollable = false;
@@ -178,7 +179,7 @@ namespace FluffyClimbers.Economy
             var ids = new List<string>(Data.HeroCopyRolls.Keys);
             foreach (string id in ids)
             {
-                if (!HeroRolls.IsRollable(id)) continue;
+                if (!HeroRolls.IsRollable(id) || (legendaryOnly && !IsLegendaryRow(id))) continue;
                 List<int> rolls = Data.HeroCopyRolls[id], nos = Data.HeroCopyRollNos[id];
                 for (int i = 0; i < rolls.Count; i++)
                 {
@@ -196,7 +197,7 @@ namespace FluffyClimbers.Economy
                 foreach (KeyValuePair<string, LedgerHero> kv in led.Heroes)
                 {
                     LedgerHero h = kv.Value;
-                    if (h == null || !HeroRolls.IsRollable(kv.Key) || h.Copies <= 0) continue;
+                    if (h == null || !HeroRolls.IsRollable(kv.Key) || h.Copies <= 0 || (legendaryOnly && !IsLegendaryRow(kv.Key))) continue;
                     var nr = new List<int>(h.Copies);
                     var nn = new List<int>(h.Copies);
                     for (int j = 0; j < h.Copies; j++)
@@ -210,6 +211,12 @@ namespace FluffyClimbers.Economy
                     h.Rolls = nr; h.RollNos = nn; h.Roll = nr[0]; h.RollNo = nn[0];
                 }
             Data.HeroRollRules = SaveData.HeroRollRulesCurrent;
+        }
+
+        static bool IsLegendaryRow(string id)
+        {
+            HeroRow r = HeroTable.Find(id);
+            return r != null && r.Tier == (int)CharacterRarity.Legendary;
         }
 
         /// <summary>The numbers this player's copy of the hero shows on its sheet (null for a hero without shown stats).</summary>

@@ -41,6 +41,20 @@
       "ppu": 167.0,
       "kind": "seesaw",
       "dir": 0
+    },
+    {
+      "w": 403,
+      "h": 147,
+      "bodyLeft": 34,
+      "bodyRight": 368,
+      "surfaceY": 43,
+      "bodyBottom": 126,
+      "width": 2.0,
+      "file": "reg001_seesaw_w2.png",
+      "ppu": 167.0,
+      "kind": "seesaw",
+      "dir": 0,
+      "src": "narrow_fb4"
     }
   ],
   "knob": {

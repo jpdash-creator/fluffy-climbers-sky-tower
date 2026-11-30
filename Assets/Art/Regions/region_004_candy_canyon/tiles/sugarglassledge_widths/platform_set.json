@@ -4,6 +4,48 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 526,
+      "h": 139,
+      "bodyLeft": 10,
+      "bodyRight": 511,
+      "surfaceY": 40,
+      "bodyBottom": 123,
+      "width": 3.0,
+      "file": "reg004_sugarglassledge_intact_w3.png",
+      "ppu": 167.0,
+      "kind": "sugarglassledge",
+      "dir": -1,
+      "pose": "intact"
+    },
+    {
+      "w": 517,
+      "h": 155,
+      "bodyLeft": 7,
+      "bodyRight": 508,
+      "surfaceY": 56,
+      "bodyBottom": 140,
+      "width": 3.0,
+      "file": "reg004_sugarglassledge_crackedleft_w3.png",
+      "ppu": 167.0,
+      "kind": "sugarglassledge",
+      "dir": 1,
+      "pose": "crackedleft"
+    },
+    {
+      "w": 517,
+      "h": 155,
+      "bodyLeft": 7,
+      "bodyRight": 508,
+      "surfaceY": 56,
+      "bodyBottom": 140,
+      "width": 3.0,
+      "file": "reg004_sugarglassledge_crackedright_w3.png",
+      "ppu": 167.0,
+      "kind": "sugarglassledge",
+      "dir": 2,
+      "pose": "crackedright"
+    },
+    {
       "w": 693,
       "h": 139,
       "bodyLeft": 10,

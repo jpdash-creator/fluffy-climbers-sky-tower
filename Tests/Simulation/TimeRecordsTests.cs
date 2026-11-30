@@ -365,6 +365,45 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
+        public void ARevivedRunKeepsTimePaceAndPerMinuteRecordsInEveryMode()
+        {
+            // owner 2026-11-30: a revive takes nothing away, in levels, Endless and Time Attack
+            RunRecord level = Run(60, 4344, revived: true);
+            Assert.True(level.Counts);
+            var lr = new ModeRecord();
+            RecordResult l = RecordRules.ApplyLevel(lr, level, 0);
+            Assert.True(l.Counted && l.NewBestTime && l.NewBestPace);
+            Assert.Equal(4344, lr.BestTimeTicks);
+            Assert.Equal(60, lr.Floors);
+
+            var er = new EndlessModeRecord();
+            var endless = new RunRecord { Kind = RunKind.Endless, RegionId = "region_001", Floors = 300, Ticks = 9000, Mode = 2, Revived = true, Coins = 500, Gems = 5, Splits = new[] { 3000, 6000 }, Curve = new[] { 2, 4 } };
+            Assert.True(endless.Counts);
+            RecordResult e = RecordRules.ApplyEndless(er, endless);
+            Assert.True(e.Counted && e.NewBestPace && e.NewBestSurvived && e.NewBestFloors);
+            Assert.Equal(2, e.NewSplits);
+            Assert.Equal(9000, er.BestSurvivedTicks);
+            Assert.Equal(300, er.PaceFloors);
+            Assert.Equal(9000, er.PaceTicks);
+            var captures = new RegionTimedRecord();
+            RecordRules.ApplyCaptures(captures, endless, e);
+            Assert.True(e.NewBestCoinsPerMin && e.NewBestGemsPerMin);
+            Assert.Equal(TimeRecords.PerMinuteX100(500, 9000), captures.BestCoinsPerMinX100);
+            Assert.Equal(TimeRecords.PerMinuteX100(5, 9000), captures.BestGemsPerMinX100);
+
+            var tr = new TimeAttackRecord();
+            int ticks = TimeRecords.TimeAttackTicks + 30 * TimeRecords.TicksPerSecond;   // one "Time up" revive
+            var ta = new RunRecord { Kind = RunKind.TimeAttack, RegionId = "region_001", Floors = 210, Ticks = ticks, Mode = 2, Revived = true, Coins = 99, Gems = 1 };
+            RecordResult t = RecordRules.ApplyTimeAttack(tr, ta);
+            Assert.True(t.Counted && t.NewBestFloors);
+            Assert.Equal(210, tr.BestFloors);
+            Assert.Equal(ticks, tr.Ticks);
+            Assert.Equal(TimeRecords.PaceHundredths(210, ticks), t.PaceHundredths);
+            RecordRules.ApplyCaptures(captures, ta, t);
+            Assert.Equal(TimeRecords.PerMinuteX100(5, 9000), captures.BestGemsPerMinX100);   // the better capture stays
+        }
+
+        [Fact]
         public void FirstRunSetsEveryField()
         {
             var rec = new ModeRecord();
@@ -580,13 +619,17 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void EndlessRevivedOrEmptyRunsChangeNothing()
+        public void EndlessRevivedRunsCountAndEmptyRunsChangeNothing()
         {
             var rec = new EndlessModeRecord();
-            Assert.False(RecordRules.ApplyEndless(rec, Endless(250, 12000, new[] { 3000 }, revived: true)).Counted);
             Assert.False(RecordRules.ApplyEndless(rec, Endless(0, 100, null)).Counted);
             Assert.Equal(0, rec.BestFloors);
             Assert.Empty(rec.Splits);
+            RecordResult r = RecordRules.ApplyEndless(rec, Endless(250, 12000, new[] { 3000 }, revived: true));   // owner 2026-11-30
+            Assert.True(r.Counted);
+            Assert.True(r.Revived);
+            Assert.Equal(250, rec.BestFloors);
+            Assert.Equal(3000, rec.Splits[0]);
         }
 
         [Fact]
@@ -611,9 +654,9 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(lower.Counted);
             Assert.False(lower.NewBestFloors);
             Assert.Equal(100, rec.BestFloors);
-            run.Floors = 150; run.Revived = true;
-            Assert.False(RecordRules.ApplyTimeAttack(rec, run).Counted);
-            Assert.Equal(100, rec.BestFloors);
+            run.Floors = 150; run.Revived = true;   // owner 2026-11-30: a revived run counts
+            Assert.True(RecordRules.ApplyTimeAttack(rec, run).NewBestFloors);
+            Assert.Equal(150, rec.BestFloors);
             Assert.Equal(10800, TimeRecords.TimeAttackTicks);
         }
 
@@ -640,7 +683,7 @@ namespace FluffyClimbers.Simulation.Tests
             run.Coins = 99999; run.Revived = true;
             var r3 = new RecordResult();
             RecordRules.ApplyCaptures(rec, run, r3);
-            Assert.False(r3.NewBestCoinsPerMin);
+            Assert.True(r3.NewBestCoinsPerMin);
         }
 
         // ---- save JSON (old saves load, new fields round trip) ----

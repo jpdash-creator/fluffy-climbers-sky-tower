@@ -27,7 +27,7 @@ COMMONS = {"momo": (192, 9, 29, 77), "forestgirl": (192, 9, 28, 75), "beachotter
 ANCHOR = COMMONS["momo"]
 
 # the ranges of HeroIndex (index = tier, entry 0 unused)
-LAUNCH = [None, (202, 211), (217, 221), (222, 230), (236, 237)]
+LAUNCH = [None, (202, 211), (217, 221), (222, 230), (230, 230)]   # Legendary 23.0 since owner Final Bugs 4
 SPEED = [None, 10, 10, 11, 11]
 CONTROL = [None, (30, 30), (31, 31), (33, 33), (34, 35)]
 MOMO_CONTROL = [None, (30, 30), (31, 31), (33, 33), (35, 36)]
@@ -35,14 +35,19 @@ WALL_PCT = [None, (5, 10), (10, 15), (15, 20), (20, 25)]
 PENALTY = [0, 7, 5, 10, 10]    # HeroRegionPenalty.PointsByRarity
 
 WIN_COMMON = (0.995, 1.005)
-WIN = (0.95, 1.05)
+WIN = (0.95, 1.05)                  # away from home: every upper tier
+WIN_LEGENDARY_HOME = (0.95, 1.05)   # HeroIndex.FiWindowMax: the same as every upper tier
 L15_EXTRA = 0.02
 LEVEL_OUT = 0.10
 
 # Momo's table rows are the owner's example (2026-11-28); the other lines take the same launch and control with their own wall at the same percent
-TABLE = {1: (211, 10, 30), 2: (219, 10, 31), 3: (226, 11, 33), 4: (236, 11, None)}
+TABLE = {1: (211, 10, 30), 2: (219, 10, 31), 3: (226, 11, 33), 4: (230, 11, None)}
 TABLE_WALL_PCT = {1: 8, 2: 14, 3: 18, 4: 22}
 MOMO_WALL = {1: 83, 2: 88, 3: 91, 4: 94}
+
+
+def home_window(tier):
+    return WIN_LEGENDARY_HOME if tier == 4 else WIN
 
 
 def band_value(common, pct):
@@ -150,7 +155,7 @@ def select(tab):
             hid = line + SUFFIX[tier]
             passing, rejected = [], []
             for row in grid(line, tier):
-                home_why = tab.why(key_of(row), WIN)
+                home_why = tab.why(key_of(row), home_window(tier))
                 away_why = tab.why(key_of(away(row, line, tier)), WIN)
                 if home_why or away_why:
                     rejected.append((row, "home " + home_why if home_why else "away " + away_why))
@@ -163,10 +168,10 @@ def select(tab):
                 reason = dict(rejected).get(first, "not in the ranges")
                 fails.append("table row %s %s: %s" % (hid, key_of(first), reason))
                 continue
-            f15, mean, dev = record(tab, first, WIN)
+            f15, mean, dev = record(tab, first, home_window(tier))
             heroes.append((hid, line, tier) + first + (f15, mean, dev, 1, "OK", record(tab, away(first, line, tier), WIN)[1]))
             for n, row in enumerate([r for r in passing if r != first], 1):
-                f15, mean, dev = record(tab, row, WIN)
+                f15, mean, dev = record(tab, row, home_window(tier))
                 variants.append((hid, n) + row + (f15, mean, dev, 1, record(tab, away(row, line, tier), WIN)[1]))
     if fails:
         sys.exit("NOT applied:" + NL + NL.join(fails))

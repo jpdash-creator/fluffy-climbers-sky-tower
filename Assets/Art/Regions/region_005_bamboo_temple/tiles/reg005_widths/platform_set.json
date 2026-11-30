@@ -92,6 +92,18 @@
       "kind": "crumble"
     },
     {
+      "w": 714,
+      "h": 400,
+      "bodyLeft": 107,
+      "bodyRight": 607,
+      "surfaceY": 68,
+      "bodyBottom": 127,
+      "width": 3.0,
+      "file": "reg005_crumble_w3.png",
+      "ppu": 166.667,
+      "kind": "crumble"
+    },
+    {
       "w": 880,
       "h": 402,
       "bodyLeft": 106,
@@ -116,6 +128,18 @@
       "kind": "moving"
     },
     {
+      "w": 714,
+      "h": 400,
+      "bodyLeft": 107,
+      "bodyRight": 607,
+      "surfaceY": 68,
+      "bodyBottom": 127,
+      "width": 3.0,
+      "file": "reg005_moving_w3.png",
+      "ppu": 166.667,
+      "kind": "moving"
+    },
+    {
       "w": 880,
       "h": 402,
       "bodyLeft": 106,
@@ -137,6 +161,18 @@
       "width": 2.0,
       "file": "reg005_bounce_w2.png",
       "ppu": 167.5,
+      "kind": "bounce"
+    },
+    {
+      "w": 714,
+      "h": 400,
+      "bodyLeft": 107,
+      "bodyRight": 607,
+      "surfaceY": 68,
+      "bodyBottom": 127,
+      "width": 3.0,
+      "file": "reg005_bounce_w3.png",
+      "ppu": 166.667,
       "kind": "bounce"
     },
     {

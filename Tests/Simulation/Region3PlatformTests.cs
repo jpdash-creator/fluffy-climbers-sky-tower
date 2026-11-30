@@ -74,29 +74,28 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 3.1 Surf Boost Wave
 
         [Fact]
-        public void SurfBoostWave_Accelerates45UnitsPerSecondSquaredAlongDirAndHoldsStillWhenRunningAgainstIt()
+        public void SurfBoostWave_Pushes70UnitsPerSecondSquaredAlongDirAndRunningAgainstItOnlySlowsTheDrift()
         {
+            // owner 2026-11-30: the surf is stronger
             SimConfig cfg = new SimConfig();
-            Assert.Equal(Fx.FromRatio(45, 3600).Raw, cfg.SurfAccel.Raw);
+            Assert.Equal(Fx.FromRatio(70, 3600).Raw, cfg.SurfAccel.Raw);
             Sim sim = World(Start(), P(1, 1, PlatformKind.SurfBoostWave, 500, 300, 600, dir: 1));
             SimState s = Stand(sim, 1, 250);
             sim.Step(ref s, 0);
-            // no input: friction (45 u/s2) and the wave (45 u/s2) cancel except for the wave's own push of one tick: a slow drift along Dir
-            Assert.InRange(D(s.Vx), 0.0, 0.02);
-            // running along Dir: own run 30 + wave 45 reaches the top speed within 10 ticks
+            Assert.InRange(D(s.Vx), 0.001, 0.02);
             SimState run = Stand(sim, 1, 250);
             int ticks = 0;
             while (run.Vx < cfg.MaxSpeed && ticks < 30) { sim.Step(ref run, SimInput.Right); ticks++; }
-            Assert.InRange(ticks, 5, 10);
+            Assert.InRange(ticks, 3, 10);
             Assert.Equal(cfg.MaxSpeed.Raw, run.Vx.Raw);
-            // running against it: the player holds still (speed stays tiny)
-            SimState hold = Stand(sim, 1, 500);
-            for (int t = 0; t < 60; t++)
-            {
-                sim.Step(ref hold, SimInput.Left);
-                Assert.InRange(D(hold.Vx), -0.02, 0.02);
-            }
-            Assert.InRange(D(hold.X), 4.4, 5.6);
+            // against it: still carried along Dir, but clearly slower than doing nothing; a jump is always the way out
+            SimState idle = Stand(sim, 1, 250), against = Stand(sim, 1, 250);
+            Steps(sim, ref idle, 20);
+            Steps(sim, ref against, 20, SimInput.Left);
+            Assert.True(against.Grounded);
+            Assert.True(against.X < idle.X, D(against.X) + " vs " + D(idle.X));
+            sim.Step(ref against, SimInput.Jump);
+            Assert.False(against.Grounded);
         }
 
         [Fact]
@@ -236,26 +235,27 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 3.5 Turtle Shuttle
 
         [Fact]
-        public void TurtleShuttle_PausesGlidesTwoPointFourUnitsAndPausesAgainInA264TickPeriod()
+        public void TurtleShuttle_PausesBrieflyAndGlidesFromEndToEnd()
         {
+            // owner 2026-11-30: the whole free row with short pauses
             Sim sim = World(Start(), P(1, 1, PlatformKind.TurtleShuttle, 500, 300, 400, period: 264, ampHundredths: 120));
+            int pause = sim.Cfg.TurtlePauseTicks, glide = (264 - 2 * pause) / 2;
+            Assert.Equal(18, pause);
             double L = 5.0 - 1.2, R = 5.0 + 1.2;
-            for (int t = 0; t < 72; t++) Assert.InRange(D(sim.PlatformX(1, t)), L - 0.001, L + 0.001);   // pause at the left end 1.2 s
-            Assert.True(D(sim.PlatformX(1, 90)) > L + 0.1 && D(sim.PlatformX(1, 90)) < R - 0.1);          // gliding
-            for (int t = 132; t < 204; t++) Assert.InRange(D(sim.PlatformX(1, t)), R - 0.001, R + 0.001); // pause at the right end
-            Assert.InRange(D(sim.PlatformX(1, 263)), L - 0.001, L + 0.02);                                 // back at the start of the next period
+            for (int t = 0; t < pause; t++) Assert.InRange(D(sim.PlatformX(1, t)), L - 0.003, L + 0.003);
+            Assert.True(D(sim.PlatformX(1, pause + glide / 2)) > L + 0.5 && D(sim.PlatformX(1, pause + glide / 2)) < R - 0.5);
+            for (int t = pause + glide; t < 2 * pause + glide; t++) Assert.InRange(D(sim.PlatformX(1, t)), R - 0.003, R + 0.003);
+            Assert.InRange(D(sim.PlatformX(1, 263)), L - 0.003, L + 0.02);
             Assert.Equal(sim.PlatformX(1, 7).Raw, sim.PlatformX(1, 7 + 264).Raw);
-            // the glide takes 60 ticks and never moves faster than a smoothstep allows (peak 1.5 x the mean speed)
             double maxStep = 0;
-            for (int t = 72; t < 132; t++) maxStep = Math.Max(maxStep, D(sim.PlatformX(1, t + 1)) - D(sim.PlatformX(1, t)));
-            Assert.InRange(maxStep, 0.04, 0.0625);
-            // it carries a standing player
+            for (int t = pause; t < pause + glide; t++) maxStep = Math.Max(maxStep, D(sim.PlatformX(1, t + 1)) - D(sim.PlatformX(1, t)));
+            Assert.InRange(maxStep, 0.02, 0.035);   // a smoothstep: peak 1.5 x the mean speed
             SimState s = Stand(sim, 1, 440);
-            s.Tick = 72;
+            s.Tick = pause;
             double x0 = D(s.X);
-            Steps(sim, ref s, 60);
+            Steps(sim, ref s, glide);
             Assert.True(s.Grounded);
-            Assert.InRange(D(s.X) - x0, 2.38, 2.42);
+            Assert.InRange(D(s.X) - x0, 2.37, 2.43);
         }
 
         // ------------------------------------------------------------------ 3.6 Kelp Tangle
@@ -295,13 +295,13 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 3.7 Pufferfish Pad
 
         [Fact]
-        public void PufferfishPad_CalmSwellingPuffedOnA180TickCycle()
+        public void PufferfishPad_CalmSwellingPuffedOnATwoSecondCycle()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.PufferfishPad, 500, 300, 400, phase: 20));
             for (int t = 0; t < 360; t++)
             {
-                int c = (t + 20) % 180;
-                Assert.Equal(c >= 132 ? 2 : (c >= 96 ? 1 : 0), sim.PufferPhase(1, t));
+                int c = (t + 20) % 120;
+                Assert.Equal(c >= 78 ? 2 : (c >= 48 ? 1 : 0), sim.PufferPhase(1, t));
             }
         }
 
@@ -310,8 +310,8 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             Sim sim = World(Start(), P(1, 1, PlatformKind.PufferfishPad, 500, 300, 400, phase: 0));
-            // land right of the centre at tick 135 (puffed 132..179)
-            SimState s = Drop(sim, 1, 560, 60, tick: 130);
+            // land right of the centre while puffed (ticks 78..119)
+            SimState s = Drop(sim, 1, 560, 60, tick: 85);
             for (int i = 0; i < 40 && s.Y > F(300) + F(5, 100); i++) sim.Step(ref s, 0);
             Steps(sim, ref s, 3);
             Assert.False(s.Grounded);
@@ -327,7 +327,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(calm.Grounded && calm.GroundId == 1);
             Assert.Equal(1, calm.Row);
             // standing while it puffs hops (and away to the left from the left half)
-            Steps(sim, ref calm, 140);
+            for (int i = 0; i < 100 && calm.PufferHops == 0; i++) sim.Step(ref calm, 0);
             Assert.Equal(1, calm.PufferHops);
             Assert.True(calm.Vx < Fx.Zero);
         }
@@ -592,21 +592,21 @@ namespace FluffyClimbers.Simulation.Tests
                         if (p.Row < 1 || p.Row > d.Rows) continue;
                         if (p.Kind == PlatformKind.SurfBoostWave)
                         {
-                            if (p.Width < Fx.FromInt(4)) bad.Add(ll.Id + ": surf wave narrower than 4 (" + D(p.Width) + ")");
-                            if (p.X < cfg.ScreenWidth / 2 ? p.Dir != 1 : p.Dir != -1) bad.Add(ll.Id + ": surf wave does not point to the middle");
+                            if (p.Width < Fx.FromInt(3)) bad.Add(ll.Id + ": surf wave narrower than 3 (" + D(p.Width) + ")");
+                            if (p.Dir == 0 || (p.X != cfg.ScreenWidth / 2 && p.Dir != (p.X < cfg.ScreenWidth / 2 ? 1 : -1))) bad.Add(ll.Id + ": surf wave does not point to the middle");
                         }
                         if (p.Kind == PlatformKind.SandcastleStep)
                         {
-                            if (p.Width < Fx.FromInt(4)) bad.Add(ll.Id + ": sandcastle narrower than 4 (" + D(p.Width) + ")");
+                            if (p.Width < Fx.FromInt(3)) bad.Add(ll.Id + ": sandcastle narrower than 3 (" + D(p.Width) + ")");
                             if (p.Dir == 0 || p.Amplitude != cfg.SandcastleRise) bad.Add(ll.Id + ": sandcastle without riser or side");
                             Fx below = FirstYOfRow(d, p.Row - 1);
                             if (p.Y - below > cfg.NormalGapMax - cfg.SandcastleRise + Fx.FromRatio(1, 100)) bad.Add(ll.Id + " seed " + i + ": sandcastle climb gap " + D(p.Y - below).ToString("F2"));
                         }
                         if (p.Kind == PlatformKind.TurtleShuttle)
                         {
-                            if (p.Period != cfg.TurtlePeriodTicks) bad.Add(ll.Id + ": turtle period " + p.Period);
+                            if (p.Period <= 2 * cfg.TurtlePauseTicks) bad.Add(ll.Id + ": turtle period " + p.Period);
                             if (p.X - p.Width / 2 - p.Amplitude < Fx.Zero || p.X + p.Width / 2 + p.Amplitude > cfg.ScreenWidth) bad.Add(ll.Id + ": turtle path leaves the walls");
-                            if (p.Amplitude > cfg.TurtleAmplitude) bad.Add(ll.Id + ": turtle glide too long");
+                            if (p.Amplitude * 2 < cfg.MoverMinLane) bad.Add(ll.Id + ": turtle glide too short " + D(p.Amplitude));
                         }
                         if (p.Kind == PlatformKind.PufferfishPad && p.Width < cfg.PufferMinWidth) bad.Add(ll.Id + ": puffer narrower than 3");
                         if (p.Kind == PlatformKind.ClamShellPad && p.Phase >= cfg.ClamCycleTicks) bad.Add(ll.Id + ": clam phase");

@@ -4,6 +4,34 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 518,
+      "h": 135,
+      "bodyLeft": 8,
+      "bodyRight": 509,
+      "surfaceY": 29,
+      "bodyBottom": 112,
+      "width": 3.0,
+      "file": "reg004_licoricebelt_framea_w3.png",
+      "ppu": 167.0,
+      "kind": "licoricebelt",
+      "dir": -1,
+      "pose": "framea"
+    },
+    {
+      "w": 518,
+      "h": 136,
+      "bodyLeft": 8,
+      "bodyRight": 509,
+      "surfaceY": 30,
+      "bodyBottom": 113,
+      "width": 3.0,
+      "file": "reg004_licoricebelt_frameb_w3.png",
+      "ppu": 167.0,
+      "kind": "licoricebelt",
+      "dir": 1,
+      "pose": "frameb"
+    },
+    {
       "w": 685,
       "h": 135,
       "bodyLeft": 8,

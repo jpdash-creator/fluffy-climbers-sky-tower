@@ -12,6 +12,8 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The first this many ad revives of a run are the short ad.</summary>
         public const int ShortAds = 2;
         public const int FirstGemCost = 5, LaterGemCost = 10;
+        /// <summary>Technical ceiling of revives in one run (gems and ads together): the server replay refuses more (Limits.MaxRevives, the same number), so the game stops offering them.</summary>
+        public const int MaxRevivesPerRun = 500;
         public const string PlacementShort = "revive_30", PlacementLong = "revive_60";
 
         public int AdsUsed { get; private set; }

@@ -130,7 +130,8 @@ namespace FluffyClimbers.Simulation.Tests
             Fx peak = cfg.JumpBase * cfg.JumpBase / (cfg.Gravity * 2);
             Assert.True(peak >= largest + Fx.FromRatio(3, 10), "standing peak " + peak + " largest normal gap " + largest);
             Assert.True(largest <= cfg.NormalGapMax, "generator exceeded NormalGapMax: " + largest);
-            Assert.True(peak <= largest + Fx.FromRatio(5, 10), "standing peak " + peak + " is more than needed (largest gap " + largest + ")");
+            // The ramped layouts (owner 2026-11-30) use gaps up to about 3.6 u, so the upper check compares with the largest gap the generator may use (NormalGapMax).
+            Assert.True(peak <= cfg.NormalGapMax + Fx.FromRatio(5, 10), "standing peak " + peak + " is more than needed (largest allowed gap " + cfg.NormalGapMax + ")");
 
             // And in the simulation itself: a standing jump from the start platform lands on a platform one largest-gap above.
             Platform p0 = new Platform(); p0.Id = 0; p0.X = cfg.ScreenWidth / 2; p0.Width = cfg.ScreenWidth; p0.Kind = PlatformKind.Normal;

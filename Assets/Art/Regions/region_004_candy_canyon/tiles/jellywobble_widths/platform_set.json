@@ -58,6 +58,62 @@
       "kind": "jellywobble",
       "dir": 1,
       "pose": "squashed"
+    },
+    {
+      "w": 349,
+      "h": 168,
+      "bodyLeft": 7,
+      "bodyRight": 341,
+      "surfaceY": 77,
+      "bodyBottom": 161,
+      "width": 2.0,
+      "file": "reg004_jellywobble_calm_w2.png",
+      "ppu": 167.0,
+      "kind": "jellywobble",
+      "dir": -1,
+      "pose": "calm"
+    },
+    {
+      "w": 516,
+      "h": 168,
+      "bodyLeft": 7,
+      "bodyRight": 508,
+      "surfaceY": 77,
+      "bodyBottom": 161,
+      "width": 3.0,
+      "file": "reg004_jellywobble_calm_w3.png",
+      "ppu": 167.0,
+      "kind": "jellywobble",
+      "dir": -1,
+      "pose": "calm"
+    },
+    {
+      "w": 349,
+      "h": 146,
+      "bodyLeft": 7,
+      "bodyRight": 341,
+      "surfaceY": 53,
+      "bodyBottom": 137,
+      "width": 2.0,
+      "file": "reg004_jellywobble_squashed_w2.png",
+      "ppu": 167.0,
+      "kind": "jellywobble",
+      "dir": 1,
+      "pose": "squashed"
+    },
+    {
+      "w": 516,
+      "h": 146,
+      "bodyLeft": 7,
+      "bodyRight": 508,
+      "surfaceY": 53,
+      "bodyBottom": 137,
+      "width": 3.0,
+      "file": "reg004_jellywobble_squashed_w3.png",
+      "ppu": 167.0,
+      "kind": "jellywobble",
+      "dir": 1,
+      "pose": "squashed"
     }
   ]
 }

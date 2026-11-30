@@ -1,7 +1,7 @@
 """Bakes the special platforms (crumble, moving, bounce) from the approved width slabs plus the overlay parts, at native size.
 
     set PYTHONPATH=E:/pylibs
-    python Tools/art_pipeline/bake_specials.py <overlay_sheet.png> <region_index> [2 4]
+    python Tools/art_pipeline/bake_specials.py <overlay_sheet.png> <region_index> [2 3 4]
 
 1. The 3 x 3 overlay sheet (crack long, crack short, rock chips / knob, knob, glow / spring short, spring tall, spark) is keyed and cut into parts
    (Art/_candidates/<sheet dir>/parts/).
@@ -55,13 +55,25 @@ def uniform(im, width=None, height=None):
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
 
 
+def main_piece(im):
+    """Keeps the largest blob of the slab (grown by 3 px), loose painted scraps are dropped."""
+    from scipy import ndimage as ndi
+    a = np.array(im)
+    op = a[:, :, 3] > 60
+    lab, n = ndi.label(op)
+    sizes = ndi.sum(op, lab, range(1, n + 1))
+    keep = ndi.binary_dilation(lab == 1 + int(np.argmax(sizes)), iterations=3)
+    a[:, :, 3] = np.where(keep, a[:, :, 3], 0)
+    return Image.fromarray(a)
+
+
 def paste(canvas, im, x, y):
     canvas.alpha_composite(im, (int(round(x)), int(round(y))))
 
 
 def main():
     sheet, region = sys.argv[1], int(sys.argv[2])
-    widths = [float(x) for x in sys.argv[3:]] or [2.0, 4.0]
+    widths = [float(x) for x in sys.argv[3:]] or [2.0, 3.0, 4.0]
     regionDir = glob.glob(os.path.join(pa.ROOT, "Assets", "Art", "Regions", "region_00%d_*" % region))[0]
     outdir = os.path.join(regionDir, "tiles", "reg00%d_widths" % region)
     setPath = os.path.join(outdir, "platform_set.json")
@@ -76,6 +88,8 @@ def main():
         for w in widths:
             base = [p for p in pieces if abs(p["width"] - w) < 0.01][0]
             slab = Image.open(os.path.join(outdir, base["file"])).convert("RGBA")
+            if region == 3 and w == 3:      # Final Bugs 4: a faint loose leaf floats above the waves of the 3 u beach slab, the new specials drop it
+                slab = main_piece(slab)
             bl, br, sy, bb = base["bodyLeft"], base["bodyRight"], base["surfaceY"], base["bodyBottom"]
             bodyW, t = br - bl, bb - sy
             canvas = Image.new("RGBA", (slab.width + 2 * PADX, slab.height + PADB), (0, 0, 0, 0))

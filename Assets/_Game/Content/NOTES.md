@@ -35,5 +35,5 @@ Manifest version == 1; contentHash present; every required field present (Newton
 - `IsRegionPlayable(region, progress)` is not implemented yet.
 - `LoadFromResources` uses `UnityEngine.Resources`; everything else is engine-free.
 
-## Level layout targets (owner 2026-11-28)
+## Level layout targets (owner 2026-11-28; since 2026-11-30 a width and gap ramp inside each level)
 - Level JSON: optional `layout` (`LevelDef.Layout`, `LayoutDef`), required by `content.py validate` for regions 1 to 5. `LevelSpecFactory.ToLayout` converts to the Simulation's integer `LayoutSpec` and rejects bad values (`ContentException`). `ContentRepository` fills `RegionDef.CycleLayouts` for Endless and Time Attack (`LevelSpecFactory.BuildEndless` passes it on). Details: `Assets/_Game/Simulation/NOTES.md`.

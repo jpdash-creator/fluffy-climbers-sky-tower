@@ -106,7 +106,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
         }
 
         [Fact]
-        public void ALostRaceEndsWithRivalWonHasNoReviveAndReplaysAsLostOnTheServer()
+        public void ALostRaceEndsWithRivalWonAndReplaysAsLostOnTheServer()
         {
             Baked b = ReadBaked();
             // a ghost that is up after one second (two samples, 30 ticks): the bot line is too slow for it
@@ -122,8 +122,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Assert.False(s.State.Dead, "the player is alive: the ghost won, he did not fall");
             Assert.Equal("Rival won!", s.FailTitle);
             Assert.Equal("Your rival reached the top first.", s.FailReason);
-            Assert.False(s.CanRevive);
-            Assert.False(s.TryRevive(new ProgressService()));
+            Assert.True(s.CanRevive);   // owner 2026-11-30: a lost race can be revived (RevivalReplayTests)
             Assert.True(s.RivalRowsAhead > 0);
 
             RunSubmission sub = Upload(s);
@@ -134,7 +133,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Assert.Equal(s.RunTicks, r.Ticks);
             Assert.Null(RunReplayer.CompareClaim(sub, r));
 
-            // a forged revive on a lost race is refused, and so are inputs after the end
+            // a revive recorded past the end of the stream is refused
             RunSubmission forged = Upload(s);
             forged.ReviveAt = new[] { s.RunTicks + 5 };
             ReplayResult fr = new RunReplayer(repo).Replay(forged, Harness.Lim);

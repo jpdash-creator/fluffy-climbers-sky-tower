@@ -58,6 +58,34 @@
       "kind": "malletsmash",
       "dir": 1,
       "pose": "smashed"
+    },
+    {
+      "w": 516,
+      "h": 337,
+      "bodyLeft": 7,
+      "bodyRight": 508,
+      "surfaceY": 245,
+      "bodyBottom": 328,
+      "width": 3.0,
+      "file": "reg005_malletsmash_raised_w3.png",
+      "ppu": 167.0,
+      "kind": "malletsmash",
+      "dir": -1,
+      "pose": "raised"
+    },
+    {
+      "w": 520,
+      "h": 263,
+      "bodyLeft": 9,
+      "bodyRight": 510,
+      "surfaceY": 163,
+      "bodyBottom": 246,
+      "width": 3.0,
+      "file": "reg005_malletsmash_smashed_w3.png",
+      "ppu": 167.0,
+      "kind": "malletsmash",
+      "dir": 1,
+      "pose": "smashed"
     }
   ]
 }

@@ -476,10 +476,10 @@ namespace FluffyClimbers.Tests
                 Kind = RunKind.Level, LevelId = "lvl_001_02", RegionId = "region_001", Floors = 41, Ticks = 2500, LayoutSeed = 1, AttemptSeed = 999, HeroId = "momo", Mode = 4,
                 GameVersion = "0.59.1", Revived = true, Inputs = new byte[] { 1, 2, 3, 4 }, ReviveAt = new[] { 300, 900 }
             };
-            Assert.IsFalse(rec.Counts, "a revived run does not count for records");
+            Assert.IsTrue(rec.Counts, "a revived run counts for records like any other (owner 2026-11-30)");
             var ticket = new StartTicket { Ticket = "tk", Seed = 555, ExpiresAtUnix = 4000000000 };
             QueuedRun q = LeaderboardRunGlue.Build(rec, 1000, ticket, 3, 100);
-            Assert.IsNotNull(q, "but it is uploaded: revived runs count on the boards");
+            Assert.IsNotNull(q, "and it is uploaded: revived runs count on the boards");
             Assert.AreEqual("level", q.Kind);
             Assert.AreEqual("lvl_001_02", q.LevelId);
             Assert.IsNull(q.RegionId);

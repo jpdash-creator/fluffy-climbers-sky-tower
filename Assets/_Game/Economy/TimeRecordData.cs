@@ -66,7 +66,7 @@ namespace FluffyClimbers.Economy
     public sealed class TimeAttackRecord
     {
         [JsonProperty("bf")] public int BestFloors;
-        /// <summary>Clock ticks of the best run (10800 for a full run; fewer when the player fell before 3:00).</summary>
+        /// <summary>Clock ticks of the best run (10800 for a full run; fewer when the player fell before 3:00, more after "Time up" revives).</summary>
         [JsonProperty("t")] public int Ticks;
         [JsonProperty("seed")] public int LayoutSeed;
         [JsonProperty("hero")] public string HeroId = "";
@@ -105,7 +105,7 @@ namespace FluffyClimbers.Economy
     public sealed class TimedCounters
     {
         [JsonProperty("dayKey")] public string DayKey = "";
-        /// <summary>Not revived level clears at a Pace of 0.6 plat/s or more today.</summary>
+        /// <summary>Level clears at a Pace of 0.6 plat/s or more today.</summary>
         [JsonProperty("paceClears")] public int PaceClearsToday;
         [JsonProperty("weekKey")] public string WeekKey = "";
         /// <summary>Distinct level ids that got a new best Pace this week.</summary>
@@ -122,11 +122,11 @@ namespace FluffyClimbers.Economy
     public sealed class RecordResult
     {
         public RunKind Kind;
-        /// <summary>The numbers of the run itself (also set for a revived run, for the result screen).</summary>
+        /// <summary>The numbers of the run itself.</summary>
         public int Floors, Ticks, PaceHundredths;
-        /// <summary>The run used a revive: nothing below was updated.</summary>
+        /// <summary>The run used a revive (information only: it counts like any other).</summary>
         public bool Revived;
-        /// <summary>False when the run could not set a record (revived, or no floors / no time).</summary>
+        /// <summary>False when the run could not set a record (no floors / no time).</summary>
         public bool Counted;
         public bool NewBestPace, NewBestTime;
         /// <summary>Endless and Time Attack: new best floors in this mode / new longest survived Time / count of improved splits.</summary>
@@ -142,7 +142,7 @@ namespace FluffyClimbers.Economy
         /// <summary>This run's Pace minus the previous best Pace in hundredths of a plat/s (positive = faster); 0 when there was none.</summary>
         public int DeltaPaceHundredths;
         public bool HasPrevTime, HasPrevPace;
-        /// <summary>Levels: the medal this run earned (None for a revived run or without target data), the medal held before, and whether it is higher now.</summary>
+        /// <summary>Levels: the medal this run earned (None without target data), the medal held before, and whether it is higher now.</summary>
         public MedalLevel Medal, MedalBefore;
         public bool MedalImproved;
         /// <summary>True when this run earned a Gold medal that was not held before.</summary>
@@ -276,7 +276,7 @@ namespace FluffyClimbers.Economy
             return r;
         }
 
-        /// <summary>Applies a Time Attack run: the score is the floors reached (no revive exists in it).</summary>
+        /// <summary>Applies a Time Attack run: the score is the floors reached, revives (and the 30 s a "Time up" revive adds) included.</summary>
         public static RecordResult ApplyTimeAttack(TimeAttackRecord rec, RunRecord run)
         {
             var r = new RecordResult();
@@ -284,7 +284,7 @@ namespace FluffyClimbers.Economy
             if (rec.BestFloors > 0 && !TimeAttackRamp.IsCurrent(rec)) rec.BestFloors = 0;   // legacy record of the old flat start: not comparable, replaced by the first counted run
             r.PrevBestFloors = rec.BestFloors;
             r.FirstRecord = rec.BestFloors <= 0;
-            r.Counted = !run.Revived && run.Floors > 0;
+            r.Counted = run.Floors > 0;   // owner 2026-11-30: a revived run counts like any other
             if (!r.Counted) return r;
             if (run.Floors > rec.BestFloors)
             {
@@ -302,12 +302,12 @@ namespace FluffyClimbers.Economy
             return r;
         }
 
-        /// <summary>Per region captures: best coins and gems per minute of one run (needs a Time; a revived run never sets them).</summary>
+        /// <summary>Per region captures: best coins and gems per minute of one run (needs a Time; revived runs count).</summary>
         public static void ApplyCaptures(RegionTimedRecord rec, RunRecord run, RecordResult r)
         {
             r.PrevCoinsPerMinX100 = rec.BestCoinsPerMinX100;
             r.PrevGemsPerMinX100 = rec.BestGemsPerMinX100;
-            if (run.Revived || run.Ticks <= 0) return;
+            if (run.Ticks <= 0) return;
             int c = TimeRecords.PerMinuteX100(run.Coins, run.Ticks), g = TimeRecords.PerMinuteX100(run.Gems, run.Ticks);
             if (c > rec.BestCoinsPerMinX100) { rec.BestCoinsPerMinX100 = c; r.NewBestCoinsPerMin = true; }
             if (g > rec.BestGemsPerMinX100) { rec.BestGemsPerMinX100 = g; r.NewBestGemsPerMin = true; }

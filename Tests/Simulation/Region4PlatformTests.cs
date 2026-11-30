@@ -74,61 +74,60 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 4.1 Candy Bowl
 
         [Fact]
-        public void CandyBowl_PullsAPlayerOutsideTheCentre55PercentBackAt1Point5UnitsPerSecondAndLeavesTheCentreAlone()
+        public void CandyBowl_PullsStronglyBackToTheMiddleAndCanStillBeLeft()
         {
+            // owner 2026-11-30: a strong pull (3.5 u/s outside the middle 20 percent)
             SimConfig cfg = new SimConfig();
-            Assert.Equal(Fx.FromRatio(15, 600).Raw, cfg.BowlPull.Raw);
+            Assert.Equal(Fx.FromRatio(35, 600).Raw, cfg.BowlPull.Raw);
             Sim sim = World(Start(), P(1, 1, PlatformKind.CandyBowl, 500, 300, 600));
-            // centre share = 0.55 x 3 = 1.65 u each side
             SimState lip = Stand(sim, 1, 750);
             Steps(sim, ref lip, 30);
             Assert.True(lip.Grounded);
-            Assert.InRange(D(lip.X), 6.70, 6.80);   // 7.5 - 30 x 0.025
+            Assert.InRange(D(lip.X), 5.70, 5.80);
             SimState left = Stand(sim, 1, 250);
             Steps(sim, ref left, 30);
-            Assert.InRange(D(left.X), 3.20, 3.30);   // mirrored
-            SimState mid = Stand(sim, 1, 560);
+            Assert.InRange(D(left.X), 4.20, 4.30);
+            SimState mid = Stand(sim, 1, 550);
             Steps(sim, ref mid, 60);
-            Assert.Equal(F(560).Raw, mid.X.Raw);
-            // the pull stops at the edge of the centre share
+            Assert.Equal(F(550).Raw, mid.X.Raw);
             SimState settle = Stand(sim, 1, 750);
             Steps(sim, ref settle, 200);
-            Assert.InRange(D(settle.X) - 5.0, 1.60, 1.70);
-            // a player who runs for the edge leaves on purpose
+            Assert.InRange(D(settle.X) - 5.0, 0.50, 0.61);
             SimState run = Stand(sim, 1, 750);
             bool left2 = false;
-            for (int t = 0; t < 80 && !left2; t++) { sim.Step(ref run, SimInput.Right); left2 = !run.Grounded; }
-            Assert.True(left2, "the pull is gentle: running off the lip still works");
+            for (int t = 0; t < 120 && !left2; t++) { sim.Step(ref run, SimInput.Right); left2 = !run.Grounded; }
+            Assert.True(left2, "running off the lip still works");
         }
 
         // ------------------------------------------------------------------ 4.2 Floss Glide
 
         [Fact]
-        public void FlossGlide_DoublesTheAirSteeringFor90TicksAfterAJumpAndEndsAtTheLanding()
+        public void FlossGlide_SlowSteerableFallWithDoubledSteeringAfterAJumpEndingAtTheLanding()
         {
+            // owner 2026-11-30: a slow glide fall with steering
             SimConfig cfg = new SimConfig();
             Sim glide = World(Start(), P(1, 1, PlatformKind.FlossGlide, 500, 300, 400));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 400));
             SimState a = Stand(glide, 1, 500), b = Stand(plain, 1, 500);
             glide.Step(ref a, SimInput.Jump);
             plain.Step(ref b, SimInput.Jump);
-            Assert.Equal(cfg.GlideAirTicks - 1, a.GlideTicks);   // set by the jump, one tick already counted
+            Assert.Equal(cfg.GlideAirTicks, a.GlideTicks);   // the window runs while falling
             Assert.Equal(0, b.GlideTicks);
             double a0 = D(a.Vx), b0 = D(b.Vx);
             for (int t = 0; t < 10; t++) { glide.Step(ref a, SimInput.Right); plain.Step(ref b, SimInput.Right); }
-            double ga = D(a.Vx) - a0, gb = D(b.Vx) - b0;
-            Assert.InRange(ga / gb, 1.95, 2.05);
-            // it counts down while airborne and ends with a landing
+            Assert.InRange((D(a.Vx) - a0) / (D(b.Vx) - b0), 1.95, 2.05);
             SimState c = Stand(glide, 1, 500);
             glide.Step(ref c, SimInput.Jump);
-            Steps(glide, ref c, 10);
-            Assert.Equal(cfg.GlideAirTicks - 11, c.GlideTicks);
+            while (c.Vy > Fx.Zero) glide.Step(ref c, 0);
+            int left = c.GlideTicks;
+            Steps(glide, ref c, 20);
+            Assert.InRange(left - c.GlideTicks, 19, 21);
+            Assert.True(c.Vy >= -cfg.FurMaxFall, "slow fall: " + D(c.Vy));
             SimState d = Stand(glide, 1, 500);
             glide.Step(ref d, SimInput.Jump);
             StepUntilGrounded(glide, ref d, 1, 300);
             Assert.True(d.Grounded);
             Assert.Equal(0, d.GlideTicks);
-            // a jump from another platform does not start it
             SimState e = Stand(plain, 1, 500);
             plain.Step(ref e, SimInput.Jump);
             Assert.Equal(0, e.GlideTicks);
@@ -146,9 +145,11 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void FizzVent_ACutGravityColumnLiftsAJumpFrom4Point5To7UnitsAndOnlyInsideTheColumn()
         {
+            // owner 2026-11-30: a wider column (2 u either side)
             SimConfig cfg = new SimConfig();
-            Sim vent = World(Start(), P(1, 1, PlatformKind.FizzVent, 500, 300, 400));
-            Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 400));
+            Assert.Equal(Fx.FromInt(2).Raw, cfg.VentHalfWidth.Raw);
+            Sim vent = World(Start(), P(1, 1, PlatformKind.FizzVent, 500, 300, 600));
+            Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 600));
             SimState s = Stand(vent, 1, 500);
             vent.Step(ref s, SimInput.Jump);
             double ventPeak = Peak(vent, ref s, 3.0);
@@ -157,13 +158,11 @@ namespace FluffyClimbers.Simulation.Tests
             double plainPeak = Peak(plain, ref n, 3.0);
             output.WriteLine("peak with vent " + ventPeak.ToString("F2") + " u, plain " + plainPeak.ToString("F2") + " u");
             Assert.InRange(plainPeak, 4.2, 4.5);
-            Assert.InRange(ventPeak, 6.5, 7.1);   // about 6.7 u as the Sim integrates it (design: 7.0 u)
+            Assert.InRange(ventPeak, 6.5, 7.1);
             Assert.True(ventPeak - plainPeak > 2.0, "the vent adds about 2.3 u");
-            // outside the 1.8 u wide column (0.9 either side) the jump is plain
-            SimState o = Stand(vent, 1, 500 + 95);
+            SimState o = Stand(vent, 1, 500 + 215);
             vent.Step(ref o, SimInput.Jump);
             Assert.InRange(Peak(vent, ref o, 3.0), 4.2, 4.5);
-            // gravity is cut by 80 percent inside the column (up to 3.2 u high), full above and for a player who stands in the column
             SimState low = Drop(vent, 1, 500, 100);
             double v0 = D(low.Vy);
             vent.Step(ref low, 0);
@@ -172,11 +171,10 @@ namespace FluffyClimbers.Simulation.Tests
             double h0 = D(high.Vy);
             vent.Step(ref high, 0);
             Assert.InRange(h0 - D(high.Vy), D(cfg.Gravity) - 0.0002, D(cfg.Gravity) + 0.0002);
-            SimState beside = Drop(vent, 1, 500 + 100, 100);
+            SimState beside = Drop(vent, 1, 500 + 210, 100);
             double b0 = D(beside.Vy);
             vent.Step(ref beside, 0);
             Assert.InRange(b0 - D(beside.Vy), D(cfg.Gravity) - 0.0002, D(cfg.Gravity) + 0.0002);
-            // a jump up through the column from a platform below it is lifted too (the vent only has to be below the player)
             Sim two = World(Start(), P(1, 1, PlatformKind.Normal, 500, 200, 600), P(2, 2, PlatformKind.FizzVent, 500, 500, 400));
             SimState from = Stand(two, 1, 500);
             two.Step(ref from, SimInput.Jump);
@@ -366,50 +364,39 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 4.6 Jelly Wobble
 
         [Fact]
-        public void JellyWobble_SwaysUpToPoint9UnitsOnASmoothWaveEasedInAndFadingToZeroIn90TicksAndCarriesThePlayerAndEveryLandingStartsFromTheLandingTick()
+        public void JellyWobble_ShakesAllTheTimeOnASmoothWaveAndCarriesThePlayer()
         {
+            // owner 2026-11-30: always shaking, landing or not
             SimConfig cfg = new SimConfig();
-            Sim sim = World(Start(), P(1, 1, PlatformKind.JellyWobble, 500, 300, 400, ampHundredths: 90));
+            Sim sim = World(Start(), P(1, 1, PlatformKind.JellyWobble, 500, 300, 400, ampHundredths: 60));
             Assert.True(PlatformKinds.IsHazardType(PlatformKind.JellyWobble));
             SimState s = Drop(sim, 1, 500, 100);
             StepUntilGrounded(sim, ref s, 1);
-            int land = s.CrumbleTick[1];
-            Assert.Equal(s.LandTick, land);
-            double max = 0, prev = 0, maxLate = 0, vel = 0, lastOff = 0, maxVel = 0, maxAcc = 0;
-            int crossings = 0;
-            double heroStart = D(s.X);
-            double maxSlide = 0;
-            for (int e = 0; e <= 100; e++)
+            double start = D(s.X) - D(sim.PlatformX(1, s.Tick));
+            double max = 0, lastOff = D(sim.PlatformX(1, s.Tick)) - 5.0, vel = 0, maxVel = 0, maxAcc = 0, maxSlide = 0;
+            int crossings = 0, side = 0;
+            for (int e = 0; e < 340; e++)
             {
-                double off = D(sim.PlatformX(1, land + e, s.CrumbleTick)) - 5.0;
+                sim.Step(ref s, 0);
+                Assert.True(s.Grounded && s.GroundId == 1, "carried, never shaken off at e=" + e);
+                double off = D(sim.PlatformX(1, s.Tick, s.CrumbleTick)) - 5.0;
+                Assert.Equal(sim.PlatformX(1, s.Tick).Raw, sim.PlatformX(1, s.Tick, s.CrumbleTick).Raw);
                 max = Math.Max(max, Math.Abs(off));
-                if (e >= 45) maxLate = Math.Max(maxLate, Math.Abs(off));
-                if (e == 0 || e >= 90) Assert.Equal(0.0, off);
-                if (e > 0 && e < 90 && prev != 0 && off != 0 && Math.Sign(off) != Math.Sign(prev)) crossings++;
-                if (off != 0) prev = off;
+                int now = off > 0.001 ? 1 : (off < -0.001 ? -1 : 0);
+                if (now != 0 && side != 0 && now != side) crossings++;
+                if (now != 0) side = now;
                 double v = off - lastOff;
-                if (e >= 2) maxAcc = Math.Max(maxAcc, Math.Abs(v - vel));
-                if (e >= 1) maxVel = Math.Max(maxVel, Math.Abs(v));
+                if (e >= 1) maxAcc = Math.Max(maxAcc, Math.Abs(v - vel));
+                maxVel = Math.Max(maxVel, Math.Abs(v));
                 vel = v; lastOff = off;
-                // the standing player rides the cube (92 percent carried, the rest is a slight slide under the feet)
-                if (e > 0 && e < 95)
-                {
-                    sim.Step(ref s, 0);
-                    Assert.True(s.Grounded && s.GroundId == 1, "carried, never shaken off at e=" + e);
-                    double relative = D(s.X) - heroStart - (D(sim.PlatformX(1, s.Tick, s.CrumbleTick)) - 5.0);
-                    maxSlide = Math.Max(maxSlide, Math.Abs(relative));
-                }
+                maxSlide = Math.Max(maxSlide, Math.Abs(D(s.X) - D(sim.PlatformX(1, s.Tick)) - start));
             }
-            Assert.InRange(max, 0.80, 0.901);          // larger than the old 0.6 u
-            Assert.True(maxVel < 0.17, "smooth: " + maxVel);
-            Assert.True(maxAcc < 0.06, "smooth: " + maxAcc);
-            Assert.InRange(crossings, 3, 5);            // 1.5 Hz for 1.5 s: about 4 sign changes
-            Assert.True(maxLate < max * 0.5, "it decays: " + maxLate + " vs " + max);
+            Assert.InRange(max, 0.55, 0.601);
+            Assert.True(maxVel < 0.13, "smooth: " + maxVel);
+            Assert.True(maxAcc < 0.05, "smooth: " + maxAcc);
+            Assert.InRange(crossings, 18, 22);   // a 34-tick wave for 340 ticks
             Assert.True(maxSlide < 0.12, "he is carried convincingly: " + maxSlide);
-            // before any landing and for the plain query without the state array it is calm
-            Assert.Equal(F(500).Raw, sim.PlatformX(1, 33).Raw);
-            Assert.Equal(F(500).Raw, sim.PlatformX(1, s.Tick, s.CrumbleTick).Raw);
-            Assert.True(cfg.JellyAmplitude > Fx.FromRatio(6, 10) && cfg.JellyCarryPercent >= 85);
+            Assert.True(cfg.JellyCarryPercent >= 85);
         }
 
         [Fact]
@@ -454,14 +441,14 @@ namespace FluffyClimbers.Simulation.Tests
             Sim gust = World(Start(), P(1, 1, PlatformKind.PinwheelGust, 500, 300, 300, dir: 1));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 300));
             // inside the 2.0 u wide, 3.5 u high column
-            SimState a = Drop(gust, 1, 550, 340), b = Drop(plain, 1, 550, 340);
+            SimState a = Drop(gust, 1, 500, 340), b = Drop(plain, 1, 500, 340);
             Steps(gust, ref a, 10); Steps(plain, ref b, 10);
-            Assert.InRange(D(a.X) - D(b.X), 0.45, 0.55);   // 3 u/s for 10 ticks = 0.5 u
+            Assert.InRange(D(a.X) - D(b.X), 0.70, 0.80);   // 4.5 u/s for 10 ticks (owner 2026-11-30: stronger)
             // mirrored Dir
             Sim gustL = World(Start(), P(1, 1, PlatformKind.PinwheelGust, 500, 300, 300, dir: -1));
-            SimState c = Drop(gustL, 1, 550, 340);
+            SimState c = Drop(gustL, 1, 500, 340);
             Steps(gustL, ref c, 10);
-            Assert.InRange(D(b.X) - D(c.X), 0.45, 0.55);
+            Assert.InRange(D(b.X) - D(c.X), 0.70, 0.80);
             // outside the column sideways (more than 1.0 u from the centre) and above 3.5 u: no push
             SimState outSide = Drop(gust, 1, 500 + 110, 340), outPlain = Drop(plain, 1, 500 + 110, 340);
             Steps(gust, ref outSide, 5); Steps(plain, ref outPlain, 5);
@@ -474,7 +461,7 @@ namespace FluffyClimbers.Simulation.Tests
             Steps(gust, ref stand, 60);
             Assert.Equal(F(500).Raw, stand.X.Raw);
             // the player can steer against it (air accel 18 u/s2): holding Left for 20 ticks beats the push of 1 u
-            SimState steer = Drop(gust, 1, 550, 340), noSteer = Drop(gust, 1, 550, 340);
+            SimState steer = Drop(gust, 1, 500, 340), noSteer = Drop(gust, 1, 500, 340);
             Steps(gust, ref steer, 15, SimInput.Left); Steps(gust, ref noSteer, 15);
             Assert.True(D(noSteer.X) - D(steer.X) > 0.3, "steering against the gust works: " + (D(noSteer.X) - D(steer.X)));
         }
@@ -742,11 +729,11 @@ namespace FluffyClimbers.Simulation.Tests
                         if (p.Row < 1 || p.Row > d.Rows) continue;
                         Fx reach = p.Width / 2 + (p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.JellyWobble ? p.Amplitude : Fx.Zero);
                         if (PlatformKinds.IsRegion4New(p.Kind) && (p.X - reach < Fx.Zero || p.X + reach > cfg.ScreenWidth)) bad.Add(ll.Id + " seed " + i + ": " + p.Kind + " leaves the walls at its widest / wobble");
-                        if (p.Kind == PlatformKind.CandyBowl && (p.Width < Fx.FromInt(4) || p.Width > Fx.FromInt(8))) bad.Add(ll.Id + ": bowl width " + D(p.Width));
+                        if (p.Kind == PlatformKind.CandyBowl && (p.Width < Fx.FromInt(2) || p.Width > Fx.FromInt(8))) bad.Add(ll.Id + ": bowl width " + D(p.Width));
                         if (p.Kind == PlatformKind.FizzVent && (p.Width < Fx.FromInt(2) || p.Width > Fx.FromInt(4))) bad.Add(ll.Id + ": vent width " + D(p.Width));
                         if (p.Kind == PlatformKind.LicoriceBelt)
                         {
-                            if (p.Width < Fx.FromInt(4)) bad.Add(ll.Id + ": belt narrower than 4 (" + D(p.Width) + ")");
+                            if (p.Width < Fx.FromInt(3)) bad.Add(ll.Id + ": belt narrower than 3 (" + D(p.Width) + ")");
                             if (p.Dir == 0) bad.Add(ll.Id + ": belt without Dir");
                             Platform next = FirstOfRow(d, p.Row + 1);
                             if (next.Row == p.Row + 1 && (next.X - p.X) * p.Dir > Fx.FromRatio(5, 100)) bad.Add(ll.Id + " seed " + i + " row " + p.Row + ": belt carries TOWARD the next platform");
@@ -759,7 +746,7 @@ namespace FluffyClimbers.Simulation.Tests
                         }
                         if (p.Kind == PlatformKind.JellyWobble)
                         {
-                            if (p.Width < cfg.JellyMinWidth) bad.Add(ll.Id + ": jelly narrower than 3.5 (" + D(p.Width) + ")");
+                            if (p.Width < cfg.JellyMinWidth) bad.Add(ll.Id + ": jelly narrower than 3 (" + D(p.Width) + ")");
                             if (p.Amplitude > cfg.JellyAmplitude) bad.Add(ll.Id + ": jelly wobble too big");
                         }
                         if (p.Kind == PlatformKind.PinwheelGust)

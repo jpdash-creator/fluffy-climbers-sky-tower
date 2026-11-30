@@ -128,61 +128,48 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Dragonfly Dart
 
         [Fact]
-        public void Dart_DartsAfter24TicksPausesAndGlidesBackCarryingTheHero()
+        public void Dart_BuzzesDartsAndGlidesBackForEverCarryingTheHero()
         {
+            // owner 2026-11-30: a fast dart and a normal glide back, on the world clock, over and over
             Sim sim = World(Start(), P(1, 1, PlatformKind.DragonflyDart, 300, 300, 400, dir: 1, ampHundredths: 240));
-            SimConfig cfg = sim.Cfg;
-            SimState s = Drop(sim, 1, 300, 200);
+            SimState s = Drop(sim, 1, 300, 10);
             FallUntilGrounded(sim, ref s);
-            Assert.True(s.Grounded);
-            int t0 = s.LandTick;
+            Assert.True(s.Grounded && s.Tick < 24);
             Assert.Equal(24, sim.DartOutTicks(in sim.Platforms[1]));
-            Assert.Equal(144, sim.DartBackTicks(in sim.Platforms[1]));
-            Assert.Equal(24 + 24 + 30 + 144, sim.DartTotalTicks(in sim.Platforms[1]));
-            // buzzing: nothing moves for 24 ticks
-            while (s.Tick < t0 + 20) sim.Step(ref s, 0);
-            Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 2.999, 3.001);
-            Assert.Equal(1, sim.DartPhase(1, s.Tick, s.CrumbleTick));
-            // darted to the far end and carrying the hero
-            while (s.Tick < t0 + 24 + 24 + 5) sim.Step(ref s, 0);
-            Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 5.39, 5.41);
-            Assert.InRange(D(s.X), 5.3, 5.5);
-            Assert.Equal(3, sim.DartPhase(1, s.Tick, s.CrumbleTick));
-            // the glide back is slow (1 u/s): after 60 ticks of it the platform is still 1.4 u out
-            while (s.Tick < t0 + 24 + 24 + 30 + 60) sim.Step(ref s, 0);
-            Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 4.3, 4.5);
-            // after the whole episode the dragonfly rests at its home again; the hero is still on it
-            while (s.Tick < t0 + sim.DartTotalTicks(in sim.Platforms[1]) + 2) sim.Step(ref s, 0);
-            Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 2.999, 3.001);
-            Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.InRange(D(s.X), 2.9, 3.1);
-            Assert.Equal(0, sim.DartPhase(1, s.Tick, s.CrumbleTick));
-            Assert.False(s.Dead);
+            Assert.Equal(72, sim.DartBackTicks(in sim.Platforms[1]));
+            int cycle = sim.DartTotalTicks(in sim.Platforms[1]);
+            Assert.Equal(24 + 24 + 72, cycle);
+            for (int round = 0; round < 2; round++)
+            {
+                int t0 = round * cycle;
+                while (s.Tick < t0 + 20) sim.Step(ref s, 0);
+                Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 2.999, 3.001);
+                Assert.Equal(1, sim.DartPhase(1, s.Tick, s.CrumbleTick));
+                while (s.Tick < t0 + 47) sim.Step(ref s, 0);
+                Assert.True(s.Grounded && s.GroundId == 1);
+                Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 5.39, 5.41);   // the far end
+                Assert.InRange(D(s.X), 5.3, 5.5);
+                while (s.Tick < t0 + 48 + 36) sim.Step(ref s, 0);
+                Assert.Equal(4, sim.DartPhase(1, s.Tick, s.CrumbleTick));
+                Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 4.1, 4.3);     // half way back at 2 u/s
+            }
+            Assert.True(s.Grounded && s.GroundId == 1 && !s.Dead);
         }
 
         [Fact]
-        public void Dart_AHeroWhoJumpsBeforeTheDartIsNotMovedAndANewLandingStartsANewEpisodeOnlyWhenResting()
+        public void Dart_AHeroWhoJumpsBeforeTheDartIsNotMovedAndLandingsNeverChangeItsClock()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.DragonflyDart, 300, 300, 400, dir: 1, ampHundredths: 240));
-            SimState s = Drop(sim, 1, 300, 200);
+            SimState s = Drop(sim, 1, 300, 10);
             FallUntilGrounded(sim, ref s);
-            int t0 = s.LandTick;
             Steps(sim, ref s, 5);
             sim.Step(ref s, SimInput.Jump);
             Assert.False(s.Grounded);
-            // in the air the dragonfly darts away without him (a jump is the way out): the hero keeps his x, the episode runs on
-            Steps(sim, ref s, 25);
+            // in the air the dragonfly darts away without him (a jump is the way out): the hero keeps his x
+            while (s.Tick < 40) sim.Step(ref s, 0);
             Assert.InRange(D(s.X), 2.99, 3.01);
-            Assert.Equal(t0, s.CrumbleTick[1]);
-            Steps(sim, ref s, 25);
             Assert.True(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)) > 4.0, "the platform has darted while he was up");
-            // a landing during the episode (here: forced back onto the platform at its darted x) does not restart the clock
-            s = Drop(sim, 1, (int)Math.Round(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)) * 100), 100, s.Tick);
-            s.CrumbleTick[1] = t0;
-            FallUntilGrounded(sim, ref s);
-            Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.Equal(t0, s.CrumbleTick[1]);
+            for (int t = 0; t < 360; t += 7) Assert.Equal(sim.PlatformX(1, t).Raw, sim.PlatformX(1, t, s.CrumbleTick).Raw);
         }
 
         [Fact]
@@ -202,7 +189,7 @@ namespace FluffyClimbers.Simulation.Tests
                         double far = D(p.X) + p.Dir * D(p.Amplitude);
                         Assert.InRange(far - D(p.Width) / 2, -0.001, 10.001);
                         Assert.InRange(far + D(p.Width) / 2, -0.001, 10.001);
-                        Assert.True(D(p.Amplitude) <= (D(p.Width) <= 2.0 ? 1.6 : 2.4) + 0.001);
+                        Assert.True(D(p.Amplitude) >= 1.999, "it crosses the free row: " + D(p.Amplitude));
                     }
                 }
             output.WriteLine("dragonfly platforms seen: " + darts);
@@ -211,93 +198,52 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ Dewdrop Mirror Leaf
 
-        private static Sim MirrorWorld(int wHundredths = 400, int ampHundredths = 180, int factorPercent = 50)
+        // owner 2026-11-30: the crystal ball no longer mirrors the hero; it wanders to random targets across its row with a changing speed, deterministically, also while stood on.
+        private static Sim WanderWorld(int phase = 12345)
         {
-            return World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 500, 300, wHundredths, period: factorPercent, ampHundredths: ampHundredths));
+            return World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 500, 300, 400, phase: phase, period: 108, ampHundredths: 300));
         }
 
-        /// <summary>Holds a hero in the air (the state is reset each tick) at x and 4 u above the leaf and returns the leaf offset after <paramref name="ticks"/> ticks.</summary>
-        private static double HoverOffset(Sim sim, ref SimState s, int xHundredths, int ticks)
+        [Fact]
+        public void CrystalBall_WandersOverItsWholeLaneWithAChangingSpeedAndNeverStops()
         {
-            for (int t = 0; t < ticks; t++)
+            Sim a = WanderWorld(), b = WanderWorld();
+            double min = 99, max = -99, fastest = 0;
+            List<double> legSpeeds = new List<double>();
+            for (int t = 0; t < 108 * 60; t++)
             {
-                s.Grounded = false; s.Coyote = 0; s.Vy = Fx.Zero; s.Vx = Fx.Zero; s.X = F(xHundredths); s.Y = F(700); s.MaxY = s.Y; s.KillY = F(-1000);
-                sim.Step(ref s, 0);
+                double x = D(a.PlatformX(1, t));
+                Assert.Equal(x, D(b.PlatformX(1, t)));   // deterministic
+                Assert.InRange(x, 1.999, 8.001);         // 4 u wide inside a lane of 3 u either side
+                min = Math.Min(min, x); max = Math.Max(max, x);
+                fastest = Math.Max(fastest, Math.Abs(D(a.PlatformX(1, t + 1)) - x) * 60);
+                if (t % 108 == 54) legSpeeds.Add(Math.Abs(D(a.PlatformX(1, t + 1)) - x) * 60);
             }
-            return D(sim.MirrorOffset(1, s.CrumbleTick));
+            Assert.True(min < 2.4 && max > 7.6, "covers the lane: " + min + " to " + max);
+            Assert.InRange(fastest, 1.0, 9.0);   // never faster than the hero can run
+            Assert.True(legSpeeds.Max() - legSpeeds.Min() > 1.0, "the speed changes from leg to leg");
         }
 
         [Fact]
-        public void Mirror_SlidesToTheOppositeSideOfHomeFromTheAirborneHeroAtMostFiveUnitsPerSecond()
+        public void CrystalBall_KeepsMovingUnderTheHeroAndCarriesHim()
         {
-            Sim sim = MirrorWorld();
-            SimState s = sim.NewState();
-            // hero 1.5 u right of home: the leaf goes (home - hero) x 0.5 = 0.75 u left; 5 u/s = 0.083 u per tick, so 5 ticks cannot have covered it
-            double after5 = HoverOffset(sim, ref s, 650, 5);
-            Assert.InRange(after5, -0.45, -0.3);
-            Assert.True(after5 >= -5.0 / 60 * 5 - 0.01, "never faster than 5 u/s");
-            double after40 = HoverOffset(sim, ref s, 650, 35);
-            Assert.InRange(after40, -0.76, -0.74);
-            Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 4.24, 4.26);
-            // the other side: hero left of home moves it right
-            double right = HoverOffset(sim, ref s, 350, 60);
-            Assert.InRange(right, 0.74, 0.76);
+            Sim sim = WanderWorld();
+            SimState s = Stand(sim, 1, 500);
+            s.X = sim.PlatformX(1, 0);
+            double off = 0, start = D(sim.PlatformX(1, 0)), far = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step(ref s, 0);
+                Assert.True(s.Grounded && s.GroundId == 1);
+                off = Math.Max(off, Math.Abs(D(s.X) - D(sim.PlatformX(1, s.Tick))));
+                far = Math.Max(far, Math.Abs(D(s.X) - start));
+            }
+            Assert.True(off < 0.05, "carried: " + off);
+            Assert.True(far > 1.0, "it moved under him: " + far);
         }
 
         [Fact]
-        public void Mirror_LimitedToTheAmplitudeAndTheSmallWidthFactor()
-        {
-            Sim big = MirrorWorld(400, 180, 50);
-            SimState s = big.NewState();
-            double far = HoverOffset(big, ref s, 950, 120);   // hero 4.5 u right: 2.25 asked, limit 1.8
-            Assert.InRange(far, -1.801, -1.75);
-            Sim small = MirrorWorld(200, 120, 35);
-            SimState t = small.NewState();
-            double sm = HoverOffset(small, ref t, 650, 120);   // 1.5 u right x 0.35 = 0.525 left
-            Assert.InRange(sm, -0.54, -0.51);
-        }
-
-        [Fact]
-        public void Mirror_DoesNothingWhileTheHeroIsAboveHomeOutOfRangeOrOnTheGround()
-        {
-            Sim sim = MirrorWorld();
-            SimState s = sim.NewState();
-            Assert.InRange(HoverOffset(sim, ref s, 500, 60), -0.001, 0.001);   // straight above home: stable
-            // out of range (hero 7 u away horizontally): no slide
-            Sim far = World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 100, 300, 400, period: 50, ampHundredths: 180));
-            SimState f = far.NewState();
-            Assert.InRange(HoverOffset(far, ref f, 800, 60), -0.001, 0.001);
-        }
-
-        [Fact]
-        public void Mirror_FreezesWhileTheHeroStandsOnItAndFor30TicksAfterHeLeft()
-        {
-            Sim sim = MirrorWorld();
-            SimState s = sim.NewState();
-            HoverOffset(sim, ref s, 650, 40);   // the leaf is 0.75 u left of home
-            double standing = D(sim.MirrorOffset(1, s.CrumbleTick));
-            // the hero lands on the leaf (4.25 x): it holds still
-            SimState st = sim.NewState();
-            st.CrumbleTick[1] = (0 << 12) | ((int)Math.Round(standing * 1024) + 2048);
-            st.Tick = 100;
-            st.X = F(430); st.Y = F(400); st.Vy = -F(1, 100); st.Grounded = false; st.Coyote = 0; st.MaxY = st.Y; st.KillY = F(-1000); st.JumpStartRow = 0;
-            FallUntilGrounded(sim, ref st);
-            Assert.True(st.Grounded && st.GroundId == 1);
-            double landedOffset = D(sim.MirrorOffset(1, st.CrumbleTick));
-            Steps(sim, ref st, 120);
-            Assert.InRange(D(sim.MirrorOffset(1, st.CrumbleTick)), landedOffset - 0.002, landedOffset + 0.002);
-            // the hero jumps; for 30 ticks the leaf stays, then it reacts
-            sim.Step(ref st, SimInput.Jump);
-            Assert.False(st.Grounded);
-            int leftAt = st.Tick;
-            double before = D(sim.MirrorOffset(1, st.CrumbleTick));
-            while (st.Tick < leftAt + 25 && !st.Grounded) sim.Step(ref st, 0);
-            Assert.InRange(D(sim.MirrorOffset(1, st.CrumbleTick)), before - 0.002, before + 0.002);
-            Assert.True(sim.MirrorFrozen(1, st.Tick, st.CrumbleTick) || st.Grounded);
-        }
-
-        [Fact]
-        public void Mirror_LeavesStayInsideTheWallsOnEveryGeneratedLevel()
+        public void CrystalBall_LanesStayInsideTheWallsOnEveryGeneratedLevel()
         {
             SimConfig cfg = new SimConfig();
             int leaves = 0;
@@ -310,14 +256,12 @@ namespace FluffyClimbers.Simulation.Tests
                         if (p.Kind != PlatformKind.DewdropMirrorLeaf) continue;
                         leaves++;
                         double w = D(p.Width), a = D(p.Amplitude);
-                        Assert.InRange(D(p.X) - a - w / 2, -0.001, 10);
-                        Assert.InRange(D(p.X) + a + w / 2, 0, 10.001);
-                        double lim = w <= 2.0 ? 1.2 : (w >= 6.0 ? 1.0 : 1.8);
-                        Assert.True(a <= lim + 0.001);
-                        Assert.Equal(w <= 2.0 ? 35 : 50, p.Period);
+                        Assert.InRange(D(p.X) - a - w / 2, -0.001, 0.001);      // alone on its row: the whole row
+                        Assert.InRange(D(p.X) + a + w / 2, 9.999, 10.001);
+                        Assert.Equal(1, d.Platforms.Count(q => q.Row == p.Row));
                     }
                 }
-            output.WriteLine("mirror leaves seen: " + leaves);
+            output.WriteLine("crystal balls seen: " + leaves);
             Assert.True(leaves > 0);
         }
 

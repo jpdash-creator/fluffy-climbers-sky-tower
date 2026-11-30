@@ -55,8 +55,8 @@ namespace FluffyClimbers.Simulation
         /// <summary>Plain Bounce launch multiplier. Since 2026-11-26 (owner Final Bugs 1) equal to <see cref="BounceCapMultiplier"/>: the Sim launches every Bounce and BounceCap with BounceCapMultiplier; this value only feeds the hero sheet numbers (CharacterStats), keep both in step.</summary>
         public Fx BounceMultiplier = Fx.FromRatio(18, 10);
         public Fx StickyJumpMultiplier = Fx.FromRatio(7, 10);
-        public Fx SlipperyFriction = Fx.FromRatio(15, 100);
-        public Fx SlipperyAccel = Fx.FromRatio(6, 10);
+        public Fx SlipperyFriction = Fx.FromRatio(6, 100);
+        public Fx SlipperyAccel = Fx.FromRatio(45, 100);
         public int CrumbleTicks = 30;
         public int VanishVisibleTicks = 150;
         public int VanishHiddenTicks = 60;
@@ -269,7 +269,7 @@ namespace FluffyClimbers.Simulation
         public Fx ThornKnockVy = Fx.FromRatio(12, 100);
         public Fx ThornDeadZone = Fx.FromRatio(15, 100);
         /// <summary>Thorn Bushes are at least this wide so the safe half is a fair landing spot (u).</summary>
-        public Fx ThornMinWidth = Fx.FromInt(4);
+        public Fx ThornMinWidth = Fx.FromInt(3);
 
         /// <summary>Ladybug Rider: runs along a short path; while the player stands on it the path advances LadybugBoostPercent of the normal speed (150 = 1.5x).</summary>
         public int LadybugBoostPercent = 150;
@@ -287,6 +287,9 @@ namespace FluffyClimbers.Simulation
         public Fx SquishDepth = Fx.FromRatio(35, 100);
         public int SquishTicks = 48;
         public int SquishJumpBonusPercent = 45;
+        /// <summary>Squish Cap (owner 2026-11-30): pulses all the time (SquishDepth down and up every SquishPulseTicks); the high jump is charged after SquishChargeTicks (0.5 s) of standing.</summary>
+        public int SquishPulseTicks = 60;
+        public int SquishChargeTicks = 30;
         /// <summary>Sprout Lift: rises SproutRise over SproutRiseTicks (1.2 s) while stood on, sinks back at SproutSinkPercent of the rise speed once empty (1.6 u/s at 120).</summary>
         public Fx SproutRise = Fx.FromRatio(16, 10);
         public int SproutRiseTicks = 72;
@@ -294,6 +297,8 @@ namespace FluffyClimbers.Simulation
         /// <summary>Puff Float: after a jump from it gravity is PuffGravityPercent while falling and the fall speed is at most PuffMaxFall, for PuffFloatTicks (1.2 s) of falling.</summary>
         public int PuffFloatTicks = 72;
         public int PuffGravityPercent = 45;
+        /// <summary>Puff Float: a jump from it is this much faster (x1.12 = about a quarter higher).</summary>
+        public Fx PuffJumpMultiplier = Fx.FromRatio(112, 100);
         public Fx PuffMaxFall = Fx.FromRatio(5, 60);
         /// <summary>Fairy Ring: half width of the hole (Platform.Amplitude) is drawn in this range; the ring is always the widest painted piece (FairyRingWidth).</summary>
         public Fx FairyHoleMin = Fx.FromRatio(7, 10);   // the painted hole is exactly 1.4 u wide (bake_region2_new_platforms.py)
@@ -316,23 +321,25 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public Fx DizzyNextOverlap = Fx.One;
         /// <summary>Spore Pop: swells for SporePopTicks (1.2 s) after the landing, then flings the player (2.0 u up, about 3 u toward Platform.Dir) if still on it; flat for SporePopFlatTicks (2.0 s).</summary>
-        public int SporePopTicks = 72;
-        public int SporePopFlatTicks = 120;
+        /// <summary>Spore Pop (owner 2026-11-30): pops by itself every SporePopCycleTicks (2.5 s); it swells for the last SporePopTicks of the cycle and is flat for SporePopFlatTicks after the pop.</summary>
+        public int SporePopCycleTicks = 150;
+        public int SporePopTicks = 36;
+        public int SporePopFlatTicks = 30;
         public Fx SporePopVy = Fx.FromRatio(21, 100);
         public Fx SporePopVx = Fx.FromRatio(75, 1000);
 
         // ---- Region 3 (Sunny Beach) special platforms (doc 30 section 4) ----
-        /// <summary>Surf Boost Wave: extra acceleration along Platform.Dir while stood on (45 u/s2; the player's own run is Accel = 30), capped at the normal top speed. At least SurfMinWidth wide.</summary>
-        public Fx SurfAccel = Fx.FromRatio(45, 3600);
-        public Fx SurfMinWidth = Fx.FromInt(4);
-        /// <summary>Sandcastle Step: the raised half is SandcastleRise higher (Platform.Amplitude; 0.16 u = the painted riser, owner picked 0.9 u but the art is a low step, doc 30 section 4); walking down a step is a slide of SandcastleDropSpeed per tick (the player stays grounded). At least SandcastleMinWidth wide (two halves of 2 u).</summary>
+        /// <summary>Surf Boost Wave: extra acceleration along Platform.Dir while stood on (45 u/s2; the player's own run is Accel = 30), capped at the normal top speed. At least SurfMinWidth (3 u) wide.</summary>
+        public Fx SurfAccel = Fx.FromRatio(70, 3600);
+        public Fx SurfMinWidth = Fx.FromInt(3);
+        /// <summary>Sandcastle Step: the raised half is SandcastleRise higher (Platform.Amplitude; 0.16 u = the painted riser, owner picked 0.9 u but the art is a low step, doc 30 section 4); walking down a step is a slide of SandcastleDropSpeed per tick (the player stays grounded). At least SandcastleMinWidth wide (two halves of 1.5 u).</summary>
         public Fx SandcastleRise = Fx.FromRatio(16, 100);
         public Fx SandcastleDropSpeed = Fx.FromRatio(1, 10);
-        public Fx SandcastleMinWidth = Fx.FromInt(4);
+        public Fx SandcastleMinWidth = Fx.FromInt(3);
         /// <summary>Clam Shell Pad: global clock, open for ClamOpenTicks of every ClamCycleTicks (open 1.2 s, shut 1.2 s); a landing while open launches x1.4 (ClamLaunch).</summary>
         public int ClamCycleTicks = 144;
         public int ClamOpenTicks = 72;
-        public Fx ClamLaunch = Fx.FromRatio(14, 10);
+        public Fx ClamLaunch = Fx.FromRatio(16, 10);
         /// <summary>Sinking Raft: sinks RaftSinkDepth over RaftSinkTicks (1.5 s) while stood on, springs back at RaftSpringPercent of the sink speed once empty (300 = 2 u/s).</summary>
         public Fx RaftSinkDepth = Fx.One;
         public int RaftSinkTicks = 90;
@@ -340,15 +347,18 @@ namespace FluffyClimbers.Simulation
         /// <summary>Turtle Shuttle: one stop-and-go period (pause, glide, pause, glide back); a glide is TurtleGlideTicks long and covers 2 x Platform.Amplitude (2.4 u at the full 1.2 u).</summary>
         public int TurtlePeriodTicks = 264;
         public int TurtleGlideTicks = 60;
+        /// <summary>Turtle Shuttle (owner 2026-11-30): glides over the whole free row at an average TurtleSpeed with a tiny TurtlePauseTicks pause at each end.</summary>
+        public Fx TurtleSpeed = Fx.FromRatio(22, 600);
+        public int TurtlePauseTicks = 18;
         public Fx TurtleAmplitude = Fx.FromRatio(12, 10);
         /// <summary>Kelp Tangle: no jump for KelpLockTicks after the landing; the jump input is kept (buffer) and fires the moment the lock ends.</summary>
         public int KelpLockTicks = 36;
         /// <summary>Pufferfish Pad: global cycle of PufferCycleTicks (calm until PufferSwellStart, swelling until PufferPuffStart, puffed after); landing or standing while puffed hops the player away.</summary>
-        public int PufferCycleTicks = 180;
-        public int PufferSwellStart = 96;
-        public int PufferPuffStart = 132;
-        public Fx PufferHopVy = Fx.FromRatio(12, 100);
-        public Fx PufferHopVx = Fx.FromRatio(10, 100);
+        public int PufferCycleTicks = 120;
+        public int PufferSwellStart = 48;
+        public int PufferPuffStart = 78;
+        public Fx PufferHopVy = Fx.FromRatio(15, 100);
+        public Fx PufferHopVx = Fx.FromRatio(15, 100);
         public Fx PufferMinWidth = Fx.FromInt(3);
 
         // ---- Final Change 6: new Region 3 kinds (owner-approved 2026-11-25; Moon Jelly Chain, Splitting Pier, Undertow Pad, Sea Foam Pad) ----
@@ -379,40 +389,49 @@ namespace FluffyClimbers.Simulation
         /// <summary>Launch multiplier of chain member <paramref name="k"/> (0 to 2).</summary>
         public Fx JellyLaunchOf(int k) { return k <= 0 ? JellyLaunch0 : (k == 1 ? JellyLaunch1 : JellyLaunch2); }
 
-        /// <summary>Splitting Pier: one cycle of PierCycleTicks (240): closed for PierClosedTicks, the gap opens over PierOpenTicks (smoothstep), holds PierHoldTicks, closes over the rest (70). Wide gap: PierGap4 at width 4, PierGap6 at 6, PierGap8 at 8 (any other width interpolates by the same steps). Built 4, 6 or 8 u wide (PierMinWidth).</summary>
-        public int PierCycleTicks = 240;
-        public int PierClosedTicks = 60;
-        public int PierOpenTicks = 70;
-        public int PierHoldTicks = 40;
-        public Fx PierGap4 = Fx.FromRatio(12, 10);
-        public Fx PierGap6 = Fx.FromRatio(16, 10);
-        public Fx PierGap8 = Fx.FromRatio(20, 10);
-        public Fx PierMinWidth = Fx.FromInt(4);
+        /// <summary>Splitting Pier: one cycle of PierCycleTicks (240): closed for PierClosedTicks, the gap opens over PierOpenTicks (smoothstep), holds PierHoldTicks, closes over the rest (70). Wide gap: PierGap4 at width 4, PierGap6 at 6, PierGap8 at 8 (any other width interpolates by the same steps). Built 3, 4, 6 or 8 u wide (PierMinWidth; gap PierGap3 = 1.0 u at 3).</summary>
+        public int PierCycleTicks = 168;
+        public int PierClosedTicks = 42;
+        public int PierOpenTicks = 48;
+        public int PierHoldTicks = 30;
+        public Fx PierGap4 = Fx.FromRatio(16, 10);
+        public Fx PierGap6 = Fx.FromRatio(22, 10);
+        public Fx PierGap8 = Fx.FromRatio(28, 10);
+        public Fx PierMinWidth = Fx.FromInt(3);
+        public Fx PierGap3 = Fx.One;
 
         /// <summary>Undertow Pad: behaves like a Normal platform (its water funnel and the slowing column were removed 2026-11-27). Only these two layout rules remain, kept so every layout stays the same: the row above is at most UndertowGapMax higher and the layout reaches it with UndertowReachFactor of the normal jump speed.</summary>
         public Fx UndertowGapMax = Fx.FromInt(3);
         public Fx UndertowReachFactor = Fx.FromRatio(8, 10);
 
         /// <summary>Sea Foam Pad: after a landing the friction and the steering fade linearly from normal to SlipperyFriction / SlipperyAccel over FoamFadeTicks (1.5 s); a fresh landing starts full again. At least 3 u wide.</summary>
-        public int FoamFadeTicks = 90;
-        public Fx FoamMinWidth = Fx.FromInt(3);
+        public int FoamFadeTicks = 48;
+        /// <summary>Sea Foam Pad at full slip (much slicker than the Slippery ledge).</summary>
+        public Fx FoamFriction = Fx.FromRatio(3, 100);
+        public Fx FoamAccel = Fx.FromRatio(35, 100);
+        /// <summary>Undertow Pad (owner 2026-11-30): while standing, the current drags the hero toward Platform.Dir at this speed.</summary>
+        public Fx UndertowDrag = Fx.FromRatio(2, 60);
+        public Fx FoamMinWidth = Fx.FromInt(2);
 
         // ---- Region 4 (Candy Canyon) special platforms (doc 30 section 5) ----
         /// <summary>Candy Bowl: 4 to 8 u wide; outside the centre BowlCenterPercent of the width a standing player is pulled back toward the middle at BowlPull per tick (1.5 u/s).</summary>
-        public Fx BowlMinWidth = Fx.FromInt(4);
+        public Fx BowlMinWidth = Fx.FromInt(2);
         public Fx BowlMaxWidth = Fx.FromInt(8);
-        public int BowlCenterPercent = 55;
-        public Fx BowlPull = Fx.FromRatio(15, 600);
+        public int BowlCenterPercent = 20;
+        public Fx BowlPull = Fx.FromRatio(35, 600);
         /// <summary>Floss Glide: for GlideAirTicks (1.5 s) after a jump from it the air steering is GlideAirMultiplier times as strong.</summary>
         public int GlideAirTicks = 90;
         public int GlideAirMultiplier = 2;
+        /// <summary>Floss Glide (owner 2026-11-30): while the GlideTicks window runs (counted while falling) gravity is FurGravityPercent and the fall at most FurMaxFall.</summary>
+        public int FurGravityPercent = 40;
+        public Fx FurMaxFall = Fx.FromRatio(45, 600);
         /// <summary>Fizz Vent: in the column VentHalfWidth either side of its centre and up to VentHeight above its surface gravity is only VentGravityPercent while airborne (a jump from it climbs about 7 u instead of 4.5 u).</summary>
-        public Fx VentHalfWidth = Fx.FromRatio(9, 10);
+        public Fx VentHalfWidth = Fx.FromInt(2);
         public Fx VentHeight = Fx.FromRatio(32, 10);
         public int VentGravityPercent = 20;
         /// <summary>Licorice Belt: carries a standing player BeltSpeed (2.0 u/s) along Platform.Dir; at least BeltMinWidth wide.</summary>
         public Fx BeltSpeed = Fx.FromRatio(2, 60);
-        public Fx BeltMinWidth = Fx.FromInt(4);
+        public Fx BeltMinWidth = Fx.FromInt(3);
         /// <summary>Taffy Stretch: Platform.Width is the narrow width (TaffyMinWidth, 2.4 u), each edge travels up to TaffyAmplitude (1.4 u, so 5.2 u wide) in half a TaffyPeriodTicks (4.5 s period, edges move 0.6 u/s).</summary>
         public Fx TaffyMinWidth = Fx.FromRatio(24, 10);
         public Fx TaffyAmplitude = Fx.FromRatio(14, 10);
@@ -442,17 +461,17 @@ namespace FluffyClimbers.Simulation
         /// Jelly Wobble (owner 2026-11-25): after a landing the cube sways sideways up to JellyAmplitude (0.9 u) on a smooth sine of JellyWaveTicks (40 = 1.5 Hz), eased in over JellyAttackTicks
         /// and fading out with a raised-cosine envelope over JellyWobbleTicks (1.5 s; the Keep Moving half-limit test caps it at 90). At least JellyMinWidth wide.
         /// </summary>
-        public Fx JellyAmplitude = Fx.FromRatio(9, 10);
+        public Fx JellyAmplitude = Fx.FromRatio(6, 10);
         public int JellyWobbleTicks = 90;
-        public int JellyWaveTicks = 40;
+        public int JellyWaveTicks = 34;
         public int JellyAttackTicks = 12;
         /// <summary>Jelly Wobble: the share (percent) of the cube's sideways movement that carries a standing player along (convincing: he rides the cube); the rest is a slight slide under the feet.</summary>
         public int JellyCarryPercent = 92;
-        public Fx JellyMinWidth = Fx.FromRatio(35, 10);
+        public Fx JellyMinWidth = Fx.FromInt(3);
         /// <summary>Pinwheel Gust: airborne players in the column PinwheelHalfWidth either side (2.0 u wide) and up to PinwheelHeight (3.5 u) above it are pushed PinwheelPush (3.0 u/s) along Platform.Dir.</summary>
         public Fx PinwheelHalfWidth = Fx.One;
         public Fx PinwheelHeight = Fx.FromRatio(35, 10);
-        public Fx PinwheelPush = Fx.FromRatio(3, 60);
+        public Fx PinwheelPush = Fx.FromRatio(45, 600);
 
         // ---- Final Change 6 (owner 2026-11-25): four new region 4 kinds. Numbers are the proposals of Planning/FINAL-CHANGE-6-NEW-PLATFORMS-R4-R5.md, kept by the bot proof. ----
         /// <summary>
@@ -464,19 +483,19 @@ namespace FluffyClimbers.Simulation
         public int MeltRefreezePercent = 100;
         /// <summary>Caramel Magnet: an airborne player within MagnetRadius (1.6 u) of the platform's axis and up to MagnetHeight (3.0 u) above its surface is drawn toward the axis at MagnetPull (2.2 u/s, never past it); the air steering (18 u/s squared) always beats it. Painted 2, 3 and 4 u.</summary>
         public Fx MagnetRadius = Fx.FromRatio(16, 10);
-        public Fx MagnetHeight = Fx.FromInt(3);
-        public Fx MagnetPull = Fx.FromRatio(22, 600);
+        public Fx MagnetHeight = Fx.FromRatio(34, 10);
+        public Fx MagnetPull = Fx.FromRatio(35, 600);
         /// <summary>
         /// Sour Sprinkler Cannon: global cycle of SprinklerCycleTicks (2.5 s), the jet fires for SprinklerOnTicks (36) at the end of it (the lid lifts for SprinklerLidTicks (20) before; the view pose only). While it fires,
         /// an airborne player within SprinklerHalfWidth (0.5 u either side, 1.0 u wide) and up to SprinklerHeight (3.2 u) above the surface is pushed DOWN at SprinklerPush (5.0 u/s, position only: his own speed is untouched,
         /// so the steering works and nothing is lost after the burst). Painted 2 and 3 u.
         /// </summary>
-        public int SprinklerCycleTicks = 150;
-        public int SprinklerOnTicks = 36;
+        public int SprinklerCycleTicks = 90;
+        public int SprinklerOnTicks = 30;
         public int SprinklerLidTicks = 20;
-        public Fx SprinklerHalfWidth = Fx.Half;
-        public Fx SprinklerHeight = Fx.FromRatio(32, 10);
-        public Fx SprinklerPush = Fx.FromRatio(5, 60);
+        public Fx SprinklerHalfWidth = Fx.FromRatio(8, 10);
+        public Fx SprinklerHeight = Fx.FromRatio(42, 10);
+        public Fx SprinklerPush = Fx.FromRatio(6, 60);
         /// <summary>
         /// Sugar Glass Ledge: painted 4, 6 and 8 u with a glass end of GlassEndWidth (0.8 u) each side (solid centre 2.4, 4.4, 6.4 u). Standing on an end for GlassCrackTicks (20) ticks cracks it: the end drops away
         /// and re-forms GlassReformTicks (150) ticks later; a player still on it drops (coyote jump works), a quick landing and jump from an end is safe. State: CrumbleTick[id] = crack tick x 2 + (1 for the right end), -1 whole;
@@ -485,7 +504,7 @@ namespace FluffyClimbers.Simulation
         public Fx GlassEndWidth = Fx.FromRatio(8, 10);
         public int GlassCrackTicks = 20;
         public int GlassReformTicks = 150;
-        public Fx GlassMinWidth = Fx.FromInt(4);
+        public Fx GlassMinWidth = Fx.FromInt(3);
 
         // ---- Region 5 (Bamboo Temple) special platforms (doc 30 section 15) ----
         /// <summary>Bamboo Flick: a landing sets the launch speed to FlickLaunch (0.8) x the standing jump speed (JumpBase; apex 2.76 u as integrated) and FlickVx (8 u/s) sideways along Platform.Dir (toward the middle of the screen). Always 3 u wide.
@@ -506,10 +525,10 @@ namespace FluffyClimbers.Simulation
         public int LanternSwayTicks = 180;
         public Fx LanternGapMin = Fx.FromInt(3);
         /// <summary>Koi Stone: 5 or 7 u wide, never moves. Standing still (no horizontal speed) for KoiStillTicks (1.0 s) charges it: the next jump from it is KoiJumpMultiplier (1.05 on the launch speed = about +10 percent height) and the flight has the full ground steering (no AirControl cut) for KoiAirTicks (1.0 s).</summary>
-        public Fx KoiMinWidth = Fx.FromInt(5);
+        public Fx KoiMinWidth = Fx.FromInt(2);
         public Fx KoiMaxWidth = Fx.FromInt(7);
-        public int KoiStillTicks = 60;
-        public Fx KoiJumpMultiplier = Fx.FromRatio(105, 100);
+        public int KoiStillTicks = 30;
+        public Fx KoiJumpMultiplier = Fx.FromRatio(122, 100);
         public int KoiAirTicks = 60;
         /// <summary>Swing Plank: swings PlankAmplitude (1.5 u each way, 3.0 u total) on a PlankPeriodTicks (4.4 s) sine, rising PlankRise (0.6 u) at the ends (y = rise x sin^2). Rows next to a plank keep PlankGapMin to NormalGapMax - PlankRise.</summary>
         public Fx PlankAmplitude = Fx.FromRatio(15, 10);
@@ -518,16 +537,16 @@ namespace FluffyClimbers.Simulation
         public Fx PlankGapMin = Fx.FromInt(2);
         /// <summary>Pagoda Ridge: 2.5 to 4.5 u wide; beyond RidgeFlatHalf (0.5 u) of the centre a standing player slides outward at RidgeSlide (2.4 u/s).</summary>
         public Fx RidgeFlatHalf = Fx.FromRatio(5, 10);
-        public Fx RidgeSlide = Fx.FromRatio(24, 600);
-        public Fx RidgeMinWidth = Fx.FromRatio(25, 10);
+        public Fx RidgeSlide = Fx.FromRatio(36, 600);
+        public Fx RidgeMinWidth = Fx.FromInt(2);
         public Fx RidgeMaxWidth = Fx.FromRatio(45, 10);
         /// <summary>Mallet Smash: global cycle MalletCycleTicks (2.5 s): the mallet rises 0 to MalletSmashStart (1.0 s), smashes for MalletSmashTicks (10 ticks), lies down until MalletDownEnd (pose only), then lifts again. The zone is MalletZoneHalf (0.8 u) either side of a point MalletZoneHalf inside the end on side Platform.Dir
         /// (1.6 u wide; the rest of a 4.5 u platform, 2.9 u, is always safe). A standing or landing player in the zone at the smash is hopped MalletKnockVx (inward, 3 u) and MalletKnockVy (0.7 u up) and is invulnerable MalletInvulnTicks (also against gongs). Width 4.5 or 6 u.</summary>
-        public int MalletCycleTicks = 150;
-        public int MalletSmashStart = 60;
+        public int MalletCycleTicks = 108;
+        public int MalletSmashStart = 42;
         public int MalletSmashTicks = 10;
-        public int MalletDownEnd = 110;
-        public Fx MalletZoneHalf = Fx.FromRatio(8, 10);
+        public int MalletDownEnd = 78;
+        public Fx MalletZoneHalf = Fx.One;
         public Fx MalletKnockVx = Fx.FromRatio(8, 60);
         public Fx MalletKnockVy = Fx.FromRatio(131, 1000);
         public int MalletInvulnTicks = 60;
@@ -536,15 +555,17 @@ namespace FluffyClimbers.Simulation
         /// platform (the rim, the landing margin). Mallet and Log use their own anti-chain counter (SimState.BumpGuard, MalletInvulnTicks / LogInvulnTicks) instead of the shared Invuln, so a gong, revive or
         /// earlier bump grace never makes them silently do nothing.
         /// </summary>
-        public Fx MalletMinWidth = Fx.FromRatio(45, 10);
+        public Fx MalletMinWidth = Fx.FromInt(3);
         public Fx MalletMaxWidth = Fx.FromInt(6);
         /// <summary>Rolling Log: the platform is LogPlatformWidth (5 u) wide; a LogWidth (1.2 u) log rolls end to end (3.8 u) at 2.4 u/s, LogPeriodTicks = 190 for there and back. Contact within LogContactHalf (0.7 u) of the log centre while grounded, when landing on it, or
         /// while less than LogLowAir (0.6 u) above the platform it was jumped from: bump up LogBumpVy (1.0 u) and LogBumpVx (2 u) toward the middle of the platform, invulnerable LogInvulnTicks (also against gongs).</summary>
         public Fx LogPlatformWidth = Fx.FromInt(5);
-        public Fx LogWidth = Fx.FromRatio(12, 10);
-        public int LogPeriodTicks = 190;
+        /// <summary>Rolling Log: the narrow painted track (3 u, owner 2026-11-30).</summary>
+        public Fx LogMinWidth = Fx.FromInt(3);
+        public Fx LogWidth = Fx.FromRatio(15, 10);
+        public int LogPeriodTicks = 140;
         /// <summary>Owner 2026-11-25: 1.0 u (was 0.7). The log is 1.2 u wide and the hero 1.0 u (PlayerHalfWidth 0.5): their bodies overlap from 1.1 u apart, so 0.7 let the log roll visibly through the hero before it bumped.</summary>
-        public Fx LogContactHalf = Fx.FromRatio(10, 10);
+        public Fx LogContactHalf = Fx.FromRatio(115, 100);
         public Fx LogLowAir = Fx.FromRatio(6, 10);
         public Fx LogBumpVy = Fx.FromRatio(155, 1000);
         public Fx LogBumpVx = Fx.FromRatio(72, 1000);
@@ -558,8 +579,8 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public int DartDelayTicks = 24;
         public Fx DartSpeed = Fx.FromRatio(10, 100);
-        public int DartPauseTicks = 30;
-        public Fx DartBackSpeed = Fx.FromRatio(1, 60);
+        public int DartPauseTicks = 0;
+        public Fx DartBackSpeed = Fx.FromRatio(2, 60);
         public Fx DartLength = Fx.FromRatio(24, 10);
         public Fx DartLengthSmall = Fx.FromRatio(16, 10);
         /// <summary>
@@ -581,6 +602,8 @@ namespace FluffyClimbers.Simulation
         /// members at rest (Platform.Amplitude = width + CloverAir = the distance between the two homes). Painted widths 2, 3, 4.
         /// </summary>
         public int CloverSwapPeriodTicks = 300;
+        /// <summary>Clover (owner 2026-11-30, swaps non-stop): the pair runs round one ellipse, CloverArc above and below the row, so the members pass without touching.</summary>
+        public Fx CloverArc = Fx.FromRatio(8, 10);
         public int CloverSwapTelegraphTicks = 45;
         public int CloverSwapSlideTicks = 40;
         public Fx CloverAir = Fx.One;
@@ -590,12 +613,12 @@ namespace FluffyClimbers.Simulation
         /// at ScrollRetractSpeed (3 u/s) down to a ScrollRollWidth (1.2 u) roll that stays solid, holds ScrollHoldTicks (60), then unfurls at ScrollUnfurlSpeed (4 u/s). One cycle per landing episode
         /// (CrumbleTick[id] = the landing tick; a landing inside a cycle does not restart it). The retract is slower than the run speed and moves away from the player who walks toward the roll end.
         /// </summary>
-        public int ScrollOpenTicks = 90;
+        public int ScrollOpenTicks = 60;
         public Fx ScrollRetractSpeed = Fx.FromRatio(3, 60);
         public Fx ScrollUnfurlSpeed = Fx.FromRatio(4, 60);
         public Fx ScrollRollWidth = Fx.FromRatio(12, 10);
         public int ScrollHoldTicks = 60;
-        public Fx ScrollMinWidth = Fx.FromInt(3);
+        public Fx ScrollMinWidth = Fx.FromInt(2);
         public Fx ScrollMaxWidth = Fx.FromInt(6);
         /// <summary>
         /// Torii Lintel (painted 4.5 and 6 u): a lintel LintelHeight (2.6 u) above the slab and 2 x LintelHalf (2.0 u) wide in the middle. A hero rising into it (his head, PlayerCenterY x 2 above the feet, reaches the underside)
@@ -610,22 +633,25 @@ namespace FluffyClimbers.Simulation
         /// Incense Mist Bank (painted 3 and 4.5 u): in the column MistHalfWidth (1.3 u) either side of the burner and MistHeight (3.0 u) above it an airborne player loses MistDragPercent (4) percent of the horizontal speed per tick
         /// and has MistSteerPercent (50) percent of the air steering; vertical speed is untouched. The next row sits at most MistNextDxMax (3.2 u) sideways from the burner (a damped jump reaches less).
         /// </summary>
-        public Fx MistHalfWidth = Fx.FromRatio(13, 10);
-        public Fx MistHeight = Fx.FromInt(3);
-        public int MistDragPercent = 4;
-        public int MistSteerPercent = 50;
+        public Fx MistHalfWidth = Fx.FromRatio(17, 10);
+        public Fx MistHeight = Fx.FromRatio(34, 10);
+        public int MistDragPercent = 6;
+        /// <summary>Incense Mist Bank (owner 2026-11-30): the cloud drifts MistDrift either side of the burner on a MistDriftTicks sine.</summary>
+        public Fx MistDrift = Fx.FromRatio(12, 10);
+        public int MistDriftTicks = 240;
+        public int MistSteerPercent = 35;
         public Fx MistNextDxMax = Fx.FromRatio(32, 10);
-        public Fx MistMinWidth = Fx.FromInt(3);
+        public Fx MistMinWidth = Fx.FromInt(2);
         public Fx MistMaxWidth = Fx.FromRatio(45, 10);
         /// <summary>
         /// Water Bamboo Tipper (painted 3 and 4.5 u): standing TipperFillTicks (120) ticks fills and tips the spout; for TipperCarryTicks (24) ticks the player is carried TipperCarrySpeed (3 u/s) along Platform.Dir (toward the middle),
         /// never past the end of the slab; it rights itself over TipperRightTicks (60). Leaving (or landing) before it tipped restarts the fill. CrumbleTick[id] = the landing tick. Not placed on No Wall Touch levels.
         /// </summary>
-        public int TipperFillTicks = 120;
+        public int TipperFillTicks = 60;
         public int TipperCarryTicks = 24;
         public int TipperRightTicks = 60;
-        public Fx TipperCarrySpeed = Fx.FromRatio(3, 60);
-        public Fx TipperMinWidth = Fx.FromInt(3);
+        public Fx TipperCarrySpeed = Fx.FromRatio(6, 60);
+        public Fx TipperMinWidth = Fx.FromInt(2);
         public Fx TipperMaxWidth = Fx.FromRatio(45, 10);
 
         // ---- Final Change 6: new Region 2 (Mushroom Grove) kinds. All integer / fixed point; units per tick unless noted (60 ticks per second). ----
@@ -644,18 +670,44 @@ namespace FluffyClimbers.Simulation
         public Fx TeeterCentreWide = Fx.FromRatio(5, 10);
         public int TeeterEdgePercent = 78;
         public Fx TeeterGapMax = Fx.FromRatio(34, 10);
+        /// <summary>Teeter Cap (owner 2026-11-30): tips left and right every TeeterCycleTicks; the hero slides to the low side at up to TeeterSlide.</summary>
+        public int TeeterCycleTicks = 180;
+        public Fx TeeterSlide = Fx.FromRatio(2, 60);
         /// <summary>
         /// Fog Puff Drift (PlatformKind 48): a cloud FogCloudWidth (2.4 u) wide and FogHeight (3.0 u) high sits over the platform and drifts along a triangle path of Platform.Amplitude
         /// either side of the platform centre at FogSpeed (1.2 u/s). The lane is the platform width plus 1 u, so the amplitude is (width + 1 - 2.4) / 2, at least FogMinAmplitude
         /// (0.6 u) and at most FogMaxAmplitude (3.0 u); Platform.Period = 4 x amplitude / speed (about 200 ticks per u of amplitude). While an airborne player is inside the cloud the
         /// horizontal speed is limited to FogSpeedCapPercent (35) of the top speed; vertical motion is untouched. Never pushes, never damages.
         /// </summary>
-        public Fx FogCloudWidth = Fx.FromRatio(24, 10);
-        public Fx FogHeight = Fx.FromInt(3);
-        public Fx FogSpeed = Fx.FromRatio(2, 100);
-        public Fx FogMinAmplitude = Fx.FromRatio(6, 10);
+        public Fx FogCloudWidth = Fx.FromRatio(34, 10);
+        public Fx FogHeight = Fx.FromRatio(34, 10);
+        public Fx FogSpeed = Fx.FromRatio(28, 1000);
+        public Fx FogMinAmplitude = Fx.One;
         public Fx FogMaxAmplitude = Fx.FromInt(3);
-        public int FogSpeedCapPercent = 35;
+        public int FogSpeedCapPercent = 25;
+
+        // ---- Movers (owner 2026-11-30; Movers.cs). Speeds in u per tick. ----
+        public Fx MovingSpeed = Fx.FromRatio(2, 60);
+        public Fx LadybugSpeed = Fx.FromRatio(22, 600);
+        public Fx SurfTravelSpeed = Fx.FromRatio(15, 600);
+        public Fx RaftDriftSpeed = Fx.FromRatio(1, 60);
+        public Fx RaftBob = Fx.FromRatio(4, 10);
+        public int RaftBobTicks = 120;
+        public Fx RaftDiagonalRun = Fx.FromRatio(15, 10);
+        public Fx RaftDiagonalRise = Fx.FromRatio(4, 10);
+        /// <summary>Sideways reach of the diagonal and circle paths.</summary>
+        public Fx PathRun = Fx.FromRatio(12, 10);
+        public Fx HiveMinBob = Fx.FromRatio(3, 10);
+        public int SproutPeriodTicks = 168;
+        public int LanternPeriodTicks = 216;
+        public int PlankMinPeriodTicks = 150;
+        public int PlankTicksPerUnit = 84;
+        public Fx FlickSlide = Fx.One;
+        public int FlickSlideTicks = 180;
+        public int WanderLegTicks = 108;
+        /// <summary>Air kept between a mover's lane and the row's one static neighbour, and the shortest travel of the centre a whole-row mover accepts beside one.</summary>
+        public Fx MoverMateAir = Fx.FromRatio(3, 10);
+        public Fx MoverMinLane = Fx.FromInt(2);
 
         // ---- Generator: how many rows carry a new special platform (percent of free rows), by campaign level ----
         /// <summary>Share of rows with a new special platform: SpecialShareLevel3Percent at level 3 rising linearly to SpecialShareLevel25Percent at level 25 (the top level of the 25-level rule).</summary>

@@ -128,10 +128,10 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void ARevivedEndlessRunDoesNotCompleteTheDailyFloor100Goal()
+        public void ARevivedEndlessRunCompletesTheDailyFloor100Goal()
         {
             svc.RecordRun(new RunRecord { Kind = RunKind.Endless, RegionId = region1.Id, Floors = 150, Ticks = 14000, Mode = 2, Revived = true, Splits = new[] { 5000 } });
-            Assert.AreEqual(0, Daily(svc, RewardStat.Floor100In3));
+            Assert.AreEqual(1, Daily(svc, RewardStat.Floor100In3));   // owner 2026-11-30
         }
 
         [Test]

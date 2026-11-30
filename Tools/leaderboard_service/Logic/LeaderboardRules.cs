@@ -19,7 +19,7 @@ namespace FluffyClimbers.LeaderboardService
     /// <summary>All limits and switches, loaded from Firestore config/leaderboard (falling back to config.default.json, then to these values). Nothing here is hardcoded in the Firestore rules.</summary>
     public sealed class Limits
     {
-        public int[] SimVersions = { 6 };   // 6 = hero rules (new stat ranges, penalty 7/5/10/10) and level layouts of 2026-11-28: runs of 4 and 5 cannot be replayed on the new data; 5 = Region 3 funnel removed (2026-11-27, owner Final Bugs 2: the Undertow Pad is a plain platform); 4 = Final Changes 5 + 6 (2026-11-25): 19 new platforms, nine special level types, Moving platform fix, Rival Race; 3 = owner Final Change 2 (2026-11-23): hero bands, per-copy powers, region penalty (2 = Final Change 1: speed steps every 30 s, bonus 0/5/10/15/25); older clients are told to update
+        public int[] SimVersions = { 7 };   // 7 = revives in every mode and after a lost goal (owner 2026-11-30, Revival); 6 = hero rules (new stat ranges, penalty 7/5/10/10) and level layouts of 2026-11-28: runs of 4 and 5 cannot be replayed on the new data; 5 = Region 3 funnel removed (2026-11-27, owner Final Bugs 2: the Undertow Pad is a plain platform); 4 = Final Changes 5 + 6 (2026-11-25): 19 new platforms, nine special level types, Moving platform fix, Rival Race; 3 = owner Final Change 2 (2026-11-23): hero bands, per-copy powers, region penalty (2 = Final Change 1: speed steps every 30 s, bonus 0/5/10/15/25); older clients are told to update
         public int MaxRegion = 5;
         public long OverallEntryLimit = 250000, LevelsEntryLimit = 100000, EndlessEntryLimit = 150000;
         public int TopThreeFactorPercent = 150;
@@ -27,7 +27,7 @@ namespace FluffyClimbers.LeaderboardService
         public int BoardSize = 100;
         public int MaxTicks = 216000;
         public int MaxInputBytes = 262144;
-        public int MaxRevives = 40;
+        public int MaxRevives = 500;   // = RevivePolicy.MaxRevivesPerRun: gem revives are not capped by price, the game stops offering them here
         public int MaxBoughtUnitsPerTypePerRun = 8;
         public long MaxCrownPerRun = 20000000;
         public int MinSubmitIntervalMs = 2000;

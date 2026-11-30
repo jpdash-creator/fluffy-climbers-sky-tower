@@ -19,12 +19,12 @@ namespace FluffyClimbers.Simulation
     /// anchor hero's (Momo Common = 1.000) share on the same layouts, averaged over the shipped levels.
     /// Ranges per rarity tier (0 Common, 1 Uncommon, 2 Rare, 3 Elite, 4 Legendary), one band per stat:
     ///   Common (other than Momo): -3 to +3 percent of Momo Common on all four numbers.
-    ///   Launch (tenths): Uncommon 202..211, Rare 217..221, Elite 222..230, Legendary 236..237 (about +5..10, +13..15, +16..20, +23 percent of the Common's 192).
+    ///   Launch (tenths): Uncommon 202..211, Rare 217..221, Elite 222..230, Legendary 230 (owner Final Bugs 4; about +5..10, +13..15, +16..20, +20 percent of the Common's 192).
     ///   Speed: Uncommon 10, Rare 10, Elite 11, Legendary 11.
     ///   Control: Uncommon 30, Rare 31, Elite 33, Legendary 35..36 for Momo and 34..35 for every other line.
     ///   Wall bounce: percent over the Common hero of the line: Uncommon +5..10, Rare +10..15, Elite +15..20, Legendary +20..25 (rounded half up to the whole hundredth).
-    /// The mean FI of a hero over ALL shipped levels must be inside <see cref="FiWindowMin"/>..<see cref="FiWindowMax"/> (Common 1.00 with <see cref="FiTolerance"/>, every upper tier 0.95..1.05), at home AND with the region penalty
-    /// applied; level 15 of Region 1 within <see cref="Level15Extra"/> more, and no level more than <see cref="LevelOutside"/> outside. Measuring and row selection are test and tool code (Tests/Simulation/HeroFiCells.cs, Tools/hero_band_select.py).
+    /// The mean FI of a hero over ALL shipped levels must be inside <see cref="FiWindowMin"/>..<see cref="FiWindowMax"/> at home (Common 1.00 with <see cref="FiTolerance"/>, Uncommon to Legendary 0.95..1.05);
+    /// with the region penalty applied it must be inside <see cref="FiWindowMin"/>..<see cref="FiAwayWindowMax"/> (0.95..1.05 for every upper tier). Level 15 of Region 1 within <see cref="Level15Extra"/> more, and no level more than <see cref="LevelOutside"/> outside. Measuring and row selection are test and tool code (Tests/Simulation/HeroFiCells.cs, Tools/hero_band_select.py).
     /// Everything here is pure data and arithmetic (no engine types).
     /// </summary>
     public static class HeroIndex
@@ -46,8 +46,8 @@ namespace FluffyClimbers.Simulation
         public const int CommonPctMin = -3, CommonPctMax = 3;
 
         // Upper tiers, index = tier (entry 0 is unused: a Common uses the percent band above). Launch in tenths, speed and control whole numbers.
-        public static readonly int[] LaunchBandMin = { 0, 202, 217, 222, 236 };
-        public static readonly int[] LaunchBandMax = { 0, 211, 221, 230, 237 };
+        public static readonly int[] LaunchBandMin = { 0, 202, 217, 222, 230 };
+        public static readonly int[] LaunchBandMax = { 0, 211, 221, 230, 230 };
         public static readonly int[] SpeedBand = { 0, 10, 10, 11, 11 };
         /// <summary>Control of every line but Momo.</summary>
         public static readonly int[] ControlBandMin = { 0, 30, 31, 33, 34 };
@@ -59,12 +59,15 @@ namespace FluffyClimbers.Simulation
         public static readonly int[] WallPctMin = { -3, 5, 10, 15, 20 };
         public static readonly int[] WallPctMax = { 3, 10, 15, 20, 25 };
         /// <summary>Launch of the tier in whole percent over the Common's 19.2, as the player texts say it.</summary>
-        public static readonly int[] LaunchTextPctMin = { -3, 5, 13, 16, 23 };
-        public static readonly int[] LaunchTextPctMax = { 3, 10, 15, 20, 23 };
+        public static readonly int[] LaunchTextPctMin = { -3, 5, 13, 16, 20 };
+        public static readonly int[] LaunchTextPctMax = { 3, 10, 15, 20, 20 };
 
-        /// <summary>Forgiveness Index window per tier (Momo Common = 1.000): Common 1.00, every upper tier 0.95 to 1.05.</summary>
+        /// <summary>Forgiveness Index window per tier (Momo Common = 1.000), lower end at home and away: Common 1.00, every upper tier 0.95.</summary>
         public static readonly double[] FiWindowMin = { 1.00, 0.95, 0.95, 0.95, 0.95 };
+        /// <summary>Upper end AT HOME: 1.05 for every upper tier (Legendary launch is 23.0 since Final Bugs 4, so no exception is needed).</summary>
         public static readonly double[] FiWindowMax = { 1.00, 1.05, 1.05, 1.05, 1.05 };
+        /// <summary>Upper end AWAY from home (region penalty applied): 1.05 for every upper tier.</summary>
+        public static readonly double[] FiAwayWindowMax = { 1.00, 1.05, 1.05, 1.05, 1.05 };
         /// <summary>A Common's "1.00" means 1.00 +- this on the mean over all shipped levels. The upper-tier windows are exact.</summary>
         public const double FiTolerance = 0.005;
         /// <summary>Level 15 of Region 1 may be this much further outside the window.</summary>
@@ -122,12 +125,12 @@ namespace FluffyClimbers.Simulation
             return null;
         }
 
-        /// <summary>The FI window of a tier: lowest and highest mean FI that passes (only the Common's is widened by <see cref="FiTolerance"/>).</summary>
-        public static void FiWindow(int tier, out double lo, out double hi)
+        /// <summary>The FI window of a tier at home or away: lowest and highest mean FI that passes (only the Common's is widened by <see cref="FiTolerance"/>). The level 15 and per-level limits are measured from these ends.</summary>
+        public static void FiWindow(int tier, bool away, out double lo, out double hi)
         {
             double tol = tier == 0 ? FiTolerance : 0.0;
             lo = FiWindowMin[tier] - tol;
-            hi = FiWindowMax[tier] + tol;
+            hi = (away ? FiAwayWindowMax : FiWindowMax)[tier] + tol;
         }
 
         /// <summary>Deterministic hash of a text (FNV-1a), the same on every runtime.</summary>

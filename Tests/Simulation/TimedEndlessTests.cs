@@ -167,15 +167,15 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void TimeAttackHasNoReviveAndZeroFloorsCountForNothing()
+        public void RevivedTimeAttackRunsCountAndZeroFloorsCountForNothing()
         {
             var rec = new TimeAttackRecord();
-            RunRecord revived = Ta(500);
-            revived.Revived = true;
-            Assert.False(RecordRules.ApplyTimeAttack(rec, revived).Counted);
-            Assert.Equal(0, rec.BestFloors);
             Assert.False(RecordRules.ApplyTimeAttack(rec, Ta(0)).Counted);
             Assert.Equal(0, rec.BestFloors);
+            RunRecord revived = Ta(500);
+            revived.Revived = true;
+            Assert.True(RecordRules.ApplyTimeAttack(rec, revived).Counted);   // owner 2026-11-30
+            Assert.Equal(500, rec.BestFloors);
         }
 
         [Fact]
@@ -211,7 +211,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void CapturesAreBestOfASingleRunAndRevivedRunsAreExcluded()
+        public void CapturesAreBestOfASingleRunRevivedRunsIncluded()
         {
             var rec = new RegionTimedRecord();
             RunRecord run = Ta(100, 10800);
@@ -231,8 +231,8 @@ namespace FluffyClimbers.Simulation.Tests
             run.Coins = 99999; run.Revived = true;
             var r3 = new RecordResult();
             RecordRules.ApplyCaptures(rec, run, r3);
-            Assert.False(r3.NewBestCoinsPerMin);
-            Assert.Equal(18000, rec.BestCoinsPerMinX100);
+            Assert.True(r3.NewBestCoinsPerMin);
+            Assert.Equal(TimeRecords.PerMinuteX100(99999, 10800), rec.BestCoinsPerMinX100);
         }
 
         // ---- save JSON ----

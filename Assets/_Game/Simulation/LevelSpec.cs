@@ -222,37 +222,50 @@ namespace FluffyClimbers.Simulation
     }
 
     /// <summary>
-    /// Layout targets of one campaign level (owner 2026-11-28), level JSON field "layout" (source table Content/config/level_layouts.json). It replaces ONLY the
-    /// difficulty-driven draws of the main path: the row gap, the platform width and (scaled) the sideways offset. Everything else (special platform plan and share,
-    /// hazards, pickups, scroll speed) still follows the level's difficulty. Integers only. Each row draws from its own Rng stream, so the other streams are untouched.
-    /// The painted-width, per-kind and reach rules still apply on top. Null = the old difficulty-driven draws (regions 6 to 30).
+    /// Width and gap ramp of one campaign level (owner 2026-11-30), level JSON field "layout" (source table Content/config/level_layouts.json). Inside the level the row gap
+    /// grows a little every row, from GapMin at row 1 to GapMax at the top row, and the platform width stays for a block of rows and then steps down once (6, 4, 3, 2), never
+    /// back up. No random draw: only horizontal positions, platform kinds and the like are random. It replaces ONLY the main path's row gap and width and scales the sideways
+    /// offset; everything else (special plan and share, hazards, pickups, scroll speed) follows the level's difficulty. Special platforms take their nearest allowed width and
+    /// a few kinds force their own gap (see NOTES.md). Integers only. Null = the old difficulty-driven draws (regions 6 to 30).
     /// </summary>
     public sealed class LayoutSpec
     {
-        /// <summary>Lowest allowed row gap parameter, hundredths of a unit (StackRuleTests keeps rows at 1.79 u or more apart).</summary>
+        /// <summary>Lowest allowed row gap, hundredths of a unit (StackRuleTests keeps rows at 1.79 u or more apart).</summary>
         public const int MinGapCenti = 180;
 
-        /// <summary>Row gap range in hundredths of a unit; a draw above SimConfig.NormalGapMax is capped by the usual rule.</summary>
+        /// <summary>Row gap of the first and of the top row, hundredths of a unit.</summary>
         public int GapMinCenti, GapMaxCenti;
-        /// <summary>Weights in percent (sum 100) of the 2, 3, 4 and 6 unit widths.</summary>
+        /// <summary>Share of the level's rows, percent (sum 100), of the 2, 3, 4 and 6 unit blocks; from the bottom: 6, then 4, 3, 2.</summary>
         public int Weight2, Weight3, Weight4, Weight6;
         /// <summary>Sideways offset between rows, percent of the difficulty-driven offset.</summary>
         public int OffsetPercent = 100;
 
-        public Fx DrawGap(int seed, int row)
+        /// <summary>Planned gap below row <paramref name="row"/> (1..rows): a straight line from GapMin to GapMax.</summary>
+        public Fx GapAt(int row, int rows)
         {
-            Rng r = new Rng(unchecked(seed ^ (row * 104729 + 7)));
-            return r.Range(Fx.FromRatio(GapMinCenti, 100), Fx.FromRatio(GapMaxCenti, 100));
+            return Ramp(Fx.FromRatio(GapMinCenti, 100), Fx.FromRatio(GapMaxCenti, 100), row - 1, rows - 1);
         }
 
-        public Fx DrawWidth(int seed, int row)
+        /// <summary>a + (b - a) * step / steps, clamped to the two ends (raw integer maths).</summary>
+        public static Fx Ramp(Fx a, Fx b, int step, int steps)
         {
-            Rng r = new Rng(unchecked(seed ^ (row * 7919 + 13)));
-            int roll = r.Next(100);
-            if (roll < Weight2) return Fx.FromInt(2);
-            if (roll < Weight2 + Weight3) return Fx.FromInt(3);
-            if (roll < Weight2 + Weight3 + Weight4) return Fx.FromInt(4);
-            return Fx.FromInt(6);
+            if (step <= 0 || steps <= 0) return step <= 0 ? a : b;
+            if (step >= steps) return b;
+            return Fx.FromRaw(a.Raw + (int)((long)(b.Raw - a.Raw) * step / steps));
+        }
+
+        /// <summary>Planned platform width of row <paramref name="row"/> (1..rows): the block of the row.</summary>
+        public Fx WidthAt(int row, int rows)
+        {
+            long pos = (long)(row - 1) * 100;
+            long n = rows < 1 ? 1 : rows;
+            int acc = Weight6;
+            if (Weight6 > 0 && pos < n * acc) return Fx.FromInt(6);
+            acc += Weight4;
+            if (Weight4 > 0 && pos < n * acc) return Fx.FromInt(4);
+            acc += Weight3;
+            if (Weight3 > 0 && pos < n * acc) return Fx.FromInt(3);
+            return Fx.FromInt(Weight2 > 0 ? 2 : (Weight3 > 0 ? 3 : (Weight4 > 0 ? 4 : 6)));
         }
     }
 

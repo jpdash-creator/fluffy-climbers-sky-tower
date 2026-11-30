@@ -207,27 +207,26 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Splitting Pier
 
         [Fact]
-        public void PierGapOpensOverSeventyTicksHoldsFortyAndClosesAndTheGapWidthFollowsThePieceWidth()
+        public void PierGapOpensHoldsAndClosesAndTheGapWidthFollowsThePieceWidth()
         {
+            // owner 2026-11-30: faster (2.8 s) and wider (1.6 / 2.2 / 2.8 u)
             Sim sim = World(Start(), P(1, 1, PlatformKind.SplittingPier, 500, 300, 400), P(2, 2, PlatformKind.SplittingPier, 500, 700, 600), P(3, 3, PlatformKind.SplittingPier, 500, 1100, 800));
             Platform p4 = sim.Platforms[1], p6 = sim.Platforms[2], p8 = sim.Platforms[3];
             Assert.Equal(0, sim.PierOpenness(in p4, 0).Raw);
-            Assert.Equal(0, sim.PierOpenness(in p4, 59).Raw);
-            Assert.True(sim.PierOpenness(in p4, 95) > F(40) && sim.PierOpenness(in p4, 95) < F(60), "half open at the middle of the opening");
-            Assert.Equal(Fx.One.Raw, sim.PierOpenness(in p4, 130).Raw);
-            Assert.Equal(Fx.One.Raw, sim.PierOpenness(in p4, 169).Raw);
-            Assert.True(sim.PierOpenness(in p4, 205) > F(40) && sim.PierOpenness(in p4, 205) < F(60), "half closed at the middle of the closing");
-            Assert.Equal(0, sim.PierOpenness(in p4, 240).Raw);
-            Assert.Equal(sim.PierOpenness(in p4, 7).Raw, sim.PierOpenness(in p4, 247).Raw);   // periodic
-            // widest gap per width: 1.2, 1.6, 2.0 (half gap 0.6, 0.8, 1.0)
-            Assert.Equal(F(60).Raw, sim.PierHalfGap(in p4, 140).Raw);
-            Assert.Equal(F(80).Raw, sim.PierHalfGap(in p6, 140).Raw);
-            Assert.Equal(F(100).Raw, sim.PierHalfGap(in p8, 140).Raw);
-            // the phase shifts the cycle
-            Platform shifted = P(9, 1, PlatformKind.SplittingPier, 500, 300, 400, phase: 100);
-            Assert.Equal(sim.PierOpenness(in p4, 140).Raw, sim.PierOpenness(in shifted, 40).Raw);
-            // every piece keeps two usable halves: (width - gap) / 2 is at least 1.4 u
-            Assert.True((p4.Width - sim.PierGapOf(p4.Width)) / 2 >= F(140));
+            Assert.Equal(0, sim.PierOpenness(in p4, 41).Raw);
+            Assert.True(sim.PierOpenness(in p4, 66) > F(40) && sim.PierOpenness(in p4, 66) < F(60), "half open at the middle of the opening");
+            Assert.Equal(Fx.One.Raw, sim.PierOpenness(in p4, 91).Raw);
+            Assert.Equal(Fx.One.Raw, sim.PierOpenness(in p4, 119).Raw);
+            Assert.True(sim.PierOpenness(in p4, 144) > F(40) && sim.PierOpenness(in p4, 144) < F(60), "half closed at the middle of the closing");
+            Assert.Equal(0, sim.PierOpenness(in p4, 168).Raw);
+            Assert.Equal(sim.PierOpenness(in p4, 7).Raw, sim.PierOpenness(in p4, 175).Raw);   // periodic
+            Assert.Equal(F(80).Raw, sim.PierHalfGap(in p4, 100).Raw);
+            Assert.Equal(F(110).Raw, sim.PierHalfGap(in p6, 100).Raw);
+            Assert.Equal(F(140).Raw, sim.PierHalfGap(in p8, 100).Raw);
+            Platform shifted = P(9, 1, PlatformKind.SplittingPier, 500, 300, 400, phase: 60);
+            Assert.Equal(sim.PierOpenness(in p4, 100).Raw, sim.PierOpenness(in shifted, 40).Raw);
+            // every piece keeps two usable halves, each wider than the hero's body (1.0 u)
+            foreach (Platform p in new[] { p4, p6, p8 }) Assert.True((p.Width - sim.PierGapOf(p.Width)) / 2 >= F(119));
         }
 
         [Fact]
@@ -263,31 +262,24 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Undertow Pad (a plain platform with its own art; layout rules unchanged)
 
         [Fact]
-        public void TheUndertowPadBehavesLikeAPlainPlatform()
+        public void TheUndertowPadDragsAStandingHeroToOneSideAndItsJumpIsAFullJump()
         {
-            // owner Final Bugs 2 (2026-11-27): the funnel and its slowing column are gone. Same inputs on a pad and on a Normal platform give the same flight, tick by tick,
-            // for a standing jump, a running jump and a fall back through the space above the pad.
-            Sim pad = World(Start(), P(1, 1, PlatformKind.UndertowPad, 500, 300, 400));
-            Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 400));
-            foreach (Fx vx in new[] { Fx.Zero, pad.Cfg.MaxSpeed })
+            // owner 2026-11-30: the current drags to one side; there is no column above it
+            Platform under = P(1, 1, PlatformKind.UndertowPad, 500, 300, 400);
+            under.Dir = 1;
+            Sim pad = World(Start(), under);
+            SimState s = Stand(pad, 1, 400);   // left half: the current drags toward Dir
+            for (int t = 0; t < 30; t++) pad.Step(ref s, 0);
+            Assert.True(s.Grounded && s.GroundId == 1);
+            Assert.InRange(D(s.X) - 4.0, 0.95, 1.05);   // 2 u/s
+            SimState j = Stand(pad, 1, 500);
+            Fx y0 = j.Y, top = y0;
+            for (int t = 0; t < 200 && !j.Dead; t++)
             {
-                SimState a = Stand(pad, 1, 500), b = Stand(plain, 1, 500);
-                a.Vx = vx; b.Vx = vx;
-                Fx y0 = a.Y, top = y0;
-                for (int t = 0; t < 200 && !b.Dead; t++)
-                {
-                    int input = t == 0 ? SimInput.Jump : 0;
-                    pad.Step(ref a, input);
-                    plain.Step(ref b, input);
-                    if (a.Y > top) top = a.Y;
-                    Assert.Equal(b.X.Raw, a.X.Raw);
-                    Assert.Equal(b.Y.Raw, a.Y.Raw);
-                    Assert.Equal(b.Vx.Raw, a.Vx.Raw);
-                    Assert.Equal(b.Vy.Raw, a.Vy.Raw);
-                    Assert.Equal(b.Grounded, a.Grounded);
-                }
-                Assert.True(D(top - y0) > 4.2, "jump from the pad climbs " + D(top - y0).ToString("F2"));
+                pad.Step(ref j, t == 0 ? SimInput.Jump : 0);
+                if (j.Y > top) top = j.Y;
             }
+            Assert.True(D(top - y0) > 4.2, "jump from the pad climbs " + D(top - y0).ToString("F2"));
         }
 
         [Fact]
@@ -310,22 +302,23 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void SeaFoamFadesFromNormalFrictionToTheSlipperyValueOverNinetyTicks()
+        public void SeaFoamFadesFromNormalFrictionToMoreSlipperyThanIceInPoint8Seconds()
         {
             Sim foam = World(Start(), P(1, 1, PlatformKind.SeaFoamPad, 500, 300, 800));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 800));
             Sim slip = World(Start(), P(1, 1, PlatformKind.Slippery, 500, 300, 800));
+            Assert.Equal(48, foam.Cfg.FoamFadeTicks);
             Fx v0 = F(10);
             Fx fresh = v0 - VxAfterOneStep(foam, 1, 1000, 1001);            // the landing is the tick of this step: full friction
             Fx normal = v0 - VxAfterOneStep(plain, 1, 1000, 1000);
-            Fx mid = v0 - VxAfterOneStep(foam, 1, 1000, 955);               // 45 ticks after the landing: half way
+            Fx mid = v0 - VxAfterOneStep(foam, 1, 1000, 977);               // 24 ticks after the landing: half way
             Fx faded = v0 - VxAfterOneStep(foam, 1, 1000, 900);             // 100 ticks after: fully faded
             Fx slippery = v0 - VxAfterOneStep(slip, 1, 1000, 1000);
             output.WriteLine("friction per tick: fresh " + D(fresh).ToString("F5") + " normal " + D(normal).ToString("F5") + " mid " + D(mid).ToString("F5") + " faded " + D(faded).ToString("F5") + " slippery " + D(slippery).ToString("F5"));
             Assert.Equal(normal.Raw, fresh.Raw);
-            Assert.Equal(slippery.Raw, faded.Raw);
+            Assert.True(faded < slippery, "slicker than the Slippery ledge");
             Assert.True(mid < fresh && mid > faded);
-            Assert.True(faded.Raw * 5 < fresh.Raw, "the faded foam is far more slippery than the fresh landing");
+            Assert.True(faded.Raw * 20 < fresh.Raw, "the faded foam is far more slippery than the fresh landing");
         }
 
         [Fact]
@@ -460,10 +453,10 @@ namespace FluffyClimbers.Simulation.Tests
                         }
                         if (k == PlatformKind.SplittingPier)
                         {
-                            if (p.Width != Fx.FromInt(4) && p.Width != Fx.FromInt(6) && p.Width != Fx.FromInt(8)) bad.Add(tag + ": pier width " + D(p.Width));
+                            if (p.Width != Fx.FromInt(3) && p.Width != Fx.FromInt(4) && p.Width != Fx.FromInt(6) && p.Width != Fx.FromInt(8)) bad.Add(tag + ": pier width " + D(p.Width));
                             if (p.Phase < 0 || p.Phase >= cfg.PierCycleTicks) bad.Add(tag + ": pier phase " + p.Phase);
                         }
-                        if (k == PlatformKind.SeaFoamPad && p.Width < cfg.FoamMinWidth) bad.Add(tag + ": foam narrower than 3 (" + D(p.Width) + ")");
+                        if (k == PlatformKind.SeaFoamPad && p.Width < cfg.FoamMinWidth) bad.Add(tag + ": foam narrower than 2 (" + D(p.Width) + ")");
                         if (k == PlatformKind.UndertowPad && r < d.Rows)
                         {
                             Fx above = SpineOf(d, r + 1).Y - p.Y;

@@ -149,7 +149,6 @@ namespace FluffyClimbers.LeaderboardService
 
             int[] revives = s.ReviveAt ?? new int[0];
             if (revives.Length > lim.MaxRevives) return ReplayResult.Fail("bad_revive", "too many revives");
-            if (revives.Length > 0 && s.Kind != Kinds.Level) return ReplayResult.Fail("bad_revive", "revive in endless or time attack");
             for (int i = 0; i < revives.Length; i++)
                 if (revives[i] < 0 || revives[i] > len || (i > 0 && revives[i] < revives[i - 1])) return ReplayResult.Fail("bad_revive", "order");
 
@@ -208,11 +207,13 @@ namespace FluffyClimbers.LeaderboardService
 
             for (int i = 0; i <= inputs.Length; i++)
             {
-                // a revive recorded at i happened between tick i-1 and tick i, while the player was dead (the run was over for Step)
+                // a revive recorded at i happened between tick i-1 and tick i, while the run was over without success (dead, goal lost or the Time Attack clock out)
                 while (ri < revives.Length && revives[ri] == i)
                 {
-                    if (!state.Dead || goalReached || goalLost) return ReplayResult.Fail("bad_revive", "revive while alive at tick " + i);
-                    sim.Revive(ref state);
+                    if (goalReached || !(state.Dead || goalLost || timeUp)) return ReplayResult.Fail("bad_revive", "revive while alive at tick " + i);
+                    if (!Revival.Apply(sim, spec, ref state, timeUp)) return ReplayResult.Fail("bad_revive", "revive refused at tick " + i);   // RunSession.ApplyRevive
+                    goalLost = false;
+                    timeUp = false;
                     ri++;
                 }
                 if (i == inputs.Length) break;
@@ -226,7 +227,7 @@ namespace FluffyClimbers.LeaderboardService
                 sim.Step(ref state, input);                       // RunSession.Step: Sim.Step(ref State, input)
                 if (cd != null) cd.Tick();                        // hero cooldowns run in simulation ticks
                 int runTicks = state.StartTick < 0 ? 0 : Math.Max(0, state.Tick - state.StartTick);
-                if (s.Kind == Kinds.TimeAttack && !timeUp && TimeRecords.TimeAttackExpired(runTicks)) timeUp = true;
+                if (s.Kind == Kinds.TimeAttack && !timeUp && TimeRecords.TimeAttackExpired(runTicks - state.TimeBonusTicks)) timeUp = true;
                 if (world != null)
                 {
                     if (world.Grow(ref state)) sim = world.Sim;   // endless tower grows in chunks; Grow also re-bases heights (RunSession.Step does the same)

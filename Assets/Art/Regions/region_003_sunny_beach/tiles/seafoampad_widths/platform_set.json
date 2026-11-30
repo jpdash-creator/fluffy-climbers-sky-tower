@@ -4,6 +4,20 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 389,
+      "h": 153,
+      "bodyLeft": 27,
+      "bodyRight": 361,
+      "surfaceY": 36,
+      "bodyBottom": 120,
+      "width": 2.0,
+      "file": "reg003_seafoampad_foam_w2.png",
+      "ppu": 167.0,
+      "kind": "seafoampad",
+      "dir": 0,
+      "pose": "foam"
+    },
+    {
       "w": 552,
       "h": 150,
       "bodyLeft": 25,

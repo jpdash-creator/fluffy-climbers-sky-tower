@@ -180,7 +180,8 @@ namespace FluffyClimbers.Gameplay
                     R("rw:icon_wall", "The side walls bounce you back.")),
                 P("After a fall",
                     R("icon_gem", "Revive with gems, or with an ad up to 3 times."),
-                    R("g:restart", "Restart with one tap."),
+                    R("g:restart", "Retry with one tap."),
+                    R("lb_icon_info", "Every mode can revive, except One Life levels."),
                     R("pw:pw_flight", "Tap a round button to use a power-up."))),
 
             new HelpTopic(Leaderboard,

@@ -133,43 +133,36 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void TeeterCap_DriftsOutwardFasterTheFartherOutIsCappedAndNudgesAPerfectCentre()
+        public void TeeterCap_TipsLeftAndRightOnACycleAndTheHeroSlidesToTheLowSide()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.TeeterCap, 500, 300, 600, dir: 1));
             Platform p = sim.Platforms[1];
-            Fx near = sim.TeeterDrift(in p, p.X + F(20)), far = sim.TeeterDrift(in p, p.X + F(100));
-            Assert.True(near > Fx.Zero && far > near, "outward and growing with the offset");
-            Assert.Equal(-near, sim.TeeterDrift(in p, p.X - F(20)));   // symmetric: left of the centre drifts left
-            Fx cap = new SimConfig().TeeterDriftMax;
-            Assert.Equal(cap, sim.TeeterDrift(in p, p.X + F(290)));    // capped at 1.5 u/s = 0.025 per tick
-            Assert.InRange(D(cap) * 60, 1.49, 1.51);
-            Assert.True(sim.TeeterDrift(in p, p.X) > Fx.Zero, "a centred player is nudged toward Dir");
-            Platform q = P(1, 1, PlatformKind.TeeterCap, 500, 300, 600, dir: -1);
-            Assert.True(sim.TeeterDrift(in q, q.X) < Fx.Zero);
-
-            // in the real step: standing still at 0.3 u off the centre the player tips out, steering back holds, the speed never exceeds the cap
-            SimState s = Stand(sim, 1, 530);
-            double start = D(s.X);
-            Steps(sim, ref s, 30);
-            Assert.True(s.Grounded && D(s.X) > start + 0.15, "drifted outward, x " + D(s.X));
-            SimState held = Stand(sim, 1, 530);
-            SimState idle = Stand(sim, 1, 530);
-            for (int i = 0; i < 10; i++) { sim.Step(ref held, SimInput.Left); sim.Step(ref idle, 0); }
-            Assert.True(held.Grounded && D(held.X) < D(idle.X) && D(held.X) < 5.30, "steering back beats the drift, x " + D(held.X) + " idle " + D(idle.X));
-        }
-
-        [Fact]
-        public void TeeterCap_TheTimeFromTheCentreZoneToTheEdgeIsAboutOneSecondAtEveryWidth()
-        {
-            foreach (int w in new[] { 300, 400, 600, 800 })
+            SimConfig cfg = new SimConfig();
+            bool left = false, right = false;
+            for (int t = 0; t < cfg.TeeterCycleTicks; t++)
             {
-                Sim sim = World(Start(), P(1, 1, PlatformKind.TeeterCap, 500, 300, w, dir: 1));
-                SimState s = Stand(sim, 1, 500 + 50);   // just outside the centre zone (0.5 u)
-                int ticks = 0;
-                while (s.Grounded && ticks < 600) { sim.Step(ref s, 0); ticks++; }
-                output.WriteLine("width " + w / 100.0 + ": " + ticks + " ticks from the centre-zone edge to falling off");
-                Assert.InRange(ticks, 40, 200);   // about 0.7 to 3 s: slow enough to react, fast enough to matter
+                Fx tilt = sim.TeeterTilt(in p, t), drift = sim.TeeterDrift(in p, t);
+                Assert.True(Fx.Abs(tilt) <= Fx.One && Fx.Abs(drift) <= cfg.TeeterSlide);
+                Assert.Equal(tilt.Sign(), drift.Sign());
+                Assert.Equal(sim.TeeterTilt(in p, t), sim.TeeterTilt(in p, t + cfg.TeeterCycleTicks));
+                if (tilt == Fx.One) right = true;
+                if (tilt == -Fx.One) left = true;
             }
+            Assert.True(left && right, "tips fully both ways");
+
+            SimState s = Stand(sim, 1, 500);
+            for (int i = 0; i < 60; i++)
+            {
+                double before = D(s.X);
+                sim.Step(ref s, 0);
+                Assert.True(s.Grounded);
+                Assert.Equal(Math.Sign(D(sim.TeeterDrift(in p, s.Tick))), Math.Sign(D(s.X) - before));
+            }
+            // running still beats the slide
+            SimState up = Stand(sim, 1, 500), idle = Stand(sim, 1, 500);
+            int against = sim.TeeterDrift(in p, 1) > Fx.Zero ? SimInput.Left : SimInput.Right;
+            for (int i = 0; i < 20; i++) { sim.Step(ref up, against); sim.Step(ref idle, 0); }
+            Assert.True(Math.Sign(D(up.X) - D(idle.X)) == (against == SimInput.Left ? -1 : 1));
         }
 
         // ------------------------------------------------------------------ Fog Puff Drift
@@ -182,9 +175,9 @@ namespace FluffyClimbers.Simulation.Tests
                 Sim sim = World(Start(), P(1, 1, PlatformKind.FogPuffDrift, 500, 300, w, phase: 0));
                 Platform p = sim.Platforms[1];
                 Fx amp = sim.FogAmplitude(in p);
-                Assert.InRange(D(amp), 0.599, 3.0);
-                // lane = width + 1 u: the cloud (2.4 u wide) centre stays inside lane / 2 - 1.2 either side, except at the narrow widths where the minimum amplitude 0.6 applies
-                double expect = Math.Max(0.6, Math.Min(3.0, (w / 100.0 + 1 - 2.4) / 2));
+                Assert.InRange(D(amp), 0.999, 3.0);
+                // lane = width + 3 u, cloud 3.4 u wide, travel at least 1.0 u either side (owner 2026-11-30: bigger and stronger)
+                double expect = Math.Max(1.0, Math.Min(3.0, (w / 100.0 + 3 - 3.4) / 2));
                 Assert.InRange(D(amp), expect - 0.001, expect + 0.001);
                 int period = sim.FogPeriod(in p);
                 Assert.InRange(period, 100, 700);
@@ -198,7 +191,7 @@ namespace FluffyClimbers.Simulation.Tests
                 }
                 Assert.InRange(lo, 5.0 - D(amp) - 0.01, 5.0 - D(amp) + 0.01);
                 Assert.InRange(hi, 5.0 + D(amp) - 0.01, 5.0 + D(amp) + 0.01);
-                Assert.InRange(maxStep, 0.0195, 0.0205);   // 1.2 u/s
+                Assert.InRange(maxStep, 0.0275, 0.0285);   // 1.7 u/s
             }
         }
 
@@ -231,15 +224,23 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void FogPuffDrift_NeverPushesAndNeverEndsARunAFlightThroughItJustMovesSlower()
+        public void FogPuffDrift_CarriesAFlyingHeroAlongAndNeverEndsARun()
         {
-            Sim sim = World(Start(), P(1, 1, PlatformKind.FogPuffDrift, 500, 300, 400), P(2, 2, PlatformKind.Normal, 500, 650, 400));
-            SimState s = Stand(sim, 1, 500);
-            sim.Step(ref s, SimInput.Jump);
-            int ticks = 0;
-            while (!s.Grounded && !s.Dead && ticks < 300) { sim.Step(ref s, 0); ticks++; }
-            Assert.False(s.Dead);
-            Assert.True(Math.Abs(D(s.X) - 5.0) < 0.01, "no sideways push, x " + D(s.X));
+            // owner 2026-11-30: the cloud carries the hero while he is inside it
+            Sim sim = World(Start(), P(1, 1, PlatformKind.FogPuffDrift, 500, 300, 400), P(2, 2, PlatformKind.Normal, 500, 650, 1000));
+            double most = 0;
+            for (int start = 0; start < 200; start += 20)
+            {
+                SimState s = Stand(sim, 1, 500);
+                s.Tick = start;
+                sim.Step(ref s, SimInput.Jump);
+                int ticks = 0;
+                while (!s.Grounded && !s.Dead && ticks < 300) { sim.Step(ref s, 0); ticks++; }
+                Assert.False(s.Dead);
+                Assert.InRange(D(s.X), 0.5, 9.5);
+                most = Math.Max(most, Math.Abs(D(s.X) - 5.0));
+            }
+            Assert.True(most > 0.2, "the cloud moves the hero: " + most);
         }
 
         // ------------------------------------------------------------------ generator

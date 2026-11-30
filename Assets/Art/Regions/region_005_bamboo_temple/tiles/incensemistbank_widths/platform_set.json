@@ -4,6 +4,20 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 404,
+      "h": 174,
+      "bodyLeft": 34,
+      "bodyRight": 368,
+      "surfaceY": 51,
+      "bodyBottom": 134,
+      "width": 2.0,
+      "file": "reg005_incensemistbank_burner_w2.png",
+      "ppu": 167.0,
+      "kind": "incensemistbank",
+      "dir": 0,
+      "pose": "burner"
+    },
+    {
       "w": 571,
       "h": 174,
       "bodyLeft": 34,

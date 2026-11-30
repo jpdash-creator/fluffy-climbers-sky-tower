@@ -180,7 +180,7 @@ namespace FluffyClimbers.Gameplay
         public static bool Music { get { return PlayerPrefs.GetInt(MusicKey, 1) == 1; } set { PlayerPrefs.SetInt(MusicKey, value ? 1 : 0); PlayerPrefs.Save(); AudioManager.Refresh(); CaptureToSave(); } }
         public static bool Haptics { get { return PlayerPrefs.GetInt(HapticsKey, 0) == 1; } set { PlayerPrefs.SetInt(HapticsKey, value ? 1 : 0); PlayerPrefs.Save(); CaptureToSave(); } }
 
-        /// <summary>No screen shake, squash, pulses or parallax scrolling (CUX-6).</summary>
+        /// <summary>No screen shake, squash or pulses (CUX-6). The run background is still for everyone.</summary>
         public static bool ReducedMotion { get { return PlayerPrefs.GetInt(ReducedKey, 0) == 1; } set { PlayerPrefs.SetInt(ReducedKey, value ? 1 : 0); PlayerPrefs.Save(); CaptureToSave(); } }
 
         /// <summary>Mirrors the run HUD so the pause button and wallet sit under the left thumb (CUX-4).</summary>

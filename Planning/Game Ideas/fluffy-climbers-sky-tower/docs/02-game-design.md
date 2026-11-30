@@ -156,7 +156,7 @@ Tuning goal: gems come mostly from rewards and spending is driven by chests, bun
 
 ## 10. Game feel & juice
 Typography: Lilita One for titles and numbers, Nunito Bold for body text (free OFL fonts, owner decision 2026-10-20). Pickups show feedback at the pickup position: a gem shows a gem, a star shows a star, never a star at the character.
-Squash and stretch, particle dust on landing, screen shake on big combos, parallax backgrounds (4-6 layers per region), day-night shift every 100 floors, haptics, sfx pitch rising with combo, short adaptive music loops per region.
+Squash and stretch, particle dust on landing, screen shake on big combos, still backgrounds (owner 2026-11-30: one of three region pictures per attempt, no parallax), day-night shift every 100 floors, haptics, sfx pitch rising with combo, short adaptive music loops per region.
 
 ## 11. Onboarding / FTUE
 60-second tutorial in Meadow Springs level 1: auto-highlight movement zones, first jump, first wall bounce, first combo. The first clears and the Rewards screen give the first gems so players feel the currency (no chest is earned from play).

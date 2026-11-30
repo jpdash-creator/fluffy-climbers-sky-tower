@@ -459,6 +459,32 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
+        public void ASaveOfRules3ReRollsOnlyItsLegendaryCopiesAndTheLedgerFollows()
+        {
+            ProgressService a = NewService();
+            a.AddBoughtCopy("momo_l");
+            a.AddBoughtCopy("momo_e");
+            int count = a.Data.HeroRollCount;
+            int epicRoll = a.Data.HeroCopyRolls["momo_e"][0], epicNo = a.Data.HeroCopyRollNos["momo_e"][0];
+            int outside = HeroRolls.PoolSize("momo_l") + 7;   // a roll of the larger old Legendary pool
+            a.Data.HeroRollRules = 3;
+            a.Data.HeroCopyRolls["momo_l"][0] = outside;
+            a.Data.Ledger.Heroes["momo_l"].Rolls[0] = outside;
+            a.Data.Ledger.Heroes["momo_l"].Roll = outside;
+            var store = new MemorySaveStore();
+            store.Save(JsonConvert.DeserializeObject<SaveData>(JsonConvert.SerializeObject(a.Data)));
+            var b = new ProgressService(repo, store, 5);
+            Assert.AreEqual(SaveData.HeroRollRulesCurrent, b.Data.HeroRollRules);
+            Assert.AreEqual(epicRoll, b.Data.HeroCopyRolls["momo_e"][0], "other tiers keep their roll");
+            Assert.AreEqual(epicNo, b.Data.HeroCopyRollNos["momo_e"][0]);
+            Assert.AreEqual(count + 1, b.Data.HeroRollCount, "one new roll: the Legendary copy, shared with its ledger entry");
+            Assert.IsTrue(HeroRolls.IsValidVariant("momo_l", b.Data.HeroCopyRolls["momo_l"][0]));
+            Assert.AreEqual(count, b.Data.HeroCopyRollNos["momo_l"][0]);
+            CollectionAssert.AreEqual(b.Data.HeroCopyRolls["momo_l"], b.Data.Ledger.Heroes["momo_l"].Rolls);
+            CollectionAssert.AreEqual(b.Data.HeroCopyRollNos["momo_l"], b.Data.Ledger.Heroes["momo_l"].RollNos);
+        }
+
+        [Test]
         public void ResetProgressKeepsTheLedgerRollsWithoutASecondReRoll()
         {
             ProgressService a = NewService();

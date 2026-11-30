@@ -52,6 +52,13 @@ def main():
         m_ = min(melt, key=lambda r: abs(r.natural - mw))
         arr, _, _ = m_.sized(mw)
         fc.save_piece(R, "meltingscoop", arr, m_.surf, m_.bot, mw, "melted", 1, pieces, outdir)
+    r_ = min(full, key=lambda r: abs(r.natural - 2))      # narrow full pose (Final Bugs 4)
+    arr, _, _ = r_.sized(2)
+    fc.save_piece(R, "meltingscoop", arr, r_.surf, r_.bot, 2, "full", -1, pieces, outdir)
+    m_ = min(melt, key=lambda r: abs(r.natural - 2.0))      # melted pose of the 2 u scoop (Final Bugs 4)
+    import bake_region3_new_platforms as b3      # min-error join between the two puddles: the cross fade of sized() ghosted a puddle
+    arr = b3.seam_fit(m_.a, int(round(1.3 * fc.PPU)) - (m_.br - m_.bl), m_.bl + 110, m_.br - 90, 10)      # both puddles stay whole, the cut runs between them
+    fc.save_piece(R, "meltingscoop", arr, m_.surf, m_.bot, 1.3, "melted", 1, pieces, outdir)
     core = fc.cell_part(fc.sheet_path(R, "P1_parts.png"), 1, 1)
     core = fc.to_width(core, 1.0 * fc.PPU + 12)
     h = core.shape[0]

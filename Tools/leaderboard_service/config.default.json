@@ -1,6 +1,6 @@
 {
   "_comment": "Defaults of the leaderboard limits. The live values are the Firestore document config/leaderboard (written by the owner, never by clients); a missing field falls back to this file, then to the code default. Entry limits are for PRIZES only.",
-  "simVersions": [6],
+  "simVersions": [7],
   "maxRegion": 5,
   "overallEntryLimit": 250000,
   "levelsEntryLimit": 100000,
@@ -10,7 +10,7 @@
   "boardSize": 100,
   "maxTicks": 216000,
   "maxInputBytes": 262144,
-  "maxRevives": 40,
+  "maxRevives": 500,
   "maxBoughtUnitsPerTypePerRun": 8,
   "maxCrownPerRun": 20000000,
   "minSubmitIntervalMs": 2000,

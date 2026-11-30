@@ -248,6 +248,9 @@ namespace FluffyClimbers.Simulation
                 || k == PlatformKind.SplittingPier   // Final Change 6, region 3: 240-tick cycle (own bot time bucket)
                 || k == PlatformKind.DragonflyDart   // Final Change 6, region 1: dart episode (own bot time bucket)
                 || k == PlatformKind.CloverSwap   // 2026-11-26, region 1: the global 300-tick swap clock (own bot time bucket)
+                // owner 2026-11-30: these move or change all the time too
+                || k == PlatformKind.SurfBoostWave || k == PlatformKind.SinkingRaft || k == PlatformKind.SquishCap || k == PlatformKind.BambooFlick || k == PlatformKind.JellyWobble
+                || k == PlatformKind.PrayerScrollRunner || k == PlatformKind.TeeterCap || k == PlatformKind.DewdropMirrorLeaf
                 || k == PlatformKind.SourSprinklerCannon;   // Final Change 6, region 4: global 150-tick jet clock
         }
     }
@@ -269,5 +272,8 @@ namespace FluffyClimbers.Simulation
         /// Direction (-1 / +1, 0 = unused): Wind Petal first gust direction, Dandelion launch direction, Thorn Bush side of the thorny half.
         /// </summary>
         public int Dir;
+        /// <summary>Path of a mover (Movers.Default, Vertical, Diagonal, Circle) and its vertical amplitude (0 = the kind's default).</summary>
+        public int Mode;
+        public Fx AmpY;
     }
 }

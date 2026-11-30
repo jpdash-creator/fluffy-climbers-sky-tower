@@ -98,15 +98,15 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         /// <summary>
-        /// The gate of a tier (owner Final Change 2, docs/44 section 13), null when the key passes: the mean FI over EVERY level of the table is inside the tier window widened by <see cref="HeroIndex.FiTolerance"/>,
+        /// The gate of a tier at home or away (<paramref name="away"/>: the penalised numbers; docs/44 section 13), null when the key passes: the mean FI over EVERY level of the table is inside the tier window widened by <see cref="HeroIndex.FiTolerance"/>,
         /// level 15 of Region 1 within <see cref="HeroIndex.Level15Extra"/> more, no level more than <see cref="HeroIndex.LevelOutside"/> outside. The key has to be measured on every level.
         /// </summary>
-        public string CheckGate(string key, int tier)
+        public string CheckGate(string key, int tier, bool away)
         {
             double[] v;
             if (!Cells.TryGetValue(key, out v) || v.Any(x => double.IsNaN(x))) return key + " is not measured on every level";
             double lo, hi;
-            HeroIndex.FiWindow(tier, out lo, out hi);
+            HeroIndex.FiWindow(tier, away, out lo, out hi);
             double[] f = Fi(key);
             double mean = f.Average();
             if (mean < lo || mean > hi) return key + " mean FI " + mean.ToString("F4", System.Globalization.CultureInfo.InvariantCulture) + " outside " + lo.ToString("F3", System.Globalization.CultureInfo.InvariantCulture) + ".." + hi.ToString("F3", System.Globalization.CultureInfo.InvariantCulture);

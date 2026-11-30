@@ -7,7 +7,7 @@ namespace FluffyClimbers.Simulation
     /// <c>RivalBake</c> test) stretched to <see cref="BakedPacePercent"/> (85) percent of the bot's pace, so the ghost is slower than a good player and faster than a careless one.
     /// The Gameplay setting scales the ghost on top (<see cref="PaceByMode"/>, <see cref="SimConfig.RivalPacePercent"/>): the baked path is replayed faster or slower, never re-baked.
     /// The danger line is unchanged. Pure integer math, no allocation; every function is a function of (baked array, ticks since the first jump, pace), so the game, the bot and the
-    /// server replay agree. A ghost that arrives first sets <see cref="SimState.RivalWon"/> and the run ends with "Rival won" (GoalEvaluator.IsFailed, no revive).
+    /// server replay agree. A ghost that arrives first sets <see cref="SimState.RivalWon"/> and the run ends with "Rival won" (GoalEvaluator.IsFailed; a revive goes back, see Revival).
     /// </summary>
     public static class RivalRace
     {
@@ -32,10 +32,26 @@ namespace FluffyClimbers.Simulation
         /// <summary>Rule sentence for the level popup (at most 50 characters).</summary>
         public const string RuleSentence = "Reach the top before your rival does.";
 
-        /// <summary>Ticks since the first jump of the run (0 before it).</summary>
+        /// <summary>The ghost's clock: ticks since the first jump of the run (0 before it), minus what revives have moved the ghost back (SimState.GhostLag).</summary>
         public static int Elapsed(in SimState s)
         {
-            return s.StartTick < 0 ? 0 : (s.Tick > s.StartTick ? s.Tick - s.StartTick : 0);
+            if (s.StartTick < 0) return 0;
+            int e = s.Tick - s.StartTick - s.GhostLag;
+            return e > 0 ? e : 0;
+        }
+
+        /// <summary>Moves the ghost back so that it stands at most on <paramref name="row"/> now (a revive after "Rival won"). Never moves it forward. Pure integer math.</summary>
+        public static void MoveGhostBackTo(Sim sim, ref SimState s, int row)
+        {
+            int[] rows = sim.Level.GhostRowAtTick;
+            int pace = sim.Cfg.RivalPacePercent;
+            if (rows == null || rows.Length < 2 || s.StartTick < 0 || pace < 1) return;
+            int now = Elapsed(in s);
+            // the latest ghost clock position that is still on `row` or below
+            int gt = 0, end = (rows.Length - 1) * SampleTicks;
+            while (gt + 1 < end && RowAt(rows, gt + 1) <= row) gt++;
+            int elapsed = (int)((long)gt * BakedPacePercent / pace);
+            if (elapsed < now) s.GhostLag += now - elapsed;
         }
 
         /// <summary>The ghost's clock position on the baked timeline: elapsed ticks x pace / BakedPacePercent.</summary>

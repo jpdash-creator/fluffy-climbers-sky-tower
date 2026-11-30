@@ -297,26 +297,18 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 6 Ladybug Rider
 
         [Fact]
-        public void Ladybug_RunsOneAndAHalfTimesFasterWhileTheOwnerStandsOnItAndCarriesThem()
+        public void Ladybug_KeepsTheSameSpeedWithARiderAndCarriesThem()
         {
+            // owner 2026-11-30: the beetle crosses the free row at one speed, ridden or not
             Platform lady = P(1, 1, PlatformKind.Ladybug, 500, 200, 400, period: 240, phase: 0, ampHundredths: 100);
             Sim sim = World(Start(), lady);
             SimState s = Stand(sim, 1);
             double x0 = D(sim.PlatformX(1, 0, s.CrumbleTick));
             Steps(sim, ref s, 60);
-            // 60 ticks of a triangle wave with half period 120: 60 ticks unboosted move 1.0 u, boosted 90 path ticks move 1.5 u
-            double moved = D(sim.PlatformX(1, s.Tick, s.CrumbleTick)) - x0;
-            Assert.InRange(moved, 1.45, 1.55);
-            double plain = D(sim.PlatformX(1, 60)) - D(sim.PlatformX(1, 0));
-            Assert.InRange(plain, 0.95, 1.05);
+            Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)) - x0, 0.95, 1.05);   // 60 ticks of a triangle wave with half period 120
+            Assert.Equal(sim.PlatformX(1, 60).Raw, sim.PlatformX(1, 60, s.CrumbleTick).Raw);
             Assert.InRange(D(s.X) - D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), -0.02, 0.02);   // the rider stays on the same spot of the platform
-            Assert.True(sim.LadybugBoosted(s, 1));
-            // not standing on it: no boost
-            Sim sim2 = World(Start(), lady);
-            SimState u = Stand(sim2, 0);
-            Steps(sim2, ref u, 60);
-            Assert.Equal(sim2.PlatformX(1, 60).Raw, sim2.PlatformX(1, 60, u.CrumbleTick).Raw);
-            Assert.False(sim2.LadybugBoosted(u, 1));
+            Assert.True(s.Grounded && s.GroundId == 1);
         }
 
         // ------------------------------------------------------------------ 7 Seesaw Leaf

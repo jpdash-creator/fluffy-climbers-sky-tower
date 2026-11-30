@@ -122,7 +122,7 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void AWallBounceEndsANoWallBounceRunAtOnceAndCannotBeRevived()
+        public void AWallBounceEndsANoWallBounceRunAtOnceAndAReviveKeepsTheRule()
         {
             var s = new RunSession(repo, new SimConfig(), "lvl_001_06");   // the No Wall Touch level of region 1 (owner Final Change 1, 2026-11-22; it was level 10)
             Assert.AreEqual(GoalType.NoWallBounce, s.Spec.Goal.Type);
@@ -136,10 +136,19 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(s.Over);
             Assert.IsFalse(s.GoalReached);
             Assert.IsFalse(s.State.Dead, "alive, but the goal can no longer be met");
-            Assert.IsFalse(s.CanRevive, "a revive cannot undo a lost goal");
+            Assert.IsTrue(s.CanRevive, "owner 2026-11-30: every game over but One Life can be revived");
             Assert.IsFalse(s.BuildOutcome().Completed);
             Assert.AreEqual("Wall touched!", s.FailTitle);
             Assert.AreEqual("This level fails on any wall touch.", s.FailReason);
+            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            progress.AddGems(100);
+            Assert.IsTrue(s.TryRevive(progress));
+            Assert.IsFalse(s.Over);
+            Assert.IsFalse(s.GoalLost);
+            Assert.AreEqual(0, s.State.WallBounces);
+            s.State.WallBounces = 1;
+            s.Step(0);
+            Assert.IsTrue(s.GoalLost, "the rule stays on after the revive");
         }
 
         // ---- special level types (owner Final Change 1, 2026-11-22; map of Final Change 6, 2026-11-25). Region 1: L6 No Wall Touch, L8 Sky Hoops, L9 One Life, L12 Rival Race, L14 No Power-ups, L16 Keep Moving, L21 Sprint and Rest, L24 Sky Hoops (Combo Gates was retired 2026-11-26), L25 Boss Rise ----

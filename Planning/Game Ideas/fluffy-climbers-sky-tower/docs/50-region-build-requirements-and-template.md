@@ -1626,15 +1626,12 @@ Per-region branching inside `Assets/_Game/Content`: only `ExpectedLevelsFor` (`C
 
 The three scenes (`Assets/Scenes/Boot.unity`, `Meta.unity`, `Run.unity`) hold only a Main Camera and one bootstrap object (`BootLoader`, `MetaController`, `RunController`); verified from the scene YAML (2 GameObjects each). They are written by `Assets/Editor/ArtCatalog/SceneBuilder.cs:16-22`. Nothing region-specific is in a scene or prefab: every region view is built in code.
 
-#### Background (`RunView.BuildBackground` :304-339, `UpdateBackground` :1436-1455)
-- Sprites: `region.BgFar`, `region.BgMid`, `region.BgNear` with parallax factors 0.12 / 0.25 / 0.45 (:307).
-- BUT `alpha = { 1f, 0f, 0f }` (:308) and layers with `alpha <= 0` are skipped (:311). **Only `BgFar` is drawn in a run.** `BgMid` and `BgNear` are catalogued and shipped but never rendered (owner issue 14 / T15 comment: "calm background, no ghost layers").
-- `BgFar`: 3 stacked tiles, uniform scale = max(screenW x 1.1 / width, designHalfH x 2 x 1.05 / height) (:313), sorting order -100, tinted (0.84, 0.9, 0.98) (:319). Every other tile is mirrored vertically so neighbours meet on identical pixels (:1449-1450).
-- A dark blue veil (0.08, 0.2, 0.42, alpha 0.42, order -75, factor 0) is drawn over the background whenever `BgFar` exists (:326-338) "so platforms and pickups read clearly in every region".
-- Reduced motion: `scrolled = reduced ? 0.0 : absCam * l.Factor` (:1442): no parallax scroll.
-- Endless: the pattern follows the absolute height (`originY + camY`) so a re-base does not move it (:1438).
-- `designHalfH = screenW / (2 x TallestAspect)` with `TallestAspect = 0.4f` (:94, :236): layers and walls are sized for 9:21 plus a margin.
-- Camera clear colour is dark navy `0x141624` (:238): this is what shows when a region has no art.
+#### Background (`RunView.BuildBackground`; owner 2026-11-30: completely still)
+- Sprites: `region.BgFar`, `region.BgMid`, `region.BgNear`. **Exactly one is shown per attempt**, picked at random when the view is built (each start or retry; a revive keeps it). View-only randomness, nothing in the Simulation or replays. List: `RunView.BackgroundPicturesFor`; missing pictures are skipped; region 4 never uses `BgNear`. A new region should deliver all three as complete, opaque, calm pictures.
+- It never moves: no parallax, no scrolling with the camera or height, no cross-fade. It is held at the same screen place (sorting order -100), cover-fitted with one uniform scale (CUX-9). Pictures are 9:16: 9:21 crops about 24 percent of the width, 3:4 about 25 percent of the height, evenly from both sides, so keep the important content central.
+- Tint `BackgroundTintFor(region)` and a veil `VeilColorFor(region)` (order -75) keep platforms and pickups readable; region 4 has its own dimmer pair.
+- `TallestAspect = 0.4f` now only sizes the walls.
+- Camera clear colour is dark navy `0x141624`: this is what shows when a region has no art.
 
 #### Walls (`BuildWalls` :341-359, `MakeWall` :361-375, `UpdateWalls` :1457-1470)
 - Preferred: `region.WallTileL / WallTileR` (seamless mirrored tiles from `surface.json` `walls.L/R`). Wall is 1.0 u wide (`wallWidth` :53), segment height = width x tile aspect, 1 percent vertical overlap to hide seams (:368).
@@ -1883,8 +1880,8 @@ Region ids and slugs: `region_001_meadow_springs`, `region_002_mushroom_grove`, 
 ```
 Assets/Art/Regions/<region_id>/
   bg_far/bg_<slug>_far_v1.png            1 file   1600x2848 opaque RGB
-  bg_mid/bg_<slug>_mid_v1.png            1 file   1600x2848 (shipped, NOT drawn in a run)
-  bg_near/bg_<slug>_near_v1.png          1 file   1600x2848 (shipped, NOT drawn in a run)
+  bg_mid/bg_<slug>_mid_v1.png            1 file   1600x2848 (may be the still picture of a run)
+  bg_near/bg_<slug>_near_v1.png          1 file   1600x2848 (may be the still picture of a run)
   hazards/reg00N_signature/reg00N_signature_NN.png + sprites.json      3 to 5 sprites
   props/reg00N_props/reg00N_props_NN.png + sprites.json                 8 sprites
   tiles/reg00N_tileset/reg00N_tileset_01..07.png + sprites.json + tileset_map.json + surface.json

@@ -157,18 +157,18 @@ namespace FluffyClimbers.Simulation.Tests
         public void CaramelMagnet_DrawsAnAirbornePlayerInsideTheZoneTowardTheAxisAndLeavesEverythingElseAlone()
         {
             SimConfig cfg = new SimConfig();
-            Assert.Equal(F(22, 600).Raw, cfg.MagnetPull.Raw);
+            Assert.Equal(F(35, 600).Raw, cfg.MagnetPull.Raw);   // owner 2026-11-30: stronger, 3.4 u high
             Sim magnet = World(Start(), P(1, 1, PlatformKind.CaramelMagnet, 500, 300, 300));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 300));
             // inside the zone: 0.8 u from the axis, 2.5 u above the surface
             SimState a = Drop(magnet, 1, 580, 250), b = Drop(plain, 1, 580, 250);
             Steps(magnet, ref a, 5); Steps(plain, ref b, 5);
-            Assert.InRange(D(b.X) - D(a.X), 0.17, 0.20);   // 5 ticks x 2.2 u/s / 60
-            // outside the 1.6 u radius, above the 3.0 u column: no effect
+            Assert.InRange(D(b.X) - D(a.X), 0.27, 0.31);   // 5 ticks x 3.5 u/s / 60
+            // outside the 1.6 u radius, above the 3.4 u column: no effect
             SimState c = Drop(magnet, 1, 670, 250), d = Drop(plain, 1, 670, 250);
             Steps(magnet, ref c, 5); Steps(plain, ref d, 5);
             Assert.Equal(d.X.Raw, c.X.Raw);
-            SimState e = Drop(magnet, 1, 580, 340), f = Drop(plain, 1, 580, 340);
+            SimState e = Drop(magnet, 1, 580, 380), f = Drop(plain, 1, 580, 380);
             Steps(magnet, ref e, 3); Steps(plain, ref f, 3);
             Assert.Equal(f.X.Raw, e.X.Raw);
             // never past the axis
@@ -205,44 +205,44 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Sour Sprinkler Cannon
 
         [Fact]
-        public void SourSprinklerCannon_FiresTheLast36TicksOfAGlobal150TickCycleAndShowsItsLidFirst()
+        public void SourSprinklerCannon_FiresHalfASecondOfEveryOneAndAHalfSecondsAndShowsItsLidFirst()
         {
+            // owner 2026-11-30: a bigger jet every 1.5 s
             SimConfig cfg = new SimConfig();
-            Assert.Equal(150, cfg.SprinklerCycleTicks);
-            Assert.Equal(36, cfg.SprinklerOnTicks);
+            Assert.Equal(90, cfg.SprinklerCycleTicks);
+            Assert.Equal(30, cfg.SprinklerOnTicks);
             Sim sim = World(Start(), P(1, 1, PlatformKind.SourSprinklerCannon, 500, 300, 300, phase: 10));
             Platform p = sim.Platforms[1];
             int firing = 0, lid = 0, closed = 0;
-            for (int t = 0; t < 150; t++)
+            for (int t = 0; t < 90; t++)
             {
                 int pose = sim.SprinklerPose(in p, t);
                 Assert.Equal(pose == 2, sim.SprinklerFiring(in p, t));
                 if (pose == 2) firing++; else if (pose == 1) lid++; else closed++;
             }
-            Assert.Equal(36, firing);
+            Assert.Equal(30, firing);
             Assert.Equal(20, lid);
-            Assert.Equal(94, closed);
-            // the clock is global: the same pose every cycle
-            Assert.Equal(sim.SprinklerPose(in p, 77), sim.SprinklerPose(in p, 77 + 150 * 7));
+            Assert.Equal(40, closed);
+            Assert.Equal(sim.SprinklerPose(in p, 77), sim.SprinklerPose(in p, 77 + 90 * 7));
         }
 
         [Fact]
-        public void SourSprinklerCannon_PushesAnAirbornePlayerInTheColumnDownAt5UnitsPerSecondOnlyWhileFiring()
+        public void SourSprinklerCannon_PushesAnAirbornePlayerInTheColumnDownAt6UnitsPerSecondOnlyWhileFiring()
         {
-            // phase 0: fires at ticks 114 to 149 of each cycle
+            // phase 0: fires at ticks 60 to 89 of each cycle
             Sim sim = World(Start(), P(1, 1, PlatformKind.SourSprinklerCannon, 500, 300, 300));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 300));
-            SimState fire = Drop(sim, 1, 500, 250, 114), ref1 = Drop(plain, 1, 500, 250, 114);
+            SimState fire = Drop(sim, 1, 500, 250, 60), ref1 = Drop(plain, 1, 500, 250, 60);
             Steps(sim, ref fire, 5); Steps(plain, ref ref1, 5);
-            Assert.InRange(D(ref1.Y) - D(fire.Y), 0.40, 0.43);   // 5 ticks x 5 u/s / 60
-            Assert.Equal(ref1.Vy.Raw, fire.Vy.Raw);   // only the position moves: his own speed is untouched
+            Assert.InRange(D(ref1.Y) - D(fire.Y), 0.49, 0.51);   // 5 ticks x 6 u/s / 60
+            Assert.Equal(ref1.Vy.Raw, fire.Vy.Raw);
             SimState calm = Drop(sim, 1, 500, 250, 20), ref2 = Drop(plain, 1, 500, 250, 20);
             Steps(sim, ref calm, 5); Steps(plain, ref ref2, 5);
             Assert.Equal(ref2.Y.Raw, calm.Y.Raw);
-            SimState wide = Drop(sim, 1, 570, 250, 114), ref3 = Drop(plain, 1, 570, 250, 114);   // 0.7 u from the axis: outside the 1.0 u jet
+            SimState wide = Drop(sim, 1, 590, 250, 60), ref3 = Drop(plain, 1, 590, 250, 60);   // outside the 1.6 u jet
             Steps(sim, ref wide, 5); Steps(plain, ref ref3, 5);
             Assert.Equal(ref3.Y.Raw, wide.Y.Raw);
-            SimState high = Drop(sim, 1, 500, 340, 114), ref4 = Drop(plain, 1, 500, 340, 114);   // above the 3.2 u jet
+            SimState high = Drop(sim, 1, 500, 440, 60), ref4 = Drop(plain, 1, 500, 440, 60);   // above the 4.2 u jet
             Steps(sim, ref high, 2); Steps(plain, ref ref4, 2);
             Assert.Equal(ref4.Y.Raw, high.Y.Raw);
         }
@@ -252,7 +252,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.SourSprinklerCannon, 500, 300, 300));
             double[] apex = new double[2];
-            int[] starts = { 114, 20 };
+            int[] starts = { 60, 0 };
             for (int k = 0; k < 2; k++)
             {
                 SimState s = Land(sim, 1, 500, 0);
@@ -410,10 +410,10 @@ namespace FluffyClimbers.Simulation.Tests
                         if (idx == 1 && PlatformKinds.IsHazardType(p.Kind)) bad.Add(tag + ": hazard type in level 1");
                         if (p.Kind == PlatformKind.CaramelMagnet && spec.Goal.Type == GoalType.NoWallBounce) bad.Add(tag + ": magnet in a No Wall Touch level");
                         if (p.X - p.Width / 2 < Fx.Zero || p.X + p.Width / 2 > cfg.ScreenWidth) bad.Add(tag + ": leaves the walls");
-                        if (p.Kind == PlatformKind.MeltingScoop && !IsPainted(p.Width, 30, 40, 60)) bad.Add(tag + ": scoop width " + D(p.Width));
+                        if (p.Kind == PlatformKind.MeltingScoop && !IsPainted(p.Width, 20, 30, 40, 60)) bad.Add(tag + ": scoop width " + D(p.Width));
                         if (p.Kind == PlatformKind.CaramelMagnet && !IsPainted(p.Width, 20, 30, 40)) bad.Add(tag + ": magnet width " + D(p.Width));
                         if (p.Kind == PlatformKind.SourSprinklerCannon && !IsPainted(p.Width, 20, 30)) bad.Add(tag + ": sprinkler width " + D(p.Width));
-                        if (p.Kind == PlatformKind.SugarGlassLedge && !IsPainted(p.Width, 40, 60, 80)) bad.Add(tag + ": glass ledge width " + D(p.Width));
+                        if (p.Kind == PlatformKind.SugarGlassLedge && !IsPainted(p.Width, 30, 40, 60, 80)) bad.Add(tag + ": glass ledge width " + D(p.Width));
                         if (p.Kind == PlatformKind.SourSprinklerCannon && (p.Phase < 0 || p.Phase >= cfg.SprinklerCycleTicks)) bad.Add(tag + ": sprinkler phase " + p.Phase);
                         if (p.Row < 1 || p.Row > d.Rows) continue;
                         if (p.Row > d.Rows - 3 || (d.HiddenGemRow > 0 && Math.Abs(p.Row - d.HiddenGemRow) <= 2)) bad.Add(tag + ": in the last rows or around the hidden gem");

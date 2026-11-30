@@ -53,13 +53,13 @@ def main():
     ar = [fc.Row(a, cols=jc, bot_pct=30, name="A2#%d" % (4 + i), grey="all") for i, a in enumerate(split_stack(stack))]
     res["moonjellychain"] = fc.bake_pose_set(R, "moonjellychain", [("unarmed", -1, un), ("armed", 1, ar)], [2, 3, 4])
     print("seafoampad")
-    res["seafoampad"] = fc.bake_pose_set(R, "seafoampad", [("foam", 0, rows("B1_foampier.png", [0, 1, 2]))], [3, 4, 6, 8])
+    res["seafoampad"] = fc.bake_pose_set(R, "seafoampad", [("foam", 0, rows("B1_foampier.png", [0, 1, 2]))], [2, 3, 4, 6, 8])
     print("splittingpier (halves)")
     raft = rows("B1_foampier.png", [4], cols=((0.3, 0.7),), win=(0.0, 1.0))[0]
     outdir = os.path.join(fc.tiles_dir(R), "splittingpier_widths")
     fc.clear_dir(outdir)
     pieces = []
-    for full in (4, 6, 8):
+    for full in (3, 4, 6, 8):
         half = full / 2.0
         arr, bl, br = raft.sized(half)
         fc.save_piece(R, "splittingpier", arr, raft.surf, raft.bot, half, "left_of%g" % full, -1, pieces, outdir, {"pier": full})

@@ -54,7 +54,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
         static RunSubmission[] FiveRuns(string region, int mode, bool timeAttack = false, int seed = 300)
         {
             var runs = new List<RunSubmission>();
-            for (int i = 0; i < 5; i++) runs.Add(EndlessRun(region, mode, seed + i, 20 + 12 * i, timeAttack));
+            for (int i = 0; i < 5; i++) runs.Add(EndlessRun(region, mode, seed + i, 20 + 16 * i, timeAttack));
             RunSubmission[] by = runs.OrderBy(r => r.Claimed.Crown).ToArray();
             for (int i = 0; i + 1 < by.Length; i++) Assert.True(by[i].Claimed.Crown < by[i + 1].Claimed.Crown, "the test needs five different crowns");
             Assert.True(by[0].Claimed.Crown > 0);

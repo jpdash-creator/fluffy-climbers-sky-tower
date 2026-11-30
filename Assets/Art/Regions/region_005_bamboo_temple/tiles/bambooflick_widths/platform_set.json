@@ -30,6 +30,34 @@
       "kind": "bambooflick",
       "dir": 1,
       "pose": "sprung"
+    },
+    {
+      "w": 357,
+      "h": 107,
+      "bodyLeft": 11,
+      "bodyRight": 345,
+      "surfaceY": 22,
+      "bodyBottom": 63,
+      "width": 2.0,
+      "file": "reg005_bambooflick_rest_w2.png",
+      "ppu": 167.0,
+      "kind": "bambooflick",
+      "dir": -1,
+      "pose": "rest"
+    },
+    {
+      "w": 707,
+      "h": 255,
+      "bodyLeft": 186,
+      "bodyRight": 520,
+      "surfaceY": 175,
+      "bodyBottom": 219,
+      "width": 2.0,
+      "file": "reg005_bambooflick_sprung_w2.png",
+      "ppu": 167.0,
+      "kind": "bambooflick",
+      "dir": 1,
+      "pose": "sprung"
     }
   ]
 }

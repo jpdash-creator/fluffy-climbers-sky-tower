@@ -224,7 +224,7 @@ namespace FluffyClimbers.Simulation
                 for (int i = 0; i < cand.Count && i < extraWanted; i++) extraRow[cand[i]] = true;
             }
             Rng exRng = new Rng(spec.Seed ^ 0x6C8E9CF5);
-            int extraDebt = 0;
+            int owed = 0;   // row mates still due: +1 on a planned row, -1 for every platform a row holds beside its spine (a clover twin and a mover's neighbour count too)
             int[] patternBag = new int[3];
             int patternBagPos = 3;
 
@@ -272,10 +272,12 @@ namespace FluffyClimbers.Simulation
                     {
                         ChunkRow cr = ch.Rows[i];
                         Fx cgap = Fx.Min(Fx.FromRatio(cr.GapHundredths, 100), cfg.NormalGapMax);
+                        if (spec.Layout != null) cgap = Fx.Min(spec.Layout.GapAt(rowNo + i, rows), cfg.NormalGapMax);   // a chunk keeps the level's ramp (only its positions and kinds are authored)
                         if (i == 0 && prevKind == PlatformKind.Sticky) cgap = Fx.Min(cgap, cfg.StickyNextGapMax);
                         bool cAfterBounce = i == 0 && PlatformKinds.IsBouncePad(prevKind);
                         if (cAfterBounce) cgap = Fx.Min(cgap, cfg.BounceNextGapMax);
                         Fx cw = Fx.FromRatio(cr.WidthTenths, 10);
+                        if (spec.Layout != null) cw = spec.Layout.WidthAt(rowNo + i, rows);
                         Fx ax = Fx.FromRatio(cr.XPermille, 1000) * screen;
                         if (flip) ax = screen - ax;
                         Fx cx;
@@ -306,8 +308,10 @@ namespace FluffyClimbers.Simulation
                         {
                             cph = (i * 53) % (cfg.VanishVisibleTicks + cfg.VanishHiddenTicks);
                         }
+                        int chunkFrom = ctx.Plats.Count;
                         ctx.Add(rowNo + i, cr.Kind, cx, y, cw, camp, cper, cph);
-                        prevX = cx; prevW = cw; prevKind = cr.Kind;
+                        SettleRow(cfg, ctx, chunkFrom, spec.Seed, cgap, false, Movers.AimsNextRow(prevKind), false, Fx.Zero);
+                        prevX = ctx.X[rowNo + i]; prevW = cw; prevKind = cr.Kind;
                     }
                     rowNo += ch.Rows.Length;
                     continue;
@@ -335,7 +339,7 @@ namespace FluffyClimbers.Simulation
                 patternLeft--;
                 int rowPattern = row > LevelGenerator.FixedRows ? pattern : 0;
                 Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
-                if (spec.Layout != null) gap = spec.Layout.DrawGap(spec.Seed, row);   // level layout targets (the draw above stays, so the stream does not move)
+                if (spec.Layout != null) gap = spec.Layout.GapAt(row, rows);   // the level's ramp (the draw above stays, so the stream does not move)
                 gap = Fx.Min(gap, cfg.NormalGapMax);
                 if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
                 bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // a jelly pad launches too: the row after it (and after the chain) stays close
@@ -359,11 +363,12 @@ namespace FluffyClimbers.Simulation
                 if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
                 else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
                 w = Fx.Clamp(w, minWidth, maxWidth);
-                if (spec.Layout != null) w = spec.Layout.DrawWidth(spec.Seed, row);
+                if (spec.Layout != null) w = spec.Layout.WidthAt(row, rows);
+                Fx plannedW = w;                                          // the width of the row's block: row mates take it too
                 if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
                 if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
                 if (row == gemRow && w > Fx.FromRatio(35, 10)) w = Fx.FromRatio(35, 10);
-                if (extraRow[row] && w > Fx.FromInt(4) && kind != PlatformKind.FairyRing) w = Fx.FromInt(4);   // a row with a mate keeps room for it (a Fairy Ring keeps its two usable halves; a mate that finds no spot moves on)
+                if (spec.Layout == null && extraRow[row] && w > Fx.FromInt(4) && kind != PlatformKind.FairyRing) w = Fx.FromInt(4);   // old draws only: a row with a mate keeps room for it. A ramped level never narrows its main path for a mate (owner 2026-11-30)
                 if (shelterRow) w = cfg.ShelterWidth;                    // Sprint and Rest shelter: 8 u
                 if (prevKind == PlatformKind.MoonJellyChain && kind != PlatformKind.MoonJellyChain && w < cfg.JellyExitMinWidth) w = cfg.JellyExitMinWidth;   // integration 2026-11-26: the landing after a chain's big flight is at least 3 u wide (a 2 u platform at a wall after the chain had no way on at the Insane setting)
                 w = SnapWidth(w, kind);                                       // painted widths only; the final snap pass finds nothing left to change
@@ -403,8 +408,8 @@ namespace FluffyClimbers.Simulation
                 }
                 if (jellyRun >= 1) dx = Fx.Min(dx, cfg.JellyNextDxMax);   // (again after the zigzag sweep)
                 if (jellyRun == 0) dx = Fx.Min(dx, cfg.JellyEntryDxMax);
-                // Final Change 6, region 1: the row after a mirror leaf is reachable from the whole slide
-                if (prevKind == PlatformKind.DewdropMirrorLeaf || prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes (2026-11-26)
+                // the row after a clover pair is reachable from either home
+                if (prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes (2026-11-26)
                 Fx x = prevX + dx * dir;
                 if (x < lo || x > hi) x = prevX - dx * dir;
                 x = Fx.Clamp(x, lo, hi);
@@ -416,8 +421,8 @@ namespace FluffyClimbers.Simulation
                 if (prevKind == PlatformKind.BambooFlick && prevDir != 0) x = SpecialPlatforms.FlickNextX(cfg, ref rng, prevX, prevDir, w, screen);
                 // After Dizzy Spores steering is locked: the next platform overlaps the spores, so a straight jump reaches it.
                 if (prevKind == PlatformKind.DizzySpores) x = SpecialPlatforms.DizzyNextX(cfg, prevX, prevW, w, x, screen);
-                // After a dragonfly dart the next platform sits on the other side of the dart, reachable from the resting and from the darted position.
-                if (prevKind == PlatformKind.DragonflyDart && prevDir != 0) x = SpecialPlatforms.DartNextX(prevX, prevDir, prevAmp, dx, dxLimit, w, screen);
+                // After a dragonfly dart the next platform sits over the dart path, reachable from the resting and from the darted position.
+                if (prevKind == PlatformKind.DragonflyDart && prevDir != 0) x = SpecialPlatforms.DartNextX(prevX, prevDir, prevAmp, x, dxLimit, w, screen);
 
                 // Clover Swap (2026-11-26): a PAIR of slabs on this row (homes x -/+ h), both inside the walls and within reach of the row below; the stack rule leaves room for the pair (at most one other platform in the window).
                 // No pair fits = one lone clover slab (Amplitude 0).
@@ -454,6 +459,8 @@ namespace FluffyClimbers.Simulation
                     phase = rng.Next(period);
                 }
                 else if (kind == PlatformKind.Vanishing) phase = rng.Next(cfg.VanishVisibleTicks + cfg.VanishHiddenTicks);
+                int rowFrom = ctx.Plats.Count;
+                if (extraRow[row]) owed++;
                 if (clover)
                 {
                     ctx.Add(row, kind, x - cloverH, y, w, amp, 0, 0, 0);   // member 0 (Phase 0): the left home
@@ -467,7 +474,6 @@ namespace FluffyClimbers.Simulation
                     mate.Amplitude = amp;
                     mate.Phase = 1;
                     ctx.Plats.Add(mate);
-                    amp = cloverH;   // the next row is placed from the centre of the pair with the half distance as its swing (prevX, prevAmp)
                 }
                 else ctx.Add(row, kind, x, y, w, amp, period, phase, pdir);
 
@@ -506,15 +512,21 @@ namespace FluffyClimbers.Simulation
                     data.HiddenGemRow = row;
                     data.HiddenGemX = hiddenGemX;
                 }
-                else if (clover)
+                else if (!clover && !Movers.IsMover(kind) && owed > 0)
                 {
-                    if (extraRow[row]) extraDebt++;   // the pair already fills the row: its row mate moves to a later row
+                    // Row mate (doc 25: 1.3 platforms per row). A mate that finds no spot stays owed and moves to a later row.
+                    TryAddRowMate(ctx, ref exRng, row, y, x, w, kind == PlatformKind.SplittingPier ? Movers.PierGap(cfg, w) / 2 : amp, screen, spec.Layout != null ? plannedW : Fx.Zero);
                 }
-                else if (extraRow[row] || extraDebt > 0)
+
+                // The final form of the row (painted widths, mover paths and their neighbour) BEFORE the next row is placed: the next row is laid out from where this one really is.
+                bool mayMate = row != gemRow && !locked[row] && owed > -MateAdvance && CountInWindow(ctx.Plats, y) <= MaxPerWindow - 2;
+                SettleRow(cfg, ctx, rowFrom, spec.Seed, gap, mayMate, Movers.AimsNextRow(prevKind), row == gemRow, spec.Layout != null ? plannedW : Fx.Zero);
+                owed -= ctx.Plats.Count - rowFrom - 1;
+                if (clover) amp = cloverH;   // the next row is placed from the centre of the pair with the half distance as its swing (prevX, prevAmp)
+                else
                 {
-                    // Row mate (doc 25: 1.3 platforms per row). A mate that finds no spot moves to a later row (extraDebt).
-                    if (TryAddRowMate(ctx, ref exRng, row, y, x, w, amp, screen)) { if (!extraRow[row]) extraDebt--; }
-                    else if (extraRow[row]) extraDebt++;
+                    Platform spine = ctx.Plats[rowFrom];
+                    x = spine.X; amp = spine.Amplitude; pdir = spine.Dir;
                 }
 
                 prevX = x; prevW = w; prevKind = kind; prevDir = pdir; prevAmp = amp;
@@ -522,7 +534,6 @@ namespace FluffyClimbers.Simulation
             }
 
             data.Platforms = ctx.Plats.ToArray();
-            data.Platforms = SnapPlatformWidths(cfg, data.Platforms, data.HiddenGemOnSidePlatform ? data.HiddenGemRow : -1);
             if (hiddenGemPlaced && data.HiddenGemOnSidePlatform)
             {
                 // The gem floats over its side platform, which the snap pass may have moved (clamped to the walls or separated from the spine platform).
@@ -540,16 +551,47 @@ namespace FluffyClimbers.Simulation
             return data;
         }
 
+        /// <summary>How many row mates a mover's neighbour may take ahead of the plan (about half of the movers share a row; the level still ends at 1.3 platforms per row).</summary>
+        private const int MateAdvance = 2;
+
+        /// <summary>
+        /// Settles the row made of <c>ctx.Plats[from ..]</c>: painted widths, walls, air between its platforms, then the final mover paths (<see cref="Movers.FinishRow"/>).
+        /// Heights do not change. Runs before the next row is placed. The hidden gem row keeps both platforms and has no mover pass.
+        /// </summary>
+        private static void SettleRow(SimConfig cfg, Ctx ctx, int from, int seed, Fx gap, bool mayMate, bool pinned, bool gemRow, Fx mateWidth)
+        {
+            List<Platform> list = ctx.Plats;
+            int row = list[from].Row;
+            SnapRow(cfg, list, from, gemRow);
+            if (!gemRow)
+            {
+                Fx belowUp = Fx.Zero;
+                for (int i = from - 1; i >= 0 && list[i].Row == row - 1; i--)
+                {
+                    Platform b = list[i];
+                    Fx l, r, u, d;
+                    Movers.Extent(cfg, in b, out l, out r, out u, out d);
+                    if (u > belowUp) belowUp = u;
+                }
+                Movers.FinishRow(cfg, list, from, seed, gap, belowUp, mayMate, pinned, mateWidth);
+            }
+            for (int i = from; i < list.Count; i++) { Platform p = list[i]; p.Id = i; list[i] = p; }
+            if (row >= 0 && row < ctx.X.Length) ctx.X[row] = list[from].X;
+        }
+
         /// <summary>
         /// Adds one row mate (a Normal platform, one in five crumbles) beside the spine platform of <paramref name="row"/>: a painted width, clear of the
         /// spine platform (and of its whole swing) by MinRowGap + 0.3, inside the walls, only while the stack rule has room. False when no spot was found.
         /// </summary>
-        private static bool TryAddRowMate(Ctx ctx, ref Rng rng, int row, Fx y, Fx x, Fx w, Fx amp, Fx screen)
+        private static bool TryAddRowMate(Ctx ctx, ref Rng rng, int row, Fx y, Fx x, Fx w, Fx amp, Fx screen, Fx rampWidth)
         {
             if (!OptionalPlatformFits(ctx.Plats, y)) return false;
-            for (int attempt = 0; attempt < 14; attempt++)
+            // Ramped levels (owner 2026-11-30): a mate has the width of the row's block (at most 4 u); only when that does not fit, the next narrower piece. Only its place is random.
+            bool ramped = rampWidth > Fx.Zero;
+            for (int attempt = 0; attempt < (ramped ? 32 : 14); attempt++)
             {
-                Fx w2 = SnapWidth(rng.Range(Fx.FromRatio(15, 10), Fx.FromRatio(40, 10)), PlatformKind.Normal);
+                Fx w2 = ramped ? RampMateWidth(rampWidth, attempt / 8) : SnapWidth(rng.Range(Fx.FromRatio(15, 10), Fx.FromRatio(40, 10)), PlatformKind.Normal);
+                if (w2 <= Fx.Zero) break;
                 Fx x2 = rng.Range(w2 / 2, screen - w2 / 2);
                 if (Fx.Abs(x2 - x) < (w2 + w) / 2 + amp + MinRowGap + Fx.FromRatio(3, 10)) continue;
                 Platform ex = new Platform();
@@ -566,14 +608,27 @@ namespace FluffyClimbers.Simulation
             return false;
         }
 
+        /// <summary>The <paramref name="step"/>-th widest mate piece that is not wider than the row's block width (4, 3, 2, 1.5 u), zero past the last.</summary>
+        private static Fx RampMateWidth(Fx rowWidth, int step)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Fx c = i == 0 ? Fx.FromInt(4) : (i == 1 ? Fx.FromInt(3) : (i == 2 ? Fx.FromInt(2) : Fx.FromRatio(15, 10)));
+                if (c > rowWidth) continue;
+                if (step == 0) return c;
+                step--;
+            }
+            return Fx.Zero;
+        }
+
         // ------------------------------------------------------------------------------------------
         /// <summary>Platform widths the art has real, unscaled pieces for (owner, 2026-10-23: platforms are never stretched). The 10 unit floor stays.</summary>
         private static readonly int[] NormalWidthsTenths = { 15, 20, 30, 40, 60, 80 };
-        private static readonly int[] SpecialWidthsTenths = { 20, 40 };
+        private static readonly int[] SpecialWidthsTenths = { 20, 30, 40 };
         /// <summary>Taffy Stretch (doc 30 section 5): the narrow width every taffy is built with (SimConfig.TaffyMinWidth).</summary>
         private static readonly Fx TaffyNarrowWidth = Fx.FromRatio(24, 10);
 
-        /// <summary>Painted widths (tenths of a unit) of the region 5 kinds: Flick 3, Lantern 3 and 5, Koi 5 and 7, Swing Plank 3, 4.5 and 6, Pagoda Ridge 2.5, 3.5 and 4.5, Mallet 4.5 and 6, Log track 5; null for every other kind.</summary>
+        /// <summary>Painted widths (tenths of a unit) of the region 5 kinds: Flick 2 and 3, Lantern 2, 3 and 5, Koi 2, 3, 5 and 7, Swing Plank 2, 3, 4.5 and 6, Pagoda Ridge 2, 2.5, 3, 3.5 and 4.5, Mallet 3, 4.5 and 6, Log tracks 3 and 5; null for every other kind.</summary>
         private static int[] Region5WidthsTenths(PlatformKind kind)
         {
             switch (kind)
@@ -592,20 +647,20 @@ namespace FluffyClimbers.Simulation
                 default: return null;
             }
         }
-        private static readonly int[] FlickWidthsTenths = { 30 };
-        private static readonly int[] LanternWidthsTenths = { 30, 50 };
-        private static readonly int[] KoiWidthsTenths = { 50, 70 };
-        private static readonly int[] PlankWidthsTenths = { 30, 45, 60 };
-        private static readonly int[] RidgeWidthsTenths = { 25, 35, 45 };
-        private static readonly int[] MalletWidthsTenths = { 45, 60 };
-        private static readonly int[] LogWidthsTenths = { 50 };
-        /// <summary>Final Change 6, region 5: Prayer Scroll Runner open 3, 4.5, 6 u; Torii Lintel 4.5, 6 u; Incense Mist Bank 3, 4.5 u; Water Bamboo Tipper 3, 4.5 u (each painted width is one baked piece).</summary>
-        private static readonly int[] ScrollWidthsTenths = { 30, 45, 60 };
-        private static readonly int[] LintelWidthsTenths = { 45, 60 };
-        private static readonly int[] MistWidthsTenths = { 30, 45 };
-        private static readonly int[] TipperWidthsTenths = { 30, 45 };
+        private static readonly int[] FlickWidthsTenths = { 20, 30 };
+        private static readonly int[] LanternWidthsTenths = { 20, 30, 50 };
+        private static readonly int[] KoiWidthsTenths = { 20, 30, 50, 70 };
+        private static readonly int[] PlankWidthsTenths = { 20, 30, 45, 60 };
+        private static readonly int[] RidgeWidthsTenths = { 20, 25, 30, 35, 45 };
+        private static readonly int[] MalletWidthsTenths = { 30, 45, 60 };
+        private static readonly int[] LogWidthsTenths = { 30, 50 };
+        /// <summary>Final Change 6, region 5: Prayer Scroll Runner open 2, 3, 4.5, 6 u; Torii Lintel 3, 4.5, 6 u; Incense Mist Bank 2, 3, 4.5 u; Water Bamboo Tipper 2, 3, 4.5 u (each painted width is one baked piece).</summary>
+        private static readonly int[] ScrollWidthsTenths = { 20, 30, 45, 60 };
+        private static readonly int[] LintelWidthsTenths = { 30, 45, 60 };
+        private static readonly int[] MistWidthsTenths = { 20, 30, 45 };
+        private static readonly int[] TipperWidthsTenths = { 20, 30, 45 };
 
-        /// <summary>Painted widths (tenths of a unit) of the Final Change 6 region 4 kinds: Melting Scoop 3, 4, 6; Caramel Magnet 2, 3, 4; Sour Sprinkler Cannon 2, 3; Sugar Glass Ledge 4, 6, 8; null for every other kind.</summary>
+        /// <summary>Painted widths (tenths of a unit) of the Final Change 6 region 4 kinds: Melting Scoop 2, 3, 4, 6; Caramel Magnet 2, 3, 4; Sour Sprinkler Cannon 2, 3; Sugar Glass Ledge 3, 4, 6, 8; null for every other kind.</summary>
         private static int[] Region4NewWidthsTenths(PlatformKind kind)
         {
             switch (kind)
@@ -617,12 +672,12 @@ namespace FluffyClimbers.Simulation
                 default: return null;
             }
         }
-        private static readonly int[] ScoopWidthsTenths = { 30, 40, 60 };
+        private static readonly int[] ScoopWidthsTenths = { 20, 30, 40, 60 };
         private static readonly int[] MagnetWidthsTenths = { 20, 30, 40 };
         private static readonly int[] SprinklerWidthsTenths = { 20, 30 };
-        private static readonly int[] GlassWidthsTenths = { 40, 60, 80 };
+        private static readonly int[] GlassWidthsTenths = { 30, 40, 60, 80 };
 
-        /// <summary>Painted widths (tenths of a unit) of the Final Change 6 region 3 kinds: Moon Jelly Chain 2, 3, 4; Splitting Pier 4, 6, 8 (one baked pair of halves per width); Sea Foam Pad 3, 4, 6, 8; null for every other kind (Undertow Pad uses the normal set).</summary>
+        /// <summary>Painted widths (tenths of a unit) of the Final Change 6 region 3 kinds: Moon Jelly Chain 2, 3, 4; Splitting Pier 3, 4, 6, 8 (one baked pair of halves per width); Sea Foam Pad 2, 3, 4, 6, 8; null for every other kind (Undertow Pad uses the normal set).</summary>
         private static int[] Region3NewWidthsTenths(PlatformKind kind)
         {
             switch (kind)
@@ -634,8 +689,8 @@ namespace FluffyClimbers.Simulation
             }
         }
         private static readonly int[] JellyWidthsTenths = { 20, 30, 40 };
-        private static readonly int[] PierWidthsTenths = { 40, 60, 80 };
-        private static readonly int[] FoamWidthsTenths = { 30, 40, 60, 80 };
+        private static readonly int[] PierWidthsTenths = { 30, 40, 60, 80 };
+        private static readonly int[] FoamWidthsTenths = { 20, 30, 40, 60, 80 };
 
         /// <summary>Snaps a width to the painted set of its kind (docs/16 section E): the campaign builder and the endless tower use the same set.</summary>
         public static Fx SnapWidth(Fx w, PlatformKind kind)
@@ -658,55 +713,46 @@ namespace FluffyClimbers.Simulation
             return best;
         }
 
-        private static Platform[] SnapPlatformWidths(SimConfig cfg, Platform[] plats, int keepRow)
-        {
-            Fx screen = cfg.ScreenWidth;
-            for (int i = 0; i < plats.Length; i++)
-            {
-                Fx w = SnapWidth(plats[i].Width, plats[i].Kind);
-                plats[i].Width = w;
-                Fx edge = w / 2 + (plats[i].Kind == PlatformKind.Moving || plats[i].Kind == PlatformKind.Ladybug || plats[i].Kind == PlatformKind.OrbitCap || plats[i].Kind == PlatformKind.TurtleShuttle || plats[i].Kind == PlatformKind.TaffyStretch || plats[i].Kind == PlatformKind.JellyWobble || plats[i].Kind == PlatformKind.LanternLift || plats[i].Kind == PlatformKind.SwingPlank || plats[i].Kind == PlatformKind.DewdropMirrorLeaf ? plats[i].Amplitude : Fx.Zero);
-                plats[i].X = Fx.Clamp(plats[i].X, edge, screen - edge);   // a wider piece (and its swing) must stay inside the walls
-            }
-            SeparateSameRowPlatforms(screen, plats);
-            return DropTouchingExtras(plats, keepRow);
-        }
-
         /// <summary>Platforms of one row that still have less than this much air between them after the separation pass (walls stopped the slide).</summary>
         private static readonly Fx TouchLimit = Fx.FromRatio(299, 1000);   // just under MinRowGap (0.3): an extra the walls left closer than the visible-air rule allows is dropped (Region2AuditTests)
 
         /// <summary>
-        /// Safety net for random layouts: an optional extra platform that the walls pinned against its row mate (so the separation could not open
-        /// the gap) is dropped; extras are only choices, the spine platform of the row always stays. The gem side platform row is kept.
+        /// Painted widths for the row <c>plats[from ..]</c> (a wider piece and its swing stay inside the walls) and air between its platforms. Safety net for random
+        /// layouts: an optional extra that the walls pinned against its row mate is dropped (extras are only choices, the spine platform always stays; the gem row keeps its side platform).
         /// </summary>
-        private static Platform[] DropTouchingExtras(Platform[] plats, int keepRow)
+        private static void SnapRow(SimConfig cfg, List<Platform> plats, int from, bool keepExtras)
         {
-            bool[] drop = null;
-            int dropped = 0;
-            for (int j = 1; j < plats.Length; j++)
+            Fx screen = cfg.ScreenWidth;
+            for (int i = from; i < plats.Count; i++)
             {
-                if (plats[j].Width >= Fx.FromInt(9) || plats[j].Row == keepRow) continue;
-                for (int i = j - 1; i >= 0 && plats[i].Row == plats[j].Row; i--)
+                Platform p = plats[i];
+                Fx w = SnapWidth(p.Width, p.Kind);
+                p.Width = w;
+                Fx edge = w / 2 + (p.Kind == PlatformKind.Moving || p.Kind == PlatformKind.Ladybug || p.Kind == PlatformKind.OrbitCap || p.Kind == PlatformKind.TurtleShuttle || p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.JellyWobble || p.Kind == PlatformKind.LanternLift || p.Kind == PlatformKind.SwingPlank || p.Kind == PlatformKind.DewdropMirrorLeaf ? p.Amplitude : Fx.Zero);
+                p.X = Fx.Clamp(p.X, edge, screen - edge);
+                plats[i] = p;
+            }
+            SeparateSameRowPlatforms(screen, plats, from);
+            if (keepExtras) return;
+            for (int j = from + 1; j < plats.Count; j++)
+            {
+                if (plats[j].Width >= Fx.FromInt(9)) continue;
+                for (int i = j - 1; i >= from; i--)
                 {
-                    if (plats[i].Width >= Fx.FromInt(9) || (drop != null && drop[i])) continue;
+                    if (plats[i].Width >= Fx.FromInt(9)) continue;
                     Fx gap = Fx.Abs(plats[j].X - plats[i].X) - plats[i].Width / 2 - SwingOf(plats[i]) - plats[j].Width / 2 - SwingOf(plats[j]);
                     if (gap >= TouchLimit) continue;
-                    if (drop == null) drop = new bool[plats.Length];
-                    drop[j] = true; dropped++;
+                    plats.RemoveAt(j);
+                    j--;
                     break;
                 }
             }
-            if (dropped == 0) return plats;
-            Platform[] kept = new Platform[plats.Length - dropped];
-            int k = 0;
-            for (int i = 0; i < plats.Length; i++)
-                if (!drop[i]) { kept[k] = plats[i]; kept[k].Id = k; k++; }
-            return kept;
         }
 
         /// <summary>Half-width of the path a platform sweeps beside its home x (its Amplitude), except for the two Clover Swap members: their Amplitude is the distance between the two homes and the pair only crosses itself, so they rest as plain slabs (2026-11-26).</summary>
         private static Fx SwingOf(Platform p)
         {
+            if (p.Kind == PlatformKind.SplittingPier) return Fx.FromRatio(14, 10);   // the halves slide outward by half the gap (at most PierGap8 / 2)
             return p.Kind == PlatformKind.CloverSwap ? Fx.Zero : p.Amplitude;
         }
 
@@ -718,12 +764,12 @@ namespace FluffyClimbers.Simulation
         /// dense patch extras): the later platform of the row (never the spine one, which the pickups and bounce rules refer to) slides away until
         /// the gap is MinRowGap again, as far as the walls allow.
         /// </summary>
-        private static void SeparateSameRowPlatforms(Fx screen, Platform[] plats)
+        private static void SeparateSameRowPlatforms(Fx screen, List<Platform> plats, int from)
         {
-            for (int j = 1; j < plats.Length; j++)
+            for (int j = from + 1; j < plats.Count; j++)
             {
                 if (plats[j].Width >= Fx.FromInt(9)) continue;
-                for (int i = j - 1; i >= 0 && plats[i].Row == plats[j].Row; i--)
+                for (int i = j - 1; i >= from; i--)
                 {
                     if (plats[i].Width >= Fx.FromInt(9)) continue;
                     Fx need = plats[i].Width / 2 + SwingOf(plats[i]) + plats[j].Width / 2 + SwingOf(plats[j]) + MinRowGap;
@@ -731,7 +777,9 @@ namespace FluffyClimbers.Simulation
                     if (dist >= need) continue;
                     Fx edge = plats[j].Width / 2 + SwingOf(plats[j]);
                     Fx nx = plats[j].X >= plats[i].X ? plats[i].X + need : plats[i].X - need;
-                    plats[j].X = Fx.Clamp(nx, edge, screen - edge);
+                    Platform moved = plats[j];
+                    moved.X = Fx.Clamp(nx, edge, screen - edge);
+                    plats[j] = moved;
                 }
             }
         }
@@ -896,30 +944,26 @@ namespace FluffyClimbers.Simulation
 
         /// <summary>Half height of the drawn pickup sprite used for the clear-air test, u (the largest gem is 0.65 wide).</summary>
         private static readonly Fx PickupClearHalf = Fx.FromRatio(7, 10);
-        private static readonly Fx HiveBobMargin = Fx.FromRatio(12, 10);
-        private static readonly Fx SproutRiseMargin = Fx.FromRatio(16, 10);   // a Sprout Lift rises SproutRise above its base
-        private static readonly Fx OrbitRiseMargin = Fx.FromRatio(5, 10);     // an Orbit Cap laps +-OrbitAmplitudeY
-        private static readonly Fx RaftSinkMargin = Fx.FromRatio(10, 10);     // a Sinking Raft sinks RaftSinkDepth below its base
-        private static readonly Fx StepRiseMargin = Fx.FromRatio(16, 100);      // the raised half of a Sandcastle Step is SandcastleRise above its base
-        private static readonly Fx LanternRiseMargin = Fx.FromRatio(20, 10);   // a Lantern Lift rises LanternRise above its base
-        private static readonly Fx PlankRiseMargin = Fx.FromRatio(6, 10);      // a Swing Plank rises PlankRise at the ends of its swing
+        /// <summary>The default config the travel of the movers is measured with (the motion values are not remote-tuned).</summary>
+        private static readonly SimConfig MotionCfg = new SimConfig();
 
         /// <summary>
-        /// True when a pickup centre lies in the slab zone of a platform (from 0.7 + half sprite below its surface to 0.45 + half sprite above it,
-        /// with 0.2 + 1.5 u sideways margin because moving platforms drift). <paramref name="liftY"/> is the first free height above that platform.
+        /// True when a pickup centre lies in the slab zone of a platform (from 0.7 + half sprite below its surface to 0.45 + half sprite above it, over its whole travel,
+        /// with a sideways margin). <paramref name="liftY"/> is the first free height above that platform.
         /// </summary>
         private static bool PickupOverlapsPlatform(Platform[] platforms, Pickup pk, out Fx liftY)
         {
-            Fx margin = Fx.FromRatio(17, 10);
+            Fx margin = Fx.FromRatio(17, 10), moverMargin = Fx.FromRatio(9, 10);
             for (int i = 0; i < platforms.Length; i++)
             {
                 Platform pl = platforms[i];
-                if (Fx.Abs(pk.X - pl.X) > pl.Width / 2 + margin) continue;
-                // a Bee Hive Lift bobs: keep pickups out of its whole travel (HiveBobAmplitude default 1.2 u)
-                Fx bob = pl.Kind == PlatformKind.HiveLift ? HiveBobMargin : (pl.Kind == PlatformKind.SproutLift ? SproutRiseMargin : (pl.Kind == PlatformKind.OrbitCap ? OrbitRiseMargin : (pl.Kind == PlatformKind.SinkingRaft ? RaftSinkMargin : (pl.Kind == PlatformKind.SandcastleStep ? StepRiseMargin : (pl.Kind == PlatformKind.LanternLift ? LanternRiseMargin : (pl.Kind == PlatformKind.SwingPlank ? PlankRiseMargin : Fx.Zero))))));
-                if (pk.Y > pl.Y - Fx.FromRatio(7, 10) - PickupClearHalf - bob && pk.Y < pl.Y + Fx.FromRatio(45, 100) + PickupClearHalf + bob)
+                if (Fx.Abs(pk.Y - pl.Y) > Fx.FromInt(5)) continue;
+                Fx left, right, up, down;
+                Movers.Extent(MotionCfg, in pl, out left, out right, out up, out down);
+                if (Movers.IsMover(pl.Kind) ? (pk.X < left - moverMargin || pk.X > right + moverMargin) : Fx.Abs(pk.X - pl.X) > pl.Width / 2 + margin) continue;
+                if (pk.Y > pl.Y - Fx.FromRatio(7, 10) - PickupClearHalf - down && pk.Y < pl.Y + Fx.FromRatio(45, 100) + PickupClearHalf + up)
                 {
-                    liftY = pl.Y + Fx.FromRatio(45, 100) + PickupClearHalf + bob + Fx.FromRatio(1, 100);
+                    liftY = pl.Y + Fx.FromRatio(45, 100) + PickupClearHalf + up + Fx.FromRatio(1, 100);
                     return true;
                 }
             }
@@ -1243,7 +1287,9 @@ namespace FluffyClimbers.Simulation
                     Platform p = plats[i];
                     if (p.Y < lo) continue;
                     if (p.Y > hi) break;
-                    Fx ext = p.Width / 2 + p.Amplitude;
+                    Fx left, right, up, down;
+                    Movers.Extent(cfg, in p, out left, out right, out up, out down);
+                    Fx ext = Fx.Max(p.X - left, right - p.X);
                     if (Dist2ToRect(gx, gy, p.X - ext - cfg.LandingMargin, p.X + ext + cfg.LandingMargin, p.Y + cfg.PlayerCenterY, p.Y + cfg.PlayerCenterY) < hitR2) return true;
                     if (Dist2ToRect(gx, gy, p.X - ext, p.X + ext, p.Y - slab, p.Y) < slabR2) return true;
                 }

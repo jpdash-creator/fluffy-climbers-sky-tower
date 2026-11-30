@@ -4,6 +4,21 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 369,
+      "h": 312,
+      "bodyLeft": 17,
+      "bodyRight": 351,
+      "surfaceY": 220,
+      "bodyBottom": 305,
+      "width": 2.0,
+      "file": "reg005_swingplank_w2.png",
+      "ppu": 167.0,
+      "kind": "swingplank",
+      "dir": 0,
+      "src_row": 1,
+      "src_natural_u": 3.04
+    },
+    {
       "w": 536,
       "h": 312,
       "bodyLeft": 17,

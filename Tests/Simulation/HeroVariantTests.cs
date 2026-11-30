@@ -224,9 +224,9 @@ namespace FluffyClimbers.Simulation.Tests
             // the committed measured table (hero_gen/fi_cells.csv, HeroFiCellsTests with HERO_FI=1): every active row and every variant, measured with its own wall on every level, passes its tier's window (away from home: HeroPenaltyFinalTableTests)
             FiTable table = FiTable.LoadRaw(FiTable.Path());
             foreach (HeroRow r in HeroTable.Rows.Where(x => x.Active))
-                Assert.Null(table.CheckGate(FiTable.KeyOf(r.LaunchTenths, r.Speed, r.Control, r.Wall), r.Tier));
+                Assert.Null(table.CheckGate(FiTable.KeyOf(r.LaunchTenths, r.Speed, r.Control, r.Wall), r.Tier, false));
             foreach (HeroRow r in HeroVariants.Rows)
-                Assert.Null(table.CheckGate(FiTable.KeyOf(r.LaunchTenths, r.Speed, r.Control, r.Wall), r.Tier));
+                Assert.Null(table.CheckGate(FiTable.KeyOf(r.LaunchTenths, r.Speed, r.Control, r.Wall), r.Tier, false));
         }
 
         /// <summary>Owner 2026-11-28: stats are not fixed per rarity. The pool is EVERY combination of launch, control and wall bounce of the rarity's ranges that passes the measured gate at home and away.</summary>
@@ -252,7 +252,7 @@ namespace FluffyClimbers.Simulation.Tests
                             for (int w = wlo; w <= whi; w++)
                             {
                                 CharacterStats away = HeroRegionPenalty.Apply(new CharacterStats { JumpLaunchTenths = l, MaxSpeed = s, Control = c, WallBoostHundredths = w }, commonStats, (CharacterRarity)first.Tier);
-                                if (table.CheckGate(FiTable.KeyOf(l, s, c, w), first.Tier) == null && table.CheckGate(FiTable.KeyOf(away.LaunchTenths, away.MaxSpeed, away.Control, away.WallBoostHundredths), first.Tier) == null)
+                                if (table.CheckGate(FiTable.KeyOf(l, s, c, w), first.Tier, false) == null && table.CheckGate(FiTable.KeyOf(away.LaunchTenths, away.MaxSpeed, away.Control, away.WallBoostHundredths), first.Tier, true) == null)
                                     passing.Add(FiTable.KeyOf(l, s, c, w));
                             }
                 Assert.Equal(passing.OrderBy(x => x, StringComparer.Ordinal), pool.OrderBy(x => x, StringComparer.Ordinal));

@@ -4,6 +4,20 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 387,
+      "h": 125,
+      "bodyLeft": 26,
+      "bodyRight": 360,
+      "surfaceY": 24,
+      "bodyBottom": 108,
+      "width": 2.0,
+      "file": "reg003_pufferfishpad_calm_w2.png",
+      "ppu": 167.0,
+      "kind": "pufferfishpad",
+      "dir": -1,
+      "pose": "calm"
+    },
+    {
       "w": 554,
       "h": 125,
       "bodyLeft": 26,
@@ -46,6 +60,20 @@
       "pose": "calm"
     },
     {
+      "w": 355,
+      "h": 153,
+      "bodyLeft": 10,
+      "bodyRight": 344,
+      "surfaceY": 54,
+      "bodyBottom": 138,
+      "width": 2.0,
+      "file": "reg003_pufferfishpad_swelling_w2.png",
+      "ppu": 167.0,
+      "kind": "pufferfishpad",
+      "dir": 1,
+      "pose": "swelling"
+    },
+    {
       "w": 522,
       "h": 153,
       "bodyLeft": 10,
@@ -86,6 +114,20 @@
       "kind": "pufferfishpad",
       "dir": 1,
       "pose": "swelling"
+    },
+    {
+      "w": 365,
+      "h": 170,
+      "bodyLeft": 15,
+      "bodyRight": 349,
+      "surfaceY": 72,
+      "bodyBottom": 155,
+      "width": 2.0,
+      "file": "reg003_pufferfishpad_puffed_w2.png",
+      "ppu": 167.0,
+      "kind": "pufferfishpad",
+      "dir": 2,
+      "pose": "puffed"
     },
     {
       "w": 532,

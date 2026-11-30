@@ -10,11 +10,11 @@ namespace FluffyClimbers.Simulation
     /// caller builds a new Sim from it and calls <see cref="Sim.GrowState"/>. Growth happens once per chunk, never per frame.
     /// Same row geometry and reach rules as LevelBuilder (generated rows only): no goal, no stars, no chunks, no pickups.
     ///
-    /// ENDLESS CYCLE (owner 2026-11-05, doc 24 section "Endless cycle"): the difficulty is stepped by <see cref="LevelForFloor"/>, ONE pure function floor ->
-    /// level 1..15. Floors 1-1500 are levels 1..15 of 100 floors each; floors 1501-2500 restart at level 9 (9..14 for 100 floors each, then level 15 held
-    /// for 400 floors) and every 1000 floors repeat that, without end. A floor at level N uses EVERYTHING the region's campaign level N uses: layout
-    /// difficulty d (LevelSpec.DifficultyForLevel: content difficulty, region offset and the level 3..15 ramp floor), special-platform share
-    /// (SpecialPlatforms.RowPercent), hazard spacing, the kind list (SpecialPlatforms.Options), gong density and the scroll speed (Sim). Floor n is row n.
+    /// ONE RAMP, NEVER EASIER (owner 2026-11-30; replaces the endless cycle of 2026-11-05): the difficulty is stepped by <see cref="LevelForFloor"/>, ONE pure function floor ->
+    /// level 1..25. Floors 1-2500 are levels 1..25 of 100 floors each; every floor above 2500 stays at level 25 for ever. A floor at level N uses the region's campaign level N
+    /// difficulty d (LevelSpec.DifficultyForLevel), special-platform share (SpecialPlatforms.RowPercent; above the first climb the top share of level 25), hazard spacing, kind list
+    /// (SpecialPlatforms.Options), gong density and scroll speed (Sim). Width and row gap do not restart per level: they are one continuous ramp over the height
+    /// (<see cref="RampGapAt"/>, <see cref="RampWidthAt"/>). Floor n is row n.
     /// </summary>
     public sealed class EndlessTower
     {
@@ -32,27 +32,15 @@ namespace FluffyClimbers.Simulation
         // ---- the endless cycle (owner 2026-11-05) ----
         /// <summary>Floors per difficulty step.</summary>
         public const int FloorsPerLevel = 100;
-        /// <summary>The first climb of a 25-level region: floors 1 to 2500 are levels 1 to 25 (Bug List 6 item 4).</summary>
-        public const int FirstCycleFloors = 2500;
-        /// <summary>Floors the top level is held in every cycle.</summary>
-        public const int HoldFloors = 400;
-        /// <summary>Every later cycle of a 25-level region: levels 15..24 for 100 floors each, then level 25 for 400 floors = 1400 floors.</summary>
-        public const int CycleFloors = 1400;
-        /// <summary>The level a cycle restarts at (25-level regions; level 15 is about as hard as the old level 9).</summary>
-        public const int ResetLevel = 15;
         /// <summary>The highest level (campaign level 25).</summary>
         public const int MaxLevel = 25;
-        // TODO(regions 6-30 migration): regions still on 15 levels keep the old cycle (first climb 1500, reset to level 9, cycle 1000); remove with the migration.
+        /// <summary>Levels of the regions 6 to 30 until they are migrated.</summary>
         public const int LegacyLevels = 15;
-        public const int LegacyResetLevel = 9;
 
-        /// <summary>First climb length in floors for a region of <paramref name="levels"/> levels.</summary>
+        /// <summary>First climb length in floors for a region of <paramref name="levels"/> levels; above it the top level is held for ever.</summary>
         public static int FirstClimbFloors(int levels) { return levels * FloorsPerLevel; }
-        /// <summary>Level a cycle restarts at for a region of <paramref name="levels"/> levels.</summary>
-        public static int ResetLevelFor(int levels) { return levels <= LegacyLevels ? LegacyResetLevel : ResetLevel; }
-        /// <summary>Cycle length in floors: the levels from the reset level to the one below the top, 100 floors each, then HoldFloors on the top level.</summary>
-        public static int CycleFloorsFor(int levels) { return (levels - ResetLevelFor(levels)) * FloorsPerLevel + HoldFloors; }
-        /// <summary>The owner's planned end of the scripted cycle; the rule simply goes on repeating beyond it.</summary>
+
+        /// <summary>The owner's planned end of the tower; the rules simply go on beyond it.</summary>
         public const int PlannedLastFloor = 100000;
 
         /// <summary>
@@ -68,11 +56,8 @@ namespace FluffyClimbers.Simulation
         public static int LevelForFloor(int floor, int levels)
         {
             if (floor <= 1) return 1;
-            int first = FirstClimbFloors(levels);
-            if (floor <= first) return (floor + FloorsPerLevel - 1) / FloorsPerLevel;
-            int block = (int)(((long)floor - first - 1) % CycleFloorsFor(levels)) / FloorsPerLevel;
-            int level = ResetLevelFor(levels) + block;
-            return level > levels ? levels : level;
+            if (floor <= FirstClimbFloors(levels)) return (floor + FloorsPerLevel - 1) / FloorsPerLevel;
+            return levels;
         }
 
         /// <summary>Time Attack (owner Bug List 8 item 3): floor 1 of the run has the difficulty of campaign level 10, one level more per 100 floors, level 25 held for ever after.</summary>
@@ -82,7 +67,7 @@ namespace FluffyClimbers.Simulation
 
         /// <summary>
         /// LevelForFloor of a Time Attack tower: the plain first climb read at floor + TimeAttackFloorOffset (levels 10 to <paramref name="levels"/>, 100 floors each),
-        /// then the top level is held for ever (it never enters the endless cycle). Pure, allocation free, prefix stable, defined for every int.
+        /// then the top level is held for ever, like Endless. Pure, allocation free, prefix stable, defined for every int.
         /// </summary>
         public static int LevelForFloorTimeAttack(int floor, int levels)
         {
@@ -248,6 +233,25 @@ namespace FluffyClimbers.Simulation
         public LayoutSpec LayoutFor(int level)
         {
             return spec.CycleLayouts != null && level >= 0 && level < spec.CycleLayouts.Length ? spec.CycleLayouts[level] : null;
+        }
+
+        // ---- the width and gap ramp over the height (owner 2026-11-30) ----
+        /// <summary>Last floor of the 6 u block, of the 4 u block and of the 3 u block; every floor above is 2 u.</summary>
+        public const int Width6Floors = 150, Width4Floors = 1000, Width3Floors = 1900;
+
+        /// <summary>Planned platform width of a floor of the ramp (Time Attack reads it TimeAttackFloorOffset floors higher). Never grows again.</summary>
+        public static Fx RampWidthAt(int floor)
+        {
+            return Fx.FromInt(floor <= Width6Floors ? 6 : (floor <= Width4Floors ? 4 : (floor <= Width3Floors ? 3 : 2)));
+        }
+
+        /// <summary>
+        /// Planned row gap of a floor: a straight line from the level 1 bottom gap (floor 1) to the top level's top gap (the end of the first climb), held for ever after.
+        /// <paramref name="first"/> and <paramref name="last"/> are the layouts of level 1 and of the top level of the region.
+        /// </summary>
+        public static Fx RampGapAt(LayoutSpec first, LayoutSpec last, int floor, int levels)
+        {
+            return LayoutSpec.Ramp(Fx.FromRatio(first.GapMinCenti, 100), Fx.FromRatio(last.GapMaxCenti, 100), floor - 1, FirstClimbFloors(levels) - 1);
         }
 
         /// <summary>The kinds a special row of campaign level <paramref name="level"/> may carry in this region: exactly SpecialPlatforms.Options of that level (level 1 has no hazard types).</summary>
@@ -427,8 +431,11 @@ namespace FluffyClimbers.Simulation
             int rowPattern = r > LevelGenerator.FixedRows ? pattern : 0;
 
             LayoutSpec layout = LayoutFor(level);
+            LayoutSpec bottom = LayoutFor(1), top = LayoutFor(levels);
+            int rampFloor = r > int.MaxValue - TimeAttackFloorOffset ? r : r + (timeAttack ? TimeAttackFloorOffset : 0);
+            bool ramped = layout != null && bottom != null && top != null;
             Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
-            if (layout != null) gap = layout.DrawGap(spec.Seed, r);   // the layout targets of the floor's campaign level
+            if (ramped) gap = RampGapAt(bottom, top, rampFloor, levels);   // one ramp over the height
             gap = Fx.Min(gap, cfg.NormalGapMax);
             if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
             bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // Final Change 6: a lone jelly pad launches; the next row stays close
@@ -453,7 +460,8 @@ namespace FluffyClimbers.Simulation
             if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
             else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
             w = Fx.Clamp(w, minWidth, maxWidth);
-            if (layout != null) w = layout.DrawWidth(spec.Seed, r);
+            if (ramped) w = RampWidthAt(rampFloor);
+            Fx plannedW = w;
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
             if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
             w = LevelBuilder.SnapWidth(w, kind);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
@@ -480,7 +488,7 @@ namespace FluffyClimbers.Simulation
                 dx = Fx.Max(dx, layout != null ? screen / 3 * layout.OffsetPercent / 100 : screen / 3);
                 dx = Fx.Min(dx, dxLimit);
             }
-            if (prevKind == PlatformKind.DewdropMirrorLeaf || prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes
+            if (prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes
             Fx x = prevX + dx * dir;
             if (x < lo || x > hi) x = prevX - dx * dir;
             x = Fx.Clamp(x, lo, hi);
@@ -488,7 +496,7 @@ namespace FluffyClimbers.Simulation
             if (prevKind == PlatformKind.LicoriceBelt && prevDir != 0) x = SpecialPlatforms.BeltNextX(prevX, prevDir, dx, w, screen);
             if (prevKind == PlatformKind.BambooFlick && prevDir != 0) x = SpecialPlatforms.FlickNextX(cfg, ref specRng, prevX, prevDir, w, screen);
             if (prevKind == PlatformKind.DizzySpores) x = SpecialPlatforms.DizzyNextX(cfg, prevX, prevW, w, x, screen);
-            if (prevKind == PlatformKind.DragonflyDart && prevDir != 0) x = SpecialPlatforms.DartNextX(prevX, prevDir, prevAmp, dx, dxLimit, w, screen);
+            if (prevKind == PlatformKind.DragonflyDart && prevDir != 0) x = SpecialPlatforms.DartNextX(prevX, prevDir, prevAmp, x, dxLimit, w, screen);
 
             // Clover Swap (2026-11-26): a PAIR of slabs on this row, same rules as LevelBuilder (both homes inside the walls and within reach of the row below, room in the stack window); no pair fits = a Normal row
             bool clover = false;
@@ -524,11 +532,20 @@ namespace FluffyClimbers.Simulation
                 period = 2 * rng.Range(90, 150);
                 phase = rng.Next(period);
             }
+            int rowStart = plats.Count;
+            Fx belowUp = Fx.Zero;
+            for (int i = rowStart - 1; i >= 0 && plats[i].Row == r - 1; i--)
+            {
+                Platform b = plats[i];
+                Fx bl, br, bu, bd;
+                Movers.Extent(cfg, in b, out bl, out br, out bu, out bd);
+                if (bu > belowUp) belowUp = bu;
+            }
+            bool mayMate = OptionalFits(y, 3);
             if (clover)
             {
                 Add(r, kind, x - cloverH, y, w, amp, 0, 0, 0);   // member 0: the left home
                 Add(r, kind, x + cloverH, y, w, amp, 0, 1, 0);   // member 1: the right home
-                amp = cloverH;                                    // the next row is placed from the centre of the pair with the half distance as its swing
             }
             else Add(r, kind, x, y, w, amp, period, phase, pdir);
 
@@ -542,6 +559,7 @@ namespace FluffyClimbers.Simulation
                 for (int e = 0; e < extras; e++)
                 {
                     Fx w2 = rng.Range(Fx.FromRatio(15, 10), Fx.FromRatio(26, 10));
+                    if (ramped) w2 = Fx.Min(plannedW, Fx.FromInt(3));   // ramped floors: the extras take the block width (at most 3 u); only their place is random
                     PlatformKind k2 = rng.Next(100) < 25 ? PlatformKind.Crumble : PlatformKind.Normal;
                     w2 = LevelBuilder.SnapWidth(w2, k2);
                     Fx x2 = rng.Range(w2 / 2, screen - w2 / 2);
@@ -563,6 +581,18 @@ namespace FluffyClimbers.Simulation
                 }
             }
 
+            Movers.FinishRow(cfg, plats, rowStart, spec.Seed, y - prevY, belowUp, mayMate, Movers.AimsNextRow(prevKind), ramped ? plannedW : Fx.Zero);   // final motion of the row, as in the campaign
+            // the next row and the gong are placed from where the spine platform really is
+            if (clover) amp = cloverH;                         // a pair: its centre, with the half distance as its swing
+            else { x = plats[rowStart].X; amp = plats[rowStart].Amplitude; pdir = plats[rowStart].Dir; }
+            for (int i = rowStart; i < plats.Count; i++)
+            {
+                Platform p = plats[i];
+                p.Id = i;
+                plats[i] = p;
+                MixFp(p.Row); MixFp((int)p.Kind); MixFp(p.X.Raw); MixFp(OriginYRaw + p.Y.Raw); MixFp(p.Width.Raw); MixFp(p.Amplitude.Raw); MixFp(p.Period); MixFp(p.Phase); MixFp(p.Dir); MixFp(p.Mode); MixFp(p.AmpY.Raw);
+            }
+
             if (signature == SignatureKind.SwingingGongs && level >= 3 && r > LevelGenerator.FixedRows + 1) AddGong(r, d, x, y, level);
 
             prevX = x; prevW = w; prevY = y; prevKind = kind; prevDir = pdir; prevAmp = amp;
@@ -577,7 +607,9 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         private PlatformKind PickSpecial(int r, int level)
         {
-            int share = SpecialPlatforms.RowPercent(cfg, level, PositionInLevel(r), FloorsPerLevel, levels);
+            // above the first climb the level stays 25: its top share, so the tower never gets easier again
+            int pos = (long)r + (timeAttack ? TimeAttackFloorOffset : 0) > FirstClimbFloors(levels) ? FloorsPerLevel : PositionInLevel(r);
+            int share = SpecialPlatforms.RowPercent(cfg, level, pos, FloorsPerLevel, levels);
             if (specRng.Next(100) >= share) return PlatformKind.Normal;
             int spacing = SpecialPlatforms.HazardSpacing(cfg, level);
             PlatformKind[] opts = levelOptions[level];
@@ -605,7 +637,6 @@ namespace FluffyClimbers.Simulation
             p.Period = period;
             p.Phase = phase;
             plats.Add(p);
-            MixFp(r); MixFp((int)kind); MixFp(x.Raw); MixFp(OriginYRaw + y.Raw); MixFp(w.Raw); MixFp(amp.Raw); MixFp(period); MixFp(phase); MixFp(dir);
         }
 
         /// <summary>Gong in the jump corridor between the previous and this spine platform (same rules as LevelBuilder.BuildHazards; level 3 halves the density).</summary>

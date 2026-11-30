@@ -36,7 +36,7 @@ Today a run only produces stars, a score and (in endless) a best floor. The only
 | Starts | At the first jump of the run. |
 | Stops | When the goal completes (a level) or when the run ends (endless). |
 | Pauses | Excluded. Pause, an app switch or an interruption does not add time. |
-| Revive | **Owner 2026-11-10:** a revive is paid with gems earned or bought, so a revived level run counts like any other: best Time and Pace records, NEW BEST ribbons, Bronze/Silver/Gold and the timed reward goals. The run clock is the simulation tick, which does not advance while the player is dead, so the time spent on the revive popup is never counted. (Before this date a revived run earned nothing. Code: `TimeRecordData.cs` level runs count; Time Attack and the per-minute captures still skip revived runs.) **Owner 2026-11-12:** the weekly boards count revived runs too; there is no clean-run-only Ranked mode. |
+| Revive | **Owner 2026-11-10:** a revive is paid with gems earned or bought, so a revived level run counts like any other: best Time and Pace records, NEW BEST ribbons, Bronze/Silver/Gold and the timed reward goals. The run clock is the simulation tick, which does not advance while the player is dead, so the time spent on the revive popup is never counted. (Before this date a revived run earned nothing. **Owner 2026-11-30:** Endless and Time Attack runs can be revived and count like any other too, per-minute captures and Time Attack tasks included; a Time Attack "Time up" revive adds 30 s.) **Owner 2026-11-12:** the weekly boards count revived runs too; there is no clean-run-only Ranked mode. |
 
 ## 4. Which records are kept
 
@@ -117,7 +117,7 @@ Per run: floors reached, time survived and floors per second.
 | Rule | Decision |
 |---|---|
 | Length | 3:00 countdown. |
-| Revive | None. |
+| Revive | Owner 2026-11-30: yes (ad or gems), also on "Time up!" (+30 s). A revived run counts like any other (docs 32). |
 | Hero and powers | Same hero and powers as normal endless. |
 | Coins | Pays the normal endless coin rules and counts as **one paying run** in the existing daily cap. |
 | Difficulty (owner Bug List 8 item 3) | **A ramp that starts hard**: floor 1 of the run has the complexity of campaign **Level 10** (layout difficulty, platform kinds, special share and scroll speed), the level rises by one every 100 floors up to **Level 25**, which is held for the rest of the run (never the endless cycle; doc 45 section 6). Normal endless is unchanged (levels 1 to 25 at 100 floors each, then the 1400-floor cycle). |
@@ -183,7 +183,7 @@ The spec follows the "personal best plus medals plus live delta" pattern, and re
 
 | Layer | Tests | Covers |
 |---|---|---|
-| dotnet (`Tests/Simulation`) | `TimeRecordsTests`, `TimedEndlessTests`, `MedalTargetFileTests`, `MedalCalibrationTests`, `RewardTablesTests`, `ActiveHeroesTests` | formats and rounding (also over 10 minutes, culture independent), Pace maths and exact comparison, zero floors or time safe, record update (improve only, Time kept apart from Pace, revived excluded, five modes separate), medal lines and edge values, input coding and caps, replay of seed plus inputs reproduces floors and ticks, endless records and splits, Time Attack score, per-minute captures, JSON round trips and old saves, the medal target file, reward packages including the gold medal tiers and their hero |
+| dotnet (`Tests/Simulation`) | `TimeRecordsTests`, `TimedEndlessTests`, `MedalTargetFileTests`, `MedalCalibrationTests`, `RewardTablesTests`, `ActiveHeroesTests` | formats and rounding (also over 10 minutes, culture independent), Pace maths and exact comparison, zero floors or time safe, record update (improve only, Time kept apart from Pace, revived runs included since 2026-11-30, five modes separate), medal lines and edge values, input coding and caps, replay of seed plus inputs reproduces floors and ticks, endless records and splits, Time Attack score, per-minute captures, JSON round trips and old saves, the medal target file, reward packages including the gold medal tiers and their hero |
 | Unity EditMode | `TimeRecordsEditTests`, `TimedGoalsEditTests`, `TimedUiTests`, `AuditGapTests`, `RegionGoalTests`, `HeroScreensTests` | save and reload, reward counters by day and week, gold medals counted once, run clock starts at the first jump, endless splits and Time Attack session, medals differ by shape, ghost off by default, top strip reserves the timer row, Rewards icons of the timed goals, the Time Attack line of the Endless popup, the hero tab counts |
 | Unity PlayMode (`CriticalUX`) | `TimedGameplayScreensFitEveryAspect`, `TimedGameplayScreensSurvive130PercentTextAndLeftHandedLayout`, `LevelNodeMedalFollowsTheGameplayMode`, `TimedHudWithGhostAndDeltaDoesNotAllocate` | level-start and Endless popups (also with a Time Attack record), result screens (new best, slower, revived, both NEW BEST ribbons, Time Attack end, endless end), Run HUD with ghost and delta, no overlap and nothing outside the safe area at 9:16, 9:19.5, 9:21, 3:4 and 130 percent text, zero allocations per frame, the node medal follows the mode |
 

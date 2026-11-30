@@ -10,12 +10,10 @@ namespace FluffyClimbers.Simulation.Tests
 {
     /// <summary>
     /// Owner spec 2026-11-05 ("Endless is endless: go till floor 100000 via code"): the endless difficulty is stepped by EndlessTower.LevelForFloor.
-    /// Bug List 6 item 4 (25 levels per region): floors 1-2500 are campaign levels 1..25 (100 floors each); 2501-3500 are levels 15..24 (100 floors each); level 25 is held
-    /// 3501-3900; at 3901 the same 1400-floor cycle restarts at level 15, and so on without end. A floor at level N uses everything the region's campaign level N uses.
-    /// (Regions 6 to 30 keep the old 15-level cycle until they are migrated: LevelForFloor(floor, 15), see EndlessLegacyCycleTests.)
-    /// These tests pin: the function itself (boundaries and a full reference table to floor 100001), the tie to the SHIPPED levels (difficulty and kind list
-    /// of every level of every region), the per-level content of the generated tower (special share, hazard spacing, layout), the scroll speed, the
-    /// prefix-stable generation to floor 100000 (time and memory), and the bot proof at the reset boundaries and the level 25 holds. All fast.
+    /// Owner 2026-11-30 (replaces the reset cycle): ONE ramp that never gets easier again. Floors 1-2500 are campaign levels 1..25 (100 floors each); every floor above is
+    /// level 25 for ever. Row gap and width are one continuous ramp over the height. A floor at level N uses the region's campaign level N difficulty, kinds, hazards and speed.
+    /// These tests pin: the function itself, the tie to the SHIPPED levels, the per-level content of the generated tower, the scroll speed, the prefix-stable generation to
+    /// floor 100000 (time and memory), and the bot proof around the former reset floors. All fast.
     /// </summary>
     [Trait("Category", "EndlessCycle")]
     public class EndlessCycleTests
@@ -55,16 +53,16 @@ namespace FluffyClimbers.Simulation.Tests
         [InlineData(2400, 24)]
         [InlineData(2401, 25)]
         [InlineData(2500, 25)]
-        [InlineData(2501, 15)]
-        [InlineData(2600, 15)]
-        [InlineData(2601, 16)]
-        [InlineData(3500, 24)]
+        [InlineData(2501, 25)]
+        [InlineData(2600, 25)]
+        [InlineData(2601, 25)]
+        [InlineData(3500, 25)]
         [InlineData(3501, 25)]
         [InlineData(3900, 25)]
-        [InlineData(3901, 15)]
-        [InlineData(99999, 23)]
-        [InlineData(100000, 23)]
-        [InlineData(100001, 24)]
+        [InlineData(3901, 25)]
+        [InlineData(99999, 25)]
+        [InlineData(100000, 25)]
+        [InlineData(100001, 25)]
         public void LevelForFloorBoundaries(int floor, int level)
         {
             Assert.Equal(level, EndlessTower.LevelForFloor(floor));
@@ -77,18 +75,13 @@ namespace FluffyClimbers.Simulation.Tests
             List<int> table = new List<int>();   // table[f] = level of floor f (index 0 = start platform, level 1)
             table.Add(1);
             for (int lvl = 1; lvl <= 25; lvl++) for (int i = 0; i < 100; i++) table.Add(lvl);
-            while (table.Count <= 100001)
-            {
-                for (int lvl = 15; lvl <= 24; lvl++) for (int i = 0; i < 100; i++) table.Add(lvl);
-                for (int i = 0; i < 400; i++) table.Add(25);
-            }
+            while (table.Count <= 100001) table.Add(25);
             for (int f = 0; f <= 100001; f++) Assert.True(EndlessTower.LevelForFloor(f) == table[f], "floor " + f);
-            // cycle shape: within a cycle never down; the only drops are 25 -> 15 at 2501 + 1400 k
+            // never down, never a jump
             for (int f = 2; f <= 100001; f++)
             {
                 int a = EndlessTower.LevelForFloor(f - 1), b = EndlessTower.LevelForFloor(f);
-                if (b < a) { Assert.True(a == 25 && b == 15 && (f - 2501) % 1400 == 0, "unexpected drop at floor " + f); }
-                else Assert.True(b - a <= 1, "jump at floor " + f);
+                Assert.True(b - a == 0 || b - a == 1, "level step at floor " + f);
             }
             // out of range input never throws and stays in 1..25
             foreach (int f in new[] { int.MinValue, -1, 0, 100002, 1000000, int.MaxValue - 1, int.MaxValue })
@@ -97,23 +90,6 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.InRange(l, 1, 25);
             }
             Assert.Equal(1, EndlessTower.LevelForFloor(int.MinValue));
-        }
-
-        [Fact]
-        public void CycleTableForTheReport()
-        {
-            output.WriteLine("floors | level");
-            output.WriteLine("1-2500: level = ceil(floor / 100), 1 at 1-100 ... 25 at 2401-2500");
-            int from = 2501;
-            for (int f = 2501; f <= 3901; f++)
-            {
-                if (f == 3901 || EndlessTower.LevelForFloor(f) != EndlessTower.LevelForFloor(f - 1))
-                {
-                    if (f > from) output.WriteLine(from + "-" + (f - 1) + " | L" + EndlessTower.LevelForFloor(from));
-                    from = f;
-                }
-            }
-            output.WriteLine("3901-5300 repeats 2501-3900, and so on every 1400 floors up to 100000 and beyond");
         }
 
         // ------------------------------------------------------------------ (2) the tie to the shipped levels
@@ -151,14 +127,14 @@ namespace FluffyClimbers.Simulation.Tests
                 // kind list: the shipped level's options (SpecialPlatforms.Options, minus the wall-bounce exclusions of a no-wall-bounce goal) equal the endless list of level n
                 HashSet<PlatformKind> expected = new HashSet<PlatformKind>(SpecialPlatforms.Options(ll.Spec, SignatureKinds.PlatformFor(ll.Spec.Signature)));
                 HashSet<PlatformKind> got = new HashSet<PlatformKind>(EndlessTower.OptionsForLevel(probe, n));
-                if (ll.Spec.Goal.Type == GoalType.NoWallBounce) { got.Remove(PlatformKind.SurfBoostWave); got.Remove(PlatformKind.PinwheelGust); got.Remove(PlatformKind.DragonflyDart); got.Remove(PlatformKind.CaramelMagnet); got.Remove(PlatformKind.WaterBambooTipper); }   // the same exclusions as SpecialPlatforms.Options (Final Change 6 air and carry kinds)
+                if (ll.Spec.Goal.Type == GoalType.NoWallBounce) { got.Remove(PlatformKind.SurfBoostWave); got.Remove(PlatformKind.PinwheelGust); got.Remove(PlatformKind.DragonflyDart); got.Remove(PlatformKind.CaramelMagnet); got.Remove(PlatformKind.WaterBambooTipper); got.Remove(PlatformKind.FogPuffDrift); }   // the same exclusions as SpecialPlatforms.Options (Final Change 6 air and carry kinds)
                 Assert.True(expected.SetEquals(got), "region " + region + " level " + n + ": shipped {" + string.Join(",", expected) + "} endless {" + string.Join(",", got) + "}");
                 Assert.True(ll.Spec.Signature == Signatures[r0]);
             }
         }
 
         [Fact]
-        public void DifficultyStepsInsideACycleNeverExceedTheStepsOfTheNormalLevelsAndResetsDrop()
+        public void DifficultyNeverDropsAndItsStepsNeverExceedTheStepsOfTheNormalLevels()
         {
             SimConfig cfg = new SimConfig();
             for (int r0 = 0; r0 < 5; r0++)
@@ -173,22 +149,13 @@ namespace FluffyClimbers.Simulation.Tests
                 {
                     Fx cur = t.DifficultyAt(f);
                     double step = (cur.Raw - last.Raw) / (double)Fx.OneRaw;
-                    int lvl = EndlessTower.LevelForFloor(f), prevLvl = EndlessTower.LevelForFloor(f - 1);
-                    if (lvl < prevLvl) Assert.True(cur < last, "d must drop at the reset, floor " + f);
-                    else
-                    {
-                        Assert.True(step >= 0, "d fell inside a cycle at floor " + f + " region " + (r0 + 1));
-                        Assert.True(step <= maxCampaignStep + 1e-9, "d cliff " + step + " at floor " + f + " region " + (r0 + 1));
-                    }
+                    Assert.True(step >= 0, "d fell at floor " + f + " region " + (r0 + 1));
+                    Assert.True(step <= maxCampaignStep + 1e-9, "d cliff " + step + " at floor " + f + " region " + (r0 + 1));
                     last = cur;
                 }
-                // level 25 is held: constant (the difficulty of campaign level 25) across the whole hold
+                // level 25 is held for ever
                 Fx top = LevelSpec.DifficultyForLevel(cfg, 25, OffsetOf(r0));
-                for (int f = 3501; f <= 3900; f++) Assert.Equal(top.Raw, t.DifficultyAt(f).Raw);
-                for (int f = 2401; f <= 2500; f++) Assert.Equal(top.Raw, t.DifficultyAt(f).Raw);
-                // the reset really lands on level 15: same d as floor 1401-1500
-                Assert.Equal(t.DifficultyAt(1450).Raw, t.DifficultyAt(2501).Raw);
-                Assert.Equal(t.DifficultyAt(1450).Raw, t.DifficultyAt(3901).Raw);
+                for (int f = 2401; f <= 8000; f++) Assert.Equal(top.Raw, t.DifficultyAt(f).Raw);
             }
         }
 
@@ -261,7 +228,7 @@ namespace FluffyClimbers.Simulation.Tests
         [InlineData(2)]
         [InlineData(3)]
         [InlineData(4)]
-        public void SpecialShareHazardSpacingAndLayoutFollowTheLevelOfTheFloorWithResetsAndHolds(int region0)
+        public void SpecialShareAndHazardSpacingFollowTheLevelOfTheFloorAndTheRampNeverGetsEasier(int region0)
         {
             SimConfig cfg = new SimConfig();
             int blocks = 40;   // floors 1..4000
@@ -283,9 +250,10 @@ namespace FluffyClimbers.Simulation.Tests
             for (int i = 0; i < blocks; i++)
             {
                 int lvl = EndlessTower.LevelForFloor(i * 100 + 50);
-                // special share: the level's own ramp (RowPercent), a little lower because the placement rules turn some draws into plain rows
-                double want = SpecialPlatforms.SharePercent(cfg, lvl) / 100.0;
-                Assert.True(special(i) <= want + 0.05 && special(i) >= want * 0.6 - 0.02, "block " + i + " level " + lvl + " special share " + special(i) + " vs campaign " + want);
+                // special share: the level's own ramp (RowPercent), a little lower because the placement rules turn some draws into plain rows; above the first climb the top share of level 25
+                double mean = SpecialPlatforms.SharePercent(cfg, lvl) / 100.0;
+                double want = i < 25 ? mean : SpecialPlatforms.RowPercent(cfg, 25, 100, 100) / 100.0;
+                Assert.True(special(i) <= want + 0.05 && special(i) >= want * 0.6 - 0.02, "block " + i + " level " + lvl + " special share " + special(i) + " vs " + want);
                 // hazard spacing of the level (6 rows up to level 6, 2 from level 7), never violated
                 if (minHaz[i] != int.MaxValue)
                     Assert.True(minHaz[i] >= SpecialPlatforms.HazardSpacing(cfg, lvl), "hazard spacing broken in block " + i);
@@ -293,33 +261,20 @@ namespace FluffyClimbers.Simulation.Tests
             // level 1 has no hazard types at all
             Assert.Equal(0.0, b[0].Hazard);
 
-            // First climb (blocks 0..24 = levels 1..25). Width and gap follow the per-level layout targets (owner 2026-11-28, Content/config/level_layouts.json): the width never
-            // grows beyond sampling noise between consecutive levels and steps down at the band edges (L1/2, L5/6, L15/16, L20/21); the gap rises band by band
-            // (about 2.7, 2.8, 3.0, 3.15, 3.3, 3.45 u).
-            for (int i = 1; i < 25; i++)
+            // one ramp: the mean width never grows and the mean gap never falls from one 100-floor block to the next (special kinds add a little noise)
+            for (int i = 1; i < blocks; i++)
             {
-                Assert.True(width(i) <= width(i - 1) + 0.15, "width grew inside the first climb, block " + i);
-                Assert.True(width(i) - width(i - 1) >= -0.45, "width cliff in block " + i);
+                Assert.True(width(i) <= width(i - 1) + 0.12, "width grew, block " + i);
+                Assert.True(gap(i) >= gap(i - 1) - 0.05, "gap fell, block " + i);
             }
-            for (int i = 1; i < 14; i++) Assert.True(gap(i) >= gap(i - 1) - 0.08, "gap fell inside the first climb, block " + i);
-            for (int i = 14; i < 25; i++) Assert.True(Math.Abs(gap(i) - gap(i - 1)) <= 0.2, "gap cliff in block " + i);
-            Assert.True(gap(24) > gap(1) + 0.5 && width(24) < width(1) - 0.7, "level 25 is clearly harder than level 2");
-            // the reset: floors 2501-2600 (level 15) are clearly easier than floors 2401-2500 (level 25) and play like floors 1401-1500 (level 15)
-            Assert.True(width(25) > width(24) + 0.18, "width resets at 2501");
-            Assert.True(Math.Abs(gap(25) - gap(14)) < 0.15 && Math.Abs(width(25) - width(14)) < 0.15, "floors 2501-2600 play like floors 1401-1500 (both level 15)");
-            Assert.True(special(25) < special(24) - 0.05, "special share resets at 2501");
-            // rises again 2501..3500 and holds from 3501 to 3900
-            for (int i = 26; i <= 34; i++) Assert.True(width(i) <= width(i - 1) + 0.15, "width grew inside the second climb, block " + i);
-            for (int i = 35; i <= 38; i++) Assert.True(Math.Abs(width(i) - width(34)) < 0.2 && Math.Abs(gap(i) - gap(34)) < 0.2, "level 25 hold, block " + i);
-            Assert.True(Math.Abs(width(35) - width(24)) < 0.15, "the hold plays like the first level 25");
-            // second reset at 3901
-            Assert.True(width(39) > width(38) + 0.18 && special(39) < special(38) - 0.05, "second reset at 3901");
+            Assert.True(gap(24) > gap(1) + 0.4 && width(24) < width(1) - 0.7, "the top is clearly harder than the start");
+            Assert.True(width(39) <= width(24) + 0.12 && gap(39) >= gap(24) - 0.05, "never easier again far above");
         }
 
         // ------------------------------------------------------------------ (4) scroll speed
 
         [Fact]
-        public void ScrollSpeedOfAFloorIsTheSpeedOfTheCampaignLevelAndResetsWithIt()
+        public void ScrollSpeedOfAFloorIsTheSpeedOfTheCampaignLevelAndNeverDrops()
         {
             SimConfig cfg = new SimConfig();
             for (int r0 = 0; r0 < 5; r0++)
@@ -347,17 +302,11 @@ namespace FluffyClimbers.Simulation.Tests
                         Assert.True(want >= prev, "speed of level " + n + " below level " + (n - 1));
                         prev = want;
                     }
-                    // resets and holds
+                    // above the first climb the level 25 speed is held
                     Func<int, long> at = f => { es.Row = f; return endless.ScrollPerTickAt(es, tick).Raw; };
-                    Assert.True(at(2501) < at(2500), "speed eases at 2501");
-                    Assert.Equal(at(2501), at(2600));
-                    Assert.True(at(2601) > at(2600));
-                    Assert.True(at(3500) < at(3501), "level 24 -> 25");
-                    Assert.Equal(at(3501), at(3900));
-                    Assert.Equal(at(2401), at(3900));
-                    Assert.True(at(3901) < at(3900), "speed eases at 3901");
-                    Assert.Equal(at(2501), at(3901));
-                    Assert.Equal(at(1450), at(2501 + 1400 * 69));   // far cycles repeat the level 15 speed (floor 99101 is level 15)
+                    Assert.Equal(at(2401), at(2501));
+                    Assert.Equal(at(2401), at(3901));
+                    Assert.Equal(at(2401), at(99101));
                     // no ramp by floor inside a level and none beyond it: floor 1401 and floor 1500 are both level 15
                     Assert.Equal(at(1401), at(1500));
                 }
@@ -492,14 +441,15 @@ namespace FluffyClimbers.Simulation.Tests
             return s;
         }
 
-        /// <summary>(first floor, floors to climb): the climbs cross 1500/1501 and 2500/2501 and cover the level 25 holds and the climb back to 15.</summary>
+        /// <summary>(first floor, floors to climb): climbs across the top of the first climb and around the floors where the old cycle used to reset.</summary>
         public static IEnumerable<object[]> Windows()
         {
-            yield return new object[] { 2380, 130 };   // L24 -> L25 at 2401, the first 100 floors of L25, reset at 2501 to L15
-            yield return new object[] { 2440, 120 };   // 60 floors of L25, then the reset to L15
-            yield return new object[] { 3840, 160 };   // L25 hold, reset at 3901 to L15, 100 floors of L15
-            yield return new object[] { 3480, 100 };   // L24 -> L25 at 3501, the hold begins
-            yield return new object[] { 2560, 130 };   // L15 -> L16 at 2601 .. L16 -> L17
+            yield return new object[] { 2380, 130 };   // L24 -> L25 at 2401, the first 100 floors of L25, past 2500
+            yield return new object[] { 2440, 120 };
+            yield return new object[] { 3840, 160 };
+            yield return new object[] { 3480, 100 };
+            yield return new object[] { 960, 130 };    // the 4 u -> 3 u step of the width ramp
+            yield return new object[] { 1860, 130 };   // the 3 u -> 2 u step
         }
 
         [Theory]
@@ -525,33 +475,24 @@ namespace FluffyClimbers.Simulation.Tests
         }
     }
 
-    /// <summary>Regions 6 to 30 still have 15 levels (not migrated yet): their endless tower keeps the old cycle (first climb 1500, reset to level 9, 1000-floor cycles, hold 15).</summary>
+    /// <summary>Regions 6 to 30 still have 15 levels (not migrated yet): the same rule, first climb of 1500 floors, then level 15 for ever.</summary>
     [Trait("Category", "EndlessCycle")]
     public class EndlessLegacyCycleTests
     {
         [Fact]
-        public void FifteenLevelRegionsKeepTheOldCycle()
+        public void FifteenLevelRegionsClimbToLevel15AndHoldIt()
         {
-            List<int> table = new List<int> { 1 };
-            for (int lvl = 1; lvl <= 15; lvl++) for (int i = 0; i < 100; i++) table.Add(lvl);
-            while (table.Count <= 20001)
-            {
-                for (int lvl = 9; lvl <= 14; lvl++) for (int i = 0; i < 100; i++) table.Add(lvl);
-                for (int i = 0; i < 400; i++) table.Add(15);
-            }
-            for (int f = 0; f <= 20001; f++) Assert.True(EndlessTower.LevelForFloor(f, 15) == table[f], "floor " + f);
+            for (int f = 1; f <= 20001; f++) Assert.Equal(f <= 1500 ? (f + 99) / 100 : 15, EndlessTower.LevelForFloor(f, 15));
         }
 
         [Fact]
-        public void TheTowerAndTheSimOfAFifteenLevelRegionFollowTheLegacyCycle()
+        public void TheTowerAndTheSimOfAFifteenLevelRegionFollowTheSameRule()
         {
             SimConfig cfg = new SimConfig();
             LevelSpec spec = EndlessTower.MakeSpec(1234, Fx.FromRatio(500, 10000), SignatureKind.BounceFlowers, 400, 15);
             EndlessTower t = new EndlessTower(cfg, spec, 10);
             Assert.Equal(Fx.One.Raw, t.DifficultyAt(1401).Raw);
-            Assert.Equal(Fx.One.Raw, t.DifficultyAt(1500).Raw);
-            Assert.True(t.DifficultyAt(1501) < t.DifficultyAt(1500));
-            Assert.Equal(t.DifficultyAt(850).Raw, t.DifficultyAt(1501).Raw);
+            Assert.Equal(Fx.One.Raw, t.DifficultyAt(1501).Raw);
             Assert.Equal(15, t.CreateSim().Level.EndlessLevels);
             LevelData d = EndlessTower.BuildFixed(cfg, spec, 200);
             Assert.Equal(15, d.EndlessLevels);

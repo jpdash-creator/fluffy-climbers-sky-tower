@@ -193,17 +193,28 @@ namespace FluffyClimbers.Tests
             rc.View.SetBackgroundVisible(false);
             yield return null;
             yield return Shot("25_run_foreground_only");
-            for (int n = 1; n <= 3; n++)
-            {
-                rc.View.SetBackgroundLayerCount(n);
-                yield return null;
-                yield return Shot("27_layers" + n);
-            }
             rc.View.SetBackgroundVisible(true);
             yield return null;
             yield return Shot("26_run_with_background");
             yield return Shot("28_run_tall_9x21", 450, 1050);
             yield return Shot("29_run_tablet_3x4", 720, 960);
+
+            // every still picture of every region on the narrowest and the widest screen, to look at the cover-fit crop
+            rc.Pause();
+            for (int region = 1; region <= 5; region++)
+            {
+                int pictures = RunView.BackgroundPicturesFor(GameSession.Art.ForRegion(region)).Count;
+                for (int pick = 0; pick < pictures; pick++)
+                {
+                    RunView.BackgroundPickOverride = pick;
+                    rc.StartRun("lvl_00" + region + "_01");
+                    rc.Hud.SkipIntro();
+                    yield return null;
+                    yield return Shot("27_bg_r" + region + "_" + pick + "_9x21", 450, 1050);
+                    yield return Shot("27_bg_r" + region + "_" + pick + "_3x4", 720, 960);
+                }
+            }
+            RunView.BackgroundPickOverride = -1;
         }
 
         [UnityTest]

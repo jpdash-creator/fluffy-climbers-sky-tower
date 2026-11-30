@@ -128,7 +128,7 @@ namespace FluffyClimbers.Gameplay
             BeginRun(new RunSession(GameSession.Repo, GameSession.BuildRunCfg(GameSession.RegionIndexOf(regionId)), GameSession.Repo.GetRegion(regionId), GameSession.EndlessSeed));
         }
 
-        /// <summary>The 3:00 Time Attack (doc 46 section 7): a new tower of the region, a countdown from the first jump, no revive; the score is the floors reached.</summary>
+        /// <summary>The 3:00 Time Attack (doc 46 section 7): a new tower of the region, a countdown from the first jump ("Time up!" can be revived for 30 s more); the score is the floors reached.</summary>
         public void StartTimeAttackRun(string regionId)
         {
             GameSession.EndlessMode = true;
@@ -144,6 +144,7 @@ namespace FluffyClimbers.Gameplay
 
         void BeginRun(RunSession session)
         {
+            SettleEndlessRun();   // a finished Endless / Time Attack run that was not revived and finished again is paid and recorded now
             ReportRunStats();   // combos and power-ups of the previous attempt (retry, next level)
             if (Session != null && GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);   // units used in the previous attempt (retry, next level)
             if (View != null) Destroy(View.gameObject);
@@ -178,6 +179,7 @@ namespace FluffyClimbers.Gameplay
             Hud = hudGo.AddComponent<RunHud>();
             Hud.Build(Session, GameSession.Art);
             Input.Pad = Hud.Pad;
+            Hud.EndlessCoinsSoFar = EndlessCoinsNow;
             Hud.OnPause = Pause;
             Hud.OnResume = Resume;
             Hud.OnRetry = Restart;
@@ -222,7 +224,11 @@ namespace FluffyClimbers.Gameplay
         bool stockDirty;
         ProgressService hookedProgress;
         void MarkStockDirty() { stockDirty = true; }
-        void OnDestroy() { if (hookedProgress != null) hookedProgress.Changed -= MarkStockDirty; }
+        void OnDestroy()
+        {
+            SettleEndlessRun();
+            if (hookedProgress != null) hookedProgress.Changed -= MarkStockDirty;
+        }
 
         float bundleTickAcc;   // run time toward the 45 minute bundle timer (ProgressService.TickPlayTime)
 
@@ -284,17 +290,21 @@ namespace FluffyClimbers.Gameplay
             if (GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);
             if (Session.IsEndless)
             {
-                // The run is over for good (no revive in endless): best floor and coins are saved right now (CUX-8).
+                // The run may still be revived (owner 2026-11-30), so it is paid, recorded and uploaded once, when the player leaves it (SettleEndlessRun). Until then it is
+                // kept on the device (EndlessSettlement.Stash), so closing the app on the game over loses nothing (CUX-8). The pop-up shows exactly what the settlement will do.
                 Haptics.Strong();
-                RunRecord endlessRecord = Session.BuildRunRecord(Application.version);   // Kind (Endless or TimeAttack) comes from the session; Coins = the combo coins of the run
-                RecordResult endlessRecorded;
-                // One call pays the coins (endless or Time Attack table, shared daily cap) and records the run (best Pace, survived Time, floors, splits, captures).
-                EndlessReward er = GameSession.Progress.FinishEndlessRun(endlessRecord, EndlessRewards.DayKey(System.DateTime.UtcNow), out endlessRecorded);
+                RunRecord record = Session.BuildRunRecord(Application.version);   // Kind (Endless or TimeAttack) comes from the session; Coins = the combo coins of the run
+                string day = EndlessRewards.DayKey(System.DateTime.UtcNow);
+                RecordResult recorded;
+                endlessReward = EndlessSettlement.Preview(GameSession.Progress, GameSession.Repo, Session.BuildRunRecord(Application.version), day, out recorded);
+                pending = new PendingEndlessRun { Record = record, DayKey = day };
+                pendingScore = Session.State.Score;
+                pendingTicket = CurrentTicket;
+                pendingSession = Session;
+                EndlessSettlement.Stash(pending);
                 ReportRunStats();
-                LeaderboardRunGlue.Upload(endlessRecord, Session.State.Score, CurrentTicket, GameSession.Progress);   // the fresh record of the run; revived runs count too
-                GameSession.LastResult = new RunResult { Endless = true, TimeAttack = Session.IsTimeAttack, RegionId = Session.Region.Id, Floors = Session.State.Row, Score = Session.State.Score, EndlessReward = er, Ticks = endlessRecord.Ticks, PaceNumerator = endlessRecord.Floors, PaceDenominator = endlessRecord.Ticks, Revived = endlessRecord.Revived, Record = endlessRecorded };
-                Hud.UnrankedNote = UnrankedNoConnection ? TicketWaitPolicy.UnrankedNoteText : null;
-                Hud.ShowEndlessFailed(Session, er);
+                GameSession.LastResult = new RunResult { Endless = true, TimeAttack = Session.IsTimeAttack, RegionId = Session.Region.Id, Floors = Session.State.Row, Score = Session.State.Score, EndlessReward = endlessReward, Ticks = record.Ticks, PaceNumerator = record.Floors, PaceDenominator = record.Ticks, Revived = record.Revived, Record = recorded };
+                ShowFailedOffer();
                 return;
             }
             if (Session.GoalReached)
@@ -306,7 +316,7 @@ namespace FluffyClimbers.Gameplay
                 GameSession.Progress.FlushPlayTime();
                 LastReward = reward;
                 RunRecord levelRecord = Session.BuildRunRecord(Application.version);
-                RecordResult levelRecorded = GameSession.Progress.RecordRun(levelRecord);   // doc 46: best Pace and Time per level and mode, medal (a revived run sets nothing)
+                RecordResult levelRecorded = GameSession.Progress.RecordRun(levelRecord);   // doc 46: best Pace and Time per level and mode, medal (revived runs count)
                 LeaderboardRunGlue.Upload(levelRecord, Session.State.Score, CurrentTicket, GameSession.Progress);   // a completed level only; the fresh record, not the stored best
                 LevelDef nextForTicket = GameSession.NextLevel(Session.Level, Session.Mode);   // the next level on the path of the setting this run was played in (null when it is not open there)
                 if (nextForTicket != null && LeaderboardHub.WantsTicket) LeaderboardHub.Prefetch("level", nextForTicket.Id, GameSettings.Difficulty);   // "Next level" finds its ticket ready
@@ -323,6 +333,46 @@ namespace FluffyClimbers.Gameplay
                 ShowFailedOffer();
             }
         }
+
+        // ---- Endless / Time Attack: the finished run waits here until the player leaves it (a revive may carry it on) ----
+        PendingEndlessRun pending;
+        int pendingScore;
+        StartTicket pendingTicket;
+        EndlessReward endlessReward;
+        RunSession pendingSession;
+
+        /// <summary>Pays, records and uploads the last Endless / Time Attack game over, once. Safe to call at any time.</summary>
+        public void SettleEndlessRun()
+        {
+            if (pending == null || GameSession.Progress == null) return;
+            RefreshPendingRun();
+            PendingEndlessRun p = pending;
+            pending = null;
+            RecordResult recorded;
+            EndlessSettlement.Settle(GameSession.Progress, p, out recorded);
+            LeaderboardRunGlue.Upload(p.Record, pendingScore, pendingTicket, GameSession.Progress);   // the fresh record of the run; revived runs count too
+        }
+
+        /// <summary>
+        /// The run was revived and is going on again: what is waiting to be settled becomes the WHOLE run so far (before and after the revive, owner 2026-11-30), so leaving it
+        /// from the pause pop-up, or the app being closed there, records everything once. At a game over the waiting record is already the whole run.
+        /// </summary>
+        void RefreshPendingRun()
+        {
+            if (pending == null || Session == null || Session != pendingSession || Session.Over || !Session.RunRevived) return;
+            pending.Record = Session.BuildRunRecord(Application.version);
+            pendingScore = Session.State.Score;
+            EndlessSettlement.Stash(pending);
+        }
+
+        int EndlessCoinsNow()
+        {
+            if (Session == null || !Session.IsEndless || GameSession.Progress == null) return 0;
+            RecordResult recorded;
+            return EndlessSettlement.Preview(GameSession.Progress, GameSession.Repo, Session.BuildRunRecord(Application.version), EndlessRewards.DayKey(System.DateTime.UtcNow), out recorded).Coins;
+        }
+
+        void OnApplicationQuit() { SettleEndlessRun(); }
 
         /// <summary>Reward statistics of a run that did not complete a level (or ended endless): new combo chains, best combo, power-ups used, pending play time. Safe to call repeatedly.</summary>
         void ReportRunStats()
@@ -352,6 +402,7 @@ namespace FluffyClimbers.Gameplay
             Paused = true;
             if (GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);
             ReportRunStats();
+            RefreshPendingRun();
             Hud.ShowPause();
         }
 
@@ -362,9 +413,16 @@ namespace FluffyClimbers.Gameplay
             Input.Clear();
         }
 
+        /// <summary>The game-over pop-up of the finished run (again after a declined ad).</summary>
         void ShowFailedOffer()
         {
-            Hud.ShowFailed(Session, GameSession.Progress != null ? GameSession.Progress.Gems : 0, AdGate.IsRewardedReady(AdPlacements.Revive));
+            bool adReady = AdGate.IsRewardedReady(AdPlacements.Revive);
+            if (Session.IsEndless)
+            {
+                Hud.UnrankedNote = UnrankedNoConnection ? TicketWaitPolicy.UnrankedNoteText : null;
+                Hud.ShowEndlessFailed(Session, endlessReward, adReady);
+            }
+            else Hud.ShowFailed(Session, GameSession.Progress != null ? GameSession.Progress.Gems : 0, adReady);
         }
 
         bool adBusy;
@@ -379,8 +437,8 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>
-        /// Restart (Retry on a failed popup or game over, Restart in a pause popup, "Play again" on the results). Owner 2026-11-28: paused, failed and finished exits share one
-        /// every-2nd-exit counter (<see cref="InterstitialPolicy"/>); consent, a loaded ad and 120 s since the last close apply. The new run starts when the ad closes or fails,
+        /// Restart (Retry on a game over or a pause popup, "Play again" on the results), for every level type and mode. Owner 2026-11-30: paused, game-over and finished exits share
+        /// one every-2nd-exit counter (<see cref="InterstitialPolicy"/>); consent, a loaded ad and 60 s since the last close apply, a blocked ad stays pending. The new run starts when the ad closes or fails,
         /// never later (CUX-7: the one-tap retry is never blocked).
         /// </summary>
         void Restart()
@@ -400,12 +458,18 @@ namespace FluffyClimbers.Gameplay
             bool consent = Services.ConsentGiven;
             bool ready = AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial);
             bool show = policy.OnExit(now, consent, ready);
-            if (!show) { go(); return; }
+            if (!show)
+            {
+                if (policy.LastSkipReason != null) Debug.Log("[Ads] interstitial skipped (stays pending): " + policy.LastSkipReason);
+                go();
+                return;
+            }
             adBusy = true;
             AdGate.ShowInterstitial(AdPlacements.RestartInterstitial, shown =>
             {
                 adBusy = false;
-                if (shown) policy.MarkShown(Time.realtimeSinceStartup);   // the 120 s pause counts from the close
+                if (shown) policy.MarkShown(Time.realtimeSinceStartup);   // the 60 s pause counts from the close
+                else Debug.Log("[Ads] interstitial skipped (stays pending): the ad could not be shown");
                 if (this == null) return;                                  // left the scene while the ad was up
                 go();
             });
@@ -439,10 +503,12 @@ namespace FluffyClimbers.Gameplay
         void AfterRevive()
         {
             endHandled = false;
+            acc = 0f;
+            View.SnapToState();
             Hud.CloseOverlay();
             Input.Clear();
             Paused = true;
-            Hud.ShowPause("Get ready");
+            Hud.ShowPause(RunHud.GetReadyTitle);
         }
 
         /// <summary>Revive for gems (5, then 10). The wallet is charged inside TryRevive only after the revive happened.</summary>
@@ -491,6 +557,7 @@ namespace FluffyClimbers.Gameplay
 
         public void ExitToMeta()
         {
+            SettleEndlessRun();
             ReportRunStats();
             if (Session != null && GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);
             GameSession.PendingRegionId = Session != null ? Session.Region.Id : null;

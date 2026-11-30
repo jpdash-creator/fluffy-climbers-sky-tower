@@ -563,13 +563,13 @@ def sheet_rows(name):
 
 # kind -> sheet, row indexes (0 based, top to bottom, of that sheet's painted rows), widths and where the thickness is measured
 KINDS = {
-    "surfboostwave": dict(sheet="A2", rows=[0, 1], widths=[4, 5, 6], cols=[(0.6, 0.92)]),
-    "sandcastlestep": dict(sheet="A2", rows=[2, 3], widths=[4, 5, 6]),
+    "surfboostwave": dict(sheet="A2", rows=[0, 1], widths=[3, 4, 5, 6], cols=[(0.6, 0.92)]),
+    "sandcastlestep": dict(sheet="A2", rows=[2, 3], widths=[2, 3, 4, 5, 6]),
     "clamshellpad": dict(sheet="A2", rows=[4, 5], widths=[2, 3, 4]),
     "sinkingraft": dict(sheet="B1", rows=[0, 1, 2], widths=[2, 3, 4, 6], cols=[(0.3, 0.7)]),
     "turtleshuttle": dict(sheet="B2", rows=[3, 4, 5], widths=[2, 3, 4, 6], cols=[(0.25, 0.55)]),
     "kelptangle": dict(sheet="C2", rows=[0, 1, 2], widths=[2, 3, 4, 6], cols=[(0.3, 0.7)]),
-    "pufferfishpad": dict(sheet="C2", rows=[3, 4, 5], widths=[3, 4, 6], cols=[(0.1, 0.4)]),
+    "pufferfishpad": dict(sheet="C2", rows=[3, 4, 5], widths=[2, 3, 4, 6], cols=[(0.1, 0.4)]),
 }
 PER_ROW_SCALE = ("sinkingraft",)     # the three rafts are drawn at different tilts / thicknesses: every row gets its own scale so every piece is 0.5 u thick
 MIRRORED = ("surfboostwave",)    # the wave curls and rolls to the right in the art (Platform.Dir +1); Dir -1 uses the mirrored piece
@@ -724,7 +724,11 @@ def bake_slab_kind(kind, cfg):
             delta = int(round(w * PPU)) + margin - a.shape[1]
             lo, hi = window(kind, src, src["T"], delta)
             try:
-                if kind == "turtleshuttle":
+                if kind == "pufferfishpad" and w < 3 and pose == "puffed":      # 2 u (Final Bugs 4): the 3 u pad, then one more cut behind the face
+                    three = seam_fit(a, delta + int(round(PPU)), lo, hi)
+                    l3, r3 = b1.body_extent(three, src["surf"], src["bot"])
+                    img = seam_fit(three, -int(round(PPU)), l3 + int(0.56 * (r3 - l3)), r3 - int(0.04 * (r3 - l3)), 8)
+                elif kind == "turtleshuttle":
                     img = turtle_fit(a, w)
                     assert img.shape[1] == a.shape[1] + delta, "turtle joins of width %g do not match the row" % w
                 else:
@@ -856,9 +860,14 @@ def bake_sandcastle(kind, cfg):
         a, bl, br, xf = src["a"], src["bl"], src["br"], src["xf"]
         margin = a.shape[1] - (br - bl)
         try:
-            a1, _ = b1.fit_window(a, half - (xf - bl), bl + 100, xf - 40)
-            xf1 = xf + (half - (xf - bl))
-            a2, _ = b1.fit_window(a1, half - (br - xf), xf1 + 70, a1.shape[1] - margin // 2 - 70)
+            if w < 3:      # 2 u (Final Bugs 4): narrower margins and min-error joins, the shell goes with the cut
+                a1 = seam_fit(a, half - (xf - bl), bl + 45, xf - 22, 12)
+                xf1 = xf + (half - (xf - bl))
+                a2 = seam_fit(a1, half - (br - xf), xf1 + 45, a1.shape[1] - margin // 2 - 40, 12)
+            else:
+                a1, _ = b1.fit_window(a, half - (xf - bl), bl + 100, xf - 40)
+                xf1 = xf + (half - (xf - bl))
+                a2, _ = b1.fit_window(a1, half - (br - xf), xf1 + 70, a1.shape[1] - margin // 2 - 70)
         except ValueError as e:
             print("   !! width %g: %s" % (w, e))
             continue

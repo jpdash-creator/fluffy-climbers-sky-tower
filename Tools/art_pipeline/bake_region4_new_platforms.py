@@ -201,10 +201,10 @@ def sheet_rows(name):
 
 # kind -> sheet, rows (0 based), widths, measuring columns / percentiles (source px, per row)
 KINDS = {
-    "candybowl":    dict(sheet="A1", rows=[0, 1], widths=[4, 6, 8], cols=[(0.35, 0.65)], top=80),
+    "candybowl":    dict(sheet="A1", rows=[0, 1], widths=[2, 3, 4, 6, 8], cols=[(0.35, 0.65)], top=80),
     "flossglide":   dict(sheet="A1", rows=[2, 3], widths=[2, 3, 4, 6], cols=[(0.4, 0.6)], top=50),
     "fizzvent":     dict(sheet="A1", rows=[4, 5], widths=[2, 3, 4], cols=[(0.08, 0.3)], top=50),
-    "licoricebelt": dict(sheet="B1", rows=[0, 1], widths=[4, 6], cols=[(0.3, 0.7)], top=50, poses=[("framea", -1), ("frameb", 1)]),
+    "licoricebelt": dict(sheet="B1", rows=[0, 1], widths=[3, 4, 6], cols=[(0.3, 0.7)], top=50, poses=[("framea", -1), ("frameb", 1)]),
     "taffystretch": dict(sheet="B1", rows=[2, 3, 4, 5], widths=[2.4, 3.3, 4.3, 5.2], cols=[(0.3, 0.7)], top=50,
                          poses=[("narrow", -1), ("second", 1), ("third", 2), ("wide", 3)]),
     "jellywobble":  dict(sheet="C1", rows=[0, 1, 2, 3], widths=[4, 4, 6, 6], cols=[(0.3, 0.7)], top=50,
@@ -399,6 +399,15 @@ def bake(kind, cfg):
                     wins = windows_for(kind, a, inf["bl"], inf["br"], inf["T"])
                     a = multi_fit(a, delta, wins)
             pieces.append(emit(kind, outdir, a, surf, bot, w, pose + "_", {"dir": d, "pose": pose}))
+        if kind == "jellywobble":      # 2 u and 3 u (Final Bugs 4) from the two 4 u rows: one min-error join on the plain side of the cherry
+            for inf, (pose, d) in zip(info[:2], poses[:2]):
+                for w in (2, 3):
+                    delta = int(round(w * PPU)) - (inf["br"] - inf["bl"])
+                    z0, z1 = cherry_zone(inf["a"])
+                    m = int(0.45 * inf["T"])
+                    lo, hi = (z1 + 12, inf["br"] - m) if z0 < (inf["bl"] + inf["br"]) / 2 else (inf["bl"] + m, z0 - 12)
+                    a = b3.seam_fit(inf["a"], delta, lo, hi, 16)
+                    pieces.append(emit(kind, outdir, a, inf["bot"] - int(round(THICK_PX)), inf["bot"], w, pose + "_", {"dir": d, "pose": pose}))
     elif poses:                   # belt, pinwheel: two frames, cut together
         info = scale_rows(kind, cfg, rows, [0, 1])
         a, b, H, g = stack_pair(info[0], info[1])
@@ -414,7 +423,10 @@ def bake(kind, cfg):
                 m = int(0.15 * g["T"])
                 wins = [(g["bl"] + m, z0 - 4), (z1 + 4, g["br"] - m)]
             try:
-                fit = multi_fit(stack, delta, wins) if delta else stack
+                if kind == "licoricebelt" and w < 4:      # Final Bugs 4: one min-error join through both frames, no dimmed stripes
+                    fit = b3.seam_fit(stack, delta, wins[0][0], wins[0][1], 16)
+                else:
+                    fit = multi_fit(stack, delta, wins) if delta else stack
             except ValueError as e:
                 print("   !! width %g: %s" % (w, e))
                 continue
@@ -432,7 +444,10 @@ def bake(kind, cfg):
                 delta = int(round(w * PPU)) - (br - bl)
                 try:
                     wins = windows_for(kind, a, bl, br, src["T"])
-                    img = multi_fit(a, delta, wins) if abs(delta) > 1 else a
+                    if kind == "candybowl" and w < 4:      # Final Bugs 4: min-error joins, the cross fade doubled the sprinkles
+                        img = b3.seam_fit(a, delta, wins[0][0], wins[0][1], 16)
+                    else:
+                        img = multi_fit(a, delta, wins) if abs(delta) > 1 else a
                 except ValueError as e:
                     print("   (width %g from the %.2f u row: %s)" % (w, src["natural"], e))
                     continue

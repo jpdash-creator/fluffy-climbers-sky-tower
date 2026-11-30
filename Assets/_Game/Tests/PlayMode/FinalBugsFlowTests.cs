@@ -775,10 +775,10 @@ namespace FluffyClimbers.Tests
             yield return Frames(4);
             Check("One Life retry is one tap", rc.Session != session && !rc.Session.Over);
 
-            // Endless: no revive
+            // Endless: a revive like everywhere else (owner 2026-11-30)
             yield return LoadRun(null, true, true);
             yield return FallToFailed();
-            Check("Endless game over offers no revive", NoReviveButton());
+            Check("Endless game over offers a revive", !NoReviveButton());
         }
 
         bool NoReviveButton()
@@ -817,7 +817,7 @@ namespace FluffyClimbers.Tests
             yield return PauseAndTap("Restart");
             Check("2nd paused Restart shows an interstitial and restarts", ads.Interstitials.Count == 1 && rc.Session != session, "ads " + ads.Interstitials.Count);
             for (int i = 0; i < 2; i++) { session = rc.Session; yield return PauseAndTap("Restart"); }
-            Check("the next candidate within 120 s shows none and still restarts", ads.Interstitials.Count == 1 && rc.Session != session);
+            Check("the next candidate within 60 s shows none and still restarts", ads.Interstitials.Count == 1 && rc.Session != session);
 
             ResetAds();
             yield return PauseAndTap("Shop");
@@ -854,17 +854,21 @@ namespace FluffyClimbers.Tests
             yield return PauseAndTap("Restart");
             Check("shared counter: failed Retry then paused Restart shows the ad", afterFail == 0 && ads.Interstitials.Count == 1 && rc.Session != session, afterFail + " " + ads.Interstitials.Count);
 
-            // the guards are checked on a candidate exit (the 2nd): Restarts back at 0 proves a candidate was reached
+            // the guards are checked on a due exit (the 2nd): a blocked ad stays pending (owner 2026-11-30)
             ResetAds();
             Services.ConsentGiven = false;
             yield return LoadRun(Level);
             for (int i = 0; i < 2; i++) { session = rc.Session; yield return PauseAndTap("Restart"); }
-            Check("no consent: no interstitial on a candidate exit", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0 && rc.Session != session);
+            Check("no consent: no interstitial on a due exit, it stays pending", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Pending && rc.Session != session);
 
             ResetAds();
             ads.Ready = false;
             for (int i = 0; i < 2; i++) { session = rc.Session; yield return PauseAndTap("Restart"); }
-            Check("no ad loaded: restart goes on at once", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0 && rc.Session != session);
+            Check("no ad loaded: restart goes on at once, the ad stays pending", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Pending && rc.Session != session);
+            ads.Ready = true;
+            session = rc.Session;
+            yield return PauseAndTap("Restart");
+            Check("the pending ad shows at the next exit that allows it", ads.Interstitials.Count == 1 && !InterstitialPolicy.Shared.Pending && rc.Session != session);
 
             ResetAds();
             yield return PauseAndTap("Restart");
@@ -893,8 +897,8 @@ namespace FluffyClimbers.Tests
                 after[i] = ads.Interstitials.Count;
             }
             Check("failed Retry: none on the 1st, an ad on the 2nd", after[0] == 0 && after[1] == 1, string.Join(" ", after.Select(x => x.ToString()).ToArray()));
-            Check("failed Retry: the 4th is inside 120 s, no ad", after[3] == 1);
-            foreach (string exit in new[] { "Level select", "CloseX", "Shop" })
+            Check("failed Retry: the 4th is inside 60 s, no ad", after[3] == 1);
+            foreach (string exit in new[] { "Level select", "AndroidBack", "Shop" })
             {
                 ResetAds();
                 int[] counts = new int[2];
@@ -902,7 +906,8 @@ namespace FluffyClimbers.Tests
                 {
                     yield return LoadRun(Level);
                     yield return FallToFailed();
-                    TapOverlay(exit);
+                    if (exit == "AndroidBack") rc.Back();   // no close X on a game over (owner 2026-11-30): the back key is Home
+                    else TapOverlay(exit);
                     yield return Frames(4);
                     counts[i] = ads.Interstitials.Count;
                     if (exit != "Shop") yield return WaitScene("Meta", 600);
@@ -976,9 +981,9 @@ namespace FluffyClimbers.Tests
             rc.Hud.SkipIntro();
             yield return Frames(2);
             yield return PauseAndTap("Restart");   // the 2nd exit event: a candidate, so only Remove Ads stops the ad
-            Check("Remove Ads: no interstitial on the 2nd paused Restart", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0);
+            Check("Remove Ads: no interstitial on the 2nd paused Restart", ads.Interstitials.Count == 0);
             for (int i = 0; i < 2; i++) { rc.Hud.SkipIntro(); yield return FallToFailed(); TapOverlay("Try again"); yield return Frames(4); }
-            Check("Remove Ads: no interstitial on the 2nd failed retry", ads.Interstitials.Count == 0 && InterstitialPolicy.Shared.Restarts == 0);
+            Check("Remove Ads: no interstitial on the 2nd failed retry", ads.Interstitials.Count == 0);
             yield return Cleared();
             Button x2 = OverlayButton(RunHud.DoubleCoinsButtonName);
             if (x2 != null)

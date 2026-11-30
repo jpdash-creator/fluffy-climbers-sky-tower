@@ -17,7 +17,7 @@ Each sheet has its own flat blue-grey background (NOT #808080): the key colour i
 ## Known limitations (owner decisions listed in .claude/pendingdecisions/open-items.md)
 1. Platforms are single non-tileable images with clouds, arrows and scenery painted in (the moving platform has a left-right arrow, the bounce pad an up arrow). Scale them in X for platform width; expect squash on very wide platforms.
 2. Region 3 (Sunny Beach) and region 5 (Bamboo Temple) tilesets are irregular (palm island, water pool, curved ramps, baked-in bamboo scenery). The map notes explain the index choices. Candidates for regeneration (needs an approval packet and credits).
-3. Parallax mid and near backgrounds are opaque full images: the model did not produce transparent skies or centres, so they cannot be overlaid as separate layers without extra masking. Use them as stacked or crossfaded layers for now.
+3. The far, mid and near backgrounds are opaque full images. Since 2026-11-30 (owner) the run background is completely still: one of the three is picked per attempt (view only), cover-fitted and never moved (`RunView.BackgroundPicturesFor`); region 4 never uses its near picture (white centre). There is no parallax.
 4. Momo is one flat sprite (no paper-doll layers). Animation is procedural (squash and stretch) until a rig exists.
 5. UI sheets are sliced into elements but 9-slice borders are not defined yet (panels, buttons): do that when the UI is built (T7).
 

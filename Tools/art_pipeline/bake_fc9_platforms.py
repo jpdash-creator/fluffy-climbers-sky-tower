@@ -246,7 +246,7 @@ def bake_pier():
     outdir = os.path.join(fc.tiles_dir(3), "splittingpier_widths")
     fc.clear_dir(outdir)
     pieces = []
-    for full in (4, 6, 8):
+    for full in (3, 4, 6, 8):
         half = full / 2.0
         arr, bl, br = raft.sized(half)
         fc.save_piece(3, "splittingpier", arr, raft.surf, raft.bot, half, "left_of%g" % full, -1, pieces, outdir, {"pier": full})
@@ -279,7 +279,7 @@ def bake_glass():
     outdir = os.path.join(fc.tiles_dir(4), "sugarglassledge_widths")
     fc.clear_dir(outdir)
     pieces = []
-    for i, w in enumerate((4, 6, 8)):
+    for i, w in ((0, 3), (0, 4), (1, 6), (2, 8)):      # (painted row, width)
         ri, rc = intact[i], crack[i]
         ai, bli, bri = ri.sized(w)
         ac, blc, brc = rc.sized(w)

@@ -4,6 +4,20 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 559,
+      "h": 154,
+      "bodyLeft": 27,
+      "bodyRight": 531,
+      "surfaceY": 43,
+      "bodyBottom": 126,
+      "width": 3.0,
+      "file": "reg005_toriilintel_slab_w3.png",
+      "ppu": 168.0,
+      "kind": "toriilintel",
+      "dir": 0,
+      "pose": "slab"
+    },
+    {
       "w": 808,
       "h": 152,
       "bodyLeft": 28,

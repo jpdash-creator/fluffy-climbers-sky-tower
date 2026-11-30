@@ -46,6 +46,7 @@ namespace FluffyClimbers.Simulation
             bool launch = PlatformKinds.IsLaunch(k);
             bool demanding = PlatformKinds.IsDemanding(k);
             if (restricted && (hazard || launch || demanding)) return false;
+            if (Movers.NoSweeperAbove(prev) && Movers.SweepsRow(k)) return false;   // 2026-11-30: where the next platform must be, or where nobody can wait, nothing sweeps the row
             if (hazard && (rowsSinceHazard < spacing || PlatformKinds.IsLaunch(prev) || PlatformKinds.IsHazardType(prev) || PlatformKinds.IsDemanding(prev))) return false;
             if (launch && PlatformKinds.IsLaunch(prev)) return false;
             // doc 30 section 8: a demanding kind (Fairy Ring, Orbit Cap) never touches another one, a hazard or a launch flight
@@ -132,7 +133,8 @@ namespace FluffyClimbers.Simulation
             if (spec.LevelIndex <= 1) list.RemoveAll(k => PlatformKinds.NoTutorial(k));
             // doc 30 section 4: the Surf Boost Wave can carry a landing player into a wall, so a no-wall-bounce level never has one
             // doc 30 section 8 item 8: the same for the Pinwheel Gust, which pushes airborne players sideways
-            if (spec.Goal != null && spec.Goal.Type == GoalType.NoWallBounce) list.RemoveAll(k => k == PlatformKind.SurfBoostWave || k == PlatformKind.PinwheelGust || k == PlatformKind.CaramelMagnet || k == PlatformKind.WaterBambooTipper);
+            if (spec.Goal != null && spec.Goal.Type == GoalType.NoWallBounce) list.RemoveAll(k => k == PlatformKind.SurfBoostWave || k == PlatformKind.PinwheelGust || k == PlatformKind.CaramelMagnet || k == PlatformKind.WaterBambooTipper
+                || k == PlatformKind.FogPuffDrift);   // 2026-11-30: the cloud carries a flying hero sideways too
             // Final Change 6, region 1: the dragonfly carries the hero sideways, so a no-wall-bounce level never has one (the four new kinds are hazard types, so level 1 has none of them)
             if (spec.Goal != null && spec.Goal.Type == GoalType.NoWallBounce) list.RemoveAll(k => k == PlatformKind.DragonflyDart);
             return list.ToArray();
@@ -237,6 +239,7 @@ namespace FluffyClimbers.Simulation
                         PlatformKind k = options[o];
                         if (PlatformKinds.IsHazardType(k) || PlatformKinds.IsLaunch(k) || PlatformKinds.IsDemanding(k) || k == PlatformKind.HiveLift || k == PlatformKind.Sticky || k == PlatformKind.Vanishing
                             || k == PlatformKind.SproutLift || k == PlatformKind.SinkingRaft || k == PlatformKind.SandcastleStep || k == PlatformKind.SurfBoostWave || k == PlatformKind.LanternLift || k == PlatformKind.MoonJellyChain) continue;
+                        if (Movers.NoSweeperAbove(lower) && Movers.SweepsRow(k)) continue;
                         pool.Add(o);
                         break;
                     }
@@ -327,41 +330,41 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.OrbitCap: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.DizzySpores: return Fx.Max(w, Fx.FromInt(2));
                 case PlatformKind.SporePop: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));   // painted in 2, 3, 4 and 6 u
-                case PlatformKind.SurfBoostWave: return Fx.Clamp(w, cfg.SurfMinWidth, Fx.FromInt(6));            // room to build speed: 4 or 6 u
-                case PlatformKind.SandcastleStep: return Fx.Clamp(w, cfg.SandcastleMinWidth, Fx.FromInt(6));    // two halves of at least 2 u
+                case PlatformKind.SurfBoostWave: return Fx.Clamp(w, cfg.SurfMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
+                case PlatformKind.SandcastleStep: return Fx.Clamp(w, cfg.SandcastleMinWidth, Fx.FromInt(6));    // two halves of at least 1.5 u
                 case PlatformKind.ClamShellPad: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.SinkingRaft: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.TurtleShuttle: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.KelpTangle: return Fx.Max(w, Fx.FromInt(2));
                 case PlatformKind.PufferfishPad: return Fx.Clamp(w, cfg.PufferMinWidth, Fx.FromInt(6));         // room to stay clear of the centre while puffed
-                // Final Change 6, region 3: Moon Jelly Chain painted 2, 3, 4 u; Splitting Pier 4, 6, 8 u (each half stays at least 1.4 u wide); Sea Foam Pad 3 to 8 u; Undertow Pad keeps every width
+                // Final Change 6, region 3: Moon Jelly Chain painted 2, 3, 4 u; Splitting Pier 3, 4, 6, 8 u (each half stays at least 1.5 u wide); Sea Foam Pad 2 to 8 u; Undertow Pad keeps every width
                 case PlatformKind.MoonJellyChain: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(4));   // integration 2026-11-25: 2 u pads made random chains unsolvable (the 2 u art stays painted but unused)
                 case PlatformKind.SplittingPier: return Fx.Clamp(w, cfg.PierMinWidth, Fx.FromInt(8));
                 case PlatformKind.SeaFoamPad: return Fx.Max(w, cfg.FoamMinWidth);
-                case PlatformKind.CandyBowl: return Fx.Clamp(w, cfg.BowlMinWidth, cfg.BowlMaxWidth);            // painted dish: 4, 6 or 8 u
+                case PlatformKind.CandyBowl: return Fx.Clamp(w, cfg.BowlMinWidth, cfg.BowlMaxWidth);            // painted dish: 2, 3, 4, 6 or 8 u
                 case PlatformKind.FlossGlide: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));
                 case PlatformKind.FizzVent: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));                   // the bubble column is 1.8 u wide
-                case PlatformKind.LicoriceBelt: return Fx.Clamp(w, cfg.BeltMinWidth, Fx.FromInt(6));            // room to run against the belt: 4 or 6 u
+                case PlatformKind.LicoriceBelt: return Fx.Clamp(w, cfg.BeltMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
                 case PlatformKind.TaffyStretch: return cfg.TaffyMinWidth;                                       // the narrow width; the breathing is Platform.Amplitude per edge
-                case PlatformKind.JellyWobble: return Fx.Clamp(w, cfg.JellyMinWidth, Fx.FromInt(6));            // stand in the middle: at least 3.5 u (painted 4 or 6)
+                case PlatformKind.JellyWobble: return Fx.Clamp(w, cfg.JellyMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
                 case PlatformKind.PinwheelGust: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                // Final Change 6, region 4 (painted widths: Scoop 3, 4, 6; Magnet 2, 3, 4; Sprinkler 2, 3; Glass Ledge 4, 6, 8; LevelBuilder.Region4NewWidthsTenths snaps to them)
-                case PlatformKind.MeltingScoop: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(6));
+                // Final Change 6, region 4 (painted widths: Scoop 2, 3, 4, 6; Magnet 2, 3, 4; Sprinkler 2, 3; Glass Ledge 3, 4, 6, 8; LevelBuilder.Region4NewWidthsTenths snaps to them)
+                case PlatformKind.MeltingScoop: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));
                 case PlatformKind.CaramelMagnet: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.SourSprinklerCannon: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(3));
-                case PlatformKind.SugarGlassLedge: return Fx.Max(w, cfg.GlassMinWidth);   // a solid centre of at least 2.4 u
-                case PlatformKind.BambooFlick: return cfg.FlickWidth;                                           // one painted piece (3 u)
-                case PlatformKind.LanternLift: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(5));               // painted 3 or 5 u
-                case PlatformKind.KoiStone: return Fx.Clamp(w, cfg.KoiMinWidth, cfg.KoiMaxWidth);               // wide and restful: 5 or 7 u
-                case PlatformKind.SwingPlank: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(6));               // painted 3, 4.5 or 6 u
-                case PlatformKind.PagodaRidge: return Fx.Clamp(w, cfg.RidgeMinWidth, cfg.RidgeMaxWidth);       // painted 2.5, 3.5 or 4.5 u
-                case PlatformKind.MalletSmash: return Fx.Clamp(w, cfg.MalletMinWidth, cfg.MalletMaxWidth);     // 2.9 u safe + the 1.6 u zone: painted 4.5 or 6 u
-                case PlatformKind.RollingLog: return cfg.LogPlatformWidth;                                      // one painted track (5 u)
+                case PlatformKind.SugarGlassLedge: return Fx.Max(w, cfg.GlassMinWidth);   // a solid centre of at least 1.4 u
+                case PlatformKind.BambooFlick: return Fx.Clamp(w, Fx.FromInt(2), cfg.FlickWidth);               // painted 2 or 3 u
+                case PlatformKind.LanternLift: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(5));               // painted 2, 3 or 5 u
+                case PlatformKind.KoiStone: return Fx.Clamp(w, cfg.KoiMinWidth, cfg.KoiMaxWidth);               // painted 2, 3, 5 or 7 u
+                case PlatformKind.SwingPlank: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));               // painted 2, 3, 4.5 or 6 u
+                case PlatformKind.PagodaRidge: return Fx.Clamp(w, cfg.RidgeMinWidth, cfg.RidgeMaxWidth);       // painted 2, 2.5, 3, 3.5 or 4.5 u
+                case PlatformKind.MalletSmash: return Fx.Clamp(w, cfg.MalletMinWidth, cfg.MalletMaxWidth);     // painted 3, 4.5 or 6 u; the smash zone is the 2 u at one end
+                case PlatformKind.RollingLog: return Fx.Clamp(w, cfg.LogMinWidth, cfg.LogPlatformWidth);          // painted tracks of 3 and 5 u
                 case PlatformKind.CloverSwap: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));                   // 2026-11-26: painted 2, 3, 4 u (CloverPair may take it down to fit the pair between the walls)
-                case PlatformKind.PrayerScrollRunner: return Fx.Clamp(w, cfg.ScrollMinWidth, cfg.ScrollMaxWidth);   // Final Change 6: painted open 3, 4.5 or 6 u
-                case PlatformKind.ToriiLintel: return Fx.Clamp(w, cfg.LintelMinWidth, cfg.LintelMaxWidth);          // the arch needs a base: 4.5 or 6 u (1.25 u of open slab each side of the 2 u lintel at 4.5)
-                case PlatformKind.IncenseMistBank: return Fx.Clamp(w, cfg.MistMinWidth, cfg.MistMaxWidth);          // painted 3 or 4.5 u
-                case PlatformKind.WaterBambooTipper: return Fx.Clamp(w, cfg.TipperMinWidth, cfg.TipperMaxWidth);    // painted 3 or 4.5 u
+                case PlatformKind.PrayerScrollRunner: return Fx.Clamp(w, cfg.ScrollMinWidth, cfg.ScrollMaxWidth);   // Final Change 6: painted open 2, 3, 4.5 or 6 u
+                case PlatformKind.ToriiLintel: return Fx.Clamp(w, cfg.LintelMinWidth, cfg.LintelMaxWidth);          // the arch needs a base: 4.5 or 6 u (1.25 u of open slab each side of the 2 u lintel at 4.5; the painted 3 u slab is not used)
+                case PlatformKind.IncenseMistBank: return Fx.Clamp(w, cfg.MistMinWidth, cfg.MistMaxWidth);          // painted 2, 3 or 4.5 u
+                case PlatformKind.WaterBambooTipper: return Fx.Clamp(w, cfg.TipperMinWidth, cfg.TipperMaxWidth);    // painted 2, 3 or 4.5 u
                 default: return w;
             }
         }
@@ -386,6 +389,10 @@ namespace FluffyClimbers.Simulation
             // Swing Plank: it rises PlankRise at the ends of its swing, so both neighbours keep PlankGapMin and every height stays within a jump.
             if (kind == PlatformKind.SwingPlank || prevKind == PlatformKind.SwingPlank) gap = Fx.Clamp(gap, cfg.PlankGapMin, cfg.NormalGapMax - cfg.PlankRise);
             // Teeter Cap (Final Change 6): a jump from it can be as weak as x0.94 within the fair centre band, so the row above is at most TeeterGapMax (3.4 u) higher.
+            if (kind == PlatformKind.CloverSwap || prevKind == PlatformKind.CloverSwap) gap = Fx.Clamp(gap, cfg.HiveGapMin - cfg.RaftBob, cfg.NormalGapMax - cfg.CloverArc);
+            // a mover above a mover: room for the rise below, the fall above and the air between them
+            Fx down = Movers.FixedDown(cfg, kind);
+            if (down > Fx.Zero) gap = Fx.Max(gap, Fx.Min(cfg.NormalGapMax, Movers.MaxUp(cfg, prevKind) + down + Movers.MinHeightSeparation));
             if (prevKind == PlatformKind.TeeterCap) gap = Fx.Min(gap, cfg.TeeterGapMax);
             // Undertow Pad (Final Change 6): the row above is at most UndertowGapMax (3.0 u) higher (layout rule, kept after the slowing column was removed so layouts do not change).
             if (prevKind == PlatformKind.UndertowPad) gap = Fx.Min(gap, cfg.UndertowGapMax);
@@ -600,13 +607,14 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>
-        /// The x of the platform after a Dragonfly Dart: on the other side of the dart (opposite to the dart's Dir), at most the layout reach <paramref name="dxLimit"/> away from the darted position too
-        /// (the distance from the resting position is <paramref name="dx"/> shortened by the dart length <paramref name="prevAmp"/>), so the row above is reachable with the dragonfly at rest and at the far end of its dart.
+        /// The x of the platform after a Dragonfly Dart (the dart crosses the free row since 2026-11-30): the drawn <paramref name="x"/> is pulled toward the middle of the dart path until both ends of the
+        /// path (the resting position <paramref name="prevX"/> and the darted one) are within the layout reach <paramref name="dxLimit"/>.
         /// </summary>
-        public static Fx DartNextX(Fx prevX, int prevDir, Fx prevAmp, Fx dx, Fx dxLimit, Fx w, Fx screen)
+        public static Fx DartNextX(Fx prevX, int prevDir, Fx prevAmp, Fx x, Fx dxLimit, Fx w, Fx screen)
         {
-            Fx dd = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));
-            return Fx.Clamp(prevX - dd * prevDir, w / 2, screen - w / 2);
+            Fx mid = prevX + prevAmp / 2 * prevDir;
+            Fx slack = Fx.Max(Fx.Zero, dxLimit - prevAmp / 2);
+            return Fx.Clamp(Fx.Clamp(x, mid - slack, mid + slack), w / 2, screen - w / 2);
         }
 
         /// <summary>

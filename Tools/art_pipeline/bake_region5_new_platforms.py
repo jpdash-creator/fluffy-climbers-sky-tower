@@ -195,13 +195,13 @@ def sheet_rows(name):
 
 KINDS = {
     "bambooflick": dict(sheet="A1", rows=[0, 1], widths=[3, 3], cols=[(0.0, 0.18)], top=50, tmul=0.62, poses=[("rest", -1), ("sprung", 1)]),
-    "lanternlift": dict(sheet="A1", rows=[2, 3], widths=[3, 5], cols=[(0.25, 0.45)], top=50),
-    "koistone":    dict(sheet="A1", rows=[4, 5], widths=[5, 7], cols=[(0.3, 0.7)], top=50),
-    "swingplank":  dict(sheet="B1", rows=[0, 1, 2], widths=[3, 4.5, 6], cols=[(0.0, 1.0)], top=85),
-    "pagodaridge": dict(sheet="B1", rows=[3, 4, 5], widths=[2.5, 3.5, 4.5], cols=[(0.3, 0.7)], top=50),
+    "lanternlift": dict(sheet="A1", rows=[2, 3], widths=[2, 3, 5], cols=[(0.25, 0.45)], top=50),
+    "koistone":    dict(sheet="A1", rows=[4, 5], widths=[3, 5, 7], cols=[(0.3, 0.7)], top=50),
+    "swingplank":  dict(sheet="B1", rows=[0, 1, 2], widths=[2, 3, 4.5, 6], cols=[(0.0, 1.0)], top=85),
+    "pagodaridge": dict(sheet="B1", rows=[3, 4, 5], widths=[2, 2.5, 3, 3.5, 4.5], cols=[(0.3, 0.7)], top=50),
     "malletsmash": dict(sheet="C2", rows=[0, 1, 2, 3], widths=[4.5, 4.5, 6, 6], cols=[(0.02, 0.12)], top=50,
                         poses=[("raised", -1), ("smashed", 1), ("raised", -1), ("smashed", 1)]),
-    "rollinglog":  dict(sheet="C2", rows=[4], widths=[5], cols=[(0.02, 0.12)], top=50),
+    "rollinglog":  dict(sheet="C2", rows=[4], widths=[3, 5], cols=[(0.02, 0.12)], top=50),
 }
 
 
@@ -300,11 +300,142 @@ def write_doc(kind, outdir, pieces, extra=None):
     return doc
 
 
+def ramp_join(a, p, cut, ov, surf, bot):
+    """Removes cut px after column p with a long colour ramp instead of a seam (the grey to green slab face becomes one soft gradient). In the ramp columns
+    everything above the slab comes from the right part (mallet, dust) and everything below it from the left part (the stone foot), so nothing ghosts."""
+    left, right = a[:, p:p + ov].astype(np.float32), a[:, p + cut:p + cut + ov].astype(np.float32)
+    t = np.linspace(0, 1, ov, dtype=np.float32)
+    t = np.repeat((t * t * (3 - 2 * t))[None, :], a.shape[0], axis=0)
+    t[:max(0, surf - 14)] = 1
+    t[bot + 4:] = 0
+    mid = np.round(left * (1 - t[:, :, None]) + right * t[:, :, None]).astype(np.uint8)
+    return np.ascontiguousarray(np.concatenate([a[:, :p], mid, a[:, p + cut + ov:]], axis=1))
+
+
+def koi_cut(info, delta, ov=16):
+    """Koi Stone 3 u: both ends of the cut lie where no carp is painted (between two fish) and preferably outside the moss; the right part is moved up or
+    down so the stone's lower edge runs straight on."""
+    a, bl, br = info["a"], info["bl"], info["br"]
+    rem = -delta
+    y0, y1 = int(info["surf"] + 0.30 * (info["bot"] - info["surf"])), info["bot"]
+    r, g, b = [a[:, :, i].astype(int) for i in range(3)]
+    solid = a[:, :, 3] > 128
+    fish = solid & (((r > 190) & (r - b > 60)) | (np.minimum(np.minimum(r, g), b) > 232))
+    fish[:y0] = False
+    fish[y1:] = False
+    moss = solid & (g > 130) & (g - b > 60)
+    busy = fish.sum(axis=0).astype(float) + 0.4 * moss.sum(axis=0)
+    under = np.array([np.nonzero(solid[:, x])[0].max() if solid[:, x].any() else 0 for x in range(a.shape[1])], float)
+    best = None
+    for p in range(bl + 40, br - 40 - rem - ov):
+        q = p + rem
+        dy = int(round(np.median(under[p:p + ov]) - np.median(under[q:q + ov])))
+        x, y = a[:, p:p + ov].astype(np.float32), np.roll(a, dy, axis=0)[:, q:q + ov].astype(np.float32)
+        cost = 3.0 * float(busy[p:p + ov].mean() + busy[q:q + ov].mean()) + float(np.abs(x - y).mean()) + 4.0 * abs(dy)
+        if best is None or cost < best[0]:
+            best = (cost, p, q, dy)
+    if best is None:
+        raise ValueError("koi row too short for a %d px cut" % rem)
+    _, p, q, dy = best
+    moved = np.roll(a, dy, axis=0)
+    pair = np.concatenate([a[:, :p + ov], moved[:, q:]], axis=1)
+    cost, seam = b3.seam_cost(pair, p, p + ov, ov)
+    print("      koi cut %d px: columns %d -> %d, right part moved %d px (busy pixels in the join %.0f / %.0f)" % (rem, p, q, dy, busy[p:p + ov].sum(), busy[q:q + ov].sum()))
+    return despike(taper_moss(np.ascontiguousarray(b3.seam_join(pair, p, p + ov, seam, ov)), p + ov // 2))
+
+
+def taper_moss(a, xj, run=46):
+    """Where the cut goes through a moss patch it would end in a straight vertical edge: the last `run` px before the join are trimmed to a rounded tip."""
+    r, g, b = [a[:, :, i].astype(int) for i in range(3)]
+    moss = (a[:, :, 3] > 128) & (g > 105) & (g - b > 45) & (g >= r - 5)
+    cols = [x for x in range(xj - run, xj + ov_pad) if moss[:, x].any()]
+    if not moss[:, xj - 10].any():
+        return a
+    ref = np.nonzero(moss[:, xj - run])[0]
+    y0, y1 = ref.min(), ref.max()
+    a = a.copy()
+    end = max(cols)
+    grey = a[:, min(a.shape[1] - 1, end + 6)].copy()      # clean stone right of the patch, row by row
+    for x in range(xj - run, end + 1):
+        k = max(0.0, (end - x) / float(end - (xj - run)))
+        limit = y0 + (y1 - y0) * np.sqrt(k) + 1.5 * np.sin(x * 0.55)
+        ys = np.nonzero(moss[:, x])[0]
+        deep = ys[ys > limit]
+        if len(deep):
+            lo, hi = int(deep.min()), int(deep.max()) + 3      # the darker lower rim of the patch goes too
+            a[lo:hi, x, :3] = grey[lo:hi, :3]
+            a[lo:lo + 3, x, :3] = (86, 130, 44)
+    return a
+
+
+ov_pad = 12
+
+
+def despike(a, rise=3, width=26):
+    """Removes a thin dark leftover of a painted sparkle that stands on the top outline: the column tops go back to their neighbours' line, outline redrawn."""
+    solid = a[:, :, 3] > 128
+    top = np.array([np.nonzero(solid[:, x])[0].min() if solid[:, x].any() else a.shape[0] for x in range(a.shape[1])])
+    ref = ndi.median_filter(top, size=2 * width + 1, mode="nearest")
+    dark = np.array([a[top[x]:top[x] + 5, x, :3].mean() < 130 if top[x] < a.shape[0] else False for x in range(a.shape[1])])
+    high = np.nonzero((ref - top > rise) & dark & (top < a.shape[0]))[0]
+    runs = []
+    for x in high:
+        if runs and x - runs[-1][1] <= 2:
+            runs[-1][1] = x
+        else:
+            runs.append([x, x])
+    a = a.copy()
+    for x0, x1 in runs:
+        if x1 - x0 >= width or x0 < 40 or x1 > a.shape[1] - 40:
+            continue
+        lo, hi = max(0, x0 - 3), min(a.shape[1] - 1, x1 + 3)
+        for x in range(lo, hi + 1):
+            y = int(round(np.interp(x, [lo, hi], [top[lo], top[hi]])))
+            if top[x] < y:
+                a[:y, x, 3] = 0
+                a[y:y + 4, x, :3] = (30, 28, 24)
+    return a
+
+
+def narrow_fit(kind, info, delta):
+    """Final Bugs 4: the widths for which the window method of the wider pieces has no room. Returns None when the normal method is to be used."""
+    a, bl, br = info["a"], info["bl"], info["br"]
+    if kind == "malletsmash":
+        smashed = a.shape[0] < 290
+        face = info["surf"] + int(0.66 * (info["bot"] - info["surf"]))      # lower edge of the slab face: below it are the stone feet
+        if smashed:      # the small loose dust drop in front of the mallet would be sliced by the cut: it is left out whole
+            lab, n = ndi.label(a[:, :, 3] > 24)
+            for i, sl in enumerate(ndi.find_objects(lab), start=1):
+                if sl[1].start < bl + 150 - delta + 30 and sl[1].stop > bl + 150 - delta - 60 and (lab[sl] == i).sum() < 4000:
+                    a = a.copy()
+                    a[lab == i, 3] = 0
+        return ramp_join(a, bl + 150, -delta, 30 if smashed else 60, info["surf"], face)
+    if kind == "rollinglog":
+        return ramp_join(a, bl + 150, -delta, 90, info["surf"], info["surf"] + int(0.66 * (info["bot"] - info["surf"])))
+    if kind == "lanternlift":      # one min-error join between two ribs instead of cross fades
+        m = int(0.9 * info["T"])
+        return despike(b3.seam_fit(a, delta, bl + m, br - m, 12))
+    if kind == "koistone":
+        return koi_cut(info, delta)
+    if kind == "swingplank":      # three short cuts (right end, between the ropes, left end), done right to left so the columns left of each keep their place
+        W = br - bl
+        right = (br - 80, br - 26)
+        between = (bl + int(0.31 * W), bl + int(0.69 * W))
+        for (lo, hi), d in ((right, 16), (between, -delta - 16)):      # the left end shows the slanted side face: it stays whole
+            a = b3.seam_fit(a, -d, lo, hi, 10)
+        return a
+    return None
+
+
 def fit(kind, info, w):
     a = info["a"]
     delta = int(round(w * PPU)) - (info["br"] - info["bl"])
     if abs(delta) <= 1:
         return a
+    if (kind == "swingplank" and w < 3) or (kind in ("malletsmash", "rollinglog") and w < 4) or (kind == "lanternlift" and w < 3) or (kind == "koistone" and w < 4):
+        if delta > 0:
+            raise ValueError("a narrow piece is cut from a longer row, never repeated")
+        return narrow_fit(kind, info, delta)
     wins = windows_for(kind, info)
     if kind == "bambooflick" and delta < 0:      # one single cut of the plank: the halving loop of multi_fit would leave too much of the long art
         lo, hi = wins[0]
@@ -347,6 +478,9 @@ def bake(kind, cfg):
                 print("   !! %s %g: %s" % (pose, w, e))
                 continue
             pieces.append(emit(kind, outdir, img, inf["surf"], inf["bot"], w, pose + "_", {"dir": d, "pose": pose}))
+        if kind == "malletsmash":      # 3 u (Final Bugs 4) from the same two rows as 4.5 u
+            for inf, (pose, d) in zip(info[:2], poses[:2]):
+                pieces.append(emit(kind, outdir, fit(kind, inf, 3), inf["surf"], inf["bot"], 3, pose + "_", {"dir": d, "pose": pose}))
     else:
         for w in cfg["widths"]:
             for si in sorted(range(len(info)), key=lambda k: abs(info[k]["natural"] - w)):
@@ -360,6 +494,8 @@ def bake(kind, cfg):
                 break
             else:
                 print("   !! width %g could not be baked" % w)
+    import narrow_fb4
+    pieces += narrow_fb4.emit(5, kind, outdir)      # bamboo flick and koi stone 2 u (owner-picked generated sheet)
     extra = None
     if kind == "rollinglog":
         make_log(outdir)

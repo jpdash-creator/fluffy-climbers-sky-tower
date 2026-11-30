@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Terms of Use
 
-Last updated: 2026-11-28
+Last updated: 2026-11-30
 
 > **In short**
 >
@@ -125,10 +125,10 @@ Settings > Restore asks the store for your purchase history and re-grants active
 
 ## 10. Rewarded ads
 
-- Rewarded ads are optional. They are offered to revive (at most three ad revives in a run; revives bought with gems cost 5 gems, then 10), to double the coins of a level and for a daily free power-up, and play only after you tap. You never have to watch an ad or make a purchase to play the Game, and you can always decline; the normal Retry button is never blocked by an ad offer.
+- Rewarded ads are optional. They are offered to revive (after a game over in any level or mode except One Life levels; at most three ad revives in a run; revives bought with gems cost 5 gems, then 10; after some game overs a revive moves you back several floors or, in Time Attack, adds 30 seconds), to double the coins of a level and for a daily free power-up, and play only after you tap. You never have to watch an ad or make a purchase to play the Game, and you can always decline; the normal Retry button is never blocked by an ad offer.
 - Ads are shown by Google AdMob using the Google Mobile Ads SDK. Where the law requires it, Google's consent form asks for your choices before ads are requested, and you can review or change them at any time under "Privacy choices" in Settings (see the Privacy Policy, section 6).
 - A reward is granted only when AdMob reports that you watched the ad to the end (if a revive ad fails for a technical reason, we may give the revive anyway). If an ad is not available (no connection, no ad to show, network error), the button is disabled or hidden and no reward is given; you may still use the gem option where offered.
-- Interstitial ads: a full-screen ad may be shown when you restart or leave a run, whether the run is paused, failed or finished (for example Restart, Retry, Play again, Next, Shop or Home). All these actions share one count and an ad may be shown on every second one, but never within two minutes of the previous one and only when an ad is already loaded. "Remove Ads" is a one-time purchase that switches off all interstitials and gives every ad reward at once without an ad; it can be restored with "Restore purchases" and is kept when you reset your progress.
+- Interstitial ads: a full-screen ad may be shown when you restart or leave a run, whether the run is paused, failed or finished (for example Restart, Retry, Play again, Next, Shop or Home). All these actions share one count and an ad becomes due on every second one. It is never shown within one minute of the previous one and only when an ad is already loaded; a due ad that cannot be shown then may be shown at a later such action. "Remove Ads" is a one-time purchase that switches off all interstitials and gives every ad reward at once without an ad; it can be restored with "Restore purchases" and is kept when you reset your progress.
 - Ads are limited per run and per day. We may change the placements, rewards, lengths and caps at any time.
 - Ads are supplied by Google AdMob and its advertisers (Privacy Policy section 6). We do not control, endorse or take responsibility for their content, and tapping an ad takes you out of the Game to a third-party page or store listing. Ads may be unavailable in some countries or for some ages.
 - Watching ads to earn rewards for anyone other than yourself, automating ad views, faking completion signals, or manipulating ad delivery is ad fraud and a breach of these terms.

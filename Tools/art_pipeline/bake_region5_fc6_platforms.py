@@ -29,7 +29,7 @@ def main():
     kw = dict(cols=((0.1, 0.55),), win=(0.0, 1.0), tall=True, grey="above")
     poses = [("empty", -1, rows("A1_tipper.png", [0], tag="A1", **kw)), ("full", 1, rows("A2_tipper.png", [2], tag="A2", **kw)),
              ("tipped", 2, rows("A2_tipper.png", [4], tag="A2", **kw)), ("pour", 3, rows("A2_tipper.png", [3], tag="A2", **kw))]
-    res["waterbambootipper"] = fc.bake_pose_set(R, "waterbambootipper", poses, [3, 4.5])
+    res["waterbambootipper"] = fc.bake_pose_set(R, "waterbambootipper", poses, [2, 3, 4.5])
     print("prayerscrollrunner")
     sr = rows("B2_scroll.png", [0, 1], cols=((0.2, 0.8),), win=(0.25, 0.75), tag="B2")
     outdir = os.path.join(fc.tiles_dir(R), "prayerscrollrunner_widths")
@@ -43,6 +43,12 @@ def main():
         r2 = min(sr, key=lambda r: abs(r.natural - hw))
         arr, _, _ = r2.sized(hw)
         fc.save_piece(R, "prayerscrollrunner", arr, r2.surf, r2.bot, hw, "half", 1, pieces, outdir)
+    r_ = min(sr, key=lambda r: abs(r.natural - 2))      # narrow open pose (Final Bugs 4)
+    arr, _, _ = r_.sized(2)
+    fc.save_piece(R, "prayerscrollrunner", arr, r_.surf, r_.bot, 2, "open", -1, pieces, outdir)
+    r_ = min(sr, key=lambda r: abs(r.natural - 1.6))      # half rolled pose of the 2 u scroll (Final Bugs 4)
+    arr, _, _ = r_.sized(1.6)
+    fc.save_piece(R, "prayerscrollrunner", arr, r_.surf, r_.bot, 1.6, "half", 1, pieces, outdir)
     roll = fc.cell_part(fc.sheet_path(R, "P1_parts.png"), 0, 0)
     roll = fc.to_width(roll, 1.2 * fc.PPU + 12)
     h = roll.shape[0]
@@ -50,9 +56,9 @@ def main():
     fc.write_set(outdir, "prayerscrollrunner", pieces)
     res["prayerscrollrunner"] = (pieces, outdir)
     print("toriilintel")
-    res["toriilintel"] = fc.bake_pose_set(R, "toriilintel", [("slab", 0, rows("B1_scroll.png", [2, 3], tag="B1", win=(0.2, 0.8)))], [4.5, 6])
+    res["toriilintel"] = fc.bake_pose_set(R, "toriilintel", [("slab", 0, rows("B1_scroll.png", [2, 3], tag="B1", win=(0.2, 0.8)))], [3, 4.5, 6])
     print("incensemistbank")
-    res["incensemistbank"] = fc.bake_pose_set(R, "incensemistbank", [("burner", 0, rows("B2_scroll.png", [4, 5], tag="B2", win=(0.2, 0.8), tall=True))], [3, 4.5])
+    res["incensemistbank"] = fc.bake_pose_set(R, "incensemistbank", [("burner", 0, rows("B2_scroll.png", [4, 5], tag="B2", win=(0.2, 0.8), tall=True))], [2, 3, 4.5])
     finish(res)
 
 

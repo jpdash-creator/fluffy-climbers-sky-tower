@@ -84,7 +84,7 @@ namespace FluffyClimbers.Simulation.Tests
             Check(CharacterRarity.Uncommon, Big(211, 10, 30, 83), 198, 9, 29, 78);
             Check(CharacterRarity.Rare, Big(219, 10, 31, 88), 209, 10, 30, 84);
             Check(CharacterRarity.Epic, Big(226, 11, 33, 91), 207, 10, 30, 83);
-            Check(CharacterRarity.Legendary, Big(236, 11, 35, 94), 217, 10, 32, 86);
+            Check(CharacterRarity.Legendary, Big(230, 11, 35, 94), 211, 10, 32, 86);
         }
 
         [Fact]

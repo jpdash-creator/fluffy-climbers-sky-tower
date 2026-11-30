@@ -13,11 +13,29 @@ Supersedes the "5 then 10 gems, max 2 revives, one free ad" rule of doc 22 point
 | gem revives after the first | | 10 gems, stays 10 (no cap) |
 | after 3 ad revives | none (button hidden) | gem price as above |
 
-Ads and gems are counted separately. Endless runs and wall-touch losses (GoalLost) have no revive. Charges happen only after the revive succeeded; a watched ad whose revive failed is kept (next tap revives for free).
+Ads and gems are counted separately. Charges happen only after the revive succeeded; a watched ad whose revive failed is kept (next tap revives for free). A run stops offering revives after 500 of them (`RevivePolicy.MaxRevivesPerRun`, the same number as the server limit `maxRevives`).
 
-## Fell / game over pop-up
+## Where a revive is offered (owner 2026-11-30; code: `Simulation/Revival.cs`)
 
-Compact: title, result pills, progress bar, then ONE line with the ad button (`AD 30s` / `AD 1m`, play icon) left and the gem button (gem icon + `5` or `10`) right, then Retry / Shop / Home. When no ad is left or ready, the gem button is centred and wider. Retry stays one tap away and is never blocked. Buttons are 380 x max(130, 48 dp) reference px with a 20 px gap inside the 860 px panel (fits 9:16, 9:19.5, 9:21, 3:4); label text shrinks to fit at 130 percent text.
+Every game over of every mode offers the ad and gem revive, except on One Life levels. What the revive does follows from how the run ended; the game and the leaderboard replay use the same function (rules version `simVersion` 7).
+
+| Game over | Revive |
+|---|---|
+| You fell, Too slow (Keep Moving), Endless fall, Time Attack fall | back on the highest platform landed on; the Time Attack clock keeps its remaining time |
+| Wall touched (No Wall Touch) | same, the touch is cleared and the rule stays active |
+| Rings missed (Sky Hoops) | back at least 10 floors (further if needed so that 8 rings are possible again); missed rings reappear |
+| Rival won | back about 10 floors; the rival is moved back at least as far (ghost row = top row minus the floors gone back, never fewer than 10) |
+| Time up! (Time Attack) | 30 seconds more |
+
+An Endless or Time Attack run is paid, recorded and uploaded once, when the player leaves the game over (Retry, Home, Back, leaving the scene, app quit). Until then it is kept on the device (`EndlessSettlement`), and a run the app was closed on is settled at the next start (without upload). Owner 2026-11-30: a revived Endless or Time Attack run counts like any other run (best floors, Time and Pace records, splits, per-minute captures, Time Attack tasks, timed goals), with everything before and after its revives, recorded once. Leaving a revived run from the pause pop-up records the whole run up to that point.
+
+## The one run pop-up (owner 2026-11-30; code: `Gameplay/RunHud.Popup.cs`)
+
+Paused, Get ready and every game over are one component: header, reason line, floors (of the target, or floors and best) with progress bar, stars (levels) or score (Endless), coins, time, then the revive line (game over only) and the buttons. Paused: Resume, Retry, Shop, Home. Game over: Retry, Shop, Home. No close X: Android Back is Resume on a pause and Home on a game over. Coins on a level read as what a clear would pay now ("Coins are paid on a clear."). The Results (level clear) pop-up is separate and unchanged. When no ad is left, the gem button is centred and wider; a not-loaded ad leaves the button dimmed. Retry is never blocked.
+
+## Interstitials (owner 2026-11-30; code: `InterstitialPolicy`)
+
+Every exit of a paused or finished run (Retry, Shop, Home, Back, Play again, Next) counts on one shared counter. From every 2nd exit an ad is due. It needs consent, a loaded ad and at least 60 s since the last one closed; if blocked it stays pending and shows at the next exit that allows it, and a debug log line names the reason. Retry on every level type and mode goes through this rule. Remove Ads: unchanged.
 
 ## Ad service
 
@@ -25,4 +43,4 @@ Compact: title, result pills, progress bar, then ONE line with the ad button (`A
 
 ## Tests
 
-`RevivePolicyTests` (schedule), `ReviveTests` and `GameplayTests` (session behaviour), `CriticalUxTests` run-failed screens (layout).
+`RevivePolicyTests` (schedule), `ReviveTests` and `GameplayTests` (session behaviour), `Tests/LeaderboardService/RevivalReplayTests` (every kind of revive, client against server), `EndlessSettlementTests`, `AdFeatureTests` (interstitial rule), `CriticalUxTests` run pop-up screens (layout).

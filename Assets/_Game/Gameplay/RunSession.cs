@@ -26,10 +26,12 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Gems still missing for the next gem revive (0 when affordable).</summary>
         public int ReviveShortfall(ProgressService progress) { return progress == null ? NextReviveCost : System.Math.Max(0, NextReviveCost - progress.Gems); }
         /// <summary>
-        /// Endless runs have no revive: the result (best floor, coins) is saved the moment the player falls (CUX-8), so a revive would double pay.
-        /// A One Life level has none either (owner Final Change 1, 2026-11-22): no gem revive, no ad revive, one fall ends the run (Sim.Revive refuses there too).
+        /// Every run can be revived (owner 2026-11-30: levels, Endless, Time Attack, also after a lost goal), except on a One Life level (one fall ends the run, Sim.Revive
+        /// refuses there too) and past the technical ceiling <see cref="RevivePolicy.MaxRevivesPerRun"/>. What a revive does is <see cref="Revival"/>.
         /// </summary>
-        public bool CanRevive { get { return !IsEndless && !GoalLost && !Spec.OneLife; } }
+        public bool CanRevive { get { return !Spec.OneLife && reviveRec.Count < RevivePolicy.MaxRevivesPerRun; } }
+        /// <summary>The run is over without success and may be revived now.</summary>
+        public bool CanReviveNow { get { return Over && !GoalReached && CanRevive; } }
 
         // ---- special level types (owner Final Change 1, 2026-11-22; SpecialLevels is the one lookup) ----
 
@@ -51,7 +53,7 @@ namespace FluffyClimbers.Gameplay
         public bool KeepMovingTimedOut { get { return Sim.KeepMoving && State.Dead && State.StandTicks > Cfg.KeepMovingLimitTicks; } }
         /// <summary>Sky Hoops level: too many rings are gone or the top came without enough (the goal is lost; the failed popup says "Rings missed").</summary>
         public bool RingsMissed { get { return GoalLost && Spec.Goal.Type == GoalType.SkyHoops; } }
-        /// <summary>Rival Race level: the ghost reached the top first (the goal is lost, no revive; the failed popup says "Rival won").</summary>
+        /// <summary>Rival Race level: the ghost reached the top first (the goal is lost; the failed popup says "Rival won", a revive goes back).</summary>
         public bool RivalWon { get { return GoalLost && Spec.Goal.Type == GoalType.RivalRace; } }
         /// <summary>Rival Race level: rows the ghost is ahead of the hero (negative = the hero leads); 0 on any other level. No allocation.</summary>
         public int RivalRowsAhead { get { return Spec.Goal.Type == GoalType.RivalRace ? RivalRace.RowsAhead(Sim, in State) : 0; } }
@@ -61,6 +63,7 @@ namespace FluffyClimbers.Gameplay
         {
             get
             {
+                if (TimeUp) return "Time up!";
                 if (RivalWon) return RivalRace.LostText + "!";
                 if (RingsMissed) return "Rings missed!";
                 if (GoalLost) return "Wall touched!";
@@ -68,17 +71,20 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
-        /// <summary>One short line under the result of the failed popup that explains a special rule (why the run ended, or why no revive is offered); null on a plain fall.</summary>
+        /// <summary>Reason line of a plain fall and of a Time Attack whose clock ran out.</summary>
+        public const string FellReason = "You fell off the bottom of the screen.", TimeUpReason = "The clock ran out.";
+        /// <summary>One short line under the header of the game-over popup: why the run ended (and, on a One Life level, why no revive is offered).</summary>
         public string FailReason
         {
             get
             {
+                if (TimeUp) return TimeUpReason;
                 if (RivalWon) return "Your rival reached the top first.";
                 if (RingsMissed) return "You need " + RingRules.Needed(Spec) + " of the " + RingRules.Total(Spec) + " rings.";
                 if (GoalLost) return "This level fails on any wall touch.";
                 if (KeepMovingTimedOut) return "Over 3 seconds on one platform.";
                 if (!IsEndless && Spec.OneLife) return "One Life: no revive and no Safety Net.";
-                return null;
+                return FellReason;
             }
         }
 
@@ -117,20 +123,20 @@ namespace FluffyClimbers.Gameplay
         public int DroppedHazards { get { return World == null ? 0 : World.DroppedHazards; } }
 
         public bool GoalReached { get; private set; }
-        /// <summary>The goal became impossible while alive (NoWallBounce after a wall bounce): the run ends, a revive cannot undo it.</summary>
+        /// <summary>The goal became impossible while alive (a wall touch on No Wall Touch, Rings missed, Rival won): the run ends; a revive takes it back (<see cref="Revival"/>).</summary>
         public bool GoalLost { get; private set; }
         public bool Failed { get { return (State.Dead || GoalLost) && !GoalReached; } }
         public bool Over { get { return GoalReached || State.Dead || GoalLost || TimeUp; } }
 
         /// <summary>
-        /// Time Attack variant of endless (doc 46 section 7): the same endless tower with a 3:00 countdown from the first jump, no revive, the same hero and
+        /// Time Attack variant of endless (doc 46 section 7): the same endless tower with a 3:00 countdown from the first jump (a "Time up!" revive adds 30 s), the same hero and
         /// powers. The score is the floors reached when the clock ends (or the player falls first). Open from the start.
         /// </summary>
         public readonly bool IsTimeAttack;
         /// <summary>The 3:00 of a Time Attack run are used up (the run ended on the tick the clock hit 10800). Always false outside Time Attack.</summary>
         public bool TimeUp { get; private set; }
         /// <summary>Ticks left of the Time Attack countdown (the full 10800 before the first jump); 0 outside Time Attack.</summary>
-        public int TimeAttackTicksLeft { get { return IsTimeAttack ? TimeRecords.TimeAttackTicksLeft(RunTicks) : 0; } }
+        public int TimeAttackTicksLeft { get { return IsTimeAttack ? TimeRecords.TimeAttackTicksLeft(RunTicks - State.TimeBonusTicks) : 0; } }
 
         /// <summary>
         /// Campaign attempt. <paramref name="attemptSeed"/> picks the layout: 0 = the level's base layout (tests), any other value a different layout of the
@@ -193,7 +199,7 @@ namespace FluffyClimbers.Gameplay
             if (State.Combo >= 3 && lastCombo < 3) comboChains++;   // reward statistics: a chain reached 3 landings
             lastCombo = State.Combo;
             if (State.BestCombo > bestComboSeen) bestComboSeen = State.BestCombo;
-            if (IsTimeAttack && !TimeUp && TimeRecords.TimeAttackExpired(RunTicks)) TimeUp = true;   // the clock is the simulation: exactly 10800 ticks after the first jump
+            if (IsTimeAttack && !TimeUp && TimeRecords.TimeAttackExpired(RunTicks - State.TimeBonusTicks)) TimeUp = true;   // the clock is the simulation: exactly 10800 ticks after the first jump (plus 30 s per Time up revive)
             if (IsEndless)
             {
                 // Keep the tower 60 rows above the player. Growth happens once per 40 rows (about every 15 s), never per frame.
@@ -210,17 +216,26 @@ namespace FluffyClimbers.Gameplay
             else if (GoalEvaluator.IsFailed(Spec, State)) GoalLost = true;
         }
 
-        /// <summary>Pays the revive price from the wallet and puts the player back on the highest landed platform.</summary>
+        /// <summary>Pays the revive price from the wallet and lets the run go on (<see cref="Revival"/>).</summary>
         public bool TryRevive(ProgressService progress)
         {
-            if (progress == null || !State.Dead || GoalReached || !CanRevive) return false;
+            if (progress == null || !CanReviveNow) return false;
             int cost = NextReviveCost;
-            if (progress.Gems < cost) return false;
-            Sim.Revive(ref State);
-            reviveRec.Add(inputRec.Ticks);   // leaderboard replay (docs/LEADERBOARD-DESIGN section 5): a revive happens between two ticks, the server puts it back at the same tick count
+            if (progress.Gems < cost || !ApplyRevive()) return false;
             // The wallet is charged only after the revive happened. The run's own gems stay in the state (a revive keeps them).
-            if (!progress.TrySpendGems(cost)) { State.RevivesUsed--; return false; }
+            progress.TrySpendGems(cost);
             Revive.RecordGem();
+            return true;
+        }
+
+        /// <summary>The revive itself, the same pure rule the server replays (<see cref="Revival.Apply"/>); records the tick it happened at and clears the end of the run.</summary>
+        bool ApplyRevive()
+        {
+            if (!Revival.Apply(Sim, Spec, ref State, TimeUp)) return false;
+            reviveRec.Add(inputRec.Ticks);   // leaderboard replay (docs/LEADERBOARD-DESIGN section 5): a revive happens between two ticks, the server puts it back at the same tick count
+            GoalLost = false;
+            TimeUp = false;
+            lastCombo = State.Combo;
             return true;
         }
 
@@ -233,9 +248,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Free revive after a completed rewarded ad (up to 3 per run). Costs nothing; keeps gems and effects.</summary>
         public bool TryReviveFree()
         {
-            if (!AdRewardPending || !State.Dead || GoalReached || !AdReviveOffered) return false;
-            Sim.Revive(ref State);
-            reviveRec.Add(inputRec.Ticks);   // leaderboard replay, see TryRevive
+            if (!AdRewardPending || !CanReviveNow || !AdReviveOffered || !ApplyRevive()) return false;
             AdRewardPending = false;
             Revive.RecordAd();
             return true;

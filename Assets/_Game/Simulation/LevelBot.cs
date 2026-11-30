@@ -348,7 +348,8 @@ namespace FluffyClimbers.Simulation
             if (here == PlatformKind.KelpTangle) return KelpWaits;                                    // no jump for the first 36 ticks
             if (here == PlatformKind.SinkingRaft) return RaftWaits;                                   // the raft sinks 1 u in 90 ticks: leave within about 1.3 s
             if (here == PlatformKind.LanternLift) return LanternWaits;                                // rises 2 u in 90 ticks: waiting for the full rise is the point
-            if (here == PlatformKind.KoiStone) return KoiWaits;                                       // 60 still ticks (plus the braking after the landing) charge the next jump
+            if (here == PlatformKind.KoiStone) return KoiWaits;                                       // 30 still ticks (plus the braking after the landing) charge the next jump
+            if (here == PlatformKind.SquishCap) return SquishWaits;                                   // the high jump is charged after 0.5 s
             return normal;
         }
 
@@ -365,7 +366,27 @@ namespace FluffyClimbers.Simulation
         private static readonly int[] KelpWaits = { 0, 38, 50, 80 };
         private static readonly int[] RaftWaits = { 0, 20, 45, 70 };
         private static readonly int[] LanternWaits = { 0, 30, 95, 130 };
-        private static readonly int[] KoiWaits = { 0, 20, 85, 110 };
+        private static readonly int[] KoiWaits = { 0, 20, 55, 80 };
+        private static readonly int[] SquishWaits = { 0, 32, 50, 80 };
+        private static readonly int[] SlowWaits = { 0, 20, 45, 80, 130, 200 };
+        private static readonly int[] FastSlowWaits = { 0, 30, 70 };
+        private static readonly int[] SlowRichWaits = { 0, 10, 20, 30, 45, 60, 80, 105, 130, 165, 200, 260 };
+
+        /// <summary>
+        /// Jumps from or to a platform that is somewhere else every few seconds (a mover crossing the row, a clock zone) also try long waits. Only where the waits are not constrained by
+        /// the platform stood on (a crumbling or snapping platform keeps its short ones).
+        /// </summary>
+        private int[] TargetWaits(int target, int here, int[] waits)
+        {
+            if (waits != Full.Waits && waits != RichWaits) return waits;
+            if (!Slow(sim.Platforms[target]) && !Slow(sim.Platforms[here])) return waits;
+            return waits == Full.Waits ? SlowWaits : SlowRichWaits;
+        }
+
+        private static bool Slow(Platform p)
+        {
+            return Movers.IsMover(p.Kind) || p.Kind == PlatformKind.SporePop || p.Kind == PlatformKind.PrayerScrollRunner || p.Kind == PlatformKind.TeeterCap;
+        }
 
         /// <summary>Platforms on the one or two rows above a bounce platform (where the bounce flight should go next).</summary>
         private int NextTargets(int bounceId, int[] buf)
@@ -399,13 +420,14 @@ namespace FluffyClimbers.Simulation
             {
                 Fx tx = sim.PlatformX(targets[ti], s.Tick + 20);
                 int tdir = tx >= s.X ? 1 : -1;
-                for (int wi = 0; wi < waits.Length; wi++)
+                int[] tw = TargetWaits(targets[ti], s.GroundId, waits);
+                for (int wi = 0; wi < tw.Length; wi++)
                     for (int bi = 0; bi < hb.Length; bi++)
                         for (int ri = 0; ri < hr.Length; ri++)
                         {
                             if (hb[bi] > 0 && ri == 0) continue;
                             SimState c;
-                            if (!TryJump(s, waits[wi], hb[bi], tdir, hr[ri], 0, 0, targets[ti], -1, 0, out c)) continue;
+                            if (!TryJump(s, tw[wi], hb[bi], tdir, hr[ri], 0, 0, targets[ti], -1, 0, out c)) continue;
                             int v = Visit(s, c, sameRow);
                             if (v != 0) return v > 0;
                         }
@@ -518,7 +540,6 @@ namespace FluffyClimbers.Simulation
             long tb = 0;
             if (PlatformKinds.IsTimeDependent(p.Kind)) tb = TimeBucket(p, c.Tick);
             if (sim.Hazards.Length > 0) tb = (c.Tick / 24) % 32;
-            if (p.Kind == PlatformKind.DragonflyDart) tb = EpisodeBucket(c, p);   // Final Change 6, region 1: keyed by the time since the landing that started the relay / dart (12-tick buckets)
             long xb = c.X.Raw * 4L / Fx.OneRaw;
             long extra = 0;
             if (spec != null)
@@ -538,8 +559,11 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         private long TimeBucket(Platform p, int tick)
         {
+            // the movers have their own periods: 24 buckets per period
+            if (Movers.IsMover(p.Kind) && p.Period >= 24 && p.Kind != PlatformKind.DewdropMirrorLeaf) return (long)((tick + p.Phase) % p.Period) * 24 / p.Period;
             switch (p.Kind)
             {
+                case PlatformKind.DragonflyDart: { int total = sim.DartTotalTicks(in p); return total > 0 ? (tick + p.Phase) % total / 12 : 0; }
                 case PlatformKind.ClamShellPad: return ((tick + p.Phase) % sim.Cfg.ClamCycleTicks) / 12;
                 case PlatformKind.PufferfishPad: return ((tick + p.Phase) % sim.Cfg.PufferCycleTicks) / 12;
                 case PlatformKind.SplittingPier: return ((tick + p.Phase) % sim.Cfg.PierCycleTicks) / 12;   // Final Change 6: 240-tick cycle, 20 buckets
@@ -553,19 +577,6 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.CloverSwap: return p.Amplitude.Raw == 0 ? 0 : (tick % sim.Cfg.CloverSwapPeriodTicks) / 12;   // a lone slab (Amplitude 0, no pair fitted the row) never moves: no clock in its state key;   // 2026-11-26: the global swap clock (300 ticks, 25 buckets); the member that is where depends on the period parity, which the x bucket tells
                 default: return (tick / 20) % 24;
             }
-        }
-
-        /// <summary>
-        /// Final Change 6, region 1: bucket (12 ticks) of the time since the relay clock / dart episode of the platform stood on started; 30 when it is idle. The windows of a relay and the position of a dragonfly depend on it,
-        /// not on the global tick, so two landings at different global ticks but the same relay time are the same state.
-        /// </summary>
-        private long EpisodeBucket(SimState c, Platform p)
-        {
-            int start = c.CrumbleTick[p.Id];
-            if (start < 0) return 30;
-            int e = c.Tick - start;
-            int total = sim.DartTotalTicks(in p);
-            return e >= total ? 30 : e / 12;
         }
 
         // Scratch state reused by every TryJump so that failed attempts do not allocate; only a landing is cloned.
@@ -726,15 +737,16 @@ namespace FluffyClimbers.Simulation
             {
                 Fx tx = sim.PlatformX(targets[ti], s.Tick + 20);
                 int tdir = tx >= s.X ? 1 : -1;
+                int[] twaits = waits == Fast.Waits || waits == Beam.Waits ? (Slow(sim.Platforms[targets[ti]]) || Slow(here) ? FastSlowWaits : waits) : TargetWaits(targets[ti], s.GroundId, waits);
                 int[] hbacks = set == Beam ? HomeBacks : HomeBacksFast;
                 int[] hruns = set == Beam ? HomeRuns : HomeRunsFast;
-                for (int wi = 0; wi < waits.Length; wi++)
+                for (int wi = 0; wi < twaits.Length; wi++)
                     for (int bi = 0; bi < hbacks.Length; bi++)
                     for (int ri = 0; ri < hruns.Length; ri++)
                     {
                         if (hbacks[bi] > 0 && ri == 0) continue;
                         SimState c;
-                        if (!TryJump(s, waits[wi], hbacks[bi], tdir, hruns[ri], 0, 0, targets[ti], -1, 0, out c)) continue;
+                        if (!TryJump(s, twaits[wi], hbacks[bi], tdir, hruns[ri], 0, 0, targets[ti], -1, 0, out c)) continue;
                         if (c.Row <= s.Row && c.GroundId == s.GroundId) continue;
                         if (c.Row < s.Row) continue;
                         if (Prune(c)) continue;

@@ -272,9 +272,9 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal("Jump power +5 to +10%", TierRules.JumpBandText(CharacterRarity.Uncommon));
             Assert.Equal("Jump power +13 to +15%", TierRules.JumpBandText(CharacterRarity.Rare));
             Assert.Equal("Jump power +16 to +20%", TierRules.JumpBandText(CharacterRarity.Epic));
-            Assert.Equal("Jump power +23%", TierRules.JumpBandText(CharacterRarity.Legendary));
+            Assert.Equal("Jump power +20%", TierRules.JumpBandText(CharacterRarity.Legendary));
             Assert.Equal("Jump power +5 to +10%, Wall Bounce +5 to +10% over the Common hero of the line; Speed 10, Control 30", TierRules.StatBandText(CharacterRarity.Uncommon));
-            Assert.Equal("Jump power +23%, Wall Bounce +20 to +25% over the Common hero of the line; Speed 11, Control 34 to 36", TierRules.StatBandText(CharacterRarity.Legendary));
+            Assert.Equal("Jump power +20%, Wall Bounce +20 to +25% over the Common hero of the line; Speed 11, Control 34 to 36", TierRules.StatBandText(CharacterRarity.Legendary));
         }
 
         [Fact]

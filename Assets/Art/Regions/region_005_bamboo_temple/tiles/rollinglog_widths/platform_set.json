@@ -4,6 +4,21 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 516,
+      "h": 130,
+      "bodyLeft": 7,
+      "bodyRight": 508,
+      "surfaceY": 39,
+      "bodyBottom": 122,
+      "width": 3.0,
+      "file": "reg005_rollinglog_w3.png",
+      "ppu": 167.0,
+      "kind": "rollinglog",
+      "dir": 0,
+      "src_row": 5,
+      "src_natural_u": 5.59
+    },
+    {
       "w": 850,
       "h": 130,
       "bodyLeft": 7,

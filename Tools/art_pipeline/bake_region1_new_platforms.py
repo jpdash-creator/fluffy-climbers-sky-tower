@@ -40,10 +40,10 @@ sws.CAP, sws.FADE, sws.WIN = CAP, FADE, WIN
 KINDS = {
     "hivelift":  dict(sheet="A2", merge=30, rows=[2], widths=[2, 3, 4]),
     "dandelion": dict(sheet="B2", merge=30, rows=[0, 2], widths=[2, 3, 4]),
-    "thornbush": dict(sheet="B2", merge=30, rows=[3, 4], widths=[4, 6, 8]),
+    "thornbush": dict(sheet="B2", merge=30, rows=[3, 4], widths=[2, 3, 4, 6, 8]),
     "ladybug":   dict(sheet="C2", merge=30, rows=[0], widths=[2, 3, 4]),
-    "seesaw":    dict(sheet="C2", merge=30, rows=[3, 4], widths=[3, 4, 6]),
-    "windpetal": dict(sheet="D1", merge=30, rows=[0, 1], widths=[3, 4, 6, 8]),
+    "seesaw":    dict(sheet="C2", merge=30, rows=[3, 4], widths=[3, 4, 6]),      # 2 u: generated sheet, narrow_fb4.py
+    "windpetal": dict(sheet="D1", merge=30, rows=[0, 1], widths=[2, 3, 4, 6, 8]),
     "snapdaisy": dict(sheet="D2", merge=8, rows=[-2, -1], widths=[2, 3, 4, 6, 8], fade=12, win=28),
 }
 # columns (share of the crop width) and percentile used to find the top and bottom of the slab
@@ -239,6 +239,19 @@ def prep_thorn(a):
     return int(cols.max())
 
 
+# ---------------------------------------------------------------- narrow widths (Final Bugs 4)
+
+def narrow_window(a, delta, lo, hi):
+    """Like fit_window, but with the min-error joins of bake_region3_new_platforms: the cross fade left see-through ghosts on the short narrow pieces."""
+    import bake_region3_new_platforms as b3
+    try:
+        out = b3.seam_fit(a, delta, lo, hi, 12)
+    except ValueError as e:
+        print("      (min-error join not possible, cross fade used: %s)" % e)
+        return fit_window(a, delta, lo, hi)
+    return out, hi + delta
+
+
 # ---------------------------------------------------------------- bake one kind
 
 def make_guard(kind):
@@ -317,9 +330,10 @@ def bake_kind(kind, cfg):
             half = int(round(w * PPU / 2))
             # thorny half: from the left body edge to the transition; smooth half: the rest
             thorny_have, smooth_have = sp - bl, br - sp
-            a1, hi1 = fit_window(a, (half - thorny_have), CAP, sp - CAP // 2)
+            fit1 = narrow_window if w < 4 else fit_window
+            a1, hi1 = fit1(a, (half - thorny_have), CAP, sp - CAP // 2)
             sp1 = sp + (half - thorny_have)
-            a2, _ = fit_window(a1, (half - smooth_have), sp1 + CAP // 2, a1.shape[1] - margin // 2 - CAP)
+            a2, _ = fit1(a1, (half - smooth_have), sp1 + CAP // 2, a1.shape[1] - margin // 2 - CAP)
             a = a2
         else:
             delta = want - a.shape[1]
@@ -327,7 +341,10 @@ def bake_kind(kind, cfg):
             hi = br - CAP
             if kind == "ladybug":
                 lo = bl + CAP + 20
-            a, _ = fit_window(a, delta, lo, hi)
+            if kind == "windpetal" and w < 3:
+                a, _ = narrow_window(a, delta, lo + 40, hi - 40)      # the wind swirls over both ends stay whole
+            else:
+                a, _ = fit_window(a, delta, lo, hi)
         for tag, d in variants:
             img = a if d <= 0 else a[:, ::-1].copy()
             img = np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))   # transparent border: no opaque pixel on the image edge (QA clipped)
@@ -339,6 +356,8 @@ def bake_kind(kind, cfg):
             print("   %-34s body %4d px = %.2f u (want %g)  surface %d bottom %d  thickness %.2f u" % (
                 name, m["bodyRight"] - m["bodyLeft"], (m["bodyRight"] - m["bodyLeft"]) / PPU, w, m["surfaceY"], m["bodyBottom"],
                 (m["bodyBottom"] - m["surfaceY"]) / PPU))
+    import narrow_fb4
+    pieces += narrow_fb4.emit(1, kind, outdir)      # seesaw 2 u (owner-picked generated sheet)
     doc = {"asset": kind + "_widths", "kind": kind, "ppuBake": PPU, "pieces": pieces}
     if kind == "seesaw":
         knob = np.pad(resample(extra["knob"], f), ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))

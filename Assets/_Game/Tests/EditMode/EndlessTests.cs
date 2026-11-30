@@ -169,7 +169,7 @@ namespace FluffyClimbers.Tests
         // ---- the endless RunSession ----
 
         [Test]
-        public void EndlessSessionIsDeterministicPerSeedAndHasNoGoalOrRevive()
+        public void EndlessSessionIsDeterministicPerSeedHasNoGoalAndCanBeRevived()
         {
             var cfg = new SimConfig();
             var a = new RunSession(repo, cfg, region1, 4711);
@@ -181,7 +181,8 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(a.Data.ComputeHash(), b.Data.ComputeHash());
             Assert.AreNotEqual(a.Data.ComputeHash(), c.Data.ComputeHash());
             Assert.IsTrue(a.Spec.Endless);
-            Assert.IsFalse(a.CanRevive);
+            Assert.IsTrue(a.CanRevive);   // owner 2026-11-30
+            Assert.IsFalse(a.CanReviveNow, "the run is not over");
             for (int i = 0; i < 600; i++) a.Step(SimInput.Jump);
             Assert.IsFalse(a.GoalReached);
         }

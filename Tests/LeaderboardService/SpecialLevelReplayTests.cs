@@ -170,7 +170,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Harness.Play(plain, t, 0, t.Length / 2);
             IdleUntilOver(plain);
             Assert.True(plain.AdReviveOffered);
-            Assert.Null(plain.FailReason);
+            Assert.Equal(RunSession.FellReason, plain.FailReason);
             Assert.True(plain.TryRevive(new ProgressService()));
         }
 
@@ -300,7 +300,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
             s.Step(0);
             Assert.True(s.GoalLost);
             Assert.True(s.RingsMissed);
-            Assert.False(s.CanRevive);
+            Assert.True(s.CanRevive);   // owner 2026-11-30 (RevivalReplayTests replays it)
             Assert.Equal("Rings missed!", s.FailTitle);
         }
 

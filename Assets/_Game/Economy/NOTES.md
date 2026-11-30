@@ -40,7 +40,7 @@ Modes 0..4 = Relaxed, Easy, Normal, Hard, Insane (`TimeRecords.ModeCount`, `Clam
 
 ## Endless mode (T13, owner decision 2026-10-20)
 - Save (additive, no version bump, old saves load with defaults): `endlessBest` (region id -> best floor), `endlessDay` (UTC `yyyyMMdd` the counter belongs to), `endlessRunsToday`.
-- `ProgressService.ApplyEndlessRun(regionId, floors, dayKey)` records the best floor, pays the coins and saves immediately (CUX-8). The region must be enterable. No revive in endless, so the payout is final when the player falls. A run abandoned from the pause menu records nothing.
+- `ProgressService.ApplyEndlessRun(regionId, floors, dayKey)` records the best floor, pays the coins and saves immediately (CUX-8). The region must be enterable. Since 2026-11-30 an endless run can be revived: `Gameplay/EndlessSettlement` calls this once, when the player leaves the run, and revived runs count like any other. A never-fallen run abandoned from the pause menu records nothing; a revived one records the whole run.
 - **Coin formula** (`EndlessRewards`, doc 08 section 7): `raw = floors / 2 + 50 * (floors / 100)` (integer division), `full = round_half_up(raw x region.coinFactor)`. Examples at factor 1.0: 40 floors = 20 coins, 100 = 100, 250 = 225, 500 = 500.
 - **Daily cap** (remote config `economy.endlessCoinDailyFullRateRuns` 3, `endlessCoinOverCapMultiplier` 0.5): per UTC day (`EndlessRewards.DayKey(DateTime.UtcNow)`) the first 3 paying runs pay `full`, later runs pay `round_half_up(full x 0.5)`. A run with `full == 0` (under 2 floors) does not count against the cap. The counter resets when the day key changes. The cap is global, not per region.
 - Not done yet: endless gem drops at floors 250/500/1000 (once per account per day, doc 08 D2).
@@ -108,7 +108,7 @@ Only 5 hero lines are ACTIVE (momo, forestgirl, beachotter, candygirl, monk) = 2
 ## Endless splits, Time Attack and per minute stats (doc 46 section 7, 2026-11-09)
 - Read APIs on `ProgressService`: `EndlessSplits(region, mode)` (ticks to floor 100, 200 ...; 0 = not reached), `EndlessSplitDelta(region, mode, stage, elapsedTicks, out delta)`, `EndlessRecord`, `EndlessBestPace`, `EndlessBestSurvived`, `EndlessBestCurve`, `TimeAttackBest(region, mode)` (record with seed, hero, version, inputs, curve) and `TimeAttackBestFloors`, `TimeAttackBestCurve`, `BestCoinsPerMinX100/BestGemsPerMinX100(region)`, static `RatePerMinute(amount, ticks)`; text via `TimeRecords.FormatPerMinute`, `FormatTime`.
 - End of an endless or Time Attack run: `FinishEndlessRun(runRecord, utcDayKey, out RecordResult)` pays the coins (`ApplyEndlessRun` or `ApplyTimeAttackRun`, one shared daily cap, Time Attack never changes the endless best floor) and records. Captures use the full-rate coins. Best endless Pace runs and best Time Attack runs store seed, hero, version, mode and the coded inputs (cap `RecordRules.MaxLongInputBytes`).
-- `RunSession(repo, cfg, region, seed, timeAttack: true)`: 3:00 clock from the first jump, `TimeUp`, `TimeAttackTicksLeft`, no revive, `BuildRunRecord` gives `RunKind.TimeAttack`.
+- `RunSession(repo, cfg, region, seed, timeAttack: true)`: 3:00 clock from the first jump, `TimeUp`, `TimeAttackTicksLeft`, revivable since 2026-11-30 (a "Time up" revive adds 30 s; settled once by `Gameplay/EndlessSettlement`; revived runs count for records, captures, tasks and medals), `BuildRunRecord` gives `RunKind.TimeAttack`.
 
 
 ## Medal targets and timed reward goals (doc 46, 2026-11-09)

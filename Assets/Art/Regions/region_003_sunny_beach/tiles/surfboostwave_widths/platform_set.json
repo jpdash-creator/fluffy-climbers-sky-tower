@@ -4,6 +4,32 @@
   "ppuBake": 167.0,
   "pieces": [
     {
+      "w": 530,
+      "h": 172,
+      "bodyLeft": 14,
+      "bodyRight": 515,
+      "surfaceY": 81,
+      "bodyBottom": 165,
+      "width": 3.0,
+      "file": "reg003_surfboostwave_right_w3.png",
+      "ppu": 167.0,
+      "kind": "surfboostwave",
+      "dir": 1
+    },
+    {
+      "w": 530,
+      "h": 172,
+      "bodyLeft": 14,
+      "bodyRight": 515,
+      "surfaceY": 81,
+      "bodyBottom": 165,
+      "width": 3.0,
+      "file": "reg003_surfboostwave_left_w3.png",
+      "ppu": 167.0,
+      "kind": "surfboostwave",
+      "dir": -1
+    },
+    {
       "w": 697,
       "h": 172,
       "bodyLeft": 14,

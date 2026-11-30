@@ -127,60 +127,45 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 5.x Lantern Lift
 
         [Fact]
-        public void LanternLift_Rises2UnitsIn90TicksWhileStoodOnSinksBackSlowlyWhenEmptyAndSwaysPoint3Units()
+        public void LanternLift_FloatsAllTheTimeAndCarriesTheRiderOnEveryPath()
         {
-            SimConfig cfg = new SimConfig();
-            Sim sim = World(Start(), P(1, 1, PlatformKind.LanternLift, 500, 300, 300, phase: 0, period: 180, ampHundredths: 30));
-            // sway: sine of 180 ticks, +-0.3 u
-            Assert.Equal(500, (int)Math.Round(D(sim.PlatformX(1, 0)) * 100));
-            Assert.InRange(D(sim.PlatformX(1, 45)), 5.29, 5.31);
-            Assert.InRange(D(sim.PlatformX(1, 135)), 4.69, 4.71);
-            // landing starts the rise; rise = 2.0 u in 90 ticks, then it stays up while stood on
-            SimState s = Drop(sim, 1, 500, 100);
-            for (int t = 0; t < 100 && !s.Grounded; t++) sim.Step(ref s, 0);
-            Assert.True(s.Grounded && s.GroundId == 1);
-            int landTick = s.Tick;
-            Steps(sim, ref s, 45);
-            Assert.InRange(D(s.Y) - 3.0, 0.95, 1.05);   // half way
-            Steps(sim, ref s, 45);
-            Assert.InRange(D(s.Y) - 3.0, 1.97, 2.03);
-            Steps(sim, ref s, 120);
-            Assert.True(s.Grounded);
-            Assert.InRange(D(s.Y) - 3.0, 1.97, 2.03);   // stays up
-            // the player rides the sway
-            Assert.InRange(Math.Abs(D(s.X) - D(sim.PlatformX(1, s.Tick))), 0.0, 0.31);
-            // jump off: the empty lantern floats down at 60 percent of the rise speed (150 ticks for the whole 2 u)
-            double before = D(sim.PlatformY(1, s.Tick, s.CrumbleTick));
-            for (int t = 0; t < 200 && s.Grounded && s.GroundId == 1; t++) sim.Step(ref s, SimInput.Right);   // walk off the edge (the player lands on the start platform below)
-            Assert.False(s.Grounded && s.GroundId == 1);
-            Steps(sim, ref s, 75);
-            double mid = D(sim.PlatformY(1, s.Tick, s.CrumbleTick)) - 3.0;
-            Assert.InRange(mid, 0.9, 1.15);   // about 2.0 - 75 ticks x 0.8 u/s
-            Steps(sim, ref s, 90);
-            Assert.Equal(0.0, D(sim.PlatformY(1, s.Tick, s.CrumbleTick)) - 3.0, 3);
-            Assert.True(before > 4.9);
+            // owner 2026-11-30: always floating, up and down, diagonal or in a circle
+            foreach (int mode in new[] { Movers.Vertical, Movers.Diagonal, Movers.Circle })
+            {
+                Platform lantern = P(1, 1, PlatformKind.LanternLift, 500, 300, 300, dir: 1, phase: 0, period: 216, ampHundredths: mode == Movers.Vertical ? 0 : 120);
+                lantern.Mode = mode;
+                Sim sim = World(Start(), lantern);
+                SimState s = Stand(sim, 1);
+                double yLo = 99, yHi = -99, xLo = 99, xHi = -99;
+                for (int t = 0; t < 432; t++)
+                {
+                    sim.Step(ref s, 0);
+                    Assert.True(s.Grounded && s.GroundId == 1, "mode " + mode + " tick " + t);
+                    Assert.Equal(sim.PlatformY(1, s.Tick).Raw, s.Y.Raw);
+                    Assert.InRange(D(s.X) - D(sim.PlatformX(1, s.Tick)), -0.05, 0.05);
+                    yLo = Math.Min(yLo, D(s.Y) - 3.0); yHi = Math.Max(yHi, D(s.Y) - 3.0);
+                    xLo = Math.Min(xLo, D(s.X)); xHi = Math.Max(xHi, D(s.X));
+                }
+                Assert.InRange(yLo, -0.001, 0.05);
+                Assert.InRange(yHi, 1.95, 2.001);
+                if (mode == Movers.Vertical) Assert.InRange(xHi - xLo, 0, 0.001); else Assert.InRange(xHi - xLo, 2.3, 2.41);
+            }
             Assert.True(PlatformKinds.IsTimeDependent(PlatformKind.LanternLift) && !PlatformKinds.IsHazardType(PlatformKind.LanternLift) && !PlatformKinds.IsDemanding(PlatformKind.LanternLift));
         }
 
         [Fact]
-        public void LanternLift_ARisenLanternLiftsAJumpByItsRiseAndIsDifferentFromTheSproutLift()
+        public void LanternLift_AJumpFromTheTopOfItsRiseGainsThatHeight()
         {
             SimConfig cfg = new SimConfig();
-            Sim sim = World(Start(), P(1, 1, PlatformKind.LanternLift, 500, 300, 300, phase: 0, period: 180, ampHundredths: 0));
-            SimState s = Drop(sim, 1, 500, 100);
-            for (int t = 0; t < 100 && !s.Grounded; t++) sim.Step(ref s, 0);
-            Steps(sim, ref s, 100);
-            double topY = D(s.Y);
-            Assert.InRange(topY - 3.0, 1.97, 2.03);
+            Sim sim = World(Start(), P(1, 1, PlatformKind.LanternLift, 500, 300, 300, phase: 0, period: 216, ampHundredths: 0));
+            SimState s = Stand(sim, 1, tick: 108);
+            Assert.InRange(D(s.Y) - 3.0, 1.97, 2.001);
             sim.Step(ref s, SimInput.Jump);
-            double peak = Peak(sim, ref s, 3.0);
-            Assert.InRange(peak, 6.3, 6.6);   // 2.0 u of lift + the 4.5 u standing jump
+            Assert.InRange(Peak(sim, ref s, 3.0), 6.3, 6.6);   // 2.0 u of lift + the 4.5 u standing jump
             Assert.NotEqual(cfg.SproutRise.Raw, cfg.LanternRise.Raw);
-            Assert.NotEqual(cfg.SproutRiseTicks, cfg.LanternRiseTicks);
-            Assert.NotEqual(cfg.SproutSinkPercent, cfg.LanternSinkPercent);
-            // a landing from above on a half-risen lantern works (the surface moves up into the player)
-            SimState d = Drop(sim, 1, 500, 400);
-            for (int t = 0; t < 120 && !d.Grounded; t++) sim.Step(ref d, 0);
+            // a landing from above on the moving lantern works
+            SimState d = Drop(sim, 1, 500, 400, tick: 40);
+            for (int t = 0; t < 160 && !d.Grounded; t++) sim.Step(ref d, 0);
             Assert.True(d.Grounded && d.GroundId == 1);
         }
 
@@ -209,7 +194,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(cfg.KoiAirTicks - 1, rested.KoiAir);
             double peak = Peak(koi, ref rested, 3.0);
             output.WriteLine("koi peak " + peak.ToString("F2") + " u, plain " + plainPeak.ToString("F2") + " u");
-            Assert.InRange(peak / plainPeak, 1.09, 1.12);   // +10 percent height (launch speed x 1.05)
+            Assert.InRange(peak / plainPeak, 1.45, 1.52);   // owner 2026-11-30: clearly higher (launch speed x 1.22)
             Assert.Equal(0, rested.KoiAir);                 // the charge ends at the landing
 
             // moving resets the rest
@@ -217,7 +202,7 @@ namespace FluffyClimbers.Simulation.Tests
             Steps(koi, ref walker, 50);
             Steps(koi, ref walker, 3, SimInput.Right);
             Assert.Equal(0, walker.KoiStill);
-            Steps(koi, ref walker, 40);   // braking to a stop and standing again
+            Steps(koi, ref walker, 25);   // braking to a stop and standing again, not yet rested
             koi.Step(ref walker, SimInput.Jump);
             Assert.Equal(0, walker.KoiAir);
 
@@ -231,8 +216,8 @@ namespace FluffyClimbers.Simulation.Tests
             for (int t = 0; t < 10; t++) { koi.Step(ref c, SimInput.Right); plain.Step(ref p, SimInput.Right); }
             double ratio = (D(c.Vx) - c0) / (D(p.Vx) - p0);
             Assert.InRange(ratio, 1.6, 1.72);   // 1 / 0.6
-            // only a Koi Stone does it: the stone never moves and is at least 5 u wide
-            Assert.True(SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.KoiStone, Fx.FromInt(1)) >= Fx.FromInt(5));
+            // only a Koi Stone does it: the stone never moves; it is painted from 2 u up (owner 2026-11-30)
+            Assert.Equal(Fx.FromInt(2).Raw, SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.KoiStone, Fx.FromInt(1)).Raw);
             Assert.Equal(koi.PlatformX(1, 0).Raw, koi.PlatformX(1, 5000).Raw);
             Assert.Equal(koi.PlatformY(1, 0).Raw, koi.PlatformY(1, 5000).Raw);
         }
@@ -282,20 +267,20 @@ namespace FluffyClimbers.Simulation.Tests
         public void PagodaRidge_OnlyTheMiddleMetreIsFlatAndTheSlopesSlideOutwardAt2Point4UnitsPerSecond()
         {
             SimConfig cfg = new SimConfig();
-            Assert.Equal(Fx.FromRatio(24, 600).Raw, cfg.RidgeSlide.Raw);
+            Assert.Equal(Fx.FromRatio(36, 600).Raw, cfg.RidgeSlide.Raw);   // owner 2026-11-30: 3.6 u/s
             Sim sim = World(Start(), P(1, 1, PlatformKind.PagodaRidge, 500, 300, 450));
             // in the flat middle (0.5 u either side) nothing moves
             SimState mid = Stand(sim, 1, 540);
             Steps(sim, ref mid, 120);
             Assert.True(mid.Grounded);
             Assert.Equal(F(540).Raw, mid.X.Raw);
-            // on the slope: 0.04 u per tick outward, on both sides
+            // on the slope: 0.06 u per tick outward, on both sides
             SimState right = Stand(sim, 1, 600);
             Steps(sim, ref right, 20);
-            Assert.InRange(D(right.X), 6.79, 6.81);
+            Assert.InRange(D(right.X), 7.19, 7.21);
             SimState left = Stand(sim, 1, 400);
             Steps(sim, ref left, 20);
-            Assert.InRange(D(left.X), 3.19, 3.21);
+            Assert.InRange(D(left.X), 2.79, 2.81);
             // it carries a player who just stands there off the end (2.25 + 0.25 u from the centre)
             SimState off = Stand(sim, 1, 600);
             Steps(sim, ref off, 120);
@@ -316,25 +301,24 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 5.6 Mallet Smash
 
         [Fact]
-        public void MalletSmash_SmashesTicks60To69OfA150TickCycleOnA1Point6UnitZoneAndHopsAStandingPlayerInward()
+        public void MalletSmash_SmashesOnItsCycleOnTheTwoUnitZoneAndHopsAStandingPlayerInward()
         {
+            // owner 2026-11-30: faster (1.8 s) and bigger (2 u zone)
             SimConfig cfg = new SimConfig();
-            // mallet at the right end (Dir +1): the zone is x = 6.45 +- 0.8 on a 4.5 u platform centred on 5 (the left 2.9 u are always safe)
             Sim sim = World(Start(), P(1, 1, PlatformKind.MalletSmash, 500, 300, 450, dir: 1, phase: 0));
-            Assert.False(sim.MalletSmashing(1, 59));
-            Assert.True(sim.MalletSmashing(1, 60));
-            Assert.True(sim.MalletSmashing(1, 69));
-            Assert.False(sim.MalletSmashing(1, 70));
-            Assert.True(sim.MalletSmashing(1, 150 + 65));      // global cycle
-            Assert.True(sim.MalletDown(1, 100) && !sim.MalletDown(1, 20) && !sim.MalletDown(1, 120));
-            // the mallet acts for the whole time it is painted down (owner 2026-11-25), not only the first 10 ticks
-            Assert.True(!sim.MalletActive(1, 59) && sim.MalletActive(1, 60) && sim.MalletActive(1, 109) && !sim.MalletActive(1, 110));
+            Assert.Equal(108, cfg.MalletCycleTicks);
+            Assert.False(sim.MalletSmashing(1, 41));
+            Assert.True(sim.MalletSmashing(1, 42));
+            Assert.True(sim.MalletSmashing(1, 51));
+            Assert.False(sim.MalletSmashing(1, 52));
+            Assert.True(sim.MalletSmashing(1, 108 + 45));      // global cycle
+            Assert.True(sim.MalletDown(1, 60) && !sim.MalletDown(1, 20) && !sim.MalletDown(1, 90));
+            Assert.True(!sim.MalletActive(1, 41) && sim.MalletActive(1, 42) && sim.MalletActive(1, 77) && !sim.MalletActive(1, 78));
             Assert.True(sim.InMalletZone(sim.Platforms[1], F(640)));
-            Assert.False(sim.InMalletZone(sim.Platforms[1], F(560)));
-            Assert.False(sim.InMalletZone(sim.Platforms[1], F(500)));
+            Assert.False(sim.InMalletZone(sim.Platforms[1], F(510)));
+            Assert.False(sim.InMalletZone(sim.Platforms[1], F(300)));
             Assert.True(sim.InMalletZone(sim.Platforms[1], F(740)), "the zone reaches past the end: the rim is part of it");
-            // standing in the zone at the smash: hopped inward 3 u and 0.7 u up, invulnerable, never a landing
-            SimState s = Stand(sim, 1, 640, tick: 59);
+            SimState s = Stand(sim, 1, 640, tick: 41);
             sim.Step(ref s, 0);
             Assert.False(s.Grounded);
             Assert.Equal(1, s.Bumps);
@@ -347,30 +331,27 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.InRange(peak - 3.0, 0.65, 0.75);
             Assert.InRange(x0 - D(s.X), 2.7, 3.3);
             Assert.False(s.Dead);
-            Assert.Equal(1, s.Bumps);   // the 60 ticks of invulnerability keep it from chaining
-            // outside the zone, or outside the smash window, nothing happens
-            SimState safe = Stand(sim, 1, 500, tick: 59);
+            Assert.Equal(1, s.Bumps);
+            SimState safe = Stand(sim, 1, 400, tick: 41);
             Steps(sim, ref safe, 20);
             Assert.True(safe.Grounded && safe.Bumps == 0);
-            SimState early = Stand(sim, 1, 640, tick: 20);
+            SimState early = Stand(sim, 1, 640, tick: 2);
             Steps(sim, ref early, 38);
             Assert.True(early.Grounded && early.Bumps == 0, "the mallet is still rising: it is not a hit");
-            SimState late = Stand(sim, 1, 640, tick: 110);
+            SimState late = Stand(sim, 1, 640, tick: 78);
             Steps(sim, ref late, 38);
             Assert.True(late.Grounded && late.Bumps == 0, "the mallet has lifted again");
-            // a landing in the zone at the smash is no landing; a landing outside it is
-            SimState drop = Drop(sim, 1, 640, 40, tick: 58);
+            SimState drop = Drop(sim, 1, 640, 40, tick: 40);
             drop.Vy = -F(5, 100);
             for (int t = 0; t < 30 && drop.Bumps == 0 && !drop.Grounded; t++) sim.Step(ref drop, 0);
             Assert.Equal(1, drop.Bumps);
-            Assert.Equal(0, drop.Row);   // it did not count as a landing on row 1
-            // the mirrored mallet (Dir -1) sits at the left end and hops to the right
+            Assert.Equal(0, drop.Row);
             Sim mirror = World(Start(), P(1, 1, PlatformKind.MalletSmash, 500, 300, 450, dir: -1, phase: 0));
-            SimState m = Stand(mirror, 1, 360, tick: 59);
+            SimState m = Stand(mirror, 1, 360, tick: 41);
             mirror.Step(ref m, 0);
             Assert.Equal(cfg.MalletKnockVx.Raw, m.Vx.Raw);
             Assert.True(PlatformKinds.IsHazardType(PlatformKind.MalletSmash));
-            Assert.True(SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.MalletSmash, Fx.FromInt(1)) - cfg.MalletZoneHalf * 2 >= Fx.FromRatio(29, 10));
+            Assert.True(SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.MalletSmash, Fx.FromInt(1)) - cfg.MalletZoneHalf * 2 >= Fx.One);   // the narrow 3 u slab keeps 1 u outside the zone (owner 2026-11-30)
         }
 
         // ------------------------------------------------------------------ 5.7 Rolling Log
@@ -379,17 +360,17 @@ namespace FluffyClimbers.Simulation.Tests
         public void RollingLog_RollsAlongTheTrackAt2Point4UnitsPerSecondAndBumpsOnTouchButNotWhenJumpedOver()
         {
             SimConfig cfg = new SimConfig();
-            Sim sim = World(Start(), P(1, 1, PlatformKind.RollingLog, 500, 300, 500, phase: 0, period: 190));
-            // triangle wave over the 3.8 u the log travels (its 1.2 u width stays on the 5 u track), 95 ticks one way
-            Assert.InRange(D(sim.LogX(1, 0)), 3.09, 3.11);
-            Assert.InRange(D(sim.LogX(1, 95)), 6.89, 6.91);
-            Assert.InRange(D(sim.LogX(1, 190)), 3.09, 3.11);
-            Assert.InRange(D(sim.LogX(1, 10)) - D(sim.LogX(1, 9)), 0.039, 0.041);   // 0.04 u per tick = 2.4 u/s
+            Sim sim = World(Start(), P(1, 1, PlatformKind.RollingLog, 500, 300, 500, phase: 0, period: 140));
+            // triangle wave over the 3.5 u the log travels (its 1.5 u width stays on the 5 u track), 70 ticks one way (owner 2026-11-30: faster and bigger)
+            Assert.InRange(D(sim.LogX(1, 0)), 3.24, 3.26);
+            Assert.InRange(D(sim.LogX(1, 70)), 6.74, 6.76);
+            Assert.InRange(D(sim.LogX(1, 140)), 3.24, 3.26);
+            Assert.InRange(D(sim.LogX(1, 10)) - D(sim.LogX(1, 9)), 0.049, 0.051);   // 0.05 u per tick = 3 u/s
             // the log runs into a standing player: up 1.0 u, 2 u toward the middle of the platform, invulnerable
-            SimState s = Stand(sim, 1, 480, tick: 0);   // the log (3.1 + 0.04 t) reaches x = 4.8 - 1.0 at t = 17.5
+            SimState s = Stand(sim, 1, 480, tick: 0);   // the log (3.25 + 0.05 t) reaches x = 4.8 - 1.15 at t = 8
             int hit = -1;
             for (int t = 0; t < 40 && hit < 0; t++) { sim.Step(ref s, 0); if (s.Bumps > 0) hit = t; }
-            Assert.InRange(hit, 12, 24);
+            Assert.InRange(hit, 5, 12);
             Assert.Equal(1, s.Bumps);
             Assert.Equal(cfg.LogBumpVx.Raw, s.Vx.Raw);   // the player is left of the middle: pushed right (toward it)
             double peak = D(s.Y), x0 = D(s.X);
@@ -399,7 +380,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.False(s.Dead);
             // jumping over it is safe: jump while the log is still 1.2 u away
             SimState j = Stand(sim, 1, 480, tick: 0);
-            sim.Step(ref j, SimInput.Jump);   // log at 3.14, 1.66 u from the player's x: still outside the 1.0 u contact
+            sim.Step(ref j, SimInput.Jump);   // log at 3.3, 1.5 u from the player's x: still outside the 1.15 u contact
             Steps(sim, ref j, 40);
             Assert.Equal(0, j.Bumps);
             // landing on top of the log bumps as well
@@ -408,22 +389,23 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(1, d.Bumps);
             // a revive (invulnerable 2 s) never starts with a bump, and the log never ends the run
             Assert.True(PlatformKinds.IsHazardType(PlatformKind.RollingLog) && PlatformKinds.IsTimeDependent(PlatformKind.RollingLog));
-            Assert.Equal(cfg.LogPlatformWidth.Raw, SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.RollingLog, Fx.FromInt(2)).Raw);
+            Assert.Equal(cfg.LogMinWidth.Raw, SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.RollingLog, Fx.FromInt(2)).Raw);
+            Assert.Equal(cfg.LogPlatformWidth.Raw, SpecialPlatforms.ConstrainWidth(cfg, PlatformKind.RollingLog, Fx.FromInt(6)).Raw);
         }
 
         [Fact]
         public void MalletSmash_ActsForTheWholePaintedDownPoseNotJustTheFirst10Ticks()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.MalletSmash, 500, 300, 450, dir: 1, phase: 0));
-            // standing in the zone while the mallet lies on the slab (ticks 60 to 109 of the cycle): hopped
-            foreach (int tick in new[] { 59, 74, 99, 108 })
+            // standing in the zone while the mallet lies on the slab (ticks 42 to 77 of the cycle): hopped
+            foreach (int tick in new[] { 41, 55, 70, 76 })
             {
                 SimState s = Stand(sim, 1, 640, tick: tick);
                 Steps(sim, ref s, 2);
                 Assert.Equal(1, s.Bumps);
             }
             // landing on it while it lies there is no landing either
-            SimState drop = Drop(sim, 1, 640, 40, tick: 85);
+            SimState drop = Drop(sim, 1, 640, 40, tick: 60);
             drop.Vy = -F(5, 100);
             for (int t = 0; t < 30 && drop.Bumps == 0 && !drop.Grounded; t++) sim.Step(ref drop, 0);
             Assert.Equal(1, drop.Bumps);
@@ -506,13 +488,13 @@ namespace FluffyClimbers.Simulation.Tests
         public void RollingLog_ContactIsWhenTheBodiesTouchAndGongGraceDoesNotSilenceIt()
         {
             SimConfig cfg = new SimConfig();
-            // the log is 1.2 u wide, the hero 1.0 u: they overlap from 1.1 u apart; the contact must not wait until the log is deep inside the hero
+            // the log is 1.5 u wide, the hero 1.0 u: they overlap from 1.25 u apart; the contact must not wait until the log is deep inside the hero
             Assert.True((cfg.LogContactHalf.Raw * 10) >= (cfg.LogWidth / 2 + cfg.PlayerHalfWidth).Raw * 9, "contact radius " + D(cfg.LogContactHalf));
-            Sim sim = World(Start(), P(1, 1, PlatformKind.RollingLog, 500, 300, 500, phase: 0, period: 190));
-            SimState close = Stand(sim, 1, 405, tick: 0);   // log at 3.14 after one tick: 0.91 u away
+            Sim sim = World(Start(), P(1, 1, PlatformKind.RollingLog, 500, 300, 500, phase: 0, period: 140));
+            SimState close = Stand(sim, 1, 405, tick: 0);   // log at 3.3 after one tick: 0.75 u away
             sim.Step(ref close, 0);
             Assert.Equal(1, close.Bumps);
-            SimState apart = Stand(sim, 1, 425, tick: 0);   // 1.11 u away
+            SimState apart = Stand(sim, 1, 455, tick: 0);   // 1.25 u away
             sim.Step(ref apart, 0);
             Assert.Equal(0, apart.Bumps);
             SimState gong = Stand(sim, 1, 405, tick: 0);
@@ -812,8 +794,8 @@ namespace FluffyClimbers.Simulation.Tests
                         if (PlatformKinds.IsRegion5New(p.Kind) && (p.X - reach < Fx.Zero || p.X + reach > cfg.ScreenWidth)) bad.Add(ll.Id + " seed " + i + ": " + p.Kind + " leaves the walls at its widest swing");
                         if (p.Kind == PlatformKind.BambooFlick)
                         {
-                            if (p.Width != cfg.FlickWidth) bad.Add(ll.Id + ": flick width " + D(p.Width));
-                            if (p.X < cfg.ScreenWidth / 2 ? p.Dir != 1 : p.Dir != -1) bad.Add(ll.Id + ": flick does not fling to the middle");
+                            if (p.Width != cfg.FlickWidth && p.Width != Fx.FromInt(2)) bad.Add(ll.Id + ": flick width " + D(p.Width));
+                            if (p.Dir == 0 || (p.X != cfg.ScreenWidth / 2 && p.Dir != (p.X < cfg.ScreenWidth / 2 ? 1 : -1))) bad.Add(ll.Id + ": flick does not fling to the middle");
                             Platform next = FirstOfRow(d, p.Row + 1);
                             if (next.Row == p.Row + 1)
                             {
@@ -824,22 +806,22 @@ namespace FluffyClimbers.Simulation.Tests
                                 if (dx > cfg.FlickNextDxMax + F(1)) bad.Add(ll.Id + " seed " + i + " row " + p.Row + ": platform after a flick too far (" + D(dx) + ")");
                             }
                         }
-                        if (p.Kind == PlatformKind.LanternLift && (p.Width < Fx.FromInt(3) || p.Width > Fx.FromInt(5))) bad.Add(ll.Id + ": lantern width " + D(p.Width));
-                        if (p.Kind == PlatformKind.LanternLift && p.Amplitude > cfg.LanternSwayAmplitude) bad.Add(ll.Id + ": lantern sway too big");
-                        if (p.Kind == PlatformKind.KoiStone && p.Width < Fx.FromInt(5)) bad.Add(ll.Id + ": koi stone narrower than 5 (" + D(p.Width) + ")");
+                        if (p.Kind == PlatformKind.LanternLift && (p.Width < Fx.FromInt(2) || p.Width > Fx.FromInt(5))) bad.Add(ll.Id + ": lantern width " + D(p.Width));
+                        if (p.Kind == PlatformKind.LanternLift && p.Amplitude > cfg.PathRun) bad.Add(ll.Id + ": lantern sway too big");
+                        if (p.Kind == PlatformKind.KoiStone && p.Width < Fx.FromInt(2)) bad.Add(ll.Id + ": koi stone narrower than 2 (" + D(p.Width) + ")");
                         if (p.Kind == PlatformKind.SwingPlank)
                         {
-                            if (p.Period != cfg.PlankPeriodTicks) bad.Add(ll.Id + ": plank period " + p.Period);
-                            if (p.Amplitude > cfg.PlankAmplitude) bad.Add(ll.Id + ": plank swing too long");
-                            if (p.Width < Fx.FromInt(3) || p.Width > Fx.FromInt(6)) bad.Add(ll.Id + ": plank width " + D(p.Width));
+                            if (p.Period < cfg.PlankMinPeriodTicks) bad.Add(ll.Id + ": plank period " + p.Period);
+                            if (p.Amplitude * 2 < cfg.MoverMinLane) bad.Add(ll.Id + ": plank swing too short");
+                            if (p.Width < Fx.FromInt(2) || p.Width > Fx.FromInt(6)) bad.Add(ll.Id + ": plank width " + D(p.Width));
                         }
-                        if (p.Kind == PlatformKind.PagodaRidge && (p.Width < F(250) || p.Width > F(450))) bad.Add(ll.Id + ": ridge width " + D(p.Width));
+                        if (p.Kind == PlatformKind.PagodaRidge && (p.Width < F(200) || p.Width > F(450))) bad.Add(ll.Id + ": ridge width " + D(p.Width));
                         if (p.Kind == PlatformKind.MalletSmash)
                         {
-                            if (p.Width < F(450)) bad.Add(ll.Id + ": mallet platform narrower than 4.5 (" + D(p.Width) + ")");
+                            if (p.Width < F(300)) bad.Add(ll.Id + ": mallet platform narrower than 3 (" + D(p.Width) + ")");
                             if (p.X < cfg.ScreenWidth / 2 ? p.Dir != -1 : p.Dir != 1) bad.Add(ll.Id + ": mallet not at the wall end");
                         }
-                        if (p.Kind == PlatformKind.RollingLog && (p.Width != cfg.LogPlatformWidth || p.Period != cfg.LogPeriodTicks)) bad.Add(ll.Id + ": log track " + D(p.Width) + " period " + p.Period);
+                        if (p.Kind == PlatformKind.RollingLog && ((p.Width != cfg.LogPlatformWidth && p.Width != cfg.LogMinWidth) || p.Period != cfg.LogPeriodTicks)) bad.Add(ll.Id + ": log track " + D(p.Width) + " period " + p.Period);
                         if (PlatformKinds.IsRegion5New(p.Kind) && spec.Goal.Type == GoalType.NoWallBounce && p.Kind == PlatformKind.BambooFlick && (p.X < F(150) || p.X > F(850))) { /* fine: the flick goes toward the middle */ }
                     }
                     // gaps next to the rising kinds (a Flick below a lantern keeps its own 2.0 to 2.2 u gap: the flick flight peaks at 2.76 u, and nothing sits above the lantern before it rises)

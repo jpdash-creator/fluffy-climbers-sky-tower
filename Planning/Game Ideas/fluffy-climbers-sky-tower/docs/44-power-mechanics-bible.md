@@ -361,7 +361,7 @@ The level 15 target is Momo's own value of the tier measured with the same fast 
 | Elite | 10 | its single power is off |
 | Legendary | 10 | ONE of its two powers is off |
 
-**Formula** (integer, `Economy/HeroRegionPenalty.cs`): per stat `stat' = stat - round(commonStat * points / 100)`, round half up, never below the Common value of the line. Launch is in tenths. Speed and Control are whole numbers, so a small cut can round to 0 (Speed 9 loses 0 at 5 points, 1 at 7 or 10). The away numbers are NOT meant to equal a lower tier; they are measured and must pass the same Forgiveness Index window as the home numbers (section 13, `HeroPenaltyFinalTableTests`). Momo's table rows away from home: Uncommon 19.8/9/29/78, Rare 20.9/10/30/84, Elite 20.7/10/30/83, Legendary 21.7/10/32/86.
+**Formula** (integer, `Economy/HeroRegionPenalty.cs`): per stat `stat' = stat - round(commonStat * points / 100)`, round half up, never below the Common value of the line. Launch is in tenths. Speed and Control are whole numbers, so a small cut can round to 0 (Speed 9 loses 0 at 5 points, 1 at 7 or 10). The away numbers are NOT meant to equal a lower tier; they are measured and must pass the same Forgiveness Index window as the home numbers (section 13, `HeroPenaltyFinalTableTests`). Momo's table rows away from home: Uncommon 19.8/9/29/78, Rare 20.9/10/30/84, Elite 20.7/10/30/83, Legendary 21.1/10/32/86.
 
 **Legendary power.** The disabled power is drawn ONCE per run from the run seed and the hero id (`HeroRegionPenalty.DisabledPowerIndex`: FNV-1a of the id mixed with the seed, a splitmix32 finaliser, no global RNG): the layout attempt seed for levels, the tower seed for Endless and Time Attack. The run screen intro names it ("Slow Time is off"). The hero's one free use per run is unchanged.
 
@@ -376,38 +376,38 @@ The level 15 target is Momo's own value of the tier measured with the same fast 
 | Uncommon | 20.2 to 21.1 | +5 to +10% | 10 | 30 | +5 to +10% |
 | Rare | 21.7 to 22.1 | +13 to +15% | 10 | 31 | +10 to +15% |
 | Elite | 22.2 to 23.0 | +16 to +20% | 11 | 33 | +15 to +20% |
-| Legendary | 23.6 to 23.7 (legal cap) | +23% | 11 | Momo 35 to 36, other lines 34 to 35 | +20 to +25% |
+| Legendary | 23.0 (one value, owner Final Bugs 4) | +20% | 11 | Momo 35 to 36, other lines 34 to 35 | +20 to +25% |
 
-The other Commons stay -3 to +3 percent of Momo Common (19.2/9/29/77, the anchor), FI 1.00 +- 0.005, no powers. **Forgiveness Index window of every upper tier: mean over all 125 shipped levels in 0.95 to 1.05, at home AND with the region penalty.** Level 15 of Region 1 may be 0.02 further out and no single level more than 0.10 outside the window.
+The other Commons stay -3 to +3 percent of Momo Common (19.2/9/29/77, the anchor), FI 1.00 +- 0.005, no powers. **Forgiveness Index window of every upper tier: mean over all 125 shipped levels in 0.95 to 1.05, at home AND with the region penalty** (one rule for every rarity, `HeroIndex.FiWindowMax` / `FiAwayWindowMax`). Level 15 of Region 1 may be 0.02 further out and no single level more than 0.10 outside the window. Measured on the Final Bugs 4 levels every table row and pool row passes: Legendary at home has mean 1.033 to 1.035, level 15 1.066 to 1.068 and no level above 1.135; away mean 0.952 to 0.955, no level below 0.878.
 
 **Table rows** (launch / speed / control / wall bounce, mean FI over 125 levels; Momo's row is the owner's example; the Common hero is the fixed one):
 
 | Line | Common | Uncommon | Rare | Elite | Legendary |
 |---|---|---|---|---|---|
-| Momo | 19.2/9/29/77 1.000 | 21.1/10/30/83 1.041 (away 1.018) | 21.9/10/31/88 0.963 (away 1.031) | 22.6/11/33/91 0.990 (away 1.021) | 23.6/11/35/94 1.031 (away 0.955) |
-| Capi | 19.2/9/28/75 1.000 | 21.1/10/30/81 1.041 (away 1.018) | 21.9/10/31/86 0.963 (away 1.031) | 22.6/11/33/89 0.990 (away 1.021) | 23.6/11/34/92 1.031 (away 0.952) |
-| Otto | 19.2/9/28/78 1.000 | 21.1/10/30/84 1.041 (away 1.018) | 21.9/10/31/89 0.963 (away 1.031) | 22.6/11/33/92 0.990 (away 1.021) | 23.6/11/34/95 1.031 (away 0.952) |
-| Bonbon | 19.2/9/28/79 1.000 | 21.1/10/30/85 1.041 (away 1.018) | 21.9/10/31/90 0.963 (away 1.031) | 22.6/11/33/93 0.990 (away 1.021) | 23.6/11/34/96 1.031 (away 0.952) |
-| Bao | 19.2/9/28/76 1.000 | 21.1/10/30/82 1.041 (away 1.018) | 21.9/10/31/87 0.963 (away 1.031) | 22.6/11/33/90 0.990 (away 1.021) | 23.6/11/34/93 1.031 (away 0.952) |
+| Momo | 19.2/9/29/77 1.000 | 21.1/10/30/83 1.044 (away 1.014) | 21.9/10/31/88 0.993 (away 1.030) | 22.6/11/33/91 1.016 (away 1.022) | 23.0/11/35/94 1.033 (away 0.954) |
+| Capi | 19.2/9/28/75 1.001 | 21.1/10/30/81 1.044 (away 1.014) | 21.9/10/31/86 0.993 (away 1.030) | 22.6/11/33/89 1.016 (away 1.022) | 23.0/11/34/92 1.035 (away 0.953) |
+| Otto | 19.2/9/28/78 1.001 | 21.1/10/30/84 1.044 (away 1.014) | 21.9/10/31/89 0.993 (away 1.030) | 22.6/11/33/92 1.016 (away 1.022) | 23.0/11/34/95 1.035 (away 0.953) |
+| Bonbon | 19.2/9/28/79 1.000 | 21.1/10/30/85 1.044 (away 1.014) | 21.9/10/31/90 0.993 (away 1.030) | 22.6/11/33/93 1.016 (away 1.022) | 23.0/11/34/96 1.035 (away 0.953) |
+| Bao | 19.2/9/28/76 1.001 | 21.1/10/30/82 1.044 (away 1.014) | 21.9/10/31/87 0.993 (away 1.030) | 22.6/11/33/90 1.016 (away 1.022) | 23.0/11/34/93 1.035 (away 0.953) |
 
 **Whole pools** (every row and variant):
 
 | Rarity | Launch | Speed | Control | Wall bounce | FI home (mean over 125 levels) | FI away |
 |---|---|---|---|---|---|---|
-| Uncommon | 20.2 to 21.1 | 10 | 30 | 79 to 87 | 1.000 to 1.041 | 1.000 to 1.018 |
-| Rare | 21.7 to 22.1 | 10 | 31 | 83 to 91 | 0.952 to 0.972 | 1.021 to 1.041 |
-| Elite | 22.2 to 23.0 | 11 | 33 | 86 to 95 | 0.970 to 1.009 | 1.004 to 1.041 |
-| Legendary | 23.6 to 23.7 | 11 | 34 to 36 | 90 to 99 | 1.029 to 1.034 | 0.952 to 0.959 |
+| Uncommon | 20.2 to 21.1 | 10 | 30 | 79 to 87 | 1.003 to 1.044 | 1.000 to 1.014 |
+| Rare | 21.7 to 22.1 | 10 | 31 | 83 to 91 | 0.985 to 1.000 | 1.021 to 1.044 |
+| Elite | 22.2 to 23.0 | 11 | 33 | 86 to 95 | 0.993 to 1.037 | 1.007 to 1.044 |
+| Legendary | 23.0 | 11 | 34 to 36 | 90 to 99 | 1.033 to 1.035 | 0.952 to 0.955 |
 
 **Pool sizes** (stat rows; times the power combinations of section 14 = distinct copies):
 
 | Line | Uncommon | Rare | Elite | Legendary |
 |---|---|---|---|---|
-| Momo | 50 | 25 (x 6 powers = 150) | 36 (x 6 powers = 216) | 20 (x 15 powers = 300) |
-| Capi | 50 | 20 (x 6 powers = 120) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
-| Otto | 50 | 25 (x 6 powers = 150) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
-| Bonbon | 50 | 25 (x 6 powers = 150) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
-| Bao | 50 | 20 (x 6 powers = 120) | 45 (x 6 powers = 270) | 20 (x 15 powers = 300) |
+| Momo | 50 | 25 (x 6 powers = 150) | 36 (x 6 powers = 216) | 10 (x 15 powers = 150) |
+| Capi | 50 | 20 (x 6 powers = 120) | 45 (x 6 powers = 270) | 10 (x 15 powers = 150) |
+| Otto | 50 | 25 (x 6 powers = 150) | 45 (x 6 powers = 270) | 10 (x 15 powers = 150) |
+| Bonbon | 50 | 25 (x 6 powers = 150) | 45 (x 6 powers = 270) | 10 (x 15 powers = 150) |
+| Bao | 50 | 20 (x 6 powers = 120) | 45 (x 6 powers = 270) | 10 (x 15 powers = 150) |
 
 Stats are never fixed per rarity: every copy (shop, bundle, chest, reward, subscription, prize, merge) rolls its own entry of the pool.
 
@@ -421,7 +421,8 @@ Stats are never fixed per rarity: every copy (shop, bundle, chest, reward, subsc
 
 **Where it is read.** Run: `RunController.BeginRun` applies `HeroRolls.Rolled(spec, Session.HeroVariant)` (the CHOSEN copy). Hero sheet: `HeroSheetData.For` shows `ProgressService.HeroPowers(id, copy)`. Server: `RunReplayer.Replay` uses `HeroRolls.Rolled(hero, s.HeroVariant)`, so the uploaded variant alone fixes stats and powers. The All Heroes catalog only says "1 power, rolled per card".
 
-**Migration.** Save field `heroRollRules` (2 = these rules; 3 since the new stat ranges of 2026-11-28, which re-roll every owned copy once more). A save without it (or a cloud save replacing the data, `ReplaceData`) is re-rolled ONCE on load by `ProgressService.MigrateHeroRolls`: every owned upper-tier copy gets a new roll (tier, line, copy count and card order kept, so the chosen copy stays valid), new counters continue `heroRollCount`, the purchase ledger keeps one roll per bought copy (matched by roll counter, others re-rolled), Reset progress stamps the current rules so ledger rolls are not rolled twice. Redeploy the leaderboard service with this change (pool sizes and the variant meaning changed; old uploads of the previous pool would replay as another hero).
+**Migration.** Save field `heroRollRules` (2 = these rules; 3 since the new stat ranges of 2026-11-28, which re-roll every owned copy once more; 4 since the Legendary launch 23.0 of Final Bugs 4, where a save at 3 re-rolls ONLY its Legendary copies, stats and powers, because only that pool changed). A save without it (or a cloud save replacing the data, `ReplaceData`) is re-rolled ONCE on load by `ProgressService.MigrateHeroRolls`: every owned upper-tier copy gets a new roll (tier, line, copy count and card order kept, so the chosen copy stays valid), new counters continue `heroRollCount`, the purchase ledger keeps one roll per bought copy (matched by roll counter, others re-rolled), Reset progress stamps the current rules so ledger rolls are not rolled twice. Redeploy the leaderboard service with this change (pool sizes and the variant meaning changed; old uploads of the previous pool would replay as another hero).
 
 - 2026-11-23 (owner Final Change 2): powers per tier 0/0/1/1/2 rolled per copy with the stats (section 14); stat bands over the line's Common and FI windows adopted with Momo Common 19.2/9/29/77 and launch floor 18.4, all 25 heroes regenerated (section 13).
 - 2026-11-28 (owner): one range per stat and rarity, FI window 0.95 to 1.05 for every upper tier at home and away, region penalty 7/5/10/10, roll pools hold every passing combination, `heroRollRules` 3, leaderboard rules version 6 (sections 12, 13).
+- Final Bugs 4 (owner): Legendary launch 23.0 for every line (was 23.6 to 23.7; speed, control, wall and penalty unchanged; Legendary pool 10 stat rows per line); the FI window stays 0.95 to 1.05 for every upper tier (a short-lived 1.07 limit for Legendary at home was withdrawn); all FI numbers re-measured on the new levels; `heroRollRules` 4 (sections 12 to 14).
