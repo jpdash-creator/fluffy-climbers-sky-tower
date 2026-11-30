@@ -12,10 +12,10 @@ Estimates are Claude work time and rough (+-50%). "Waiting" = needs an owner ans
 | 5b | Still gameplay background | Done (region 5 softened) | - |
 | 6 | End-to-end tests | Done: Not-ranked box fixed; PlayMode 137/0, EditMode 1086/0, on-demand 26/0 | - |
 | 7 | Laptop run (125 levels, 5 settings, region Common hero) | Done: 1225 of 1225 runs solved | - |
-| 8 | CLAUDE.md, version bump, commit all to origin main, push | In progress | 20 min |
-| 9 | Build APK | Pending | 20 min |
+| 8 | CLAUDE.md, version bump, commit all to origin main, push | Done: pushed 0df4f530 (v0.74); old copies removed | - |
+| 9 | Build APK | Done: v0.74.145 (22:06), not installed (owner installs it) | - |
 
-Total left: about 40 minutes of work.
+All tasks done. Owner steps: redeploy the leaderboard service, Firestore simVersions [7] and maxRevives 500, legal review, phone playtest.
 
 ## Owner decisions (2026-11-30)
 - Revive (ad and gem) on every game-over pop-up in every mode EXCEPT One Life levels (server rules must change).
