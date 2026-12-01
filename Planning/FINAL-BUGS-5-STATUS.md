@@ -12,9 +12,9 @@ Estimates are Claude work time and rough (+-50%). "Waiting" = needs an owner ans
 | 6 | Code the behaviour changes | Done | - |
 | 7 | Regeneration and hero check | Done: simulation 1027/1027, hero stats unchanged | - |
 | 8 | Final checks | Done: hero bot 79,500/79,500 home and away; laptop run 1224/1225 (lvl_002_12 Insane with Capi: owner ships and playtests) | - |
-| 9 | Commit, push, build APK | Running | 20 min |
+| 9 | Commit, push, build APK | Done: v0.75.146 (2026-12-02 00:03), not installed (owner installs it) | - |
 
-Total left: about 20 minutes.
+All tasks done. Owner steps: phone playtest (incl. region 2 level 12 on Insane with Capi), redeploy the leaderboard service, Firestore simVersions [8] and maxRevives 500, legal review.
 Level targets and decisions: `Planning/FINAL-BUGS-5-TABLE.md`.
 
 ## Owner decisions (Final Bug 5)
