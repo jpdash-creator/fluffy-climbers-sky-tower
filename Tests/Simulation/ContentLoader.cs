@@ -73,6 +73,11 @@ namespace FluffyClimbers.Simulation.Tests
             s.GapMinCenti = (int)Math.Round(l.GetProperty("gapMin").GetDouble() * 100);
             s.GapMaxCenti = (int)Math.Round(l.GetProperty("gapMax").GetDouble() * 100);
             s.OffsetPercent = l.GetProperty("offsetPercent").GetInt32();
+            JsonElement v;
+            if (l.TryGetProperty("gapMid", out v)) s.GapMidCenti = (int)Math.Round(v.GetDouble() * 100);
+            if (l.TryGetProperty("specialPercent", out v)) s.SpecialPercent = v.GetInt32();
+            if (l.TryGetProperty("liftPercent", out v)) s.LiftPercent = v.GetInt32();
+            if (l.TryGetProperty("maxGongs", out v)) s.MaxGongs = v.GetInt32();
             JsonElement w = l.GetProperty("widthPercent");
             s.Weight2 = w[0].GetInt32(); s.Weight3 = w[1].GetInt32(); s.Weight4 = w[2].GetInt32(); s.Weight6 = w[3].GetInt32();
             return s;

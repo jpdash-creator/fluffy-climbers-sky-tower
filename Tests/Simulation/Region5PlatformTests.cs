@@ -303,22 +303,22 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void MalletSmash_SmashesOnItsCycleOnTheTwoUnitZoneAndHopsAStandingPlayerInward()
         {
-            // owner 2026-11-30: faster (1.8 s) and bigger (2 u zone)
+            // cycle 129 ticks, smash at 51, down until 94, 1.8 u zone (SimConfig)
             SimConfig cfg = new SimConfig();
             Sim sim = World(Start(), P(1, 1, PlatformKind.MalletSmash, 500, 300, 450, dir: 1, phase: 0));
-            Assert.Equal(108, cfg.MalletCycleTicks);
-            Assert.False(sim.MalletSmashing(1, 41));
-            Assert.True(sim.MalletSmashing(1, 42));
+            Assert.Equal(129, cfg.MalletCycleTicks);
+            Assert.False(sim.MalletSmashing(1, 50));
             Assert.True(sim.MalletSmashing(1, 51));
-            Assert.False(sim.MalletSmashing(1, 52));
-            Assert.True(sim.MalletSmashing(1, 108 + 45));      // global cycle
-            Assert.True(sim.MalletDown(1, 60) && !sim.MalletDown(1, 20) && !sim.MalletDown(1, 90));
-            Assert.True(!sim.MalletActive(1, 41) && sim.MalletActive(1, 42) && sim.MalletActive(1, 77) && !sim.MalletActive(1, 78));
+            Assert.True(sim.MalletSmashing(1, 60));
+            Assert.False(sim.MalletSmashing(1, 61));
+            Assert.True(sim.MalletSmashing(1, 129 + 55));      // global cycle
+            Assert.True(sim.MalletDown(1, 70) && !sim.MalletDown(1, 20) && !sim.MalletDown(1, 100));
+            Assert.True(!sim.MalletActive(1, 50) && sim.MalletActive(1, 51) && sim.MalletActive(1, 93) && !sim.MalletActive(1, 94));
             Assert.True(sim.InMalletZone(sim.Platforms[1], F(640)));
             Assert.False(sim.InMalletZone(sim.Platforms[1], F(510)));
             Assert.False(sim.InMalletZone(sim.Platforms[1], F(300)));
             Assert.True(sim.InMalletZone(sim.Platforms[1], F(740)), "the zone reaches past the end: the rim is part of it");
-            SimState s = Stand(sim, 1, 640, tick: 41);
+            SimState s = Stand(sim, 1, 640, tick: 50);
             sim.Step(ref s, 0);
             Assert.False(s.Grounded);
             Assert.Equal(1, s.Bumps);
@@ -328,26 +328,26 @@ namespace FluffyClimbers.Simulation.Tests
             double x0 = D(s.X);
             for (int t = 0; t < 60 && !s.Grounded; t++) { sim.Step(ref s, 0); peak = Math.Max(peak, D(s.Y)); }
             Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.InRange(peak - 3.0, 0.65, 0.75);
-            Assert.InRange(x0 - D(s.X), 2.7, 3.3);
+            Assert.InRange(peak - 3.0, 0.70, 0.82);
+            Assert.InRange(x0 - D(s.X), 2.8, 3.4);
             Assert.False(s.Dead);
             Assert.Equal(1, s.Bumps);
-            SimState safe = Stand(sim, 1, 400, tick: 41);
+            SimState safe = Stand(sim, 1, 400, tick: 50);
             Steps(sim, ref safe, 20);
             Assert.True(safe.Grounded && safe.Bumps == 0);
             SimState early = Stand(sim, 1, 640, tick: 2);
-            Steps(sim, ref early, 38);
+            Steps(sim, ref early, 47);
             Assert.True(early.Grounded && early.Bumps == 0, "the mallet is still rising: it is not a hit");
-            SimState late = Stand(sim, 1, 640, tick: 78);
+            SimState late = Stand(sim, 1, 640, tick: 94);
             Steps(sim, ref late, 38);
             Assert.True(late.Grounded && late.Bumps == 0, "the mallet has lifted again");
-            SimState drop = Drop(sim, 1, 640, 40, tick: 40);
+            SimState drop = Drop(sim, 1, 640, 40, tick: 49);
             drop.Vy = -F(5, 100);
             for (int t = 0; t < 30 && drop.Bumps == 0 && !drop.Grounded; t++) sim.Step(ref drop, 0);
             Assert.Equal(1, drop.Bumps);
             Assert.Equal(0, drop.Row);
             Sim mirror = World(Start(), P(1, 1, PlatformKind.MalletSmash, 500, 300, 450, dir: -1, phase: 0));
-            SimState m = Stand(mirror, 1, 360, tick: 41);
+            SimState m = Stand(mirror, 1, 360, tick: 50);
             mirror.Step(ref m, 0);
             Assert.Equal(cfg.MalletKnockVx.Raw, m.Vx.Raw);
             Assert.True(PlatformKinds.IsHazardType(PlatformKind.MalletSmash));
@@ -357,15 +357,15 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 5.7 Rolling Log
 
         [Fact]
-        public void RollingLog_RollsAlongTheTrackAt2Point4UnitsPerSecondAndBumpsOnTouchButNotWhenJumpedOver()
+        public void RollingLog_RollsAlongTheTrackAndBumpsOnTouchButNotWhenJumpedOver()
         {
             SimConfig cfg = new SimConfig();
-            Sim sim = World(Start(), P(1, 1, PlatformKind.RollingLog, 500, 300, 500, phase: 0, period: 140));
-            // triangle wave over the 3.5 u the log travels (its 1.5 u width stays on the 5 u track), 70 ticks one way (owner 2026-11-30: faster and bigger)
-            Assert.InRange(D(sim.LogX(1, 0)), 3.24, 3.26);
-            Assert.InRange(D(sim.LogX(1, 70)), 6.74, 6.76);
-            Assert.InRange(D(sim.LogX(1, 140)), 3.24, 3.26);
-            Assert.InRange(D(sim.LogX(1, 10)) - D(sim.LogX(1, 9)), 0.049, 0.051);   // 0.05 u per tick = 3 u/s
+            Sim sim = World(Start(), P(1, 1, PlatformKind.RollingLog, 500, 300, 500, phase: 0, period: 164));
+            // triangle wave over the 3.65 u the log travels (its 1.35 u width stays on the 5 u track), 82 ticks one way
+            Assert.InRange(D(sim.LogX(1, 0)), 3.16, 3.19);
+            Assert.InRange(D(sim.LogX(1, 82)), 6.81, 6.84);
+            Assert.InRange(D(sim.LogX(1, 164)), 3.16, 3.19);
+            Assert.InRange(D(sim.LogX(1, 10)) - D(sim.LogX(1, 9)), 0.043, 0.046);
             // the log runs into a standing player: up 1.0 u, 2 u toward the middle of the platform, invulnerable
             SimState s = Stand(sim, 1, 480, tick: 0);   // the log (3.25 + 0.05 t) reaches x = 4.8 - 1.15 at t = 8
             int hit = -1;
@@ -397,15 +397,15 @@ namespace FluffyClimbers.Simulation.Tests
         public void MalletSmash_ActsForTheWholePaintedDownPoseNotJustTheFirst10Ticks()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.MalletSmash, 500, 300, 450, dir: 1, phase: 0));
-            // standing in the zone while the mallet lies on the slab (ticks 42 to 77 of the cycle): hopped
-            foreach (int tick in new[] { 41, 55, 70, 76 })
+            // standing in the zone while the mallet lies on the slab (ticks 51 to 93 of the cycle): hopped
+            foreach (int tick in new[] { 50, 65, 80, 92 })
             {
                 SimState s = Stand(sim, 1, 640, tick: tick);
                 Steps(sim, ref s, 2);
                 Assert.Equal(1, s.Bumps);
             }
             // landing on it while it lies there is no landing either
-            SimState drop = Drop(sim, 1, 640, 40, tick: 60);
+            SimState drop = Drop(sim, 1, 640, 40, tick: 70);
             drop.Vy = -F(5, 100);
             for (int t = 0; t < 30 && drop.Bumps == 0 && !drop.Grounded; t++) sim.Step(ref drop, 0);
             Assert.Equal(1, drop.Bumps);
@@ -702,8 +702,11 @@ namespace FluffyClimbers.Simulation.Tests
                         || p.Kind == PlatformKind.BounceCap || p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.Sticky || p.Kind == PlatformKind.Slippery, ll.Id + " has " + p.Kind);
         }
 
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+
         [Fact]
-        public void Region5SpecialShareFollowsTheDoc25RampAndLevel1HasNoHazardTypes()
+        public void Region5SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Region5();
@@ -725,10 +728,10 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     sum += special * 100.0 / d.Rows;
                 }
-                double mean = (cfg.RampLowPercent[idx] + cfg.RampHighPercent[idx]) / 2.0;
+                double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
-                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (ramp mean " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 8, mean + 2);
+                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
+                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 

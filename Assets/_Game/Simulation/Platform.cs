@@ -41,7 +41,7 @@ namespace FluffyClimbers.Simulation
         OrbitCap = 19,
         /// <summary>Dizzy Spores (hazard type): landing locks left/right input for SimConfig.DizzyLockTicks (controls are never inverted; jumping stays possible).</summary>
         DizzySpores = 20,
-        /// <summary>Spore Pop (hazard type): swells SporePopTicks after the landing, then flings the player up and toward Platform.Dir if still on it; flat for SporePopFlatTicks.</summary>
+        /// <summary>Spore Pop (hazard type): pops by itself every SporePopCycleTicks and flings a standing player up and toward Platform.Dir; swells before, flat after.</summary>
         SporePop = 21,
 
         // ---- Region 3 (Sunny Beach) special platforms (doc 30 section 4); values are stable, the art catalog looks them up by kind ----
@@ -103,15 +103,15 @@ namespace FluffyClimbers.Simulation
         SeaFoamPad = 53,
 
         // ---- Final Change 6: new Region 1 (Meadow Springs) kinds, ids 44 and 45 (owner-approved 2026-11-25); ids 43 and 46 are UNUSED (Glowworm Relay and Silk Snare Web were removed 2026-11-26, never shipped); values are stable ----
-        /// <summary>Dragonfly Dart (hazard type, carries you): DartDelayTicks after a landing the platform darts Platform.Amplitude sideways along Platform.Dir (away from the next platform) at DartSpeed, pauses DartPauseTicks, then glides back at DartBackSpeed; it carries the player. Never kills.</summary>
+        /// <summary>Dragonfly Dart (hazard type, carries you): on its own clock it darts Platform.Amplitude along Platform.Dir and back at DartSpeed with a rest at both ends. Never kills.</summary>
         DragonflyDart = 44,
-        /// <summary>Dewdrop Mirror Leaf (demanding, mirrored to the hero): while the hero is airborne within MirrorRange it slides to the opposite side of its home x from him (factor Platform.Period percent, limit Platform.Amplitude, at most MirrorSpeed); it freezes while he stands on it and MirrorFreezeTicks after. Controls are never changed.</summary>
+        /// <summary>Dewdrop Mirror Leaf (demanding): dash and stop to random targets across Platform.Amplitude either side of its home (Movers.WanderTarget). Controls are never changed.</summary>
         DewdropMirrorLeaf = 45,
         /// <summary>
-        /// Clover Swap (demanding, timed pair; owner-approved 2026-11-26, replaces the removed Glowworm Relay and Silk Snare Web): TWO clover-leaf slabs on one row (two Platform entries, Platform.Phase 0 = the left member, 1 = the right one,
-        /// same row and Y, same width 2, 3 or 4 u, both homes inside the walls; Platform.Amplitude = the distance between the two homes). On the GLOBAL clock (CloverSwapPeriodTicks, 300 = 5 s) the members exchange their x positions:
-        /// the last CloverSwapTelegraphTicks + CloverSwapSlideTicks of every period show the 'swap' pose, the slide itself takes CloverSwapSlideTicks (smoothstep); then they stay calm. A hero standing on a member rides it.
-        /// Never a hazard, never kills. A pure function of the tick and the platform data (Sim.PlatformX).
+        /// <summary>
+        /// Clover Swap (demanding, timed pair): TWO clover-leaf slabs on one row (two Platform entries, Platform.Phase 0 = the left member, 1 = the right one, same Y and width 2, 3 or 4 u, both homes inside the walls;
+        /// Platform.Amplitude = the distance between the homes). On the global clock they exchange places without a pause, 2 s per swap, passing through each other on the row. A hero on a member rides it.
+        /// A clover without a partner (Mode = Circle) slides left and right on its row (Amplitude 1.2 u to the whole free row, Period in proportion). Never kills.
         /// </summary>
         CloverSwap = 62,
         // Pollen Puff (63) was REMOVED 2026-11-26 (owner Final Bugs 1, never shipped): the id stays unused.
@@ -123,7 +123,7 @@ namespace FluffyClimbers.Simulation
         ToriiLintel = 59,
         /// <summary>Incense Mist Bank (hazard type, air zone): in the column above the burner (MistHalfWidth either side, MistHeight high) an airborne player loses MistDragPercent of the horizontal speed per tick and the air steering is halved. Never inverted, never kills.</summary>
         IncenseMistBank = 60,
-        /// <summary>Water Bamboo Tipper (hazard type, dwell tip): standing on it for TipperFillTicks tips the spout and carries the player TipperCarryTicks along Platform.Dir (toward the middle, never off the slab); leaving before it tips resets the fill.</summary>
+        /// <summary>Water Bamboo Tipper (hazard type): its own fill / tip / right cycle; while tipped a standing player is carried along Platform.Dir (toward the middle, never off the slab).</summary>
         WaterBambooTipper = 61,
 
         // ---- Final Change 6: new Region 4 (Candy Canyon) kinds, ids 54 to 57 (owner-approved 2026-11-25); values are stable ----
@@ -144,9 +144,58 @@ namespace FluffyClimbers.Simulation
         // Spore Funnel (49) was REMOVED 2026-11-26 (owner Final Bugs 1, never shipped): the id stays unused.
     }
 
+    /// <summary>
+    /// The mix categories of the platform kinds (owner 2026-12-01): the special share of a level is split equally between the categories its region and level allow.
+    /// Used by the planner only; adjacency and bot rules keep using IsHazardType, IsLaunch and IsDemanding.
+    /// </summary>
+    public enum PlatformCategory
+    {
+        /// <summary>The plain painted platform.</summary>
+        Regular = 0,
+        Helper = 1,
+        Launch = 2,
+        Demanding = 3,
+        Hazard = 4,
+        Others = 5
+    }
+
     /// <summary>Static helpers that classify platform kinds (used by the builder, the endless tower, the bot and the view).</summary>
     public static class PlatformKinds
     {
+        public const int CategoryCount = 6;
+
+        /// <summary>The one category of a kind. Others = the everyday kinds (crumble, moving, vanishing, sticky, slippery) and the air-zone kinds.</summary>
+        public static PlatformCategory CategoryOf(PlatformKind k)
+        {
+            switch (k)
+            {
+                case PlatformKind.Normal:
+                    return PlatformCategory.Regular;
+                case PlatformKind.Moving:
+                case PlatformKind.Crumble:
+                case PlatformKind.Vanishing:
+                case PlatformKind.Sticky:
+                case PlatformKind.Slippery:
+                case PlatformKind.FizzVent:
+                case PlatformKind.PinwheelGust:
+                case PlatformKind.CaramelMagnet:
+                case PlatformKind.SourSprinklerCannon:
+                case PlatformKind.FogPuffDrift:
+                case PlatformKind.IncenseMistBank:
+                    return PlatformCategory.Others;
+                case PlatformKind.Bounce:
+                case PlatformKind.BounceCap:
+                case PlatformKind.Dandelion:
+                case PlatformKind.ClamShellPad:
+                case PlatformKind.BambooFlick:
+                case PlatformKind.MoonJellyChain:
+                    return PlatformCategory.Launch;
+                default:
+                    if (IsDemanding(k)) return PlatformCategory.Demanding;   // before the hazard test: the Dewdrop Mirror Leaf is both
+                    return IsHazardType(k) ? PlatformCategory.Hazard : PlatformCategory.Helper;
+            }
+        }
+
         /// <summary>Hazard-type new platforms: they cost the player something when misused (never a death).</summary>
         public static bool IsHazardType(PlatformKind k)
         {
@@ -247,7 +296,8 @@ namespace FluffyClimbers.Simulation
                 || k == PlatformKind.FogPuffDrift
                 || k == PlatformKind.SplittingPier   // Final Change 6, region 3: 240-tick cycle (own bot time bucket)
                 || k == PlatformKind.DragonflyDart   // Final Change 6, region 1: dart episode (own bot time bucket)
-                || k == PlatformKind.CloverSwap   // 2026-11-26, region 1: the global 300-tick swap clock (own bot time bucket)
+                || k == PlatformKind.CloverSwap   // 2026-11-26, region 1: the global swap clock (own bot time bucket)
+                || k == PlatformKind.KelpTangle || k == PlatformKind.WaterBambooTipper   // 2026-12-01: the kelp drifts, the tipper cycles by itself
                 // owner 2026-11-30: these move or change all the time too
                 || k == PlatformKind.SurfBoostWave || k == PlatformKind.SinkingRaft || k == PlatformKind.SquishCap || k == PlatformKind.BambooFlick || k == PlatformKind.JellyWobble
                 || k == PlatformKind.PrayerScrollRunner || k == PlatformKind.TeeterCap || k == PlatformKind.DewdropMirrorLeaf

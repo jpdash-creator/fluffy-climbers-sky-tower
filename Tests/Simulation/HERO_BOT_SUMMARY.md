@@ -1,19 +1,19 @@
 # Hero bot proof: every hero on every level
 
-25 heroes x 125 levels = 3125 runs; solved 3125, failed 0. Total time 0.2 min.
+636 heroes x 125 levels = 79500 runs; solved 79500, failed 0. Total time 10.8 min.
 
 | region | runs | solved | failed |
 |---|---|---|---|
-| 1 | 625 | 625 | 0 |
-| 2 | 625 | 625 | 0 |
-| 3 | 625 | 625 | 0 |
-| 4 | 625 | 625 | 0 |
-| 5 | 625 | 625 | 0 |
+| 1 | 15900 | 15900 | 0 |
+| 2 | 15900 | 15900 | 0 |
+| 3 | 15900 | 15900 | 0 |
+| 4 | 15900 | 15900 | 0 |
+| 5 | 15900 | 15900 | 0 |
 
 | rarity | runs | solved | failed |
 |---|---|---|---|
 | Common | 625 | 625 | 0 |
-| Uncommon | 625 | 625 | 0 |
-| Rare | 625 | 625 | 0 |
-| Elite | 625 | 625 | 0 |
-| Legendary | 625 | 625 | 0 |
+| Uncommon | 31250 | 31250 | 0 |
+| Rare | 14375 | 14375 | 0 |
+| Elite | 27000 | 27000 | 0 |
+| Legendary | 6250 | 6250 | 0 |

@@ -210,7 +210,7 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ 4.5 Taffy Stretch
 
-        private static Sim TaffySim(int phase, int period = 270)
+        private static Sim TaffySim(int phase, int period = 150)
         {
             return World(Start(), P(1, 1, PlatformKind.TaffyStretch, 500, 300, 240, period: period, phase: phase, ampHundredths: 140));
         }
@@ -229,7 +229,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void TaffyStretch_BreathesBetweenTheNarrowWidthAndItsOwnStretchOnAnEasedWaveWithItsOwnPeriodAndStretchPerPlatform()
         {
             SimConfig cfg = new SimConfig();
-            Assert.Equal(270, cfg.TaffyPeriodTicks);
+            Assert.Equal(150, cfg.TaffyPeriodTicks);
             Assert.Equal(F(240).Raw, TaffySim(0).WidthAt(1, 0).Raw);   // phase 0 starts narrow
             HashSet<int> periods = new HashSet<int>(), stretches = new HashSet<int>();
             for (int phase = 0; phase < 270; phase += 7)
@@ -238,7 +238,7 @@ namespace FluffyClimbers.Simulation.Tests
                 int period = s.TaffyPeriodOf(in s.Platforms[1]);
                 int pct = s.TaffyStretchPercentOf(in s.Platforms[1]);
                 periods.Add(period); stretches.Add(pct);
-                Assert.InRange(period, 270 * 70 / 100 - 2, 270 * 130 / 100 + 1);
+                Assert.InRange(period, 150 * 70 / 100 - 2, 150 * 130 / 100 + 1);   // 1.75 to 3.25 s
                 Assert.Equal(0, period % 2);
                 Assert.InRange(pct, 70, 100);
                 double minW = 99, maxW = 0, maxStep = 0;
@@ -251,7 +251,7 @@ namespace FluffyClimbers.Simulation.Tests
                 }
                 Assert.InRange(minW, 2.39, 2.41);
                 Assert.InRange(maxW, 2.4 + 2.8 * pct / 100.0 - 0.01, 2.4 + 2.8 * pct / 100.0 + 0.01);   // reaches its own stretch, never beyond 5.2
-                Assert.True(maxStep < 0.06, "eased: the width never jumps (" + maxStep + ")");
+                Assert.True(maxStep < 0.09, "eased: the width never jumps (" + maxStep + ")");
             }
             Assert.True(periods.Count >= 8, "every taffy has its own rhythm: " + periods.Count + " distinct periods");
             Assert.True(stretches.Count >= 8, "every taffy has its own stretch: " + stretches.Count);
@@ -338,7 +338,7 @@ namespace FluffyClimbers.Simulation.Tests
                 int fellAfter = -1;
                 for (int t = 1; t <= 70 && fellAfter < 0; t++) { sim.Step(ref edge, 0); if (!edge.Grounded) fellAfter = t; }
                 if (snaps) Assert.InRange(fellAfter, 20, 70);   // the snap closed the edge under him (1.45 u narrow limit)
-                else Assert.Equal(-1, fellAfter);               // a calm taffy narrows slowly: still wide enough
+                else Assert.True(fellAfter < 0 || fellAfter >= 35, "a calm taffy only narrows with its breathing: " + fellAfter);   // 2026-12-01: it breathes twice as fast
                 // standing in the middle survives every snap
                 SimState mid = Drop(sim, 1, 500, 100, tick: tw);
                 StepUntilGrounded(sim, ref mid, 1, 60);
@@ -434,23 +434,23 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 4.7 Pinwheel Gust
 
         [Fact]
-        public void PinwheelGust_PushesAirbornePlayersInTheColumnThreeUnitsPerSecondAlongDirAndNoOneElse()
+        public void PinwheelGust_PushesAirbornePlayersInTheColumnAlongDirAndNoOneElse()
         {
             SimConfig cfg = new SimConfig();
             Assert.True(PlatformKinds.IsHazardType(PlatformKind.PinwheelGust));
             Sim gust = World(Start(), P(1, 1, PlatformKind.PinwheelGust, 500, 300, 300, dir: 1));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 300));
-            // inside the 2.0 u wide, 3.5 u high column
+            // inside the 2.8 u wide, 3.5 u high column
             SimState a = Drop(gust, 1, 500, 340), b = Drop(plain, 1, 500, 340);
             Steps(gust, ref a, 10); Steps(plain, ref b, 10);
-            Assert.InRange(D(a.X) - D(b.X), 0.70, 0.80);   // 4.5 u/s for 10 ticks (owner 2026-11-30: stronger)
+            Assert.InRange(D(a.X) - D(b.X), 1.03, 1.13);   // 6.5 u/s for 10 ticks (owner 2026-12-01)
             // mirrored Dir
             Sim gustL = World(Start(), P(1, 1, PlatformKind.PinwheelGust, 500, 300, 300, dir: -1));
             SimState c = Drop(gustL, 1, 500, 340);
             Steps(gustL, ref c, 10);
-            Assert.InRange(D(b.X) - D(c.X), 0.70, 0.80);
-            // outside the column sideways (more than 1.0 u from the centre) and above 3.5 u: no push
-            SimState outSide = Drop(gust, 1, 500 + 110, 340), outPlain = Drop(plain, 1, 500 + 110, 340);
+            Assert.InRange(D(b.X) - D(c.X), 1.03, 1.13);
+            // outside the column sideways (more than 1.4 u from the centre) and above 3.5 u: no push
+            SimState outSide = Drop(gust, 1, 500 + 150, 340), outPlain = Drop(plain, 1, 500 + 150, 340);
             Steps(gust, ref outSide, 5); Steps(plain, ref outPlain, 5);
             Assert.Equal(outPlain.X.Raw, outSide.X.Raw);
             SimState above = Drop(gust, 1, 550, 380), abovePlain = Drop(plain, 1, 550, 380);
@@ -636,8 +636,11 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.False(PlatformKinds.IsRegion1New(p.Kind) || PlatformKinds.IsRegion2New(p.Kind) || PlatformKinds.IsRegion3New(p.Kind) || p.Kind == PlatformKind.BounceCap || p.Kind == PlatformKind.Moving || p.Kind == PlatformKind.Vanishing || p.Kind == PlatformKind.Bounce, ll.Id + " has " + p.Kind);
         }
 
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+
         [Fact]
-        public void Region4SpecialShareFollowsTheDoc25RampAndLevel1HasNoHazardTypes()
+        public void Region4SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Region4();
@@ -659,10 +662,10 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     sum += special * 100.0 / d.Rows;
                 }
-                double mean = (cfg.RampLowPercent[idx] + cfg.RampHighPercent[idx]) / 2.0;
+                double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
-                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (ramp mean " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 8, mean + 2);
+                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
+                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 

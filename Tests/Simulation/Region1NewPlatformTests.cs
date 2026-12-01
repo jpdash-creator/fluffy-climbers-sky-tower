@@ -128,30 +128,31 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Dragonfly Dart
 
         [Fact]
-        public void Dart_BuzzesDartsAndGlidesBackForEverCarryingTheHero()
+        public void Dart_DartsBothWaysFastWithRestsForEverCarryingTheHero()
         {
-            // owner 2026-11-30: a fast dart and a normal glide back, on the world clock, over and over
+            // owner 2026-12-01: 12 u/s both ways, 0.5 s rest at the ends
             Sim sim = World(Start(), P(1, 1, PlatformKind.DragonflyDart, 300, 300, 400, dir: 1, ampHundredths: 240));
             SimState s = Drop(sim, 1, 300, 10);
             FallUntilGrounded(sim, ref s);
-            Assert.True(s.Grounded && s.Tick < 24);
-            Assert.Equal(24, sim.DartOutTicks(in sim.Platforms[1]));
-            Assert.Equal(72, sim.DartBackTicks(in sim.Platforms[1]));
+            Assert.True(s.Grounded && s.Tick < 30);
+            Assert.Equal(12, sim.DartOutTicks(in sim.Platforms[1]));
+            Assert.Equal(12, sim.DartBackTicks(in sim.Platforms[1]));
             int cycle = sim.DartTotalTicks(in sim.Platforms[1]);
-            Assert.Equal(24 + 24 + 72, cycle);
+            Assert.Equal(30 + 12 + 30 + 12, cycle);
             for (int round = 0; round < 2; round++)
             {
                 int t0 = round * cycle;
-                while (s.Tick < t0 + 20) sim.Step(ref s, 0);
+                while (s.Tick < t0 + 28) sim.Step(ref s, 0);
                 Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 2.999, 3.001);
                 Assert.Equal(1, sim.DartPhase(1, s.Tick, s.CrumbleTick));
-                while (s.Tick < t0 + 47) sim.Step(ref s, 0);
+                while (s.Tick < t0 + 55) sim.Step(ref s, 0);
                 Assert.True(s.Grounded && s.GroundId == 1);
+                Assert.Equal(3, sim.DartPhase(1, s.Tick, s.CrumbleTick));
                 Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 5.39, 5.41);   // the far end
                 Assert.InRange(D(s.X), 5.3, 5.5);
-                while (s.Tick < t0 + 48 + 36) sim.Step(ref s, 0);
+                while (s.Tick < t0 + 72 + 5) sim.Step(ref s, 0);
                 Assert.Equal(4, sim.DartPhase(1, s.Tick, s.CrumbleTick));
-                Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 4.1, 4.3);     // half way back at 2 u/s
+                Assert.InRange(D(sim.PlatformX(1, s.Tick, s.CrumbleTick)), 4.0, 4.4);     // half way back
             }
             Assert.True(s.Grounded && s.GroundId == 1 && !s.Dead);
         }
@@ -198,30 +199,31 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ Dewdrop Mirror Leaf
 
-        // owner 2026-11-30: the crystal ball no longer mirrors the hero; it wanders to random targets across its row with a changing speed, deterministically, also while stood on.
+        // owner 2026-12-01: dash and stop (0.3 s dash of 1.5 to 3 u, 0.4 s stop) to random targets across its row, deterministically, also while stood on.
         private static Sim WanderWorld(int phase = 12345)
         {
-            return World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 500, 300, 400, phase: phase, period: 108, ampHundredths: 300));
+            return World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 500, 300, 400, phase: phase, period: 42, ampHundredths: 300));
         }
 
         [Fact]
-        public void CrystalBall_WandersOverItsWholeLaneWithAChangingSpeedAndNeverStops()
+        public void CrystalBall_DashesAndStopsOverItsLane()
         {
             Sim a = WanderWorld(), b = WanderWorld();
             double min = 99, max = -99, fastest = 0;
-            List<double> legSpeeds = new List<double>();
-            for (int t = 0; t < 108 * 60; t++)
+            int still = 0, ticks = 42 * 96;
+            for (int t = 0; t < ticks; t++)
             {
                 double x = D(a.PlatformX(1, t));
                 Assert.Equal(x, D(b.PlatformX(1, t)));   // deterministic
                 Assert.InRange(x, 1.999, 8.001);         // 4 u wide inside a lane of 3 u either side
                 min = Math.Min(min, x); max = Math.Max(max, x);
-                fastest = Math.Max(fastest, Math.Abs(D(a.PlatformX(1, t + 1)) - x) * 60);
-                if (t % 108 == 54) legSpeeds.Add(Math.Abs(D(a.PlatformX(1, t + 1)) - x) * 60);
+                double v = Math.Abs(D(a.PlatformX(1, t + 1)) - x) * 60;
+                fastest = Math.Max(fastest, v);
+                if (v < 0.001) still++;
             }
-            Assert.True(min < 2.4 && max > 7.6, "covers the lane: " + min + " to " + max);
-            Assert.InRange(fastest, 1.0, 9.0);   // never faster than the hero can run
-            Assert.True(legSpeeds.Max() - legSpeeds.Min() > 1.0, "the speed changes from leg to leg");
+            Assert.True(max - min > 3.0, "covers the lane: " + min + " to " + max);
+            Assert.InRange(fastest, 5.0, 10.05);   // 1.5 to 3 u in 0.3 s
+            Assert.InRange(still * 100 / ticks, 54, 60);   // 24 of every 42 ticks it stands
         }
 
         [Fact]

@@ -16,6 +16,14 @@ namespace FluffyClimbers.Gameplay
     public sealed class SpecialPlatformFx
     {
         const int OverlayOrder = 3;   // above the platform (0), below pickups (5), gongs (6) and the player (10)
+        /// <summary>Drawn tilt of the Seesaw Leaf, degrees (owner 2026-12-01); RunView lowers or lifts the hero standing on it to match.</summary>
+        public const float SeesawTiltDegrees = 15f;
+        /// <summary>Pinwheel Gust wheel: turns per second (owner 2026-12-01: 0.5, so 3 blade passes a second); no turning with reduced motion.</summary>
+        public const float PinwheelTurnsPerSecond = 0.5f;
+        /// <summary>Width of the Caramel Magnet icon, world units.</summary>
+        public const float MagnetIconWidth = 1.6f;
+        /// <summary>Hub of the pinwheel in the painted w2 / w3 / w4 pieces: pixels right of the piece centre and above its walking surface (printed by Tools/art_pipeline/bake_pinwheel_wheel.py).</summary>
+        static readonly Vector2[] PinwheelHubPx = { new Vector2(-9f, 121.5f), new Vector2(-18.5f, 121.5f), new Vector2(-29f, 121.5f) };
 
         readonly SpriteFactory make;
         readonly bool reduced;
@@ -33,6 +41,7 @@ namespace FluffyClimbers.Gameplay
         int fc6Region = -1;
         RegionArt regionArt;
         Sprite[] alt = new Sprite[0];   // second animation frame of the overlay of platform i (null = none)
+        SpriteRenderer[] cloudMid = new SpriteRenderer[0], cloudTop = new SpriteRenderer[0];   // the two more layers of a fog / mist cloud (it fills its whole zone)
 
         public SpecialPlatformFx(SpriteFactory factory, bool reducedMotion)
         {
@@ -51,6 +60,9 @@ namespace FluffyClimbers.Gameplay
             if (all != null) for (int k = 0; k < all.Length; k++) fc6[all[k].name] = all[k];
         }
 
+        /// <summary>True when the region has the cut pinwheel wheel (then the platform shows the base without it).</summary>
+        public bool HasPinwheelWheel { get { return fc6.ContainsKey("pinwheel_wheel"); } }
+
         Sprite Part(string name)
         {
             Sprite sp;
@@ -68,7 +80,8 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.DragonflyDart: second = Part("dragonfly_buzz"); return Part("dragonfly_perched");
                 case PlatformKind.FogPuffDrift: return Part("spore_cloud_" + (1 + p.Id % 3));
                 case PlatformKind.SeaFoamPad: second = Part("foam_heap_2"); return Part("foam_heap_1");
-                case PlatformKind.CaramelMagnet: second = Part("magnet_pulse"); return Part("magnet_idle");
+                case PlatformKind.CaramelMagnet: return Part("magnet_idle");
+                case PlatformKind.PinwheelGust: return Part("pinwheel_wheel");
                 case PlatformKind.SourSprinklerCannon: second = Part("sour_burst_b"); return Part("sour_burst_a");
                 case PlatformKind.ToriiLintel: return Part("torii");
                 case PlatformKind.IncenseMistBank: second = Part("incense_mist_b"); return Part("incense_mist_a");
@@ -182,6 +195,7 @@ namespace FluffyClimbers.Gameplay
         public void Resize(int n)
         {
             if (parts.Length < n) System.Array.Resize(ref parts, n);
+            if (cloudMid.Length < n) { System.Array.Resize(ref cloudMid, n); System.Array.Resize(ref cloudTop, n); }
             if (painted.Length < n) System.Array.Resize(ref painted, n);
         }
 
@@ -193,6 +207,10 @@ namespace FluffyClimbers.Gameplay
             if (k >= parts.Length) return;   // everything was released (and the slots are empty)
             System.Array.Copy(parts, k, parts, 0, parts.Length - k);
             System.Array.Clear(parts, parts.Length - k, k);
+            System.Array.Copy(cloudMid, k, cloudMid, 0, cloudMid.Length - k);
+            System.Array.Clear(cloudMid, cloudMid.Length - k, k);
+            System.Array.Copy(cloudTop, k, cloudTop, 0, cloudTop.Length - k);
+            System.Array.Clear(cloudTop, cloudTop.Length - k, k);
             System.Array.Copy(painted, k, painted, 0, painted.Length - k);
             System.Array.Clear(painted, painted.Length - k, k);
         }
@@ -224,13 +242,45 @@ namespace FluffyClimbers.Gameplay
             sr.color = p.Kind == PlatformKind.RollingLog && !(hasArt && logArt != null) ? Tint(PlatformKind.RollingLog) * 0.8f : Color.white;
             sr.transform.rotation = Quaternion.identity;
             parts[i] = sr;
+            if (p.Kind == PlatformKind.FogPuffDrift || p.Kind == PlatformKind.IncenseMistBank)
+            {
+                cloudMid[i] = Layer(p, part);
+                cloudTop[i] = Layer(p, part);
+                if (p.Kind == PlatformKind.FogPuffDrift)
+                {
+                    Sprite m = Part("spore_cloud_" + (1 + (p.Id + 1) % 3)), t = Part("spore_cloud_" + (1 + (p.Id + 2) % 3));
+                    if (m != null) cloudMid[i].sprite = m;
+                    if (t != null) cloudTop[i].sprite = t;
+                }
+            }
         }
 
-        /// <summary>Air fields (spore clouds, magnet, jet, mist) are drawn behind the platforms so they never cover the next platform (CUX-3).</summary>
+        SpriteRenderer Layer(Platform p, Sprite sprite)
+        {
+            SpriteRenderer sr = pool.Count > 0 ? pool.Pop() : make("fx" + p.Id, sprite, OverlayOrder);
+            sr.gameObject.SetActive(true);
+            sr.sprite = sprite;
+            sr.sortingOrder = -2;   // a cloud is behind the platforms (CUX-3)
+            sr.flipX = false;
+            sr.enabled = true;
+            sr.color = Color.white;
+            sr.transform.rotation = Quaternion.identity;
+            return sr;
+        }
+
+        void Free(SpriteRenderer[] list, int i)
+        {
+            if (i >= list.Length || list[i] == null) return;
+            list[i].gameObject.SetActive(false);
+            pool.Push(list[i]);
+            list[i] = null;
+        }
+
+        /// <summary>Air fields (spore clouds, jet, mist) are drawn behind the platforms so they never cover the next platform (CUX-3).</summary>
         static bool BehindPlatforms(PlatformKind k)
         {
             return k == PlatformKind.FogPuffDrift || k == PlatformKind.DizzySpores
-                || k == PlatformKind.CaramelMagnet || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.IncenseMistBank;
+                || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.IncenseMistBank;
         }
 
         public void Release(int i)
@@ -242,6 +292,8 @@ namespace FluffyClimbers.Gameplay
                 pool.Push(parts[i]);
                 parts[i] = null;
             }
+            Free(cloudMid, i);
+            Free(cloudTop, i);
             painted[i] = false;
         }
 
@@ -265,11 +317,10 @@ namespace FluffyClimbers.Gameplay
                 if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, -sim.TeeterTilt(in p, tick).F() * 8f);
                 return;
             }
-            if (p.Kind == PlatformKind.SurfBoostWave || p.Kind == PlatformKind.KelpTangle)
+            if (p.Kind == PlatformKind.KelpTangle)
             {
-                // the wave rolls and the kelp sways all the time (a small rotation of the painted piece; none with reduced motion)
-                float speed = p.Kind == PlatformKind.SurfBoostWave ? 0.1f : 0.045f;
-                if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : Mathf.Sin(tick * speed + p.Id) * (p.Width.F() > 4f ? 2.5f : 4f));
+                // the kelp sways a little on top of its real drift and bob (a small rotation of the painted piece; none with reduced motion). The Surf Boost Wave only moves (owner 2026-12-01).
+                if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : Mathf.Sin(tick * 0.045f + p.Id) * (p.Width.F() > 4f ? 2.5f : 4f));
                 return;
             }
             if (p.Kind == PlatformKind.MoonJellyChain)
@@ -294,12 +345,15 @@ namespace FluffyClimbers.Gameplay
                     {
                         int ph = sim.DartPhase(p.Id, tick, s.CrumbleTick);
                         Sprite perched = Part("dragonfly_perched");
-                        Sprite pic = (ph == 1 || ph == 2) && a2 != null ? a2 : (perched != null ? perched : a1);
-                        ov.flipX = p.Dir > 0;
+                        bool flying = ph == 2 || ph == 4;
+                        Sprite pic = flying && a2 != null ? a2 : (perched != null ? perched : a1);
+                        // the art looks left: mirrored while it flies (or is about to fly) to the right; on the way back and at the far end it faces back
+                        int heading = (p.Dir == 0 ? 1 : p.Dir) * (ph >= 3 ? -1 : 1);
+                        ov.flipX = heading > 0;
                         Place(ov, pic, 1.3f, x, y + 0.02f, false);
                         break;
                     }
-                case PlatformKind.FogPuffDrift: Place(ov, a1, sim.Cfg.FogCloudWidth.F(), sim.FogX(p.Id, tick).F(), y + 1.4f, true); break;
+                case PlatformKind.FogPuffDrift: PlaceCloud(i, ov, a1, sim.Cfg.FogCloudWidth.F(), sim.Cfg.FogHeight.F(), sim.FogX(p.Id, tick).F(), y); break;
                 case PlatformKind.DizzySpores:
                     Place(ov, a1, Mathf.Min(2f, p.Width.F() * 0.6f), x, y + 0.05f, true);
                     t.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : tick * 3f);
@@ -315,9 +369,23 @@ namespace FluffyClimbers.Gameplay
                     }
                 case PlatformKind.CaramelMagnet:
                     {
-                        bool near = s.GroundId != p.Id && Mathf.Abs(s.X.F() - x) < sim.Cfg.MagnetRadius.F() && s.Y.F() > y && s.Y.F() - y < sim.Cfg.MagnetHeight.F();
-                        bool pull = !reduced && (tick / (near ? 8 : 20)) % 2 == 1;   // pulses all the time, faster while it pulls
-                        Place(ov, pull && a2 != null ? a2 : Part("magnet_idle"), 0.9f, x, y + 0.5f, true);
+                        // a solid icon in front of its platform (behind the hero) with a gentle size pulse (about once a second; none with reduced motion)
+                        float pulse = reduced ? 1f : 1f + 0.08f * Mathf.Sin(tick * 0.105f + p.Id);
+                        Place(ov, a1, MagnetIconWidth * pulse, x, y - 0.1f, false);
+                        break;
+                    }
+                case PlatformKind.PinwheelGust:
+                    {
+                        // the cut wheel turns about its hub on the painted stick, at the scale of its platform piece (uniform, never stretched)
+                        if (baseSr == null || baseSr.sprite == null) break;
+                        int k = p.Width.F() < 2.5f ? 0 : (p.Width.F() < 3.5f ? 1 : 2);
+                        float ks = baseSr.transform.localScale.x, ppu = baseSr.sprite.pixelsPerUnit;
+                        int dir = p.Dir < 0 ? -1 : 1;
+                        float ws = ks * ppu / a1.pixelsPerUnit;
+                        t.localScale = new Vector3(ws, ws, 1f);
+                        t.position = new Vector3(x + dir * PinwheelHubPx[k].x / ppu * ks, y + PinwheelHubPx[k].y / ppu * ks, 0f);
+                        ov.flipX = dir < 0;
+                        t.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : -dir * (tick % 3600) * (360f * PinwheelTurnsPerSecond / SimConfig.TicksPerSecond));
                         break;
                     }
                 case PlatformKind.SourSprinklerCannon:
@@ -338,7 +406,10 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.IncenseMistBank:
                     {
                         Sprite f = (!reduced && a2 != null && (tick / 20) % 2 == 1) ? a2 : Part("incense_mist_a");
-                        Place(ov, f != null ? f : a1, sim.Cfg.MistHalfWidth.F() * 2f, sim.MistX(p.Id, tick).F(), y + 0.9f, true);   // the cloud drifts with the Sim zone
+                        if (f == null) f = a1;
+                        if (cloudMid[i] != null) cloudMid[i].sprite = f;
+                        if (cloudTop[i] != null) cloudTop[i].sprite = f;
+                        PlaceCloud(i, ov, f, sim.Cfg.MistHalfWidth.F() * 2f, sim.Cfg.MistHeight.F(), sim.MistX(p.Id, tick).F(), y);   // the cloud drifts with the Sim zone
                         break;
                     }
                 case PlatformKind.SplittingPier:
@@ -356,6 +427,21 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
+        /// <summary>A cloud that fills its whole zone (width x height above the platform): three soft layers, each uniformly scaled to the zone width, at the bottom, the middle and the top.</summary>
+        void PlaceCloud(int i, SpriteRenderer low, Sprite sprite, float width, float height, float x, float y)
+        {
+            PlaceLayer(low, sprite, width, x, y, height, 0f);
+            if (i < cloudMid.Length && cloudMid[i] != null) PlaceLayer(cloudMid[i], cloudMid[i].sprite, width, x, y, height, 0.5f);
+            if (i < cloudTop.Length && cloudTop[i] != null) PlaceLayer(cloudTop[i], cloudTop[i].sprite, width, x, y, height, 1f);
+        }
+
+        static void PlaceLayer(SpriteRenderer sr, Sprite sprite, float width, float x, float y, float height, float at)
+        {
+            if (sprite == null) return;
+            float h = sprite.bounds.size.y * width / Mathf.Max(0.01f, sprite.bounds.size.x);
+            Place(sr, sprite, width, x, y + at * Mathf.Max(0f, height - h), true);
+        }
+
         /// <summary>Draws a part uniformly scaled to a world width, centred on x, its bottom edge at yBottom (soft fields get a little transparency).</summary>
         static void Place(SpriteRenderer sr, Sprite sprite, float worldWidth, float x, float yBottom, bool soft)
         {
@@ -367,8 +453,17 @@ namespace FluffyClimbers.Gameplay
             t.localScale = new Vector3(sc, sc, 1f);
             t.position = new Vector3(x, yBottom + sz.y * sc * 0.5f, 0f);
             Color c = sr.color;
-            c.a = soft ? 0.85f : 1f;
+            c.a = soft ? 0.75f : 1f;
             sr.color = c;
+        }
+
+        /// <summary>Drawn rotation of a Seesaw Leaf, degrees (positive = counterclockwise): 0 empty, up to SeesawTiltDegrees toward the low side under the hero, eased over 8 ticks.</summary>
+        public static float SeesawAngle(Sim sim, in SimState s, int id, int tick, bool reducedMotion)
+        {
+            int tilt = sim.SeesawTilt(s, id);
+            if (tilt == 0) return 0f;
+            float ease = reducedMotion ? 1f : Mathf.Clamp01((tick - s.LandTick) / 8f);
+            return -tilt * SeesawTiltDegrees * ease;
         }
 
         /// <summary>
@@ -437,7 +532,7 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.BambooFlick:
                 case PlatformKind.MalletSmash:
                     {
-                        // The painted art looks toward +1: it mirrors to Platform.Dir (the belt tread and the pinwheel swirl lines point the way the platform pushes). The loop frames come from RunView.PoseOf.
+                        // The painted art looks toward +1: it mirrors to Platform.Dir (the belt tread and the pinwheel swirl lines point the way the platform pushes). The loop frames come from RunView.PoseOf; the pinwheel wheel turns in UpdateOverlay.
                         if (painted[i] && baseSr != null) baseSr.flipX = p.Dir < 0;
                         break;
                     }
@@ -482,9 +577,8 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.Seesaw:
                     {
                         int tilt = sim.SeesawTilt(s, p.Id);
-                        float maxAngle = Mathf.Atan2(0.25f, Mathf.Max(0.5f, w * 0.5f)) * Mathf.Rad2Deg;   // a 0.25 u dip at the low end
-                        float ease = tilt == 0 ? 0f : (reduced ? 1f : Mathf.Clamp01((tick - s.LandTick) / 8f));
-                        if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, -tilt * maxAngle * ease);
+                        float angle = SeesawAngle(sim, in s, p.Id, tick, reduced);
+                        if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, angle);
                         SpriteRenderer kn = parts[i];
                         if (kn != null && knob != null)
                         {

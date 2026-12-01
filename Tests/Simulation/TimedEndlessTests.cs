@@ -327,28 +327,28 @@ namespace FluffyClimbers.Simulation.Tests
         [InlineData(1500, 24)]
         [InlineData(1501, 25)]
         [InlineData(1600, 25)]
-        [InlineData(1601, 25)]
-        [InlineData(5000, 25)]
-        [InlineData(100000, 25)]
-        [InlineData(int.MaxValue, 25)]
-        public void TimeAttackStartsAtLevel10RisesOneLevelPerHundredFloorsAndHoldsLevel25(int floor, int level)
+        [InlineData(1601, 16)]
+        [InlineData(5000, 19)]
+        [InlineData(100000, 19)]
+        [InlineData(int.MaxValue, 17)]
+        public void TimeAttackStartsAtLevel10RisesOneLevelPerHundredFloorsThenLoops16To25(int floor, int level)
         {
             Assert.Equal(level, EndlessTower.LevelForFloorTimeAttack(floor, 25));
             Assert.Equal(level, EndlessTower.LevelForFloor(floor, 25, true));
         }
 
         [Fact]
-        public void TimeAttackLevelIsNeverBelowTenNeverFallsAndNeverEntersTheEndlessCycle()
+        public void TimeAttackLevelIsNeverBelowTenAndOnlyFallsAtTheLoop()
         {
             int prev = 10;
             for (int f = -5; f <= 30000; f++)
             {
                 int l = EndlessTower.LevelForFloorTimeAttack(f, 25);
                 Assert.InRange(l, 10, 25);
-                Assert.True(l >= prev, "level fell at floor " + f);
+                Assert.True(l >= prev || (prev == 25 && l == 16), "level fell at floor " + f);
                 prev = l;
             }
-            Assert.Equal(25, prev);
+            Assert.InRange(prev, 16, 25);
             // a normal endless tower is untouched by the flag
             for (int f = 0; f <= 4000; f++) Assert.Equal(EndlessTower.LevelForFloor(f, 25), EndlessTower.LevelForFloor(f, 25, false));
             // legacy 15-level regions: levels 10..15, then hold 15
@@ -370,7 +370,7 @@ namespace FluffyClimbers.Simulation.Tests
             var tEn = new EndlessTower(cfg, en);
             Assert.True(tTa.DifficultyAt(1) == LevelSpec.DifficultyForLevel(cfg, 10, off, 25));
             Assert.True(tTa.DifficultyAt(150) == LevelSpec.DifficultyForLevel(cfg, 11, off, 25));
-            Assert.True(tTa.DifficultyAt(3000) == LevelSpec.DifficultyForLevel(cfg, 25, off, 25));
+            Assert.True(tTa.DifficultyAt(1600) == LevelSpec.DifficultyForLevel(cfg, 25, off, 25));
             Assert.True(tEn.DifficultyAt(1) == LevelSpec.DifficultyForLevel(cfg, 1, off, 25));
             Assert.True(tTa.DifficultyAt(1) > tEn.DifficultyAt(1));
             Assert.True(tTa.Data.EndlessTimeAttack);

@@ -356,6 +356,17 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(GoalEvaluator.IsComplete(s, r.Final));
         }
 
+        /// <summary>
+        /// The spec of a solvability proof on a random attempt layout. A Rival Race level never gets an attempt seed in the game (LevelSpecFactory: the baked ghost belongs to the base layout, the server
+        /// replays it the same way), so on a random layout only the climb is proven, without the ghost's clock; the race itself is proven on the base layout by RivalRaceTests.
+        /// </summary>
+        private static LevelSpec Attempt(LoadedLevel ll, int attemptSeed)
+        {
+            LevelSpec s = ll.Spec.WithAttemptSeed(attemptSeed);
+            s.GhostRowAtTick = null;
+            return s;
+        }
+
         /// <summary>RANDOM_THREADS caps the parallel bot runs of the long random layout tests (default: all processors).</summary>
         private static int RandomThreads() { int v; return int.TryParse(Environment.GetEnvironmentVariable("RANDOM_THREADS"), out v) && v > 0 ? v : Environment.ProcessorCount; }
 
@@ -378,7 +389,7 @@ namespace FluffyClimbers.Simulation.Tests
             var fails = new System.Collections.Concurrent.ConcurrentBag<string>();
             Parallel.ForEach(jobs, new ParallelOptions { MaxDegreeOfParallelism = RandomThreads() }, j =>
             {
-                LevelSpec s = j.Item1.Spec.WithAttemptSeed(AttemptSeed(j.Item2));
+                LevelSpec s = Attempt(j.Item1, AttemptSeed(j.Item2));
                 LevelData d = LevelBuilder.Build(cfg, s);
                 BotResult r = new LevelBot(new Sim(cfg, d, s), s, d, Budget(s)).Solve();
                 if (!r.Solved) fails.Add(j.Item1.Id + " attempt seed " + AttemptSeed(j.Item2) + " best row " + r.BestRow + "/" + d.Rows);
@@ -400,7 +411,7 @@ namespace FluffyClimbers.Simulation.Tests
                 List<string> f = new List<string>();
                 for (int i = 0; i < SeedsPerLevel; i++)
                 {
-                    LevelSpec s = ll.Spec.WithAttemptSeed(AttemptSeed(i));
+                    LevelSpec s = Attempt(ll, AttemptSeed(i));
                     LevelData d = LevelBuilder.Build(cfg, s);
                     Sim sim = new Sim(cfg, d, s);
                     BotResult r = new LevelBot(sim, s, d, Budget(s)).Solve();

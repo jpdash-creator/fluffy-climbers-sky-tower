@@ -155,6 +155,7 @@ namespace FluffyClimbers.Simulation
 
             Rng pr = new Rng(spec.Seed ^ 0x1B873593);
             int first = idx <= 1 ? 3 : 4;
+            bool share = UsesShare(spec);   // laid-out level: a fixed special share, split equally between the categories
             List<int> cand = new List<int>(rows);
             List<int> weight = new List<int>(rows);
             int sumPercent = 0;
@@ -166,7 +167,8 @@ namespace FluffyClimbers.Simulation
                 weight.Add(p < 1 ? 1 : p);
                 sumPercent += p;
             }
-            int want = (sumPercent + 50) / 100;
+            // High shares: a few more rows than the share, because the side platforms (mover rows, narrow pieces, adjacency rules) cannot always carry theirs; the side pass stops at the overall share.
+            int want = share ? (rows * (spec.Layout.SpecialPercent + (spec.Layout.SpecialPercent >= 60 ? HighShareExtraRows : 0)) + 50) / 100 : (sumPercent + 50) / 100;
             if (want > cand.Count) want = cand.Count;
             // weighted draw without repeats (integer arithmetic only)
             List<int> chosen = new List<int>(want);
@@ -207,6 +209,11 @@ namespace FluffyClimbers.Simulation
             PlatformKind prevKind = PlatformKind.Normal;
             int prevRow = -10;
             List<int> pool = new List<int>(options.Length);
+            // equal split between the categories the options allow (share levels only): quota[c] rows of category c, the remainder to random categories
+            int[] quota = new int[PlatformKinds.CategoryCount], got = new int[PlatformKinds.CategoryCount], weightC = new int[PlatformKinds.CategoryCount];
+            if (share) FillQuota(quota, options, chosen.Count, spec.Layout.LiftPercent, ref pr);
+            int liftCap = share ? LiftCap(options, chosen.Count, spec.Layout.LiftPercent) : int.MaxValue;
+            int missed = 0;
             for (int ci = 0; ci < chosen.Count; ci++)
             {
                 int r = chosen[ci];
@@ -214,10 +221,19 @@ namespace FluffyClimbers.Simulation
                 PlatformKind lower = prevRow == r - 1 ? prevKind : PlatformKind.Normal;
                 bool restricted = Restricted(r, rows, gemRow);
                 bool beside = locked[r - 1] || locked[r + 1];   // next to a ladder or chunk: only kinds without gap or position rules
+                if (share && r > 1 && plan[r - 1] == PlatformKind.MoonJellyChain) lower = PlatformKind.MoonJellyChain;
+                Fx planned = share ? FittingWidth(cfg, options, spec.Layout.WidthAt(r, rows)) : Fx.Zero;
                 pool.Clear();
                 for (int o = 0; o < options.Length; o++)
                 {
                     PlatformKind k = options[o];
+                    if (share)
+                    {
+                        if (!FitsRow(cfg, k, planned)) continue;   // only kinds that exist at the row's width
+                        if (IsLift(k) && used[o] >= liftCap) continue;
+                        if (lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k)) continue;   // the builder would turn the pad into a plain row
+                        if (k == PlatformKind.MoonJellyChain && !JellyWidthsFit(cfg, spec.Layout, r, rows)) continue;
+                    }
                     if (beside && (k == PlatformKind.HiveLift || k == PlatformKind.Sticky || k == PlatformKind.SproutLift || k == PlatformKind.OrbitCap || k == PlatformKind.SinkingRaft || k == PlatformKind.SandcastleStep
                         || k == PlatformKind.FizzVent || k == PlatformKind.PinwheelGust || k == PlatformKind.LicoriceBelt || k == PlatformKind.TaffyStretch
                         || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.PagodaRidge || k == PlatformKind.TeeterCap || k == PlatformKind.DizzySpores   // Dizzy Spores: its next platform must overlap it, a ladder start cannot be moved (found by DizzySpores_TheNextRowsSpine... after the Final Change 6 re-roll)
@@ -225,13 +241,21 @@ namespace FluffyClimbers.Simulation
                         || k == PlatformKind.ToriiLintel || k == PlatformKind.IncenseMistBank || k == PlatformKind.PrayerScrollRunner || k == PlatformKind.MeltingScoop || k == PlatformKind.CaramelMagnet || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.SugarGlassLedge || PlatformKinds.IsLaunch(k))) continue;
                     if (restricted && k == PlatformKind.Vanishing) continue;   // the finish never blinks
                     if (beside && (k == PlatformKind.DragonflyDart || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.CloverSwap)) continue;   // 2026-11-26: the pair's reach rules do not fit beside an authored chunk either   // Final Change 6, region 1: gap and position rules do not fit beside a ladder or chunk
-                    if (PlatformKinds.IsHazardType(k) && hazardsPlaced >= hazardBudget) continue;
-                    if (PlatformKinds.IsLaunch(k) && launchesPlaced >= launchBudget) continue;
-                    if (k == PlatformKind.MoonJellyChain && (jellyGroups >= jellyBudget || r - lastJellyEnd < SimConfig.JellySpacingRows || !JellyGroupFits(r, rows, locked, gemRow) || !GroupRowsRemovable(chosen, ci, r, SimConfig.JellyChainLength))) continue;
+                    if (!share && PlatformKinds.IsHazardType(k) && hazardsPlaced >= hazardBudget) continue;
+                    if (!share && PlatformKinds.IsLaunch(k) && launchesPlaced >= launchBudget) continue;
+                    if (k == PlatformKind.MoonJellyChain && ((!share && jellyGroups >= jellyBudget) || (share && got[(int)PlatformCategory.Launch] >= quota[(int)PlatformCategory.Launch]) || r - lastJellyEnd < SimConfig.JellySpacingRows || !JellyGroupFits(r, rows, locked, gemRow) || !GroupRowsRemovable(chosen, ci, r, SimConfig.JellyChainLength))) continue;
                     if (!Allowed(k, lower, r - lastHazardRow, spacing, restricted)) continue;
                     pool.Add(o);
                 }
-                if (pool.Count == 0)
+                if (share)
+                {
+                    if (pool.Count == 0) { missed++; continue; }   // nothing fits this row: another row takes the special later
+                    PlatformCategory cat = PickCategory(options, pool, quota, got, weightC, ref pr);
+                    int kept = 0;
+                    for (int p = 0; p < pool.Count; p++) if (PlatformKinds.CategoryOf(options[pool[p]]) == cat) pool[kept++] = pool[p];
+                    pool.RemoveRange(kept, pool.Count - kept);
+                }
+                else if (pool.Count == 0)
                 {
                     // Fall back to a kind that is always allowed (no launcher, hazard, hive, sticky or vanishing): the first such option.
                     for (int o = 0; o < options.Length; o++)
@@ -253,6 +277,7 @@ namespace FluffyClimbers.Simulation
                 int o2 = pool[pr.Next(n)];
                 used[o2]++;
                 plan[r] = options[o2];
+                got[(int)PlatformKinds.CategoryOf(options[o2])] += options[o2] == PlatformKind.MoonJellyChain ? SimConfig.JellyChainLength : 1;
                 prevKind = options[o2];
                 prevRow = r;
                 if (options[o2] == PlatformKind.MoonJellyChain)
@@ -278,7 +303,363 @@ namespace FluffyClimbers.Simulation
                 if (PlatformKinds.IsHazardType(options[o2])) { lastHazardRow = r; hazardsPlaced++; }
                 if (PlatformKinds.IsLaunch(options[o2])) launchesPlaced++;
             }
+            if (share && missed > 0) FillMissed(cfg, spec, options, plan, rows, locked, gemRow, first, spacing, quota, got, used, liftCap, missed, ref pr);
             return plan;
+        }
+
+        // ------------------------------------------------------------------------------------------------------------------
+        // The fixed special share and the equal category split of laid-out levels (owner 2026-12-01)
+        // ------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>True when the level's special share comes from its layout (regions 1 to 5).</summary>
+        public static bool UsesShare(LevelSpec spec)
+        {
+            return spec.Layout != null && spec.Layout.SpecialPercent >= 0;
+        }
+
+        /// <summary>The width a platform of <paramref name="kind"/> is built with on a row planned <paramref name="planned"/> wide (the builder's own constraint and snap).</summary>
+        public static Fx BuiltWidth(SimConfig cfg, PlatformKind kind, Fx planned)
+        {
+            Fx w = planned;
+            if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
+            if (PlatformKinds.IsRegionNew(kind)) w = ConstrainWidth(cfg, kind, w);
+            return LevelBuilder.SnapWidth(w, kind);
+        }
+
+        /// <summary>
+        /// May <paramref name="kind"/> take a row planned 2, 3, 4 or 6 u wide? Its built width stays in the row's class: exactly 2; 3 (or the 2.4 u taffy); 4 to 4.5; 5 to 7. Nothing is stretched, no new art.
+        /// </summary>
+        public static bool FitsRow(SimConfig cfg, PlatformKind kind, Fx planned)
+        {
+            Fx b = BuiltWidth(cfg, kind, planned);
+            if (planned <= Fx.FromInt(2)) return b == Fx.FromInt(2);
+            if (planned <= Fx.FromInt(3)) return b == Fx.FromInt(3) || (kind == PlatformKind.TaffyStretch && b < Fx.FromInt(3));
+            if (planned <= Fx.FromInt(4)) return b >= Fx.FromInt(4) && b <= Fx.FromRatio(45, 10);
+            return b >= Fx.FromInt(5) && b <= Fx.FromInt(7);
+        }
+
+        /// <summary>The planned width the kinds of a row are matched against: a 2 u row takes 3 u specials only when no kind of the region and level exists at 2 u.</summary>
+        private static Fx FittingWidth(SimConfig cfg, PlatformKind[] options, Fx planned)
+        {
+            if (planned > Fx.FromInt(2)) return planned;
+            for (int o = 0; o < options.Length; o++) if (FitsRow(cfg, options[o], planned)) return planned;
+            return Fx.FromInt(3);
+        }
+
+        /// <summary>The three pads of a Moon Jelly Chain are 3 or 4 u wide and the landing after it at least 3 u: only rows planned that wide.</summary>
+        private static bool JellyWidthsFit(SimConfig cfg, LayoutSpec layout, int r, int rows)
+        {
+            for (int i = r; i < r + SimConfig.JellyChainLength && i <= rows; i++) if (!FitsRow(cfg, PlatformKind.MoonJellyChain, layout.WidthAt(i, rows))) return false;
+            int after = r + SimConfig.JellyChainLength;
+            return after > rows || layout.WidthAt(after, rows) >= cfg.JellyExitMinWidth;
+        }
+
+        /// <summary>Kinds from which a jump two rows up is always possible (they lift or fling the hero): the layout may hold them below their equal share (LayoutSpec.LiftPercent).</summary>
+        public static bool IsLift(PlatformKind k)
+        {
+            return k == PlatformKind.BambooFlick || k == PlatformKind.LanternLift || k == PlatformKind.HiveLift;
+        }
+
+        /// <summary>Most rows one lift kind may take: LiftPercent of an equal part per kind (at least one); no limit at 100.</summary>
+        private static int LiftCap(PlatformKind[] options, int want, int liftPercent)
+        {
+            if (liftPercent >= 100) return int.MaxValue;
+            int cap = want * liftPercent / (100 * (options.Length < 1 ? 1 : options.Length));
+            return cap < 1 ? 1 : cap;
+        }
+
+        /// <summary>
+        /// Special ROWS per category: equal over all platforms. A category without a side-safe kind gets nothing from the side platforms, so its row quota counts SideOnlyBoost percent
+        /// (the platforms per row) of the others; one with the Clover pair needs fewer rows.
+        /// </summary>
+        private static void FillQuota(int[] quota, PlatformKind[] options, int want, int liftPercent, ref Rng rng)
+        {
+            bool[] has = new bool[PlatformKinds.CategoryCount], side = new bool[PlatformKinds.CategoryCount], other = new bool[PlatformKinds.CategoryCount];
+            int[] kinds = new int[PlatformKinds.CategoryCount], pairs = new int[PlatformKinds.CategoryCount];
+            for (int o = 0; o < options.Length; o++)
+            {
+                int c = (int)PlatformKinds.CategoryOf(options[o]);
+                has[c] = true;
+                kinds[c]++;
+                if (options[o] == PlatformKind.CloverSwap) pairs[c]++;   // two platforms per row
+                if (SideSafe(options[o])) side[c] = true;
+                if (!IsLift(options[o])) other[c] = true;
+            }
+            int[] weight = new int[PlatformKinds.CategoryCount];
+            int total = 0;
+            for (int c = 1; c < has.Length; c++)
+            {
+                if (!has[c]) continue;
+                weight[c] = (side[c] ? 100 : SideOnlyBoost) * kinds[c] / (kinds[c] + pairs[c]);
+                if (!other[c]) weight[c] = weight[c] * liftPercent / 100;   // a category made of lift kinds only (region 5 Launch)
+                total += weight[c];
+            }
+            if (total == 0) return;
+            int given = 0;
+            for (int c = 1; c < has.Length; c++)
+            {
+                if (!has[c]) continue;
+                quota[c] = want * weight[c] / total;
+                given += quota[c];
+            }
+            // the remainder to random categories, one each
+            for (int rest = want - given; rest > 0;)
+            {
+                int c = 1 + rng.Next(PlatformKinds.CategoryCount - 1);
+                if (has[c]) { quota[c]++; rest--; }
+            }
+        }
+
+        private const int SideOnlyBoost = 135;
+        /// <summary>Extra main-path special rows (percent of rows) on levels with a special share of 60 percent or more.</summary>
+        private const int HighShareExtraRows = 2;
+
+        /// <summary>
+        /// The category of one special row among those with an allowed kind in <paramref name="pool"/>: drawn with the open quota (squared) as weight; Launch, Demanding and Hazard count three times
+        /// (they cannot follow each other, so they take a row when they can). When every open quota is used up, the category least over its quota.
+        /// </summary>
+        private static PlatformCategory PickCategory(PlatformKind[] options, List<int> pool, int[] quota, int[] got, int[] weight, ref Rng rng)
+        {
+            for (int c = 0; c < weight.Length; c++) weight[c] = 0;
+            int total = 0;
+            for (int p = 0; p < pool.Count; p++)
+            {
+                int c = (int)PlatformKinds.CategoryOf(options[pool[p]]);
+                if (weight[c] != 0) continue;
+                int open = quota[c] - got[c];
+                if (open <= 0) continue;
+                bool tight = c == (int)PlatformCategory.Launch || c == (int)PlatformCategory.Demanding || c == (int)PlatformCategory.Hazard;
+                weight[c] = open * open * (tight ? 3 : 1);
+                total += weight[c];
+            }
+            if (total > 0)
+            {
+                int roll = rng.Next(total), acc = 0;
+                for (int c = 0; c < weight.Length; c++)
+                {
+                    acc += weight[c];
+                    if (roll < acc) return (PlatformCategory)c;
+                }
+            }
+            int best = int.MaxValue, ties = 0, seen = 0;
+            PlatformCategory pick = PlatformCategory.Others;
+            for (int p = 0; p < pool.Count; p++)
+            {
+                int c = (int)PlatformKinds.CategoryOf(options[pool[p]]);
+                if ((seen & (1 << c)) != 0) continue;
+                seen |= 1 << c;
+                int over = got[c] - quota[c];
+                if (over < best) { best = over; ties = 1; pick = (PlatformCategory)c; }
+                else if (over == best && rng.Next(++ties) == 0) pick = (PlatformCategory)c;
+            }
+            return pick;
+        }
+
+        /// <summary>Rows that found no kind are made up on other free rows (random order), checked against both neighbours.</summary>
+        private static void FillMissed(SimConfig cfg, LevelSpec spec, PlatformKind[] options, PlatformKind[] plan, int rows, bool[] locked, int gemRow, int first, int spacing, int[] quota, int[] got, int[] used, int liftCap, int missed, ref Rng rng)
+        {
+            List<int> free = new List<int>(rows);
+            for (int r = first; r <= rows; r++) if (!locked[r] && r != gemRow && plan[r] == PlatformKind.Normal && !locked[r - 1] && !locked[r + 1]) free.Add(r);
+            for (int i = free.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); int t = free[i]; free[i] = free[j]; free[j] = t; }
+            List<int> pool = new List<int>(options.Length);
+            int[] weight = new int[PlatformKinds.CategoryCount];
+            for (int f = 0; f < free.Count && missed > 0; f++)
+            {
+                int r = free[f];
+                bool restricted = Restricted(r, rows, gemRow);
+                PlatformKind lower = plan[r - 1], upper = plan[r + 1];
+                Fx planned = FittingWidth(cfg, options, spec.Layout.WidthAt(r, rows));
+                int below = 1000, above = 1000;
+                for (int i = 1; i < spacing && r - i >= 1; i++) if (PlatformKinds.IsHazardType(plan[r - i])) { below = i; break; }
+                for (int i = 1; i < spacing && r + i <= rows; i++) if (PlatformKinds.IsHazardType(plan[r + i])) { above = i; break; }
+                pool.Clear();
+                for (int o = 0; o < options.Length; o++)
+                {
+                    PlatformKind k = options[o];
+                    if (k == PlatformKind.MoonJellyChain || !FitsRow(cfg, k, planned) || (restricted && k == PlatformKind.Vanishing) || (IsLift(k) && used[o] >= liftCap)) continue;
+                    if (lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k)) continue;
+                    if (PlatformKinds.IsHazardType(k) && above < spacing) continue;
+                    if (!Allowed(k, lower, below, spacing, restricted)) continue;
+                    if (upper != PlatformKind.Normal && !Allowed(upper, k, PlatformKinds.IsHazardType(k) ? 1 : 1000, 2, Restricted(r + 1, rows, gemRow))) continue;
+                    pool.Add(o);
+                }
+                if (pool.Count == 0) continue;
+                PlatformCategory cat = PickCategory(options, pool, quota, got, weight, ref rng);
+                int n = 0, min = int.MaxValue;
+                for (int p = 0; p < pool.Count; p++) if (PlatformKinds.CategoryOf(options[pool[p]]) == cat) { pool[n++] = pool[p]; if (used[pool[p]] < min) min = used[pool[p]]; }
+                int m = 0;
+                for (int p = 0; p < n; p++) if (used[pool[p]] <= min + 1) pool[m++] = pool[p];
+                int o2 = pool[rng.Next(m)];
+                used[o2]++;
+                got[(int)cat]++;
+                plan[r] = options[o2];
+                missed--;
+            }
+        }
+
+        // ---- side platforms ----
+
+        /// <summary>
+        /// Kinds a side platform (row mate, mover neighbour, dense extra) may carry: they stay where they are, stay inside their own footprint, put no air zone or ceiling over the main path, need no
+        /// partner, aim no jump and need no closer next row (so no sticky gum). Bounce and clam pads are launchers one can ignore.
+        /// </summary>
+        public static bool SideSafe(PlatformKind k)
+        {
+            switch (k)
+            {
+                case PlatformKind.Crumble:
+                case PlatformKind.Slippery:
+                case PlatformKind.Vanishing:
+                case PlatformKind.Bounce:
+                case PlatformKind.BounceCap:
+                case PlatformKind.ClamShellPad:
+                case PlatformKind.WindPetal:
+                case PlatformKind.Seesaw:
+                case PlatformKind.PuffFloat:
+                case PlatformKind.CandyBowl:
+                case PlatformKind.FlossGlide:
+                case PlatformKind.KoiStone:
+                case PlatformKind.PagodaRidge:
+                case PlatformKind.TeeterCap:
+                case PlatformKind.PrayerScrollRunner:
+                case PlatformKind.MeltingScoop:
+                case PlatformKind.SnapDaisy:
+                case PlatformKind.ThornBush:
+                case PlatformKind.SporePop:
+                case PlatformKind.PufferfishPad:
+                case PlatformKind.UndertowPad:
+                case PlatformKind.SeaFoamPad:
+                case PlatformKind.SugarGlassLedge:
+                case PlatformKind.MalletSmash:
+                case PlatformKind.RollingLog:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// May the side platform of width <paramref name="w"/> carry <paramref name="k"/> when the next row is <paramref name="gapAbove"/> higher? The kind must exist at exactly that width and must not
+        /// need a closer next row than the ramp gives (teeter cap, undertow, kelp); the finish rows take no launcher, hazard, demanding or vanishing kind; beside a mover only the crumble log may stand.
+        /// </summary>
+        public static bool SideFits(SimConfig cfg, PlatformKind k, Fx w, Fx gapAbove, bool restricted, bool moverRow)
+        {
+            if (!SideSafe(k) || (moverRow && k != PlatformKind.Crumble)) return false;
+            if (restricted && (PlatformKinds.IsHazardType(k) || PlatformKinds.IsLaunch(k) || PlatformKinds.IsDemanding(k) || k == PlatformKind.Vanishing)) return false;
+            if (BuiltWidth(cfg, k, w) != w) return false;
+            return ConstrainGap(cfg, PlatformKind.Normal, k, gapAbove) >= gapAbove;
+        }
+
+        /// <summary>The placement rules of the main path (<see cref="Allowed"/>, hazard spacing) between a side platform of <paramref name="k"/> and a platform of <paramref name="other"/> <paramref name="rowsUp"/> rows above it.</summary>
+        public static bool SideNeighbourAllows(PlatformKind k, PlatformKind other, int rowsUp, int spacing)
+        {
+            if (other == PlatformKind.Normal || rowsUp == 0) return true;
+            if (rowsUp == -1) return Allowed(k, other, 1000, spacing, false);
+            if (rowsUp == 1) return Allowed(other, k, PlatformKinds.IsHazardType(k) ? 1 : 1000, 2, false) && !(PlatformKinds.IsHazardType(k) && PlatformKinds.IsHazardType(other));
+            if (rowsUp >= spacing || -rowsUp >= spacing) return true;
+            return !(PlatformKinds.IsHazardType(k) && PlatformKinds.IsHazardType(other));
+        }
+
+        /// <summary>
+        /// Gives one side platform a special kind: the category with the fewest platforms so far (<paramref name="count"/>, per category) among those with a fitting kind, then the least used kind.
+        /// False when no option fits (the platform stays plain).
+        /// </summary>
+        public static bool TrySpecialSide(SimConfig cfg, PlatformKind[] options, ref Platform p, Fx gapAbove, bool restricted, bool moverRow, List<Platform> plats, int index, PlatformKind[] above, int abovePos, int spacing,
+            int[] count, int[] used, List<int> pool, ref Rng rng)
+        {
+            pool.Clear();
+            int best = int.MaxValue;
+            for (int o = 0; o < options.Length; o++)
+            {
+                if (!SideFits(cfg, options[o], p.Width, gapAbove, restricted, moverRow) || !NeighboursAllow(options[o], plats, index, above, abovePos, spacing)) continue;
+                int c = count[(int)PlatformKinds.CategoryOf(options[o])];
+                if (c < best) { best = c; pool.Clear(); }
+                if (c <= best) pool.Add(o);
+            }
+            if (pool.Count == 0) return false;
+            // a random category among the tied ones, then the least used kind of it
+            PlatformCategory cat = PlatformKinds.CategoryOf(options[pool[rng.Next(pool.Count)]]);
+            int n = 0, min = int.MaxValue;
+            for (int i = 0; i < pool.Count; i++) if (PlatformKinds.CategoryOf(options[pool[i]]) == cat) { pool[n++] = pool[i]; if (used[pool[i]] < min) min = used[pool[i]]; }
+            int m = 0;
+            for (int i = 0; i < n; i++) if (used[pool[i]] == min) pool[m++] = pool[i];
+            int pick = pool[rng.Next(m)];
+            PlatformKind kind = options[pick];
+            used[pick]++;
+            count[(int)cat]++;
+            p.Kind = kind;
+            if (kind == PlatformKind.Vanishing) p.Phase = rng.Next(cfg.VanishVisibleTicks + cfg.VanishHiddenTicks);
+            else if (PlatformKinds.IsRegionNew(kind))
+            {
+                Fx screen = cfg.ScreenWidth, amp;
+                int period, phase, dir;
+                Params(cfg, ref rng, kind, p.X, Fx.Min(p.X - p.Width / 2, screen - p.Width / 2 - p.X), screen, out amp, out period, out phase, out dir);
+                if (kind == PlatformKind.UndertowPad) dir = p.X < screen / 2 ? 1 : -1;
+                p.Amplitude = amp; p.Period = period; p.Phase = phase; p.Dir = dir;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The rules against every platform near <c>plats[index]</c>, and against the planned main kinds of the rows above that are not built yet (<paramref name="above"/>, indexed by row from
+        /// <paramref name="abovePos"/>, the planned position of this row; null in the campaign, where every row stands).
+        /// </summary>
+        private static bool NeighboursAllow(PlatformKind k, List<Platform> plats, int index, PlatformKind[] above, int abovePos, int spacing)
+        {
+            int row = plats[index].Row, reach = spacing < 2 ? 1 : spacing - 1;
+            for (int i = index - 1; i >= 0 && row - plats[i].Row <= reach; i--)
+                if (!SideNeighbourAllows(k, plats[i].Kind, plats[i].Row - row, spacing)) return false;
+            for (int i = index + 1; i < plats.Count && plats[i].Row - row <= reach; i++)
+                if (!SideNeighbourAllows(k, plats[i].Kind, plats[i].Row - row, spacing)) return false;
+            if (above != null)
+                for (int up = 1; up <= reach && abovePos + up < above.Length; up++)
+                    if (!SideNeighbourAllows(k, above[abovePos + up], up, spacing)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Campaign side platforms of a laid-out level: every platform that is not the spine platform of its row (or the clover twin) is made plain, then as many as the level's special share of ALL
+        /// platforms still needs get a non-moving special kind (random places, own Rng stream).
+        /// </summary>
+        public static void AssignSides(SimConfig cfg, LevelSpec spec, PlatformKind[] options, List<Platform> plats, int rows, int gemRow)
+        {
+            Rng rng = new Rng(spec.Seed ^ 0x51DE5EED);
+            List<int> sides = new List<int>(plats.Count);
+            int[] count = new int[PlatformKinds.CategoryCount], used = new int[options.Length];
+            int total = 0, special = 0, spineRow = 0;
+            for (int i = 0; i < plats.Count; i++)
+            {
+                Platform p = plats[i];
+                if (p.Row <= 0) continue;
+                total++;
+                bool spine = p.Row != spineRow;
+                spineRow = p.Row;
+                if (!spine && p.Kind != PlatformKind.CloverSwap)
+                {
+                    if (p.Row == gemRow) continue;
+                    p.Kind = PlatformKind.Normal;
+                    plats[i] = p;
+                    sides.Add(i);
+                    continue;
+                }
+                if (p.Kind == PlatformKind.Normal) continue;
+                special++;
+                count[(int)PlatformKinds.CategoryOf(p.Kind)]++;
+            }
+            int need = (total * spec.Layout.SpecialPercent + 50) / 100 - special;
+            int spacing = HazardSpacing(cfg, spec.LevelIndex);
+            for (int i = sides.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); int t = sides[i]; sides[i] = sides[j]; sides[j] = t; }
+            List<int> pool = new List<int>(options.Length);
+            for (int s = 0; s < sides.Count && need > 0; s++)
+            {
+                Platform p = plats[sides[s]];
+                Fx gapAbove = spec.Layout.GapAt(p.Row < rows ? p.Row + 1 : rows, rows);
+                int spine = sides[s];
+                while (spine > 0 && plats[spine - 1].Row == p.Row) spine--;
+                if (!TrySpecialSide(cfg, options, ref p, gapAbove, Restricted(p.Row, rows, gemRow), Movers.IsMover(plats[spine].Kind), plats, sides[s], null, 0, spacing, count, used, pool, ref rng)) continue;
+                plats[sides[s]] = p;
+                need--;
+            }
         }
 
         /// <summary>
@@ -389,7 +770,8 @@ namespace FluffyClimbers.Simulation
             // Swing Plank: it rises PlankRise at the ends of its swing, so both neighbours keep PlankGapMin and every height stays within a jump.
             if (kind == PlatformKind.SwingPlank || prevKind == PlatformKind.SwingPlank) gap = Fx.Clamp(gap, cfg.PlankGapMin, cfg.NormalGapMax - cfg.PlankRise);
             // Teeter Cap (Final Change 6): a jump from it can be as weak as x0.94 within the fair centre band, so the row above is at most TeeterGapMax (3.4 u) higher.
-            if (kind == PlatformKind.CloverSwap || prevKind == PlatformKind.CloverSwap) gap = Fx.Clamp(gap, cfg.HiveGapMin - cfg.RaftBob, cfg.NormalGapMax - cfg.CloverArc);
+            // Clover Swap: the pair stays on its row since 2026-12-01 (no arc); the old clearance around it is kept as a layout rule so the tuned layouts do not change.
+            if (kind == PlatformKind.CloverSwap || prevKind == PlatformKind.CloverSwap) gap = Fx.Clamp(gap, cfg.HiveGapMin - cfg.RaftBob, cfg.NormalGapMax - Fx.FromRatio(8, 10));
             // a mover above a mover: room for the rise below, the fall above and the air between them
             Fx down = Movers.FixedDown(cfg, kind);
             if (down > Fx.Zero) gap = Fx.Max(gap, Fx.Min(cfg.NormalGapMax, Movers.MaxUp(cfg, prevKind) + down + Movers.MinHeightSeparation));
@@ -410,7 +792,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static Fx FitSwing(PlatformKind kind, Fx x, Fx w, Fx amp, Fx screen)
         {
-            if (kind != PlatformKind.Ladybug && kind != PlatformKind.TurtleShuttle && kind != PlatformKind.Moving) return x;
+            if (kind != PlatformKind.Ladybug && kind != PlatformKind.TurtleShuttle && kind != PlatformKind.Moving && kind != PlatformKind.TaffyStretch) return x;   // 2026-12-01: a taffy at a wall is moved in so it can stretch
             Fx edge = w / 2 + amp;
             return Fx.Clamp(x, edge, screen - edge);
         }
@@ -523,8 +905,7 @@ namespace FluffyClimbers.Simulation
                     dir = x < screen / 2 ? -1 : 1;   // carries toward the nearest wall; the next platform sits toward the middle (BeltNextX), so the belt runs AWAY from it
                     break;
                 case PlatformKind.TaffyStretch:
-                    amp = Fx.Min(cfg.TaffyAmplitude, room);   // how far each edge travels; the platform stays inside the walls at its widest
-                    if (amp < Fx.Zero) amp = Fx.Zero;
+                    amp = cfg.TaffyAmplitude;   // how far each edge travels; never cut down to the room: FitSwing moves the platform in so it stays inside the walls at its widest
                     period = cfg.TaffyPeriodTicks;
                     phase = rng.Next(period);
                     break;

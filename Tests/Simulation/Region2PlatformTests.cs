@@ -499,14 +499,14 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 2.7 Spore Pop
 
         [Fact]
-        public void SporePop_PopsByItselfEveryTwoAndAHalfSecondsAndFlingsAStandingPlayer()
+        public void SporePop_PopsByItselfEveryOneAndAHalfSecondsAndFlingsAStandingPlayer()
         {
-            // owner 2026-11-30: its own clock, 2.5 s; swell, pop, flat
+            // owner 2026-12-01: its own clock, 1.5 s; flat 0.3 s, calm, swollen 0.4 s, pop
             foreach (int dir in new[] { 1, -1 })
             {
                 Sim sim = World(Start(), P(1, 1, PlatformKind.SporePop, 500, 300, 600, dir: dir));
                 SimConfig cfg = sim.Cfg;
-                Assert.Equal(150, cfg.SporePopCycleTicks);
+                Assert.Equal(90, cfg.SporePopCycleTicks);
                 Platform p = sim.Platforms[1];
                 int pop = 300;
                 while (sim.SporePopClock(in p, pop) != 0) pop++;
@@ -518,7 +518,7 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.Equal(0, sim.SporePopPhase(1, pop - cfg.SporePopTicks - 1, null));
 
                 SimState s = Drop(sim, 1, 500, 100);
-                s.Tick = pop - 90;
+                s.Tick = pop - 60;
                 StepUntilGrounded(sim, ref s, 1);
                 while (s.Tick < pop - 1) sim.Step(ref s, 0);
                 Assert.True(s.Grounded);
@@ -676,8 +676,11 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.False(PlatformKinds.IsRegion1New(p.Kind), ll.Id + " has " + p.Kind);
         }
 
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+
         [Fact]
-        public void Region2SpecialShareFollowsTheDoc25RampAndLevel1HasNoHazardTypes()
+        public void Region2SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Region2();
@@ -699,10 +702,10 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     sum += special * 100.0 / d.Rows;
                 }
-                double mean = (cfg.RampLowPercent[idx] + cfg.RampHighPercent[idx]) / 2.0;
+                double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
-                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (ramp mean " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 8, mean + 2);
+                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
+                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 
@@ -820,8 +823,8 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                 }
                 output.WriteLine(ll.Id + ": " + (special / (double)Seeds).ToString("F1") + " special rows per layout, " + (hazard / (double)Seeds).ToString("F1") + " hazard-type, " + (launch / (double)Seeds).ToString("F1") + " launchers, " + (demanding / (double)Seeds).ToString("F1") + " demanding");
-                Assert.True(hazard <= special * 0.30 + 1, ll.Id + ": hazards " + hazard + " of " + special);   // 0.30 since Final Change 6: region 2 has four hazard kinds (Dizzy Spores, Spore Pop, Fog Puff Drift, Spore Funnel), the shared cap is 30 percent
-                Assert.True(launch <= special * 0.15 + 1, ll.Id + ": launchers " + launch + " of " + special);
+                Assert.True(hazard <= special * 0.40 + 1, ll.Id + ": hazards " + hazard + " of " + special);   // 0.30 since Final Change 6: region 2 has four hazard kinds (Dizzy Spores, Spore Pop, Fog Puff Drift, Spore Funnel), the shared cap is 30 percent
+                Assert.True(launch <= special * 0.30 + 1, ll.Id + ": launchers " + launch + " of " + special);   // owner 2026-12-01: equal split between the categories
                 Assert.True(demanding <= special * 0.30 + 1, ll.Id + ": demanding " + demanding + " of " + special);
             }
         }

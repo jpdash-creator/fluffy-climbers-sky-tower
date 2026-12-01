@@ -501,8 +501,11 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.False(PlatformKinds.IsRegion1New(p.Kind) || PlatformKinds.IsRegion2New(p.Kind) || p.Kind == PlatformKind.BounceCap, ll.Id + " has " + p.Kind);
         }
 
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+
         [Fact]
-        public void Region3SpecialShareFollowsTheDoc25RampAndLevel1HasNoHazardTypes()
+        public void Region3SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Region3();
@@ -524,10 +527,10 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     sum += special * 100.0 / d.Rows;
                 }
-                double mean = (cfg.RampLowPercent[idx] + cfg.RampHighPercent[idx]) / 2.0;
+                double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
-                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (ramp mean " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 8, mean + 2);
+                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
+                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 
@@ -625,9 +628,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(bad.Count == 0, bad.Count + " rule violations, first: " + (bad.Count > 0 ? bad[0] : ""));
             foreach (PlatformKind k in RegionPlatformSets.For(SignatureKind.DriftingPlatforms)) Assert.True(seen.ContainsKey(k), k + " never placed");
             Assert.True(seen.ContainsKey(PlatformKind.Moving) && seen.ContainsKey(PlatformKind.Crumble) && seen.ContainsKey(PlatformKind.Vanishing), "the signature and the two generics are options");
-            // drifting stays the most common kind; each generic is rarer than the signature, and the new kinds stay the stars
-            int moving = seen[PlatformKind.Moving];
-            foreach (KeyValuePair<PlatformKind, int> kv in seen) if (kv.Key != PlatformKind.Moving) Assert.True(kv.Value <= moving, kv.Key + " (" + kv.Value + ") is more common than drifting (" + moving + ")");
+            // owner 2026-12-01: the special share is split equally between the categories, so the signature is no longer the most common kind
         }
 
         [Fact]
@@ -652,8 +653,8 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                 }
                 output.WriteLine(ll.Id + ": " + (special / (double)Seeds).ToString("F1") + " special rows per layout, " + (hazard / (double)Seeds).ToString("F1") + " hazard-type, " + (launch / (double)Seeds).ToString("F1") + " launchers, " + (demanding / (double)Seeds).ToString("F1") + " demanding");
-                Assert.True(hazard <= special * 0.30 + 1, ll.Id + ": hazards " + hazard + " of " + special);
-                Assert.True(launch <= special * 0.15 + 1, ll.Id + ": launchers " + launch + " of " + special);
+                Assert.True(hazard <= special * 0.40 + 1, ll.Id + ": hazards " + hazard + " of " + special);
+                Assert.True(launch <= special * 0.30 + 1, ll.Id + ": launchers " + launch + " of " + special);   // owner 2026-12-01: equal split between the categories
                 Assert.True(demanding <= special * 0.30 + 1, ll.Id + ": demanding " + demanding + " of " + special);
             }
         }

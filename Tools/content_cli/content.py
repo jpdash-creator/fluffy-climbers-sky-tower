@@ -243,8 +243,8 @@ def validate():
             lay = lv.get("layout")
             if lay is None or lay != layouts.get(lid):
                 errors.append("%s: layout should be %s (config/level_layouts.json)" % (lid, layouts.get(lid)))
-            elif lay["gapMin"] < 1.8 or lay["gapMax"] < lay["gapMin"] or sum(lay["widthPercent"]) != 100:
-                errors.append("%s: invalid layout (gapMin >= 1.8, gapMax >= gapMin, widthPercent sums to 100)" % lid)
+            elif lay["gapMin"] < 1.8 or not lay.get("gapMin", 0) < lay.get("gapMid", 0) < lay.get("gapMax", 0) or sum(lay["widthPercent"]) != 100:
+                errors.append("%s: invalid layout (gapMin >= 1.8, gapMin < gapMid < gapMax, widthPercent sums to 100)" % lid)
             if lv["class"] != class_25(i):
                 errors.append("%s: class should be %s" % (lid, class_25(i)))
             if lid not in curve or abs(lv["difficulty"] - curve[lid]) > 1e-9:

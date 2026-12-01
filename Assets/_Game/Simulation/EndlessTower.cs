@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace FluffyClimbers.Simulation
@@ -10,11 +11,10 @@ namespace FluffyClimbers.Simulation
     /// caller builds a new Sim from it and calls <see cref="Sim.GrowState"/>. Growth happens once per chunk, never per frame.
     /// Same row geometry and reach rules as LevelBuilder (generated rows only): no goal, no stars, no chunks, no pickups.
     ///
-    /// ONE RAMP, NEVER EASIER (owner 2026-11-30; replaces the endless cycle of 2026-11-05): the difficulty is stepped by <see cref="LevelForFloor"/>, ONE pure function floor ->
-    /// level 1..25. Floors 1-2500 are levels 1..25 of 100 floors each; every floor above 2500 stays at level 25 for ever. A floor at level N uses the region's campaign level N
-    /// difficulty d (LevelSpec.DifficultyForLevel), special-platform share (SpecialPlatforms.RowPercent; above the first climb the top share of level 25), hazard spacing, kind list
-    /// (SpecialPlatforms.Options), gong density and scroll speed (Sim). Width and row gap do not restart per level: they are one continuous ramp over the height
-    /// (<see cref="RampGapAt"/>, <see cref="RampWidthAt"/>). Floor n is row n.
+    /// LEVELS BY FLOOR (owner 2026-12-01): <see cref="LevelForFloor(int, int)"/>, ONE pure function floor -> level. Floors 1-2500 are levels 1..25 of 100 floors each; above that levels 16..25 loop for ever.
+    /// A 100-floor block at level N plays like campaign level N: difficulty d (LevelSpec.DifficultyForLevel), width blocks and gap curve over its 100 floors (LayoutSpec), special share and category split
+    /// (SpecialPlatforms.Plan over the block), hazard spacing, kind list, gong density and scroll speed (<see cref="ScrollLevelForFloor"/>, looping too). Floor n is row n.
+    /// Towers without layouts (regions 6 to 30) keep the older per-row draws and hold their top level.
     /// </summary>
     public sealed class EndlessTower
     {
@@ -37,7 +37,10 @@ namespace FluffyClimbers.Simulation
         /// <summary>Levels of the regions 6 to 30 until they are migrated.</summary>
         public const int LegacyLevels = 15;
 
-        /// <summary>First climb length in floors for a region of <paramref name="levels"/> levels; above it the top level is held for ever.</summary>
+        /// <summary>First level of the loop above the first climb (levels LoopStartLevel..25 repeat for ever).</summary>
+        public const int LoopStartLevel = 16;
+
+        /// <summary>First climb length in floors for a region of <paramref name="levels"/> levels.</summary>
         public static int FirstClimbFloors(int levels) { return levels * FloorsPerLevel; }
 
         /// <summary>The owner's planned end of the tower; the rules simply go on beyond it.</summary>
@@ -52,12 +55,22 @@ namespace FluffyClimbers.Simulation
             return LevelForFloor(floor, MaxLevel);
         }
 
-        /// <summary>LevelForFloor for a region of <paramref name="levels"/> levels (25, or the legacy 15).</summary>
+        /// <summary>LevelForFloor for a region of <paramref name="levels"/> levels (25, or the legacy 15, which holds its top level).</summary>
         public static int LevelForFloor(int floor, int levels)
         {
             if (floor <= 1) return 1;
-            if (floor <= FirstClimbFloors(levels)) return (floor + FloorsPerLevel - 1) / FloorsPerLevel;
-            return levels;
+            if (floor <= FirstClimbFloors(levels)) return (floor - 1) / FloorsPerLevel + 1;
+            if (levels < MaxLevel) return levels;
+            return LoopStartLevel + (floor - FirstClimbFloors(levels) - 1) / FloorsPerLevel % (levels - LoopStartLevel + 1);
+        }
+
+        /// <summary>
+        /// The level whose scroll speed a floor uses: the same as <see cref="LevelForFloor(int, int, bool)"/> (owner 2026-12-01: above floor 2500 the speed loops with levels 16 to 25, back to level 16's
+        /// speed and up again; Time Attack the same). Regions without 25 levels hold their top level.
+        /// </summary>
+        public static int ScrollLevelForFloor(int floor, int levels, bool timeAttack)
+        {
+            return LevelForFloor(floor, levels, timeAttack);
         }
 
         /// <summary>Time Attack (owner Bug List 8 item 3): floor 1 of the run has the difficulty of campaign level 10, one level more per 100 floors, level 25 held for ever after.</summary>
@@ -66,14 +79,13 @@ namespace FluffyClimbers.Simulation
         public const int TimeAttackFloorOffset = (TimeAttackStartLevel - 1) * FloorsPerLevel;
 
         /// <summary>
-        /// LevelForFloor of a Time Attack tower: the plain first climb read at floor + TimeAttackFloorOffset (levels 10 to <paramref name="levels"/>, 100 floors each),
-        /// then the top level is held for ever, like Endless. Pure, allocation free, prefix stable, defined for every int.
+        /// LevelForFloor of a Time Attack tower: LevelForFloor read at floor + TimeAttackFloorOffset (levels 10 to <paramref name="levels"/>, 100 floors each, then the same loop as Endless).
+        /// Pure, allocation free, prefix stable, defined for every int.
         /// </summary>
         public static int LevelForFloorTimeAttack(int floor, int levels)
         {
             long f = (floor < 1 ? 1L : (long)floor) + TimeAttackFloorOffset;
-            if (f > FirstClimbFloors(levels)) return levels;
-            return LevelForFloor((int)f, levels);
+            return LevelForFloor(f > int.MaxValue ? int.MaxValue : (int)f, levels);
         }
 
         /// <summary>LevelForFloor of a normal endless tower, or of a Time Attack tower when <paramref name="timeAttack"/> is set.</summary>
@@ -125,6 +137,14 @@ namespace FluffyClimbers.Simulation
         private int prevDir;
         /// <summary>Final Change 6, region 1: swing / dart length of the previous platform.</summary>
         private Fx prevAmp;
+        // laid-out towers (owner 2026-12-01): the special plan of the current 100-floor block and the running counts the side platforms balance against
+        private int planBlock = -1, blockPlatforms, blockSpecials;
+        private PlatformKind[] blockPlan;
+        private readonly int[] blockCategory = new int[PlatformKinds.CategoryCount];
+        private readonly int[] blockUsed = new int[64];
+        private readonly List<int> sidePool = new List<int>(32);
+        private Rng sideRng;
+        private static readonly bool[] NoLocks = new bool[FloorsPerLevel + 3];
         // scratch buffers (no allocation per row)
         private readonly int[] pool = new int[32];
         private readonly Fx[] usedX = new Fx[4];
@@ -184,6 +204,7 @@ namespace FluffyClimbers.Simulation
             rng = new Rng(spec.Seed);
             hazRng = new Rng(spec.Seed ^ 0x5A3C9E17);
             specRng = new Rng(spec.Seed ^ 0x6A09E667);
+            sideRng = new Rng(spec.Seed ^ 0x51DE5EED);
             for (int n = 1; n <= levels; n++)
             {
                 levelD[n] = LevelSpec.DifficultyForLevel(cfg, n, spec.RegionOffset, levels);
@@ -233,25 +254,6 @@ namespace FluffyClimbers.Simulation
         public LayoutSpec LayoutFor(int level)
         {
             return spec.CycleLayouts != null && level >= 0 && level < spec.CycleLayouts.Length ? spec.CycleLayouts[level] : null;
-        }
-
-        // ---- the width and gap ramp over the height (owner 2026-11-30) ----
-        /// <summary>Last floor of the 6 u block, of the 4 u block and of the 3 u block; every floor above is 2 u.</summary>
-        public const int Width6Floors = 150, Width4Floors = 1000, Width3Floors = 1900;
-
-        /// <summary>Planned platform width of a floor of the ramp (Time Attack reads it TimeAttackFloorOffset floors higher). Never grows again.</summary>
-        public static Fx RampWidthAt(int floor)
-        {
-            return Fx.FromInt(floor <= Width6Floors ? 6 : (floor <= Width4Floors ? 4 : (floor <= Width3Floors ? 3 : 2)));
-        }
-
-        /// <summary>
-        /// Planned row gap of a floor: a straight line from the level 1 bottom gap (floor 1) to the top level's top gap (the end of the first climb), held for ever after.
-        /// <paramref name="first"/> and <paramref name="last"/> are the layouts of level 1 and of the top level of the region.
-        /// </summary>
-        public static Fx RampGapAt(LayoutSpec first, LayoutSpec last, int floor, int levels)
-        {
-            return LayoutSpec.Ramp(Fx.FromRatio(first.GapMinCenti, 100), Fx.FromRatio(last.GapMaxCenti, 100), floor - 1, FirstClimbFloors(levels) - 1);
         }
 
         /// <summary>The kinds a special row of campaign level <paramref name="level"/> may carry in this region: exactly SpecialPlatforms.Options of that level (level 1 has no hazard types).</summary>
@@ -431,11 +433,13 @@ namespace FluffyClimbers.Simulation
             int rowPattern = r > LevelGenerator.FixedRows ? pattern : 0;
 
             LayoutSpec layout = LayoutFor(level);
-            LayoutSpec bottom = LayoutFor(1), top = LayoutFor(levels);
             int rampFloor = r > int.MaxValue - TimeAttackFloorOffset ? r : r + (timeAttack ? TimeAttackFloorOffset : 0);
-            bool ramped = layout != null && bottom != null && top != null;
+            bool ramped = layout != null;
+            int pos = PositionInLevel(rampFloor);   // a block of 100 floors plays like its level: width blocks and gap curve over the block
+            bool shared = ramped && layout.SpecialPercent >= 0 && levelOptions[level].Length > 0;
+            if (shared && (rampFloor - 1) / FloorsPerLevel != planBlock) PlanBlock((rampFloor - 1) / FloorsPerLevel, level, layout);
             Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
-            if (ramped) gap = RampGapAt(bottom, top, rampFloor, levels);   // one ramp over the height
+            if (ramped) gap = layout.GapAt(pos, FloorsPerLevel);
             gap = Fx.Min(gap, cfg.NormalGapMax);
             if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
             bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // Final Change 6: a lone jelly pad launches; the next row stays close
@@ -443,7 +447,12 @@ namespace FluffyClimbers.Simulation
 
             // Special platforms of the row: the region's level-N list at the level-N share (the first fixed rows stay plain).
             PlatformKind kind = PlatformKind.Normal;
-            if (levelOptions[level].Length > 0)
+            if (shared)
+            {
+                if (r > LevelGenerator.FixedRows) kind = blockPlan[pos];
+                if (PlatformKinds.IsHazardType(kind)) lastHazardRow = r;
+            }
+            else if (levelOptions[level].Length > 0)
             {
                 if (r > LevelGenerator.FixedRows) kind = PickSpecial(r, level);
             }
@@ -460,13 +469,13 @@ namespace FluffyClimbers.Simulation
             if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
             else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
             w = Fx.Clamp(w, minWidth, maxWidth);
-            if (ramped) w = RampWidthAt(rampFloor);
+            if (ramped) w = layout.WidthAt(pos, FloorsPerLevel);
             Fx plannedW = w;
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
             if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
             w = LevelBuilder.SnapWidth(w, kind);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = Fx.FromInt(2);
-            gap = Fx.Min(gap, LevelBuilder.SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
+            gap = Fx.Min(gap, ramped ? LevelBuilder.LayoutGapCap(maxGap, Fx.Min(w, prevW)) : LevelBuilder.SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
             gap = SpecialPlatforms.ConstrainGap(cfg, kind, prevKind, gap);
             Fx y = prevY + gap;
 
@@ -585,6 +594,7 @@ namespace FluffyClimbers.Simulation
             // the next row and the gong are placed from where the spine platform really is
             if (clover) amp = cloverH;                         // a pair: its centre, with the half distance as its swing
             else { x = plats[rowStart].X; amp = plats[rowStart].Amplitude; pdir = plats[rowStart].Dir; }
+            if (shared) ShareRow(r, level, pos, layout, rowStart);
             for (int i = rowStart; i < plats.Count; i++)
             {
                 Platform p = plats[i];
@@ -600,6 +610,51 @@ namespace FluffyClimbers.Simulation
             if (r % 1000 == 0) milestones.Add((long)fp);
         }
 
+        /// <summary>Plans the special rows of one 100-floor block like a campaign level of 100 rows (same planner, own seed per block, so the tower stays prefix stable).</summary>
+        private void PlanBlock(int block, int level, LayoutSpec layout)
+        {
+            planBlock = block;
+            LevelSpec ls = new LevelSpec();
+            ls.Seed = Movers.Hash(spec.Seed, block + 1);
+            ls.Signature = spec.Signature;
+            ls.NewPlatforms = spec.NewPlatforms;
+            ls.Goal = new GoalSpec();
+            ls.LevelIndex = level;
+            ls.LevelsInRegion = levels;
+            ls.Layout = layout;
+            blockPlan = SpecialPlatforms.Plan(cfg, ls, sigKind, FloorsPerLevel, NoLocks, -1);
+            blockPlatforms = 0;
+            blockSpecials = 0;
+            Array.Clear(blockCategory, 0, blockCategory.Length);
+            Array.Clear(blockUsed, 0, blockUsed.Length);
+        }
+
+        /// <summary>Counts the row just built and gives its side platforms special kinds while the block is below its special share (all platforms).</summary>
+        private void ShareRow(int r, int level, int pos, LayoutSpec layout, int rowStart)
+        {
+            for (int i = rowStart; i < plats.Count; i++)
+            {
+                Platform p = plats[i];
+                bool side = i != rowStart && p.Kind != PlatformKind.CloverSwap;
+                if (side) { p.Kind = PlatformKind.Normal; p.Amplitude = Fx.Zero; p.Period = 0; p.Phase = 0; p.Dir = 0; }
+                blockPlatforms++;
+                if (side)
+                {
+                    if (r > LevelGenerator.FixedRows && (long)blockPlatforms * layout.SpecialPercent - 100L * blockSpecials >= 50
+                        && SpecialPlatforms.TrySpecialSide(cfg, levelOptions[level], ref p, layout.GapAt(pos < FloorsPerLevel ? pos + 1 : pos, FloorsPerLevel),
+                            SpecialPlatforms.Restricted(pos, FloorsPerLevel, -1), Movers.IsMover(plats[rowStart].Kind), plats, i, blockPlan, pos, SpecialPlatforms.HazardSpacing(cfg, level),
+                            blockCategory, blockUsed, sidePool, ref sideRng))
+                        blockSpecials++;
+                    plats[i] = p;
+                }
+                else if (p.Kind != PlatformKind.Normal)
+                {
+                    blockSpecials++;
+                    blockCategory[(int)PlatformKinds.CategoryOf(p.Kind)]++;
+                }
+            }
+        }
+
         /// <summary>
         /// Draws the special platform of endless row <paramref name="r"/> (campaign level <paramref name="level"/>): the share is the level's own row ramp
         /// (SpecialPlatforms.RowPercent over the 100 floors of the step), the hazard spacing the level's (SpecialPlatforms.HazardSpacing), the kinds the
@@ -607,7 +662,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         private PlatformKind PickSpecial(int r, int level)
         {
-            // above the first climb the level stays 25: its top share, so the tower never gets easier again
+            // towers without layouts only: above the first climb the top share is held
             int pos = (long)r + (timeAttack ? TimeAttackFloorOffset : 0) > FirstClimbFloors(levels) ? FloorsPerLevel : PositionInLevel(r);
             int share = SpecialPlatforms.RowPercent(cfg, level, pos, FloorsPerLevel, levels);
             if (specRng.Next(100) >= share) return PlatformKind.Normal;

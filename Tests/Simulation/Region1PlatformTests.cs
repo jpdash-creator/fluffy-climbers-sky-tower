@@ -326,7 +326,7 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.Equal(side, sim.SeesawTilt(s, 1));
                 double x0 = D(s.X);
                 Steps(sim, ref s, 20);   // a third of a second: the leaf is 6 u wide, a full second would slide off its edge
-                Assert.InRange((D(s.X) - x0) * side, 0.95, 1.05);   // 3.0 u/s (owner 2026-11-25, was 1.8)
+                Assert.InRange((D(s.X) - x0) * side, 1.45, 1.55);   // 4.5 u/s (owner 2026-12-01, was 3.0)
             }
             Assert.Equal(0, sim.SeesawTilt(Stand(sim, 0), 1));   // nobody on it: level
         }
@@ -461,8 +461,11 @@ namespace FluffyClimbers.Simulation.Tests
             return ri;
         }
 
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+
         [Fact]
-        public void Region1SpecialShareFollowsTheDoc25RampAndLevel1HasNoHazardTypes()
+        public void Region1SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()
         {
             // The full ramp measurement for all regions is LevelStructureTests; here the region 1 specifics: the mix of kinds, hazard types left out of the tutorial.
             SimConfig cfg = new SimConfig();
@@ -485,10 +488,10 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     sum += special * 100.0 / ri.Rows;
                 }
-                double mean = (cfg.RampLowPercent[idx] + cfg.RampHighPercent[idx]) / 2.0;
+                double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
-                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (ramp mean " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain) Assert.InRange(got, mean - 8, mean + 2);
+                output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
+                if (ll.Spec.Goal.Type != GoalType.ComboChain) Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 

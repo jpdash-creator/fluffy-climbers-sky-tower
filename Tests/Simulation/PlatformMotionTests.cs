@@ -74,6 +74,7 @@ namespace FluffyClimbers.Simulation.Tests
                     Fx l2, r2, u2, d2;
                     Movers.Extent(cfg, in p[j], out l2, out r2, out u2, out d2);
                     if (r1 <= l2 || r2 <= l1) continue;
+                    if (p[i].Kind == PlatformKind.CloverSwap && p[j].Kind == PlatformKind.CloverSwap && p[i].Row == p[j].Row) continue;   // 2026-12-01: the pair passes through itself, by design
                     if (D(p[j].Y) - D(d2) - D(p[i].Y) - D(u1) >= 0.899) continue;
                     bool moves = l1 != p[i].X - p[i].Width / 2 || l2 != p[j].X - p[j].Width / 2 || u1 > Fx.Zero || d1 > Fx.Zero || u2 > Fx.Zero || d2 > Fx.Zero;
                     int ticks = moves ? 3600 : 1;
@@ -137,7 +138,9 @@ namespace FluffyClimbers.Simulation.Tests
             foreach (var kv in modes.OrderBy(k => k.Key)) output.WriteLine(kv.Key + ": " + kv.Value);
             output.WriteLine(with + " of " + may + " eligible movers have a neighbour");
             Assert.InRange(with * 100 / Math.Max(1, may), 35, 60);
-            foreach (PlatformKind k in new[] { PlatformKind.HiveLift, PlatformKind.SproutLift, PlatformKind.LanternLift })
+            Assert.True(modes.ContainsKey(PlatformKind.SproutLift + " mode " + Movers.Vertical) && !modes.ContainsKey(PlatformKind.SproutLift + " mode " + Movers.Diagonal) && !modes.ContainsKey(PlatformKind.SproutLift + " mode " + Movers.Circle),
+                "the sprout is only ever vertical (owner 2026-12-01)");
+            foreach (PlatformKind k in new[] { PlatformKind.HiveLift, PlatformKind.LanternLift })
                 for (int m = Movers.Vertical; m <= Movers.Circle; m++) Assert.True(modes.ContainsKey(k + " mode " + m), k + " mode " + m + " never appears");
         }
 
@@ -239,6 +242,31 @@ namespace FluffyClimbers.Simulation.Tests
                                 sim.Step(ref s, desired > s.Vx ? SimInput.Right : SimInput.Left);
                             }
                             if (s.GroundId != gum && sim.Platforms[s.GroundId].Row >= g.Row) return true;
+                        }
+            return EscapesByHand(sim, gum);
+        }
+
+        /// <summary>Second player for a gum under an air push (the pinwheel pushes harder since 2026-12-01): jump from along the gum and hold one direction for a while, then another.</summary>
+        private static bool EscapesByHand(Sim sim, int gum)
+        {
+            Platform g = sim.Platforms[gum];
+            int[] input = { SimInput.Left, 0, SimInput.Right };
+            for (int at = -10; at <= 10; at += 5)
+                foreach (int first in input)
+                    for (int ticks = 2; ticks <= 40; ticks += 3)
+                        foreach (int then in input)
+                        {
+                            SimState s = sim.NewState();
+                            s.GroundId = gum;
+                            s.Y = g.Y;
+                            s.X = Fx.Clamp(g.X + g.Width / 2 * at / 10, sim.Cfg.PlayerHalfWidth, sim.Cfg.ScreenWidth - sim.Cfg.PlayerHalfWidth);
+                            s.MaxY = g.Y;
+                            s.KillY = g.Y - Fx.FromInt(30);
+                            s.JumpStartRow = g.Row;
+                            s.Row = g.Row;
+                            sim.Step(ref s, SimInput.Jump);
+                            for (int k = 0; k < 200 && !s.Grounded && !s.Dead; k++) sim.Step(ref s, k < ticks ? first : then);
+                            if (s.Grounded && s.GroundId != gum && sim.Platforms[s.GroundId].Row >= g.Row) return true;
                         }
             return false;
         }

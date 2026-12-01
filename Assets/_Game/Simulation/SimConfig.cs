@@ -277,8 +277,8 @@ namespace FluffyClimbers.Simulation
         public Fx LadybugAmplitudeMax = Fx.FromRatio(14, 10);
         public Fx LadybugMaxWidth = Fx.FromInt(4);
 
-        /// <summary>Seesaw Leaf: slides the player toward the tilted edge (3.0 u/s since 2026-11-25, was 1.8); landings within SeesawDeadZone of the centre tilt toward the direction of travel, else toward the leaf's seeded side (Platform.Dir).</summary>
-        public Fx SeesawSlide = Fx.FromRatio(30, 600);
+        /// <summary>Seesaw Leaf: slides the player toward the tilted edge (4.5 u/s since 2026-12-01, was 3.0; drawn tilted 15 degrees); landings within SeesawDeadZone of the centre tilt toward the direction of travel, else toward the leaf's seeded side (Platform.Dir).</summary>
+        public Fx SeesawSlide = Fx.FromRatio(45, 600);
         public Fx SeesawDeadZone = Fx.FromRatio(2, 10);
         public Fx SeesawMinWidth = Fx.FromInt(3);
 
@@ -320,11 +320,10 @@ namespace FluffyClimbers.Simulation
         /// window of 2.5 u on the lower platform that reaches the upper one by a vertical jump (a standing jump peaks 4.51 u, gaps are capped at 4.2 u).
         /// </summary>
         public Fx DizzyNextOverlap = Fx.One;
-        /// <summary>Spore Pop: swells for SporePopTicks (1.2 s) after the landing, then flings the player (2.0 u up, about 3 u toward Platform.Dir) if still on it; flat for SporePopFlatTicks (2.0 s).</summary>
-        /// <summary>Spore Pop (owner 2026-11-30): pops by itself every SporePopCycleTicks (2.5 s); it swells for the last SporePopTicks of the cycle and is flat for SporePopFlatTicks after the pop.</summary>
-        public int SporePopCycleTicks = 150;
-        public int SporePopTicks = 36;
-        public int SporePopFlatTicks = 30;
+        /// <summary>Spore Pop (owner 2026-12-01): pops by itself every SporePopCycleTicks (1.5 s): flat for SporePopFlatTicks (0.3 s) after the pop, calm, then swollen for the last SporePopTicks (0.4 s). A hero on it when it pops is flung (2.0 u up, about 3 u toward Platform.Dir).</summary>
+        public int SporePopCycleTicks = 90;
+        public int SporePopTicks = 24;
+        public int SporePopFlatTicks = 18;
         public Fx SporePopVy = Fx.FromRatio(21, 100);
         public Fx SporePopVx = Fx.FromRatio(75, 1000);
 
@@ -353,6 +352,10 @@ namespace FluffyClimbers.Simulation
         public Fx TurtleAmplitude = Fx.FromRatio(12, 10);
         /// <summary>Kelp Tangle: no jump for KelpLockTicks after the landing; the jump input is kept (buffer) and fires the moment the lock ends.</summary>
         public int KelpLockTicks = 36;
+        /// <summary>Kelp Tangle (owner 2026-12-01): drifts KelpDrift sideways each way on a sine of KelpDriftTicks and bobs KelpBob up and down on half that period; the hero rides it.</summary>
+        public Fx KelpDrift = Fx.One;
+        public Fx KelpBob = Fx.FromRatio(3, 10);
+        public int KelpDriftTicks = 240;
         /// <summary>Pufferfish Pad: global cycle of PufferCycleTicks (calm until PufferSwellStart, swelling until PufferPuffStart, puffed after); landing or standing while puffed hops the player away.</summary>
         public int PufferCycleTicks = 120;
         public int PufferSwellStart = 48;
@@ -432,10 +435,10 @@ namespace FluffyClimbers.Simulation
         /// <summary>Licorice Belt: carries a standing player BeltSpeed (2.0 u/s) along Platform.Dir; at least BeltMinWidth wide.</summary>
         public Fx BeltSpeed = Fx.FromRatio(2, 60);
         public Fx BeltMinWidth = Fx.FromInt(3);
-        /// <summary>Taffy Stretch: Platform.Width is the narrow width (TaffyMinWidth, 2.4 u), each edge travels up to TaffyAmplitude (1.4 u, so 5.2 u wide) in half a TaffyPeriodTicks (4.5 s period, edges move 0.6 u/s).</summary>
+        /// <summary>Taffy Stretch: Platform.Width is the narrow width (TaffyMinWidth, 2.4 u), each edge travels up to TaffyAmplitude (1.4 u, so 5.2 u wide) in half a TaffyPeriodTicks (owner 2026-12-01: 2.5 s base period, 1.75 to 3.25 s per platform). Taffies near a wall are moved in (SpecialPlatforms.FitSwing) so they stretch fully.</summary>
         public Fx TaffyMinWidth = Fx.FromRatio(24, 10);
         public Fx TaffyAmplitude = Fx.FromRatio(14, 10);
-        public int TaffyPeriodTicks = 270;
+        public int TaffyPeriodTicks = 150;
         /// <summary>
         /// Taffy Stretch surprise (owner 2026-11-25): every taffy gets its OWN rhythm from a hash of its Platform.Phase and Period (no extra random draw, so the level layout is unchanged):
         /// the real period is TaffyPeriodTicks x TaffyPeriodMinPercent..TaffyPeriodMaxPercent percent, the stretch is TaffyStretchMinPercent..100 percent of Platform.Amplitude,
@@ -468,10 +471,10 @@ namespace FluffyClimbers.Simulation
         /// <summary>Jelly Wobble: the share (percent) of the cube's sideways movement that carries a standing player along (convincing: he rides the cube); the rest is a slight slide under the feet.</summary>
         public int JellyCarryPercent = 92;
         public Fx JellyMinWidth = Fx.FromInt(3);
-        /// <summary>Pinwheel Gust: airborne players in the column PinwheelHalfWidth either side (2.0 u wide) and up to PinwheelHeight (3.5 u) above it are pushed PinwheelPush (3.0 u/s) along Platform.Dir.</summary>
-        public Fx PinwheelHalfWidth = Fx.One;
+        /// <summary>Pinwheel Gust: airborne players in the column PinwheelHalfWidth (1.4 u) either side and up to PinwheelHeight (3.5 u) above it are pushed PinwheelPush (6.5 u/s) along Platform.Dir (owner 2026-12-01).</summary>
+        public Fx PinwheelHalfWidth = Fx.FromRatio(14, 10);
         public Fx PinwheelHeight = Fx.FromRatio(35, 10);
-        public Fx PinwheelPush = Fx.FromRatio(45, 600);
+        public Fx PinwheelPush = Fx.FromRatio(65, 600);
 
         // ---- Final Change 6 (owner 2026-11-25): four new region 4 kinds. Numbers are the proposals of Planning/FINAL-CHANGE-6-NEW-PLATFORMS-R4-R5.md, kept by the bot proof. ----
         /// <summary>
@@ -481,10 +484,10 @@ namespace FluffyClimbers.Simulation
         public Fx MeltCoreWidth = Fx.One;
         public int MeltTicksPerUnit = 60;
         public int MeltRefreezePercent = 100;
-        /// <summary>Caramel Magnet: an airborne player within MagnetRadius (1.6 u) of the platform's axis and up to MagnetHeight (3.0 u) above its surface is drawn toward the axis at MagnetPull (2.2 u/s, never past it); the air steering (18 u/s squared) always beats it. Painted 2, 3 and 4 u.</summary>
+        /// <summary>Caramel Magnet: an airborne player within MagnetRadius (1.6 u) of the platform's axis and up to MagnetHeight (3.0 u) above its surface is drawn toward the axis at MagnetPull (5 u/s since 2026-12-01, never past it); the air steering (18 u/s squared) always beats it. Painted 2, 3 and 4 u.</summary>
         public Fx MagnetRadius = Fx.FromRatio(16, 10);
         public Fx MagnetHeight = Fx.FromRatio(34, 10);
-        public Fx MagnetPull = Fx.FromRatio(35, 600);
+        public Fx MagnetPull = Fx.FromRatio(5, 60);
         /// <summary>
         /// Sour Sprinkler Cannon: global cycle of SprinklerCycleTicks (2.5 s), the jet fires for SprinklerOnTicks (36) at the end of it (the lid lifts for SprinklerLidTicks (20) before; the view pose only). While it fires,
         /// an airborne player within SprinklerHalfWidth (0.5 u either side, 1.0 u wide) and up to SprinklerHeight (3.2 u) above the surface is pushed DOWN at SprinklerPush (5.0 u/s, position only: his own speed is untouched,
@@ -497,13 +500,13 @@ namespace FluffyClimbers.Simulation
         public Fx SprinklerHeight = Fx.FromRatio(42, 10);
         public Fx SprinklerPush = Fx.FromRatio(6, 60);
         /// <summary>
-        /// Sugar Glass Ledge: painted 4, 6 and 8 u with a glass end of GlassEndWidth (0.8 u) each side (solid centre 2.4, 4.4, 6.4 u). Standing on an end for GlassCrackTicks (20) ticks cracks it: the end drops away
-        /// and re-forms GlassReformTicks (150) ticks later; a player still on it drops (coyote jump works), a quick landing and jump from an end is safe. State: CrumbleTick[id] = crack tick x 2 + (1 for the right end), -1 whole;
+        /// Sugar Glass Ledge: painted 4, 6 and 8 u with a glass end of GlassEndWidth (0.8 u) each side (solid centre 2.4, 4.4, 6.4 u). Standing on an end for GlassCrackTicks (9, 0.15 s) cracks it: the end drops away
+        /// and re-forms GlassReformTicks (72, 1.2 s) later; a player still on it drops (coyote jump works), a quick landing and jump from an end is safe. State: CrumbleTick[id] = crack tick x 2 + (1 for the right end), -1 whole;
         /// the dwell counter is SimState.GlassDwell.
         /// </summary>
         public Fx GlassEndWidth = Fx.FromRatio(8, 10);
-        public int GlassCrackTicks = 20;
-        public int GlassReformTicks = 150;
+        public int GlassCrackTicks = 9;
+        public int GlassReformTicks = 72;
         public Fx GlassMinWidth = Fx.FromInt(3);
 
         // ---- Region 5 (Bamboo Temple) special platforms (doc 30 section 15) ----
@@ -542,11 +545,11 @@ namespace FluffyClimbers.Simulation
         public Fx RidgeMaxWidth = Fx.FromRatio(45, 10);
         /// <summary>Mallet Smash: global cycle MalletCycleTicks (2.5 s): the mallet rises 0 to MalletSmashStart (1.0 s), smashes for MalletSmashTicks (10 ticks), lies down until MalletDownEnd (pose only), then lifts again. The zone is MalletZoneHalf (0.8 u) either side of a point MalletZoneHalf inside the end on side Platform.Dir
         /// (1.6 u wide; the rest of a 4.5 u platform, 2.9 u, is always safe). A standing or landing player in the zone at the smash is hopped MalletKnockVx (inward, 3 u) and MalletKnockVy (0.7 u up) and is invulnerable MalletInvulnTicks (also against gongs). Width 4.5 or 6 u.</summary>
-        public int MalletCycleTicks = 108;
-        public int MalletSmashStart = 42;
+        public int MalletCycleTicks = 129;
+        public int MalletSmashStart = 51;
         public int MalletSmashTicks = 10;
-        public int MalletDownEnd = 78;
-        public Fx MalletZoneHalf = Fx.One;
+        public int MalletDownEnd = 94;
+        public Fx MalletZoneHalf = Fx.FromRatio(9, 10);
         public Fx MalletKnockVx = Fx.FromRatio(8, 60);
         public Fx MalletKnockVy = Fx.FromRatio(131, 1000);
         public int MalletInvulnTicks = 60;
@@ -562,10 +565,10 @@ namespace FluffyClimbers.Simulation
         public Fx LogPlatformWidth = Fx.FromInt(5);
         /// <summary>Rolling Log: the narrow painted track (3 u, owner 2026-11-30).</summary>
         public Fx LogMinWidth = Fx.FromInt(3);
-        public Fx LogWidth = Fx.FromRatio(15, 10);
-        public int LogPeriodTicks = 140;
+        public Fx LogWidth = Fx.FromRatio(135, 100);
+        public int LogPeriodTicks = 165;
         /// <summary>Owner 2026-11-25: 1.0 u (was 0.7). The log is 1.2 u wide and the hero 1.0 u (PlayerHalfWidth 0.5): their bodies overlap from 1.1 u apart, so 0.7 let the log roll visibly through the hero before it bumped.</summary>
-        public Fx LogContactHalf = Fx.FromRatio(115, 100);
+        public Fx LogContactHalf = Fx.FromRatio(108, 100);
         public Fx LogLowAir = Fx.FromRatio(6, 10);
         public Fx LogBumpVy = Fx.FromRatio(155, 1000);
         public Fx LogBumpVx = Fx.FromRatio(72, 1000);
@@ -573,14 +576,13 @@ namespace FluffyClimbers.Simulation
 
         // ---- Final Change 6: new Region 1 (Meadow Springs) kinds (ids 44 and 45 only; 43 Glowworm Relay and 46 Silk Snare Web were removed 2026-11-26, owner). Integer / fixed point; units per tick unless noted (60 ticks per second). ----
         /// <summary>
-        /// Dragonfly Dart (44): DartDelayTicks (24, 0.4 s of wing buzz) after a landing the platform darts Platform.Amplitude (2.4 u, 1.6 u at widths 1.5 and 2, never more than the room to the wall) along Platform.Dir at DartSpeed
-        /// (0.1 u per tick = 6 u/s), pauses DartPauseTicks (30), then glides back at DartBackSpeed (1 u/s, 144 ticks for 2.4 u) and is idle again. It carries the player. The next row is placed so that it is
-        /// reachable from the resting and from the darted position (SpecialPlatforms.DartNextX).
+        /// Dragonfly Dart (44; owner 2026-12-01): rests DartDelayTicks (0.5 s) at home, darts across the free row (Platform.Amplitude) along Platform.Dir at DartSpeed (12 u/s), rests DartPauseTicks (0.5 s) at the far end
+        /// and darts back at DartBackSpeed (12 u/s). It carries the player; the picture faces the way it flies. The next row is placed so that it is reachable from both ends (SpecialPlatforms.DartNextX).
         /// </summary>
-        public int DartDelayTicks = 24;
-        public Fx DartSpeed = Fx.FromRatio(10, 100);
-        public int DartPauseTicks = 0;
-        public Fx DartBackSpeed = Fx.FromRatio(2, 60);
+        public int DartDelayTicks = 30;
+        public Fx DartSpeed = Fx.FromRatio(12, 60);
+        public int DartPauseTicks = 30;
+        public Fx DartBackSpeed = Fx.FromRatio(12, 60);
         public Fx DartLength = Fx.FromRatio(24, 10);
         public Fx DartLengthSmall = Fx.FromRatio(16, 10);
         /// <summary>
@@ -597,13 +599,11 @@ namespace FluffyClimbers.Simulation
         public Fx MirrorLimitMid = Fx.FromRatio(18, 10);
         public Fx MirrorLimitWide = Fx.One;
         /// <summary>
-        /// Clover Swap (62, owner-approved 2026-11-26): a PAIR of clover slabs on one row. On the global clock of CloverSwapPeriodTicks (300 = 5 s) the two members exchange their x positions: the last
-        /// CloverSwapTelegraphTicks (45) before the slide plus the slide itself (CloverSwapSlideTicks, 40) show the 'swap' pose, the slide is a smoothstep, then the pair stays calm. CloverAir (1.0 u) is the air between the
+        /// Clover Swap (62): a PAIR of clover slabs on one row that exchange their x positions without a pause on the global clock (owner 2026-12-01: 2 s per swap, CloverSwapPeriodTicks = 4 s there and back).
+        /// Both stay exactly on the row and pass through each other (the view draws one in front). A lone clover (no pair fits) slides left and right on its row. CloverAir (1.0 u) is the air between the
         /// members at rest (Platform.Amplitude = width + CloverAir = the distance between the two homes). Painted widths 2, 3, 4.
         /// </summary>
-        public int CloverSwapPeriodTicks = 300;
-        /// <summary>Clover (owner 2026-11-30, swaps non-stop): the pair runs round one ellipse, CloverArc above and below the row, so the members pass without touching.</summary>
-        public Fx CloverArc = Fx.FromRatio(8, 10);
+        public int CloverSwapPeriodTicks = 240;
         public int CloverSwapTelegraphTicks = 45;
         public int CloverSwapSlideTicks = 40;
         public Fx CloverAir = Fx.One;
@@ -644,12 +644,12 @@ namespace FluffyClimbers.Simulation
         public Fx MistMinWidth = Fx.FromInt(2);
         public Fx MistMaxWidth = Fx.FromRatio(45, 10);
         /// <summary>
-        /// Water Bamboo Tipper (painted 3 and 4.5 u): standing TipperFillTicks (120) ticks fills and tips the spout; for TipperCarryTicks (24) ticks the player is carried TipperCarrySpeed (3 u/s) along Platform.Dir (toward the middle),
-        /// never past the end of the slab; it rights itself over TipperRightTicks (60). Leaving (or landing) before it tipped restarts the fill. CrumbleTick[id] = the landing tick. Not placed on No Wall Touch levels.
+        /// Water Bamboo Tipper (painted 3 and 4.5 u; owner 2026-12-01): its own cycle all the time: fills TipperFillTicks (0.9 s), tips for TipperCarryTicks (0.3 s; a hero standing on it is carried TipperCarrySpeed (6 u/s)
+        /// along Platform.Dir (toward the middle), never past the end of the slab), rights itself over TipperRightTicks (0.3 s). Not placed on No Wall Touch levels.
         /// </summary>
-        public int TipperFillTicks = 60;
-        public int TipperCarryTicks = 24;
-        public int TipperRightTicks = 60;
+        public int TipperFillTicks = 54;
+        public int TipperCarryTicks = 18;
+        public int TipperRightTicks = 18;
         public Fx TipperCarrySpeed = Fx.FromRatio(6, 60);
         public Fx TipperMinWidth = Fx.FromInt(2);
         public Fx TipperMaxWidth = Fx.FromRatio(45, 10);
@@ -682,6 +682,11 @@ namespace FluffyClimbers.Simulation
         public Fx FogCloudWidth = Fx.FromRatio(34, 10);
         public Fx FogHeight = Fx.FromRatio(34, 10);
         public Fx FogSpeed = Fx.FromRatio(28, 1000);
+        /// <summary>
+        /// Fog Puff Drift AND Incense Mist Bank (owner 2026-12-01): inside the cloud the airborne hero's rise runs at VeilRisePercent of its speed (same jump height, only slower) and the fall is at most VeilMaxFall (4 u/s).
+        /// </summary>
+        public int VeilRisePercent = 60;
+        public Fx VeilMaxFall = Fx.FromRatio(4, 60);
         public Fx FogMinAmplitude = Fx.One;
         public Fx FogMaxAmplitude = Fx.FromInt(3);
         public int FogSpeedCapPercent = 25;
@@ -704,7 +709,12 @@ namespace FluffyClimbers.Simulation
         public int PlankTicksPerUnit = 84;
         public Fx FlickSlide = Fx.One;
         public int FlickSlideTicks = 180;
-        public int WanderLegTicks = 108;
+        /// <summary>Dewdrop Mirror Leaf (owner 2026-12-01): dash and stop. A dash of WanderDashMin to WanderDashMax u in WanderDashTicks (0.3 s), then a stop of WanderStopTicks (0.4 s); random targets in the free row, WanderLegs steps read forward and back.</summary>
+        public int WanderDashTicks = 18;
+        public int WanderStopTicks = 24;
+        public Fx WanderDashMin = Fx.FromRatio(15, 10);
+        public Fx WanderDashMax = Fx.FromInt(3);
+        public const int WanderLegs = 12;
         /// <summary>Air kept between a mover's lane and the row's one static neighbour, and the shortest travel of the centre a whole-row mover accepts beside one.</summary>
         public Fx MoverMateAir = Fx.FromRatio(3, 10);
         public Fx MoverMinLane = Fx.FromInt(2);

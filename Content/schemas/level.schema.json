@@ -33,11 +33,15 @@
     },
     "layout": {
       "type": "object",
-      "required": ["gapMin", "gapMax", "widthPercent", "offsetPercent"],
+      "required": ["gapMin", "gapMid", "gapMax", "widthPercent", "offsetPercent", "specialPercent"],
       "additionalProperties": false,
       "properties": {
         "gapMin": {"type": "number", "minimum": 1.8, "maximum": 6},
+        "gapMid": {"type": "number", "minimum": 1.8, "maximum": 6},
         "gapMax": {"type": "number", "minimum": 1.8, "maximum": 6},
+        "specialPercent": {"type": "integer", "minimum": 0, "maximum": 100},
+        "liftPercent": {"type": "integer", "minimum": 0, "maximum": 100},
+        "maxGongs": {"type": "integer", "minimum": 0},
         "widthPercent": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 100}, "minItems": 4, "maxItems": 4},
         "offsetPercent": {"type": "integer", "minimum": 0, "maximum": 100}
       }

@@ -8,9 +8,10 @@ using Xunit.Abstractions;
 namespace FluffyClimbers.Simulation.Tests
 {
     /// <summary>
-    /// Owner 2026-11-30: WITHIN a level the platform width reduces gradually and the row gap grows gradually (randomness only in horizontal position, platform kind and the like), with
-    /// targets per level. Monotonicity: the plan of every level is monotone and every plain row is built exactly on it. Targets: median width, share of rows 2 u or narrower, median row
-    /// gap and the share of platforms from which Momo Common can reach 2 or more rows up. Special platforms and a few physics rules are the listed exceptions.
+    /// Owner 2026-11-30 and 2026-12-01 (table Planning/FINAL-BUGS-5-TABLE.md): WITHIN a level the platform width reduces and the row gap grows every row (randomness only in horizontal position,
+    /// platform kind and the like). Monotonicity: the plan of every level is monotone and every plain row is built exactly on it. Targets per level: row share of the 6/4/3/2 u blocks, share of
+    /// platforms from which Momo Common can reach 2 or more rows up, typical (median) gap, special share of all platforms, rows 2 u or narrower, first and top gap, typical width.
+    /// Percentages hold within 5 points per build. Special platforms and a few physics rules are the listed exceptions.
     /// </summary>
     [Trait("Category", "LayoutRamp")]
     public class LayoutRampTests
@@ -49,7 +50,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void EveryLevelPlanNeverWidensAndItsGapGrowsEveryRow()
         {
             SimConfig cfg = new SimConfig();
-            Fx cap = LevelBuilder.SmallPlatformGapCap(cfg.LayoutMaxJumpHeight() * 9 / 10, Fx.FromInt(2));
+            Fx cap = LevelBuilder.LayoutGapCap(cfg.LayoutMaxJumpHeight() * 9 / 10, Fx.FromInt(2));
             foreach (LoadedLevel ll in Levels())
             {
                 LayoutSpec p = ll.Spec.Layout;
@@ -61,7 +62,12 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.True(p.GapAt(r, rows) > p.GapAt(r - 1, rows), ll.Id + " row " + r + ": gap did not grow");
                     Assert.True(p.WidthAt(r, rows) <= p.WidthAt(r - 1, rows), ll.Id + " row " + r + ": width grew");
                 }
-                if (ll.Spec.LevelIndex <= 3) Assert.True(p.WidthAt(1, rows) == Fx.FromInt(6) && p.WidthAt(rows, rows) == Fx.FromInt(4), ll.Id + ": levels 1-3 step from 6 down to 4");
+                Target x = Of(ll.Spec.LevelIndex);
+                // the table's first and top gap give way to the two-rows-up share and the typical gap (both more important); never below level 1's first gap, never above 3.7 u
+                Assert.True(p.GapMinCenti >= 260 && p.GapMaxCenti <= LayoutSpec.SmallGapCapCenti, ll.Id + ": first gap below 2.6 u or top gap above 3.7 u");
+                Assert.True(p.SpecialPercent == x.Special, ll.Id + ": special share not the table's");
+                // one point of play: where the table puts half the rows on one side of the typical width, 51 percent keeps the median there
+                Assert.True(Math.Abs(p.Weight6 - x.S6) <= 1 && Math.Abs(p.Weight4 - x.S4) <= 1 && Math.Abs(p.Weight3 - x.S3) <= 1 && Math.Abs(p.Weight2 - x.S2) <= 1, ll.Id + ": row share not the table's");
             }
         }
 
@@ -104,10 +110,18 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void EndlessAndTimeAttackClimbOneRampThatNeverGetsEasier()
+        public void EndlessAndTimeAttackPlayOneLevelPerHundredFloorsAndLoopSixteenToTwentyFive()
         {
             SimConfig cfg = new SimConfig();
             string root = ContentLoader.FindRoot();
+            for (int f = 1; f <= 6000; f++)
+            {
+                int want = f <= 2500 ? (f - 1) / 100 + 1 : 16 + (f - 2501) / 100 % 10;
+                Assert.Equal(want, EndlessTower.LevelForFloor(f, 25));
+                Assert.Equal(want, EndlessTower.ScrollLevelForFloor(f, 25, false));
+                Assert.Equal(EndlessTower.LevelForFloorTimeAttack(f, 25), EndlessTower.ScrollLevelForFloor(f, 25, true));
+                Assert.Equal(EndlessTower.LevelForFloor(f + 900, 25), EndlessTower.LevelForFloorTimeAttack(f, 25));
+            }
             for (int region = 1; region <= 5; region++)
                 foreach (bool timeAttack in new[] { false, true })
                 {
@@ -116,20 +130,35 @@ namespace FluffyClimbers.Simulation.Tests
                     ContentLoader.LoadRegionRules(root, region, out offset, out sig);
                     LayoutSpec[] cycle = ContentLoader.CycleLayouts(region);
                     LevelSpec spec = EndlessTower.MakeSpec(4711 + region, offset, sig, 400, SimConfig.LevelsPerRegion, timeAttack, cycle);
-                    List<Platform> sp = Spine(EndlessTower.BuildFixed(cfg, spec, 3200));
+                    LevelData d = EndlessTower.BuildFixed(cfg, spec, 3600);
+                    List<Platform> sp = Spine(d);
                     int add = timeAttack ? EndlessTower.TimeAttackFloorOffset : 0;
-                    Fx lastW = Fx.FromInt(10), lastG = Fx.Zero;
+                    var special = new Dictionary<int, int>();
+                    var total = new Dictionary<int, int>();
                     for (int r = 1; r < sp.Count; r++)
                     {
-                        Fx w = EndlessTower.RampWidthAt(r + add), g = EndlessTower.RampGapAt(cycle[1], cycle[25], r + add, 25);
-                        Assert.True(w <= lastW && g >= lastG, "region " + region + " floor " + r + ": the ramp got easier");
-                        lastW = w;
-                        lastG = g;
+                        int level = EndlessTower.LevelForFloor(r + add, 25), pos = EndlessTower.PositionInLevel(r + add);
+                        Fx w = cycle[level].WidthAt(pos, 100), g = cycle[level].GapAt(pos, 100);
                         Platform p = sp[r], below = sp[r - 1];
                         if (p.Kind == PlatformKind.Normal && below.Kind != PlatformKind.MoonJellyChain) Assert.True(p.Width == w, "region " + region + " floor " + r + ": width " + D(p.Width) + " not " + D(w));
-                        if (!ForcesGapBelow(p.Kind) && !ForcesGapAbove(below.Kind)) Assert.True(p.Y - below.Y == g, "region " + region + " floor " + r + " (" + below.Kind + " -> " + p.Kind + "): gap " + D(p.Y - below.Y) + " not " + D(g));
+                        if (!ForcesGapBelow(p.Kind) && !ForcesGapAbove(below.Kind) && !(Movers.FixedDown(cfg, p.Kind) > Fx.Zero))
+                            Assert.True(p.Y - below.Y == g, "region " + region + " floor " + r + " (" + below.Kind + " -> " + p.Kind + "): gap " + D(p.Y - below.Y) + " not " + D(g));
                     }
-                    Assert.True(lastW == Fx.FromInt(2) && lastG == Fx.FromRatio(cycle[25].GapMaxCenti, 100), "the top of the tower holds the hardest values");
+                    foreach (Platform p in d.Platforms)
+                    {
+                        if (p.Row <= 0 || p.Row + 100 > 3600) continue;
+                        int block = (p.Row + add - 1) / 100;
+                        if (!total.ContainsKey(block)) { total[block] = 0; special[block] = 0; }
+                        total[block]++;
+                        if (p.Kind != PlatformKind.Normal) special[block]++;
+                    }
+                    foreach (int block in total.Keys)
+                    {
+                        int level = EndlessTower.LevelForFloor(block * 100 + 1, 25);
+                        double share = 100.0 * special[block] / total[block];
+                        int want = cycle[level].SpecialPercent;
+                        Assert.True(Math.Abs(share - want) <= 5, "region " + region + (timeAttack ? " time attack" : "") + " floors " + (block * 100 - add + 1) + "+ (level " + level + "): special " + share.ToString("F1") + "% not " + want);
+                    }
                 }
         }
 
@@ -137,24 +166,35 @@ namespace FluffyClimbers.Simulation.Tests
 
         private sealed class Target
         {
-            public double WLo, WHi, NLo, NHi, GLo, GHi, TLo, THi;
+            public double WLo, WHi, First, Top, GLo, GHi, TLo, THi;
+            public int S6, S4, S3, S2, Special;
         }
 
-        private static Target T(double wLo, double wHi, double nLo, double nHi, double gLo, double gHi, double tLo, double tHi)
+        private static Target T(double wLo, double wHi, double first, double top, double gLo, double gHi, double tLo, double tHi, int s6, int s4, int s3, int s2, int special)
         {
-            return new Target { WLo = wLo, WHi = wHi, NLo = nLo, NHi = nHi, GLo = gLo, GHi = gHi, TLo = tLo, THi = tHi };
+            return new Target { WLo = wLo, WHi = wHi, First = first, Top = top, GLo = gLo, GHi = gHi, TLo = tLo, THi = tHi, S6 = s6, S4 = s4, S3 = s3, S2 = s2, Special = special };
         }
 
-        /// <summary>The owner's targets. Listed misses: levels 1-3 have no rows 2 u or narrower (they step 6 to 4 only), and in region 3 levels 21-25 Momo reaches two rows up from under 10 percent.</summary>
-        private static Target Of(int region, int i)
+        /// <summary>The owner's table of 2026-12-01, the same for regions 1 to 5.</summary>
+        private static Target Of(int i)
         {
-            if (i <= 3) return T(4, 6, 0, 0, 2.6, 3.0, 70, 100);
-            if (i <= 5) return T(4, 4, 10, 20, 2.6, 3.0, 50, 70);
-            if (i <= 7) return T(3, 4, 20, 30, 3.0, 3.3, 50, 70);
-            if (i <= 10) return T(3, 4, 20, 30, 3.0, 3.3, 30, 50);
-            if (i <= 15) return T(3, 4, 30, 40, 3.3, 3.6, 30, 50);
-            if (i <= 20) return T(3, 3, 40, 50, 3.3, 3.6, 20, 30);
-            return T(2, 3, 50, 60, 3.54, 3.6, region == 3 ? 0 : 10, 20);
+            if (i <= 2) return T(i == 1 ? 4 : 4, i == 1 ? 5 : 4.5, 2.6, 3.0, 2.7, 2.8, i == 1 ? 90 : 80, i == 1 ? 100 : 90, 30, 40, 20, 10, 30);
+            if (i == 3) return T(4, 5, 2.6, 3.0, 2.7, 2.8, 80, 90, 30, 40, 20, 10, 40);
+            if (i <= 5) return T(4, 4, 2.7, 3.1, 2.8, 3.0, 70, 80, 10, 50, 30, 10, 40);
+            if (i == 6) return T(4, 4, 2.8, 3.3, 3.0, 3.1, 60, 70, 0, 50, 30, 20, 40);
+            if (i == 7) return T(4, 4, 2.8, 3.3, 3.0, 3.1, 50, 60, 0, 50, 30, 20, 50);
+            if (i == 8) return T(3, 4, 2.8, 3.3, 3.0, 3.1, 50, 60, 0, 50, 30, 20, 50);
+            if (i <= 10) return T(3, 4, 2.8, 3.3, 3.1, 3.2, 40, 50, 0, 50, 30, 20, 50);
+            if (i == 11) return T(3, 4, 2.8, 3.3, 3.1, 3.2, 30, 40, 0, 40, 30, 30, 50);
+            if (i <= 14) return T(3, 3, 2.8, 3.3, 3.2, 3.3, 30, 40, 0, 40, 30, 30, 60);
+            if (i == 15) return T(3, 3, 2.8, 3.3, 3.2, 3.3, 30, 40, 0, 30, 40, 30, 60);
+            if (i == 16) return T(2, 3, 3.0, 3.6, 3.3, 3.4, 20, 30, 0, 30, 40, 30, 60);
+            if (i == 17) return T(2, 3, 3.0, 3.6, 3.3, 3.4, 20, 30, 0, 20, 40, 40, 60);
+            if (i == 18) return T(2, 3, 3.0, 3.6, 3.3, 3.4, 20, 30, 0, 20, 40, 40, 70);
+            if (i <= 20) return T(2, 3, 3.1, 3.7, 3.4, 3.5, 20, 30, 0, 20, 40, 40, 70);
+            if (i == 21) return T(2, 3, 3.1, 3.7, 3.4, 3.5, 10, 20, 0, 10, 40, 50, 70);
+            if (i == 22) return T(2, 2.4, 3.1, 3.7, 3.4, 3.5, 10, 20, 0, 10, 40, 50, 70);
+            return T(2, 2, 3.1, 3.7, 3.5, 3.6, 10, 20, 0, 10, 40, 50, 70);
         }
 
         // ------------------------------------------------------------------ the "two rows up" probe (real Sim, Momo Common)
@@ -236,6 +276,9 @@ namespace FluffyClimbers.Simulation.Tests
 
         private static double Median(List<double> a) { a.Sort(); int n = a.Count; return n % 2 == 1 ? a[n / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; }
 
+        /// <summary>Width class of a built main-path platform: 0 = 2 u, 1 = 3 u (and the 2.4 u taffy), 2 = 4 to 4.5 u, 3 = 5 u and wider.</summary>
+        private static int Block(double w) { return w <= 2.05 ? 0 : (w <= 3.55 ? 1 : (w < 4.95 ? 2 : 3)); }
+
         [Fact]
         public void EveryLevelMeetsTheOwnersTargets()
         {
@@ -244,22 +287,49 @@ namespace FluffyClimbers.Simulation.Tests
             List<LoadedLevel> levels = Levels();
             var lines = new string[levels.Count];
             var bad = new List<string>();
+            var category = new long[6, PlatformKinds.CategoryCount];
             Parallel.For(0, levels.Count, li =>
             {
                 LoadedLevel ll = levels[li];
+                Target x = Of(ll.Spec.LevelIndex);
+                int[] want = { x.S2, x.S3, x.S4, x.S6 };
                 var widths = new List<double>();
                 var gaps = new List<double>();
+                var cat = new long[PlatformKinds.CategoryCount];
                 int narrow = 0, two = 0, twoN = 0, builds = ll.Spec.GhostRowAtTick != null ? 1 : 30;
+                long special = 0, all = 0, mainSpecial = 0, mainAll = 0, sideSpecial = 0, sideAll = 0;
+                var blocks = new long[4];
+                double worstBlock = 0, shareLo = 100, shareHi = 0;
                 for (int i = 0; i < builds; i++)
                 {
                     LevelSpec s = ll.Spec.GhostRowAtTick != null ? ll.Spec : ll.Spec.WithAttemptSeed(7919 * (i + 1) + 3);
-                    List<Platform> sp = Spine(LevelBuilder.Build(cfg, s));
+                    LevelData d = LevelBuilder.Build(cfg, s);
+                    List<Platform> sp = Spine(d);
+                    var mine = new int[4];
+                    int n0 = 0;
                     for (int k = 1; k < sp.Count; k++)
                     {
-                        widths.Add(D(sp[k].Width));
+                        double w0 = D(sp[k].Width);
                         gaps.Add(D(sp[k].Y) - D(sp[k - 1].Y));
-                        if (D(sp[k].Width) <= 2.05) narrow++;
+                        mainAll++;
+                        if (sp[k].Kind != PlatformKind.Normal) mainSpecial++;
+                        if (s.SprintRest && SprintRestRules.IsShelterRow(cfg, k, d.Rows)) continue;   // the 8 u shelters are outside the width plan
+                        widths.Add(w0);
+                        mine[Block(w0)]++;
+                        n0++;
+                        if (w0 <= 2.05) narrow++;
                     }
+                    for (int b = 0; b < 4; b++) { blocks[b] += mine[b]; worstBlock = Math.Max(worstBlock, Math.Abs(100.0 * mine[b] / n0 - want[b])); }
+                    int sa = 0, ss = 0;
+                    foreach (Platform p in d.Platforms)
+                    {
+                        if (p.Row <= 0) continue;
+                        sa++;
+                        if (p.Kind != PlatformKind.Normal) { ss++; cat[(int)PlatformKinds.CategoryOf(p.Kind)]++; }
+                    }
+                    all += sa; special += ss;
+                    shareLo = Math.Min(shareLo, 100.0 * ss / sa);
+                    shareHi = Math.Max(shareHi, 100.0 * ss / sa);
                     if (i >= 2) continue;
                     LevelData dm = LevelBuilder.Build(momo, s);
                     Sim sim = new Sim(momo, dm, s);
@@ -277,15 +347,31 @@ namespace FluffyClimbers.Simulation.Tests
                         if (can) two++;
                     }
                 }
-                double w = Median(widths), g = Median(gaps), n = 100.0 * narrow / widths.Count, t = 100.0 * two / twoN;
-                lines[li] = ll.Id + " width " + w + " narrow " + n.ToString("F0") + "% gap " + g.ToString("F2") + " two-up " + t.ToString("F0") + "%";
-                Target x = Of(ll.Region, ll.Spec.LevelIndex);
-                // tolerances: 2 points of narrow rows, 0.02 u of gap, 5 points of the two-row probe
-                if (w < x.WLo || w > x.WHi || n < x.NLo - 2 || n > x.NHi + 2 || g < x.GLo - 0.02 || g > x.GHi + 0.02 || t < x.TLo - 5 || t > x.THi + 5)
-                    lock (bad) bad.Add(lines[li]);
+                double w = Median(widths), g = Median(gaps), n = 100.0 * narrow / widths.Count, t = 100.0 * two / twoN, sh = 100.0 * special / all;
+                double[] share = blocks.Select(b => 100.0 * b / widths.Count).ToArray();
+                lock (category) for (int c = 0; c < cat.Length; c++) category[ll.Region, c] += cat[c];
+                lines[li] = ll.Id + " width " + w + " rows6/4/3/2 " + share[3].ToString("F0") + "/" + share[2].ToString("F0") + "/" + share[1].ToString("F0") + "/" + share[0].ToString("F0") + " (worst build off " + worstBlock.ToString("F0") + ")"
+                    + " narrow " + n.ToString("F0") + "% gap " + g.ToString("F2") + " first " + D(ll.Spec.Layout.GapAt(1, 100)).ToString("F2") + " top " + D(ll.Spec.Layout.GapAt(100, 100)).ToString("F2")
+                    + " two-up " + t.ToString("F0") + "% special " + sh.ToString("F1") + " (" + shareLo.ToString("F0") + "-" + shareHi.ToString("F0") + ") main " + (100.0 * mainSpecial / mainAll).ToString("F0")
+                    + " | H/L/D/Z/O " + string.Join("/", Enumerable.Range(1, 5).Select(c => (100.0 * cat[c] / Math.Max(1, special)).ToString("F0")));
+                // tolerances: 5 points per percentage, 0.02 u of gap
+                var miss = new List<string>();
+                if (worstBlock > 5) miss.Add("rowshare " + worstBlock.ToString("F0"));
+                if (t < x.TLo - 5 || t > x.THi + 5) miss.Add("two-up " + t.ToString("F0") + " not " + x.TLo + "-" + x.THi);
+                if (g < x.GLo - 0.02 || g > x.GHi + 0.02) miss.Add("gap " + g.ToString("F2") + " not " + x.GLo + "-" + x.GHi);
+                if (shareLo < x.Special - 5 || shareHi > x.Special + 5) miss.Add("special " + shareLo.ToString("F0") + "-" + shareHi.ToString("F0") + " not " + x.Special);
+                if (Math.Abs(n - x.S2) > 5) miss.Add("narrow " + n.ToString("F0") + " not " + x.S2);
+                if (w < x.WLo - 0.001 || w > x.WHi + 0.001) miss.Add("width " + w + " not " + x.WLo + "-" + x.WHi);
+                if (miss.Count > 0) lock (bad) bad.Add(ll.Id + ": " + string.Join(", ", miss));
             });
             foreach (string s in lines) output.WriteLine(s);
-            Assert.True(bad.Count == 0, bad.Count + " levels outside the targets: " + string.Join(" | ", bad.OrderBy(b => b).Take(20)));
+            for (int r = 1; r <= 5; r++)
+            {
+                long sum = 0;
+                for (int c = 1; c < PlatformKinds.CategoryCount; c++) sum += category[r, c];
+                if (sum > 0) output.WriteLine("region " + r + " specials H/L/D/Z/O " + string.Join("/", Enumerable.Range(1, 5).Select(c => (100.0 * category[r, c] / sum).ToString("F1"))));
+            }
+            Assert.True(bad.Count == 0, bad.Count + " levels outside the targets: " + string.Join(" | ", bad.OrderBy(b => b)));
         }
     }
 }

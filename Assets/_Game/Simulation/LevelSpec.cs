@@ -222,28 +222,49 @@ namespace FluffyClimbers.Simulation
     }
 
     /// <summary>
-    /// Width and gap ramp of one campaign level (owner 2026-11-30), level JSON field "layout" (source table Content/config/level_layouts.json). Inside the level the row gap
-    /// grows a little every row, from GapMin at row 1 to GapMax at the top row, and the platform width stays for a block of rows and then steps down once (6, 4, 3, 2), never
-    /// back up. No random draw: only horizontal positions, platform kinds and the like are random. It replaces ONLY the main path's row gap and width and scales the sideways
-    /// offset; everything else (special plan and share, hazards, pickups, scroll speed) follows the level's difficulty. Special platforms take their nearest allowed width and
-    /// a few kinds force their own gap (see NOTES.md). Integers only. Null = the old difficulty-driven draws (regions 6 to 30).
+    /// Layout targets of one campaign level (owner 2026-11-30 and 2026-12-01, table Planning/FINAL-BUGS-5-TABLE.md), level JSON field "layout" (source table Content/config/level_layouts.json). Inside the level the row gap
+    /// grows a little every row, along a curve of two straight pieces (GapMin at row 1, GapMid half way, GapMax at the top row), and the platform width stays for a block of rows and then steps down once
+    /// (6, 4, 3, 2), never back up. No random draw: only horizontal positions, platform kinds and the like are random. It replaces the main path's row gap and width, scales the sideways offset and
+    /// sets the share of special platforms (all platforms, side platforms included; split equally between the platform categories). Hazards, pickups and scroll speed follow the level's difficulty.
+    /// Special rows pick a kind that exists at the row's width (see NOTES.md). Integers only. Null = the old difficulty-driven draws (regions 6 to 30).
     /// </summary>
     public sealed class LayoutSpec
     {
         /// <summary>Lowest allowed row gap, hundredths of a unit (StackRuleTests keeps rows at 1.79 u or more apart).</summary>
         public const int MinGapCenti = 180;
 
+        /// <summary>Row gap next to a platform of 2 u or wider may go this high on a laid-out level and in Endless (owner 2026-12-01), hundredths of a unit.</summary>
+        public const int SmallGapCapCenti = 370;
+
         /// <summary>Row gap of the first and of the top row, hundredths of a unit.</summary>
         public int GapMinCenti, GapMaxCenti;
+        /// <summary>Row gap half way up the level, hundredths of a unit (the typical gap); 0 = one straight line from GapMin to GapMax.</summary>
+        public int GapMidCenti;
         /// <summary>Share of the level's rows, percent (sum 100), of the 2, 3, 4 and 6 unit blocks; from the bottom: 6, then 4, 3, 2.</summary>
         public int Weight2, Weight3, Weight4, Weight6;
         /// <summary>Sideways offset between rows, percent of the difficulty-driven offset.</summary>
         public int OffsetPercent = 100;
+        /// <summary>Share of special platforms (every platform above the start, side platforms included), percent; -1 = not set (the difficulty-driven special ramp, SpecialPlatforms.RowPercent).</summary>
+        public int SpecialPercent = -1;
 
-        /// <summary>Planned gap below row <paramref name="row"/> (1..rows): a straight line from GapMin to GapMax.</summary>
+        /// <summary>
+        /// The share of its equal part a kind that always reaches two rows up gets (Bamboo Flick, Lantern Lift, Bee Hive Lift; SpecialPlatforms.IsLift), percent. Below 100 only where the level's
+        /// "two rows up" target (more important than the equal category split) cannot be met otherwise.
+        /// </summary>
+        public int LiftPercent = 100;
+
+        /// <summary>Most swinging gongs one attempt of the level holds (level JSON "layout.maxGongs"; owner 2026-12-01, region 5 levels 7, 11 and 13: 5); 0 = no limit.</summary>
+        public int MaxGongs;
+
+        /// <summary>Planned gap below row <paramref name="row"/> (1..rows): GapMin to GapMid over the lower half, GapMid to GapMax over the upper half.</summary>
         public Fx GapAt(int row, int rows)
         {
-            return Ramp(Fx.FromRatio(GapMinCenti, 100), Fx.FromRatio(GapMaxCenti, 100), row - 1, rows - 1);
+            Fx lo = Fx.FromRatio(GapMinCenti, 100), hi = Fx.FromRatio(GapMaxCenti, 100);
+            if (GapMidCenti <= 0) return Ramp(lo, hi, row - 1, rows - 1);
+            Fx mid = Fx.FromRatio(GapMidCenti, 100);
+            int step = row - 1, steps = rows - 1;
+            if (step * 2 <= steps) return Ramp(lo, mid, step * 2, steps);
+            return Ramp(mid, hi, step * 2 - steps, steps);
         }
 
         /// <summary>a + (b - a) * step / steps, clamped to the two ends (raw integer maths).</summary>

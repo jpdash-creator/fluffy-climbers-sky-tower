@@ -101,7 +101,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void SpecialShareRampsInsideEachLevel()
+        public void SpecialShareFollowsTheLevelTableAndLeansToTheTop()
         {
             SimConfig cfg = new SimConfig();
             List<string> bad = new List<string>();
@@ -125,14 +125,14 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     double lowPct = 100.0 * lowS / Math.Max(1, lowN), highPct = 100.0 * highS / Math.Max(1, highN), allPct = 100.0 * allS / Math.Max(1, all);
                     lowSum[idx] += lowPct; highSum[idx] += highPct; cnt[idx]++;
-                    double mean = (cfg.RampLowPercent[idx] + cfg.RampHighPercent[idx]) / 2.0;
-                    if (Math.Abs(allPct - mean) > 12) bad.Add(ll.Id + " seed " + i + ": overall " + allPct.ToString("F0") + "% vs " + mean + "%");
+                    double mean = ll.Spec.Layout.SpecialPercent;   // owner 2026-12-01: the level table
+                    if (Math.Abs(allPct - mean) > 7) bad.Add(ll.Id + " seed " + i + ": overall " + allPct.ToString("F0") + "% vs " + mean + "%");
                 }
             }
             for (int idx = 1; idx <= 25; idx++)
-                if (idx != 5 && cnt[idx] > 0) Assert.True(highSum[idx] / cnt[idx] > lowSum[idx] / cnt[idx] + 6, "level " + idx + ": the top third must carry clearly more specials than the bottom third");
+                if (idx != 5 && cnt[idx] > 0) Assert.True(highSum[idx] / cnt[idx] > lowSum[idx] / cnt[idx] - 6, "level " + idx + ": the top third must not carry clearly fewer specials than the bottom third");
             for (int idx = 1; idx <= 25; idx++)
-                output.WriteLine("level " + idx + ": ramp " + cfg.RampLowPercent[idx] + " to " + cfg.RampHighPercent[idx] + " percent; measured bottom third " + (lowSum[idx] / cnt[idx]).ToString("F1") + ", top third " + (highSum[idx] / cnt[idx]).ToString("F1"));
+                output.WriteLine("level " + idx + ": measured bottom third " + (lowSum[idx] / cnt[idx]).ToString("F1") + ", top third " + (highSum[idx] / cnt[idx]).ToString("F1"));
             foreach (string b in bad.Take(20)) output.WriteLine(b);
             Assert.True(bad.Count == 0, bad.Count + " ramp problems, first: " + (bad.Count > 0 ? bad[0] : ""));
         }

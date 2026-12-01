@@ -22,7 +22,7 @@ namespace FluffyClimbers.Simulation
             return k == PlatformKind.Moving || k == PlatformKind.Ladybug || k == PlatformKind.TurtleShuttle || k == PlatformKind.SurfBoostWave
                 || k == PlatformKind.SinkingRaft || k == PlatformKind.DragonflyDart || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.HiveLift
                 || k == PlatformKind.SproutLift || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.BambooFlick
-                || k == PlatformKind.OrbitCap || k == PlatformKind.CloverSwap;
+                || k == PlatformKind.OrbitCap || k == PlatformKind.CloverSwap || k == PlatformKind.KelpTangle;
         }
 
         /// <summary>Movers that are ALWAYS alone on their row, whatever their path (circular and diagonal paths of the other kinds are alone too).</summary>
@@ -67,7 +67,7 @@ namespace FluffyClimbers.Simulation
         public static bool MovesVertically(PlatformKind k)
         {
             return k == PlatformKind.HiveLift || k == PlatformKind.OrbitCap || k == PlatformKind.SproutLift || k == PlatformKind.SinkingRaft
-                || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.CloverSwap || k == PlatformKind.SquishCap;
+                || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.KelpTangle || k == PlatformKind.SquishCap;
         }
 
         /// <summary>-1 to 1 triangle wave of <paramref name="period"/> ticks, -1 at phase 0.</summary>
@@ -117,7 +117,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.SinkingRaft: return cfg.RaftBob;
                 case PlatformKind.OrbitCap: return cfg.OrbitAmplitudeY;
                 case PlatformKind.SwingPlank: return cfg.PlankRise;
-                case PlatformKind.CloverSwap: return cfg.CloverArc;
+                case PlatformKind.KelpTangle: return cfg.KelpBob;
                 case PlatformKind.SandcastleStep: return cfg.SandcastleRise;
                 default: return Fx.Zero;
             }
@@ -130,7 +130,7 @@ namespace FluffyClimbers.Simulation
             {
                 case PlatformKind.SinkingRaft: return cfg.RaftSinkDepth;
                 case PlatformKind.OrbitCap: return cfg.OrbitAmplitudeY;
-                case PlatformKind.CloverSwap: return cfg.CloverArc;
+                case PlatformKind.KelpTangle: return cfg.KelpBob;
                 case PlatformKind.SquishCap: return cfg.SquishDepth;
                 case PlatformKind.HiveLift: return cfg.HiveMinBob;
                 default: return Fx.Zero;
@@ -164,18 +164,19 @@ namespace FluffyClimbers.Simulation
                     return Tri(tick + p.Phase, p.Period) * p.Amplitude * (p.Mode == Diagonal && p.Dir < 0 ? -1 : 1);
                 case PlatformKind.SwingPlank:
                 case PlatformKind.BambooFlick:
+                case PlatformKind.KelpTangle:
                     return p.Period <= 0 ? Fx.Zero : SinOf(tick + p.Phase, p.Period) * p.Amplitude;
                 case PlatformKind.JellyWobble:
                     return p.Amplitude * SinOf(tick + Phase(in p, cfg.JellyWaveTicks), cfg.JellyWaveTicks);
                 case PlatformKind.DragonflyDart:
                     return DartOffset(cfg, in p, tick);
                 case PlatformKind.DewdropMirrorLeaf:
-                    return WanderOffset(in p, tick);
+                    return WanderOffset(cfg, in p, tick);
                 case PlatformKind.CloverSwap:
                     {
                         int period = cfg.CloverSwapPeriodTicks;
-                        if (p.Mode == Circle) return CosOf(tick + p.Phase, period) * p.Amplitude;   // a lone clover: its own circle
-                        Fx f = p.Amplitude * (Fx.One - CosOf(tick, period)) / 2;                    // a pair: the members change places along the two halves of one ellipse
+                        if (p.Mode == Circle) return CosOf(tick + p.Phase, p.Period > 0 ? p.Period : period) * p.Amplitude;   // a lone clover (Mode marker): slides left and right on its row, its own travel and period
+                        Fx f = p.Amplitude * (Fx.One - CosOf(tick, period)) / 2;                    // a pair: the members change places on the row, passing through each other
                         return p.Phase == 0 ? f : -f;
                     }
                 default:
@@ -216,14 +217,8 @@ namespace FluffyClimbers.Simulation
                         Fx sn = SinOf(tick + p.Phase, p.Period);
                         return cfg.PlankRise * sn * sn;
                     }
-                case PlatformKind.CloverSwap:
-                    {
-                        int period = cfg.CloverSwapPeriodTicks;
-                        if (p.Mode == Circle) return SinOf(tick + p.Phase, period) * cfg.CloverArc;
-                        if (p.Amplitude <= Fx.Zero) return Fx.Zero;
-                        Fx y = SinOf(tick, period) * cfg.CloverArc;   // one passes over, the other under: the pair never touches
-                        return p.Phase == 0 ? y : -y;
-                    }
+                case PlatformKind.KelpTangle:
+                    return p.Period < 4 ? Fx.Zero : SinOf(tick + p.Phase, p.Period / 2) * p.AmpY;   // two bobs per drift
                 case PlatformKind.SquishCap:
                     return -(cfg.SquishDepth * (Fx.One - CosOf(tick + Phase(in p, cfg.SquishPulseTicks), cfg.SquishPulseTicks)) / 2);
                 default:
@@ -264,8 +259,8 @@ namespace FluffyClimbers.Simulation
 
         public static int DartOutTicks(SimConfig cfg, in Platform p) { return Ticks(p.Amplitude, cfg.DartSpeed); }
         public static int DartBackTicks(SimConfig cfg, in Platform p) { return Ticks(p.Amplitude, cfg.DartBackSpeed); }
-        /// <summary>Dragonfly Dart: one whole cycle (wing buzz, dart, glide back).</summary>
-        public static int DartTotalTicks(SimConfig cfg, in Platform p) { return cfg.DartDelayTicks + DartOutTicks(cfg, in p) + DartBackTicks(cfg, in p); }
+        /// <summary>Dragonfly Dart: one whole cycle (rest at home, dart out, rest at the far end, dart back).</summary>
+        public static int DartTotalTicks(SimConfig cfg, in Platform p) { return cfg.DartDelayTicks + DartOutTicks(cfg, in p) + cfg.DartPauseTicks + DartBackTicks(cfg, in p); }
 
         private static Fx DartOffset(SimConfig cfg, in Platform p, int tick)
         {
@@ -276,24 +271,51 @@ namespace FluffyClimbers.Simulation
             int outT = DartOutTicks(cfg, in p);
             if (e < outT) return p.Amplitude * (e + 1) / outT * dir;
             e -= outT;
+            if (e < cfg.DartPauseTicks) return p.Amplitude * dir;
+            e -= cfg.DartPauseTicks;
             int backT = DartBackTicks(cfg, in p);
             return e < backT ? p.Amplitude * (backT - e - 1) / backT * dir : Fx.Zero;
         }
 
-        /// <summary>Crystal ball (DewdropMirrorLeaf): from target to target across its lane; every leg lasts Platform.Period ticks, so the speed changes with the distance and the easing.</summary>
-        private static Fx WanderOffset(in Platform p, int tick)
+        /// <summary>Crystal ball (DewdropMirrorLeaf): dash and stop. Every leg lasts Platform.Period ticks: a straight dash of WanderDashTicks to the next target, then it stands. Platform.Phase seeds the targets.</summary>
+        private static Fx WanderOffset(SimConfig cfg, in Platform p, int tick)
         {
             if (p.Period < 2 || p.Amplitude <= Fx.Zero) return Fx.Zero;
-            int leg = tick / p.Period;
-            int t = tick - leg * p.Period;
-            Fx a = WanderTarget(in p, leg), b = WanderTarget(in p, leg + 1);
-            Fx f = (Hash(p.Phase + 7, leg) & 1) == 0 ? Ease(t, p.Period) : Fx.FromRatio(t, p.Period);
-            return a + (b - a) * f;
+            int t = tick + p.Phase % p.Period;
+            int leg = t / p.Period;
+            int into = t - leg * p.Period;
+            int dash = cfg.WanderDashTicks < p.Period ? cfg.WanderDashTicks : p.Period;
+            Fx b = WanderTarget(cfg, in p, leg + 1);
+            if (into >= dash - 1) return b;
+            Fx a = WanderTarget(cfg, in p, leg);
+            return a + (b - a) * (into + 1) / dash;
         }
 
-        public static Fx WanderTarget(in Platform p, int leg)
+        /// <summary>
+        /// Target of leg <paramref name="leg"/>: a random walk over the lane (-Amplitude to Amplitude) with steps of WanderDashMin to WanderDashMax, read WanderLegs steps forward and then back, so it is a pure
+        /// function of the leg and every step (in a lane of at least 2 x WanderDashMin) has a length in that range.
+        /// </summary>
+        public static Fx WanderTarget(SimConfig cfg, in Platform p, int leg)
         {
-            return p.Amplitude * Fx.FromRatio(Hash(p.Phase, leg) % 2001 - 1000, 1000);
+            int cycle = 2 * SimConfig.WanderLegs;
+            int i = leg % cycle;
+            if (i > SimConfig.WanderLegs) i = cycle - i;
+            Fx amp = p.Amplitude;
+            Fx x = amp * Fx.FromRatio(Hash(p.Phase, 0) % 2001 - 1000, 1000);
+            for (int j = 1; j <= i; j++)
+            {
+                Fx d = cfg.WanderDashMin + (cfg.WanderDashMax - cfg.WanderDashMin) * Fx.FromRatio(Hash(p.Phase, j) % 1001, 1000);
+                int sign = (Hash(p.Phase + 7, j) & 1) == 0 ? 1 : -1;
+                Fx room = sign > 0 ? amp - x : amp + x;
+                if (room < d)
+                {
+                    Fx other = sign > 0 ? amp + x : amp - x;
+                    if (other >= d || other > room) { sign = -sign; room = other; }
+                    if (room < d) d = room;
+                }
+                x = x + d * sign;
+            }
+            return x;
         }
 
         // ------------------------------------------------------------------------------------------ extents
@@ -333,9 +355,11 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.DragonflyDart:
                     if (p.Dir < 0) l = p.Amplitude; else r = p.Amplitude; break;
                 case PlatformKind.CloverSwap:
-                    if (p.Mode == Circle) { l = r = p.Amplitude; up = down = cfg.CloverArc; }
-                    else if (p.Amplitude > Fx.Zero) { if (p.Phase == 0) r = p.Amplitude; else l = p.Amplitude; up = down = cfg.CloverArc; }
+                    if (p.Mode == Circle) l = r = p.Amplitude;
+                    else if (p.Amplitude > Fx.Zero) { if (p.Phase == 0) r = p.Amplitude; else l = p.Amplitude; }
                     break;
+                case PlatformKind.KelpTangle:
+                    l = r = p.Amplitude; up = down = p.AmpY; break;
                 case PlatformKind.TaffyStretch:
                     l = r = p.Amplitude; break;
                 case PlatformKind.SplittingPier:
@@ -406,10 +430,11 @@ namespace FluffyClimbers.Simulation
             if (pair) return;
 
             int mode = Default;
-            if (p.Kind == PlatformKind.HiveLift || p.Kind == PlatformKind.SproutLift || p.Kind == PlatformKind.LanternLift) mode = Vertical + h % 3;
+            if (p.Kind == PlatformKind.HiveLift || p.Kind == PlatformKind.LanternLift) mode = Vertical + h % 3;
+            else if (p.Kind == PlatformKind.SproutLift) mode = Vertical;   // owner 2026-12-01: the sprout only ever goes up and down
             else if (p.Kind == PlatformKind.SinkingRaft) mode = Vertical + h % 2;
-            else if (p.Kind == PlatformKind.CloverSwap) mode = Circle;   // no pair fitted: the lone clover circles on its own
-            if (pinned && (p.Kind == PlatformKind.HiveLift || p.Kind == PlatformKind.SproutLift || p.Kind == PlatformKind.LanternLift)) mode = Vertical;
+            else if (p.Kind == PlatformKind.CloverSwap) mode = Circle;   // no pair fitted: the lone clover (marker) slides on its own row
+            if (pinned && (p.Kind == PlatformKind.HiveLift || p.Kind == PlatformKind.LanternLift)) mode = Vertical;
             bool alone = AlwaysAlone(p.Kind) || mode == Diagonal || mode == Circle;
 
             bool wholeRow = p.Kind == PlatformKind.Moving || p.Kind == PlatformKind.Ladybug || p.Kind == PlatformKind.TurtleShuttle || p.Kind == PlatformKind.SurfBoostWave
@@ -432,7 +457,7 @@ namespace FluffyClimbers.Simulation
                     if (mateWidth > Fx.Zero && mw > mateWidth) mw = mateWidth;   // ramped rows: a neighbour is never wider than the row's block
                     Fx nlo = right ? halfW : mw + cfg.MoverMateAir + halfW;
                     Fx nhi = right ? screen - mw - cfg.MoverMateAir - halfW : screen - halfW;
-                    Fx need = wholeRow ? cfg.MoverMinLane : Fx.Zero;
+                    Fx need = wholeRow ? cfg.MoverMinLane : (p.Kind == PlatformKind.KelpTangle ? cfg.KelpDrift * 2 : Fx.Zero);
                     if (nhi - nlo < need) continue;
                     if (!wholeRow && p.Kind != PlatformKind.BambooFlick && (p.X < nlo || p.X > nhi)) continue;   // an up-and-down mover stays where the layout put it
                     if (p.Kind == PlatformKind.BambooFlick && Fx.Abs(Fx.Clamp(p.X, nlo, nhi) - p.X) > cfg.FlickSlide) continue;
@@ -487,7 +512,7 @@ namespace FluffyClimbers.Simulation
                     }
                 case PlatformKind.DewdropMirrorLeaf:
                     p.X = laneMid; p.Amplitude = laneHalf;
-                    p.Period = cfg.WanderLegTicks;
+                    p.Period = cfg.WanderDashTicks + cfg.WanderStopTicks;
                     p.Phase = h % 100000;
                     break;
                 case PlatformKind.SinkingRaft:
@@ -522,6 +547,14 @@ namespace FluffyClimbers.Simulation
                         p.Dir = (h & 4) == 0 ? 1 : -1;
                         break;
                     }
+                case PlatformKind.KelpTangle:
+                    p.Amplitude = Fx.Min(cfg.KelpDrift, laneHalf);
+                    if (pinned) p.Amplitude = Fx.Max(Fx.Zero, Fx.Min(p.Amplitude, Fx.Min(p.X - lo, hi - p.X)));
+                    p.X = Fx.Clamp(p.X, lo + p.Amplitude, hi - p.Amplitude);
+                    p.AmpY = Fx.Clamp(room, Fx.Zero, cfg.KelpBob);
+                    p.Period = cfg.KelpDriftTicks;
+                    p.Phase = (h >> 4) % p.Period;
+                    break;
                 case PlatformKind.BambooFlick:
                     p.Mode = Default;
                     p.Amplitude = Fx.Min(cfg.FlickSlide, laneHalf);
@@ -531,10 +564,16 @@ namespace FluffyClimbers.Simulation
                     p.Phase = (h >> 4) % p.Period;
                     break;
                 case PlatformKind.CloverSwap:
-                    p.Amplitude = Fx.Min(cfg.PathRun, laneHalf);
-                    p.X = Fx.Clamp(p.X, lo + p.Amplitude, hi - p.Amplitude);
-                    p.Phase = (h >> 4) % cfg.CloverSwapPeriodTicks;
-                    break;
+                    {
+                        // a lone clover (owner 2026-12-01): its travel is drawn between PathRun (1.2 u) each way and the whole free row; the period grows with it, so every one slides at the same speed
+                        Fx least = Fx.Min(cfg.PathRun, laneHalf);
+                        p.Amplitude = least + (laneHalf - least) * Fx.FromRatio(Hash(h, 0x436C6F76) % 1001, 1000);
+                        p.X = Fx.Clamp(p.X, lo + p.Amplitude, hi - p.Amplitude);
+                        int per = Even((int)((long)cfg.CloverSwapPeriodTicks * p.Amplitude.Raw / cfg.PathRun.Raw));
+                        p.Period = per < cfg.CloverSwapPeriodTicks / 2 ? cfg.CloverSwapPeriodTicks / 2 : per;
+                        p.Phase = (h >> 4) % p.Period;
+                        break;
+                    }
                 // OrbitCap keeps its drawn lap (unchanged); it only loses its neighbours
             }
             // The Surf Boost Wave and the Bamboo Flick push toward the middle from where they finally sit; at the exact middle the drawn direction stays.

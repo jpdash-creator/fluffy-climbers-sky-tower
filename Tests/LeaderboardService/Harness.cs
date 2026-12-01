@@ -38,7 +38,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
         public static readonly Limits Lim = new Limits();
 
         /// <summary>The rules version the client sends (LeaderboardConfig.SimVersion in the Leaderboard assembly, not linkable here; ReplayTests pins the source line). 7 since the revives of every mode and after lost goals (2026-11-30); 6 was the hero rules and level layouts of 2026-11-28 (5 was the Region 3 funnel removal, 4 Final Changes 5 and 6).</summary>
-        public const int ClientSimVersion = 7;
+        public const int ClientSimVersion = 8;
 
         /// <summary>The config the GAME builds for a run: GameSession.ApplyDifficulty on the shared config, cloned, then the hero's stats (GameSession.BuildRunCfg). Written out here independently of RunReplayer.ConfigFor.</summary>
         public static SimConfig ClientCfg(int mode, CharacterStats stats)

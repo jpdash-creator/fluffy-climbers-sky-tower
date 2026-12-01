@@ -89,6 +89,14 @@ namespace FluffyClimbers.Simulation
             return maxGap * (55 + (Fx.FromInt(45) * t).FloorToInt()) / 100;
         }
 
+        /// <summary>SmallPlatformGapCap of a laid-out level or tower (owner 2026-12-01): next to a platform of 2 u or wider the cap is at least LayoutSpec.SmallGapCapCenti (3.7 u).</summary>
+        public static Fx LayoutGapCap(Fx maxGap, Fx w)
+        {
+            Fx cap = SmallPlatformGapCap(maxGap, w);
+            if (w < Fx.FromInt(2)) return cap;
+            return Fx.Max(cap, Fx.Min(maxGap, Fx.FromRatio(LayoutSpec.SmallGapCapCenti, 100)));
+        }
+
         /// <summary>
         /// Stack rule (owner report 2026-10-20): at most MaxPerWindow platforms (any x, any kind) with surfaces inside one WindowHeight tall
         /// window. The builder adds optional platforms (dense extras, second platform, hidden gem side platform) only while the window
@@ -373,7 +381,7 @@ namespace FluffyClimbers.Simulation
                 if (prevKind == PlatformKind.MoonJellyChain && kind != PlatformKind.MoonJellyChain && w < cfg.JellyExitMinWidth) w = cfg.JellyExitMinWidth;   // integration 2026-11-26: the landing after a chain's big flight is at least 3 u wide (a 2 u platform at a wall after the chain had no way on at the Insane setting)
                 w = SnapWidth(w, kind);                                       // painted widths only; the final snap pass finds nothing left to change
                 // Narrow platforms get smaller gaps so one jump always works (owner, 2026-10-20).
-                gap = Fx.Min(gap, SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
+                gap = Fx.Min(gap, spec.Layout != null ? LayoutGapCap(maxGap, Fx.Min(w, prevW)) : SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
                 gap = SpecialPlatforms.ConstrainGap(cfg, kind, prevKind, gap);   // hive neighbours: room for the bob
                 // Moon Jelly Chain (Final Change 6): the rows of pad 1 and pad 2 sit JellyGap1 (4.6 u) and JellyGap2 (5.8 u) above the pad below: only the stepped launches (x1.15, x1.30) reach them
                 jellyRun = kind == PlatformKind.MoonJellyChain ? (prevKind == PlatformKind.MoonJellyChain ? jellyRun + 1 : 0) : -1;
@@ -533,6 +541,8 @@ namespace FluffyClimbers.Simulation
                 rowNo++;
             }
 
+            // Laid-out levels (owner 2026-12-01): the special share counts EVERY platform, so the side platforms get their kinds once all rows stand.
+            if (specials && SpecialPlatforms.UsesShare(spec)) SpecialPlatforms.AssignSides(cfg, spec, SpecialPlatforms.Options(spec, SignatureKinds.PlatformFor(spec.Signature)), ctx.Plats, rows, gemRow);
             data.Platforms = ctx.Plats.ToArray();
             if (hiddenGemPlaced && data.HiddenGemOnSidePlatform)
             {
@@ -1147,7 +1157,6 @@ namespace FluffyClimbers.Simulation
             bool gongRegion = spec.LevelIndex >= 3 && spec.Signature == SignatureKind.SwingingGongs;
             if (!gongRegion && !wave) return new Hazard[0];
             Rng r = new Rng(spec.Seed ^ 0x5A3C9E17);
-            Fx screen = cfg.ScreenWidth;
             List<Hazard> list = new List<Hazard>();
             // Balanced mode (random attempt layouts): the number of hazard rows per density zone is exactly round(chance * rows) (at least one),
             // placed by a shuffle, so every attempt of a level has the same hazard count. Base layouts keep the independent draws.
@@ -1165,36 +1174,55 @@ namespace FluffyClimbers.Simulation
                     if (inWave && (hitRow != null ? twinRow[row] : r.Next(100) < chance / 2)) count = 2;
                 }
                 int side = r.Next(2) == 0 ? -1 : 1;
-                for (int k = 0; k < count; k++)
-                {
-                    Fx mx = (ctx.X[row - 1] + ctx.X[row]) / 2;
-                    Fx my = (ctx.Y[row - 1] + ctx.Y[row]) / 2;
-                    // Region 5 (QA 2026-10-24): a gong must not sweep the standing spot of a platform, pass through a platform or sit on a
-                    // star or gem, so it is redrawn (amplitude, offset, period, phase) up to GongPlacementTries times, else dropped.
-                    for (int attempt = 0; attempt < GongPlacementTries; attempt++)
-                    {
-                        Hazard h = new Hazard();
-                        h.Kind = HazardKind.Gong;
-                        h.Radius = Fx.Lerp(cfg.GongRadiusEasy, cfg.GongRadiusHard, d);
-                        h.Amplitude = r.Range(cfg.GongAmplitudeMin, cfg.GongAmplitudeMax);
-                        Fx offset = r.Range(Fx.One, Fx.FromRatio(25, 10));
-                        Fx ax = mx + offset * (k == 0 ? side : -side);
-                        Fx edge = h.Amplitude + h.Radius;
-                        if (edge * 2 < screen) ax = Fx.Clamp(ax, edge, screen - edge);
-                        h.X = ax;
-                        h.Y = my + Fx.Half;
-                        h.Period = 2 * (inWave ? r.Range(55, 90) : r.Range(70, 120));
-                        h.Phase = r.Next(h.Period);
-                        if (spec.Signature == SignatureKind.SwingingGongs && GongConflicts(cfg, h, platforms, pickups)) continue;
-                        list.Add(h);
-                        break;
-                    }
-                }
+                for (int k = 0; k < count; k++) TryPlaceGong(cfg, spec, ctx, platforms, pickups, ref r, row, k == 0 ? side : -side, inWave, d, list);
+            }
+            int cap = spec.Layout != null ? spec.Layout.MaxGongs : 0;
+            if (cap > 0 && list.Count == 0 && rows >= 2)
+            {
+                // a capped level still holds at least one gong: when every planned row was in conflict, the other rows are tried from a drawn start
+                int from = r.Next(rows - 1);
+                for (int i = 0; i < rows - 1 && list.Count == 0; i++) TryPlaceGong(cfg, spec, ctx, platforms, pickups, ref r, 2 + (from + i) % (rows - 1), 1, false, d, list);
             }
             list.Sort(CompareHazard);
+            if (cap > 0 && list.Count > cap)
+            {
+                // keep exactly cap gongs, spread evenly over the height (no random draw)
+                List<Hazard> kept = new List<Hazard>(cap);
+                for (int i = 0; i < cap; i++) kept.Add(list[(2 * i + 1) * list.Count / (2 * cap)]);
+                list = kept;
+            }
             Hazard[] arr = list.ToArray();
             for (int i = 0; i < arr.Length; i++) arr[i].Id = i;
             return arr;
+        }
+
+        /// <summary>
+        /// One gong between row - 1 and row, on side <paramref name="side"/>. Region 5 (QA 2026-10-24): a gong must not sweep the standing spot of a platform, pass through a platform or sit on a star or gem, so it is
+        /// redrawn (amplitude, offset, period, phase) up to GongPlacementTries times, else dropped.
+        /// </summary>
+        private static void TryPlaceGong(SimConfig cfg, LevelSpec spec, Ctx ctx, Platform[] platforms, Pickup[] pickups, ref Rng r, int row, int side, bool inWave, Fx d, List<Hazard> list)
+        {
+            Fx screen = cfg.ScreenWidth;
+            Fx mx = (ctx.X[row - 1] + ctx.X[row]) / 2;
+            Fx my = (ctx.Y[row - 1] + ctx.Y[row]) / 2;
+            for (int attempt = 0; attempt < GongPlacementTries; attempt++)
+            {
+                Hazard h = new Hazard();
+                h.Kind = HazardKind.Gong;
+                h.Radius = Fx.Lerp(cfg.GongRadiusEasy, cfg.GongRadiusHard, d);
+                h.Amplitude = r.Range(cfg.GongAmplitudeMin, cfg.GongAmplitudeMax);
+                Fx offset = r.Range(Fx.One, Fx.FromRatio(25, 10));
+                Fx ax = mx + offset * side;
+                Fx edge = h.Amplitude + h.Radius;
+                if (edge * 2 < screen) ax = Fx.Clamp(ax, edge, screen - edge);
+                h.X = ax;
+                h.Y = my + Fx.Half;
+                h.Period = 2 * (inWave ? r.Range(55, 90) : r.Range(70, 120));
+                h.Phase = r.Next(h.Period);
+                if (spec.Signature == SignatureKind.SwingingGongs && GongConflicts(cfg, h, platforms, pickups)) continue;
+                list.Add(h);
+                return;
+            }
         }
 
         private static int HazardChance(SimConfig cfg, LevelSpec spec, Fx d, bool inWave, bool gongRegion)

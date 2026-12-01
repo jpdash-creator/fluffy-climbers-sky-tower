@@ -53,16 +53,16 @@ namespace FluffyClimbers.Simulation.Tests
         [InlineData(2400, 24)]
         [InlineData(2401, 25)]
         [InlineData(2500, 25)]
-        [InlineData(2501, 25)]
-        [InlineData(2600, 25)]
-        [InlineData(2601, 25)]
+        [InlineData(2501, 16)]
+        [InlineData(2600, 16)]
+        [InlineData(2601, 17)]
         [InlineData(3500, 25)]
-        [InlineData(3501, 25)]
-        [InlineData(3900, 25)]
-        [InlineData(3901, 25)]
-        [InlineData(99999, 25)]
-        [InlineData(100000, 25)]
-        [InlineData(100001, 25)]
+        [InlineData(3501, 16)]
+        [InlineData(3900, 19)]
+        [InlineData(3901, 20)]
+        [InlineData(99999, 20)]
+        [InlineData(100000, 20)]
+        [InlineData(100001, 21)]
         public void LevelForFloorBoundaries(int floor, int level)
         {
             Assert.Equal(level, EndlessTower.LevelForFloor(floor));
@@ -75,13 +75,13 @@ namespace FluffyClimbers.Simulation.Tests
             List<int> table = new List<int>();   // table[f] = level of floor f (index 0 = start platform, level 1)
             table.Add(1);
             for (int lvl = 1; lvl <= 25; lvl++) for (int i = 0; i < 100; i++) table.Add(lvl);
-            while (table.Count <= 100001) table.Add(25);
+            while (table.Count <= 100001) for (int lvl = 16; lvl <= 25; lvl++) for (int i = 0; i < 100; i++) table.Add(lvl);   // owner 2026-12-01: levels 16-25 loop
             for (int f = 0; f <= 100001; f++) Assert.True(EndlessTower.LevelForFloor(f) == table[f], "floor " + f);
-            // never down, never a jump
+            // one level up at a time; the only way down is the loop from 25 back to 16
             for (int f = 2; f <= 100001; f++)
             {
                 int a = EndlessTower.LevelForFloor(f - 1), b = EndlessTower.LevelForFloor(f);
-                Assert.True(b - a == 0 || b - a == 1, "level step at floor " + f);
+                Assert.True(b - a == 0 || b - a == 1 || (a == 25 && b == 16), "level step at floor " + f);
             }
             // out of range input never throws and stays in 1..25
             foreach (int f in new[] { int.MinValue, -1, 0, 100002, 1000000, int.MaxValue - 1, int.MaxValue })
@@ -134,7 +134,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void DifficultyNeverDropsAndItsStepsNeverExceedTheStepsOfTheNormalLevels()
+        public void DifficultyRisesInTheFirstClimbThenLoopsLevels16To25()
         {
             SimConfig cfg = new SimConfig();
             for (int r0 = 0; r0 < 5; r0++)
@@ -145,7 +145,7 @@ namespace FluffyClimbers.Simulation.Tests
                 for (int n = 2; n <= 25; n++)
                     maxCampaignStep = Math.Max(maxCampaignStep, (LevelSpec.DifficultyForLevel(cfg, n, OffsetOf(r0)).Raw - LevelSpec.DifficultyForLevel(cfg, n - 1, OffsetOf(r0)).Raw) / (double)Fx.OneRaw);
                 Fx last = t.DifficultyAt(1);
-                for (int f = 2; f <= 8000; f++)
+                for (int f = 2; f <= 2500; f++)
                 {
                     Fx cur = t.DifficultyAt(f);
                     double step = (cur.Raw - last.Raw) / (double)Fx.OneRaw;
@@ -153,9 +153,8 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.True(step <= maxCampaignStep + 1e-9, "d cliff " + step + " at floor " + f + " region " + (r0 + 1));
                     last = cur;
                 }
-                // level 25 is held for ever
-                Fx top = LevelSpec.DifficultyForLevel(cfg, 25, OffsetOf(r0));
-                for (int f = 2401; f <= 8000; f++) Assert.Equal(top.Raw, t.DifficultyAt(f).Raw);
+                // above the first climb levels 16..25 loop for ever
+                for (int f = 2501; f <= 8000; f++) Assert.Equal(LevelSpec.DifficultyForLevel(cfg, 16 + (f - 2501) / 100 % 10, OffsetOf(r0)).Raw, t.DifficultyAt(f).Raw);
             }
         }
 
@@ -228,53 +227,38 @@ namespace FluffyClimbers.Simulation.Tests
         [InlineData(2)]
         [InlineData(3)]
         [InlineData(4)]
-        public void SpecialShareAndHazardSpacingFollowTheLevelOfTheFloorAndTheRampNeverGetsEasier(int region0)
+        public void SpecialShareGapAndHazardSpacingFollowTheLevelOfTheFloor(int region0)
         {
             SimConfig cfg = new SimConfig();
             int blocks = 40;   // floors 1..4000
             int viol;
             int[] minHaz;
             Block[] b = Measure(cfg, region0, 30, blocks, out viol, out minHaz);
-            output.WriteLine("region " + (region0 + 1) + " block(floors) | level | mean gap u | mean width u | special % (campaign mean) | hazard % | min rows between hazards");
+            LayoutSpec[] cycle = ContentLoader.CycleLayouts(region0 + 1);
+            output.WriteLine("region " + (region0 + 1) + " block(floors) | level | mean gap u | mean width u | special % main (table) | hazard % | min rows between hazards");
             for (int i = 0; i < blocks; i++)
             {
                 int lvl = EndlessTower.LevelForFloor(i * 100 + 50);
-                double want = SpecialPlatforms.SharePercent(cfg, lvl);
-                output.WriteLine("  " + (i * 100 + 1) + "-" + (i * 100 + 100) + " | L" + lvl + " | " + (b[i].Gap / b[i].N).ToString("F2") + " | " + (b[i].Width / b[i].N).ToString("F2") + " | "
-                    + (100 * b[i].Special / b[i].N).ToString("F1") + " (" + want + ") | " + (100 * b[i].Hazard / b[i].N).ToString("F1") + " | " + (minHaz[i] == int.MaxValue ? "-" : minHaz[i].ToString()));
-            }
-            Func<int, double> gap = i => b[i].Gap / b[i].N;
-            Func<int, double> width = i => b[i].Width / b[i].N;
-            Func<int, double> special = i => b[i].Special / b[i].N;
-
-            for (int i = 0; i < blocks; i++)
-            {
-                int lvl = EndlessTower.LevelForFloor(i * 100 + 50);
-                // special share: the level's own ramp (RowPercent), a little lower because the placement rules turn some draws into plain rows; above the first climb the top share of level 25
-                double mean = SpecialPlatforms.SharePercent(cfg, lvl) / 100.0;
-                double want = i < 25 ? mean : SpecialPlatforms.RowPercent(cfg, 25, 100, 100) / 100.0;
-                Assert.True(special(i) <= want + 0.05 && special(i) >= want * 0.6 - 0.02, "block " + i + " level " + lvl + " special share " + special(i) + " vs " + want);
-                // hazard spacing of the level (6 rows up to level 6, 2 from level 7), never violated
+                int share = cycle[lvl].SpecialPercent;
+                double gap = b[i].Gap / b[i].N, special = 100 * b[i].Special / b[i].N;
+                output.WriteLine("  " + (i * 100 + 1) + "-" + (i * 100 + 100) + " | L" + lvl + " | " + gap.ToString("F2") + " | " + (b[i].Width / b[i].N).ToString("F2") + " | "
+                    + special.ToString("F1") + " (" + share + ") | " + (100 * b[i].Hazard / b[i].N).ToString("F1") + " | " + (minHaz[i] == int.MaxValue ? "-" : minHaz[i].ToString()));
+                // main path: about the level's share (the side platforms complete the share of all platforms; LayoutRampTests checks that one)
+                Assert.InRange(special, share - 10, share + 5);
+                // the gap of the block is the level's typical gap (physics-forced rows move the mean a little)
+                Assert.InRange(gap, cycle[lvl].GapMidCenti / 100.0 - 0.25, cycle[lvl].GapMidCenti / 100.0 + 0.2);
+                // hazard spacing of the level, never violated
                 if (minHaz[i] != int.MaxValue)
                     Assert.True(minHaz[i] >= SpecialPlatforms.HazardSpacing(cfg, lvl), "hazard spacing broken in block " + i);
             }
             // level 1 has no hazard types at all
             Assert.Equal(0.0, b[0].Hazard);
-
-            // one ramp: the mean width never grows and the mean gap never falls from one 100-floor block to the next (special kinds add a little noise)
-            for (int i = 1; i < blocks; i++)
-            {
-                Assert.True(width(i) <= width(i - 1) + 0.12, "width grew, block " + i);
-                Assert.True(gap(i) >= gap(i - 1) - 0.05, "gap fell, block " + i);
-            }
-            Assert.True(gap(24) > gap(1) + 0.4 && width(24) < width(1) - 0.7, "the top is clearly harder than the start");
-            Assert.True(width(39) <= width(24) + 0.12 && gap(39) >= gap(24) - 0.05, "never easier again far above");
         }
 
         // ------------------------------------------------------------------ (4) scroll speed
 
         [Fact]
-        public void ScrollSpeedOfAFloorIsTheSpeedOfTheCampaignLevelAndNeverDrops()
+        public void ScrollSpeedOfAFloorIsTheSpeedOfTheCampaignLevelAndLoopsAboveTheFirstClimb()
         {
             SimConfig cfg = new SimConfig();
             for (int r0 = 0; r0 < 5; r0++)
@@ -302,11 +286,14 @@ namespace FluffyClimbers.Simulation.Tests
                         Assert.True(want >= prev, "speed of level " + n + " below level " + (n - 1));
                         prev = want;
                     }
-                    // above the first climb the level 25 speed is held
+                    // above the first climb the speed loops with levels 16 to 25 (owner 2026-12-01): floor 2501 is level 16 again, floor 3401 level 25, floor 3501 level 16
                     Func<int, long> at = f => { es.Row = f; return endless.ScrollPerTickAt(es, tick).Raw; };
-                    Assert.Equal(at(2401), at(2501));
-                    Assert.Equal(at(2401), at(3901));
-                    Assert.Equal(at(2401), at(99101));
+                    Assert.Equal(at(1501), at(2501));
+                    Assert.Equal(at(2401), at(3401));
+                    Assert.Equal(at(1501), at(3501));
+                    Assert.Equal(at(2501), at(99501));
+                    Assert.True(at(2501) <= at(2500), "the speed drops back (or stays at the ceiling)");
+                    for (int f = 2601; f <= 3401; f += 100) Assert.True(at(f) >= at(f - 100), "it rises again with the loop, floor " + f);
                     // no ramp by floor inside a level and none beyond it: floor 1401 and floor 1500 are both level 15
                     Assert.Equal(at(1401), at(1500));
                 }

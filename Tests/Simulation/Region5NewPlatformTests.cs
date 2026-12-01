@@ -268,51 +268,31 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Water Bamboo Tipper
 
         [Fact]
-        public void WaterBambooTipper_TipsAfterOneSecondAndCarriesHardAlongDirNeverPastTheEnd()
+        public void WaterBambooTipper_CyclesByItselfAndCarriesAStandingPlayerWhileTippedNeverPastTheEnd()
         {
-            // owner 2026-11-30: tips after 1 s, twice as hard
+            // owner 2026-12-01: fill 0.9 s, tip 0.3 s, right itself 0.3 s, all the time
             SimConfig cfg = new SimConfig();
-            Assert.Equal(60, cfg.TipperFillTicks);
+            Assert.Equal(54, cfg.TipperFillTicks);
+            Assert.Equal(18, cfg.TipperCarryTicks);
+            Assert.Equal(18, cfg.TipperRightTicks);
             Sim sim = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 300, 300, 450, dir: 1));
-            SimState s = Land(sim, 1, 250);
-            int landed = s.CrumbleTick[1];
+            SimState s = Stand(sim, 1, 250);
+            Platform p = sim.Platforms[1];
+            while (sim.TipperClock(in p, s.WorldTick) != cfg.TipperFillTicks - 1) sim.Step(ref s, 0);
+            Assert.Equal(0, sim.TipperPhase(1, s.WorldTick, null));
             double x0 = D(s.X);
-            while (s.Tick < landed + 59) sim.Step(ref s, 0);
-            Assert.Equal(0, sim.TipperPhase(1, s.Tick, s.CrumbleTick));
-            Assert.InRange(D(s.X) - x0, -0.001, 0.001);
-            Steps(sim, ref s, 1 + cfg.TipperCarryTicks);
-            Assert.Equal(2.4, D(s.X) - x0, 1);   // 24 ticks x 0.1 u
-            Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.Equal(2, sim.TipperPhase(1, s.Tick, s.CrumbleTick));
-            Steps(sim, ref s, 200);
-            Assert.True(s.Grounded && s.GroundId == 1 && !s.Dead, "after the tip the player stays put and nothing else happens");
-            Sim sim2 = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 300, 300, 450, dir: 1));
-            SimState e = Land(sim2, 1, 300 + 222);
-            Steps(sim2, ref e, 200);
-            Assert.True(e.Grounded && e.GroundId == 1, "never carried off the slab");
-            Assert.True(D(e.X) <= 3.0 + 2.25 + 0.001);
+            Steps(sim, ref s, cfg.TipperCarryTicks);
+            Assert.Equal(1.8, D(s.X) - x0, 1);   // 18 ticks x 0.1 u
+            Steps(sim, ref s, 1);
+            Assert.Equal(2, sim.TipperPhase(1, s.WorldTick, null));
+            Steps(sim, ref s, 600);
+            Assert.True(s.Grounded && s.GroundId == 1 && !s.Dead, "never carried off the slab");
+            Assert.True(D(s.X) <= 3.0 + 2.25 + 0.001);
             Sim sim3 = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 700, 300, 450, dir: -1));
-            SimState m = Land(sim3, 1, 750);
+            SimState m = Stand(sim3, 1, 750);
             double mx = D(m.X);
-            Steps(sim3, ref m, 150);
-            Assert.True(D(m.X) < mx - 2.3);
-        }
-
-        [Fact]
-        public void WaterBambooTipper_LeavingBeforeItTipsRestartsTheFill()
-        {
-            Sim sim = World(Start(), P(1, 1, PlatformKind.WaterBambooTipper, 300, 300, 450, dir: 1));
-            SimState s = Land(sim, 1, 300);
-            int first = s.CrumbleTick[1];
-            Steps(sim, ref s, 20);
-            // off it and back down before the fill is over (a short hop: the fill lasts only 1 s since 2026-11-30)
-            s.Grounded = false; s.GroundId = 0; s.Coyote = 0; s.Y = s.Y + F(30); s.Vy = -F(1, 100);
-            for (int t = 0; t < 30 && !(s.Grounded && s.GroundId == 1); t++) sim.Step(ref s, 0);
-            Assert.True(s.Grounded && s.GroundId == 1);
-            Assert.True(s.CrumbleTick[1] > first + 20, "the second landing started a fresh fill");
-            double x1 = D(s.X);
-            while (s.Tick < s.CrumbleTick[1] + 50) sim.Step(ref s, 0);
-            Assert.InRange(D(s.X) - x1, -0.001, 0.001);   // not tipped yet 50 ticks after the new landing
+            Steps(sim3, ref m, 90);
+            Assert.Equal(1.8, mx - D(m.X), 1);
         }
 
         // ------------------------------------------------------------------ generator

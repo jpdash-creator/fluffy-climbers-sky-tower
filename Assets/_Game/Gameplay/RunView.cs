@@ -485,7 +485,7 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>
         /// Kinds whose painted pieces are poses chosen by the Sim state (piece Dir = pose): Spore Pop (calm -1, swollen 1, flat 2), Clam Shell Pad (open -1, shut 1), Pufferfish Pad (calm -1, swelling 1, puffed 2),
-        /// region 4: Licorice Belt (tread frame A -1, B 1), Taffy Stretch (4 widths: narrow -1, 2nd 1, 3rd 2, wide 3), Jelly Wobble (calm -1, squashed 1), Pinwheel Gust (spin frame A -1, B 1).
+        /// region 4: Licorice Belt (tread frame A -1, B 1), Taffy Stretch (4 widths: narrow -1, 2nd 1, 3rd 2, wide 3), Jelly Wobble (calm -1, squashed 1), Pinwheel Gust (whole pinwheel -1, base without the wheel 1).
         /// </summary>
         static bool PosedKind(PlatformKind k)
         {
@@ -520,7 +520,7 @@ namespace FluffyClimbers.Gameplay
                 // Region 4: the belt and the pinwheel alternate two loop frames (reduced motion: still); the taffy picks the painted width nearest its Sim width; the jelly is squashed for the first
                 // 24 ticks of a wobble (the wobble itself is the Sim movement of the cube)
                 case PlatformKind.LicoriceBelt: return reduced ? -1 : ((tick / 6) % 2 == 0 ? -1 : 1);
-                case PlatformKind.PinwheelGust: return reduced ? -1 : ((tick / 5) % 2 == 0 ? -1 : 1);
+                case PlatformKind.PinwheelGust: return specialFx != null && specialFx.HasPinwheelWheel ? 1 : -1;   // pose 1 = the base without its wheel (the wheel is its own turning sprite); without the part the whole painted pinwheel
                 case PlatformKind.TaffyStretch:
                     {
                         float span = 2f * p.Amplitude.F();
@@ -549,10 +549,11 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.SourSprinklerCannon: { int sp = session.Sim.SprinklerPose(in p, tick); return sp == 0 ? -1 : sp; }
                 case PlatformKind.WaterBambooTipper:
                     {
+                        // its own cycle: empty, full (second half of the fill), tipped, pouring while it rights itself, empty again
                         int ph = session.Sim.TipperPhase(p.Id, tick, s.CrumbleTick);
                         if (ph == 1) return 2;
                         if (ph == 2) return 3;
-                        return s.CrumbleTick[p.Id] >= 0 && tick - s.CrumbleTick[p.Id] >= session.Sim.Cfg.TipperFillTicks / 2 ? 1 : -1;
+                        return session.Sim.TipperClock(in p, tick) >= session.Sim.Cfg.TipperFillTicks / 2 ? 1 : -1;
                     }
                 case PlatformKind.PrayerScrollRunner:
                     {
@@ -753,6 +754,8 @@ namespace FluffyClimbers.Gameplay
             else if (!shelter && shelterRoofSr != null && i < shelterRoofSr.Length && shelterRoofSr[i] != null) shelterRoofSr[i].gameObject.SetActive(false);
             sr.flipX = false;                                          // a pooled ladybug view may still be mirrored
             sr.transform.rotation = Quaternion.identity;   // a pooled seesaw view may still be tilted
+            // Clover Swap pair: the members pass through each other, the right one is drawn in front (reset for a pooled renderer)
+            sr.sortingOrder = p.Kind == PlatformKind.CloverSwap && p.Mode != Movers.Circle && p.Phase == 1 ? 1 : 0;
             platformSr[i] = sr;
             platformTf[i] = sr.transform;
             platformPose[i] = kp >= 0 && PosedKind(p.Kind) ? -1 : 0;
@@ -1555,6 +1558,18 @@ namespace FluffyClimbers.Gameplay
         const float camSmoothing = 11f;
         float frameDt = 1f / 60f;
 
+        /// <summary>Hero tint inside a Fog Puff Drift cloud (lilac) and an Incense Mist Bank (jade).</summary>
+        public static readonly Color FogHeroTint = new Color(0.78f, 0.72f, 1f, 1f), MistHeroTint = new Color(0.68f, 0.95f, 0.8f, 1f);
+
+        /// <summary>A hero standing on a tilted Seesaw Leaf is drawn on its slope (view only; the Sim surface stays flat).</summary>
+        float SeesawLift(in SimState s, int tick, float px)
+        {
+            Platform[] plats = session.Data.Platforms;
+            if (s.GroundId < 0 || s.GroundId >= plats.Length || plats[s.GroundId].Kind != PlatformKind.Seesaw) return 0f;
+            float angle = SpecialPlatformFx.SeesawAngle(session.Sim, in s, s.GroundId, tick, reduced);
+            return (px - session.Sim.PlatformX(s.GroundId, tick, s.CrumbleTick).F()) * Mathf.Tan(angle * Mathf.Deg2Rad);
+        }
+
         public void Render(float alpha, float deltaTime)
         {
             if (session == null) return;
@@ -1583,9 +1598,14 @@ namespace FluffyClimbers.Gameplay
                 float facing = s.Vx.Raw < -1000 ? -1f : (s.Vx.Raw > 1000 ? 1f : Mathf.Sign(player.localScale.x));
                 player.localScale = new Vector3(sx * (facing < 0 ? -1f : 1f), sy, 1f);
             }
+            if (s.Grounded) py += SeesawLift(in s, tick, px);
             player.position = new Vector3(px, py + h * 0.5f, 0f);
             player.rotation = reduced ? Quaternion.identity : Quaternion.Euler(0f, 0f, Mathf.Clamp(-s.Vx.F() * 40f, -12f, 12f));
-            SetPlayerColor(s.Invuln > 0 && (reduced || (tick / 10) % 2 == 0) ? new Color(1f, 1f, 1f, 0.55f) : Color.white);
+            // inside a fog or mist cloud the hero is tinted (owner 2026-12-01); the invulnerability fade stays on top
+            int veil = session.Sim.VeilAt(in s);
+            Color heroColor = veil == 1 ? FogHeroTint : (veil == 2 ? MistHeroTint : Color.white);
+            if (s.Invuln > 0 && (reduced || (tick / 10) % 2 == 0)) heroColor.a = 0.55f;
+            SetPlayerColor(heroColor);
             UpdatePowerFx(px, py + h * 0.5f);
             UpdateKeepMovingFx(px, py + playerHeight * 0.5f);   // centred on the unstretched hero so the squash of a landing does not move the ring
             UpdateRivalGhost(alpha);

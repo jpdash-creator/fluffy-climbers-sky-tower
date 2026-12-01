@@ -157,13 +157,13 @@ namespace FluffyClimbers.Simulation.Tests
         public void CaramelMagnet_DrawsAnAirbornePlayerInsideTheZoneTowardTheAxisAndLeavesEverythingElseAlone()
         {
             SimConfig cfg = new SimConfig();
-            Assert.Equal(F(35, 600).Raw, cfg.MagnetPull.Raw);   // owner 2026-11-30: stronger, 3.4 u high
+            Assert.Equal(F(5, 60).Raw, cfg.MagnetPull.Raw);   // owner 2026-12-01: 5 u/s
             Sim magnet = World(Start(), P(1, 1, PlatformKind.CaramelMagnet, 500, 300, 300));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 300));
             // inside the zone: 0.8 u from the axis, 2.5 u above the surface
             SimState a = Drop(magnet, 1, 580, 250), b = Drop(plain, 1, 580, 250);
             Steps(magnet, ref a, 5); Steps(plain, ref b, 5);
-            Assert.InRange(D(b.X) - D(a.X), 0.27, 0.31);   // 5 ticks x 3.5 u/s / 60
+            Assert.InRange(D(b.X) - D(a.X), 0.40, 0.43);   // 5 ticks x 5 u/s / 60
             // outside the 1.6 u radius, above the 3.4 u column: no effect
             SimState c = Drop(magnet, 1, 670, 250), d = Drop(plain, 1, 670, 250);
             Steps(magnet, ref c, 5); Steps(plain, ref d, 5);
@@ -271,14 +271,14 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Sugar Glass Ledge
 
         [Fact]
-        public void SugarGlassLedge_StandingOnAGlassEndFor20TicksCracksItAndDropsThePlayerWhoIsStillOnIt()
+        public void SugarGlassLedge_StandingOnAGlassEndFor9TicksCracksItAndDropsThePlayerWhoIsStillOnIt()
         {
             SimConfig cfg = new SimConfig();
-            Assert.Equal(20, cfg.GlassCrackTicks);
-            Assert.Equal(150, cfg.GlassReformTicks);
+            Assert.Equal(9, cfg.GlassCrackTicks);
+            Assert.Equal(72, cfg.GlassReformTicks);
             Sim sim = World(Start(), P(1, 1, PlatformKind.SugarGlassLedge, 500, 300, 600));
             SimState s = Land(sim, 1, 780);   // 2.8 u from the centre: on the right glass end (the ends start 2.2 u out)
-            Steps(sim, ref s, 17);
+            Steps(sim, ref s, 6);
             Assert.True(s.Grounded && s.GroundId == 1, "still standing before the dwell is over");
             Assert.Equal(-1, s.CrumbleTick[1]);
             Steps(sim, ref s, 6);
@@ -313,7 +313,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void SugarGlassLedge_TheCrackedEndReformsAfter150Ticks()
+        public void SugarGlassLedge_TheCrackedEndReformsAfter72Ticks()
         {
             Sim sim = World(Start(), P(1, 1, PlatformKind.SugarGlassLedge, 500, 300, 600));
             SimState s = Land(sim, 1, 230);   // left end
@@ -321,11 +321,11 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(-1, sim.GlassCrackedSide(1, s.WorldTick, s.CrumbleTick));
             int crack = s.CrumbleTick[1] >> 1;
             Assert.Equal(-1 + 0, ((s.CrumbleTick[1] & 1) == 0 ? -1 : 1));
-            Assert.Equal(-1, sim.GlassCrackedSide(1, crack + 149, s.CrumbleTick));
-            Assert.Equal(0, sim.GlassCrackedSide(1, crack + 150, s.CrumbleTick));
+            Assert.Equal(-1, sim.GlassCrackedSide(1, crack + 71, s.CrumbleTick));
+            Assert.Equal(0, sim.GlassCrackedSide(1, crack + 72, s.CrumbleTick));
             // a player dropped on the end again once it re-formed stands on it
             Sim same = sim;
-            SimState again = Drop(same, 1, 230, 100, crack + 160);
+            SimState again = Drop(same, 1, 230, 100, crack + 82);
             again.CrumbleTick = (int[])s.CrumbleTick.Clone();
             for (int i = 0; i < 60 && !again.Grounded; i++) same.Step(ref again, 0);
             Assert.True(again.Grounded && again.GroundId == 1);

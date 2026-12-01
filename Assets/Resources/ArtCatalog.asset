@@ -1038,30 +1038,30 @@ MonoBehaviour:
       BodyRight: 519
       SurfaceY: 48
       BodyBottom: 131
-    - W: 702
-      H: 162
-      BodyLeft: 16
-      BodyRight: 684
-      SurfaceY: 55
-      BodyBottom: 149
-    - W: 1046
-      H: 187
-      BodyLeft: 26
-      BodyRight: 1028
-      SurfaceY: 55
-      BodyBottom: 174
-    - W: 1380
-      H: 187
-      BodyLeft: 36
-      BodyRight: 1361
-      SurfaceY: 51
-      BodyBottom: 174
-    - W: 1714
-      H: 187
-      BodyLeft: 36
-      BodyRight: 1695
-      SurfaceY: 51
-      BodyBottom: 174
+    - W: 706
+      H: 144
+      BodyLeft: 18
+      BodyRight: 687
+      SurfaceY: 48
+      BodyBottom: 131
+    - W: 1040
+      H: 144
+      BodyLeft: 18
+      BodyRight: 1021
+      SurfaceY: 48
+      BodyBottom: 131
+    - W: 1374
+      H: 144
+      BodyLeft: 18
+      BodyRight: 1355
+      SurfaceY: 48
+      BodyBottom: 131
+    - W: 1708
+      H: 144
+      BodyLeft: 18
+      BodyRight: 1689
+      SurfaceY: 48
+      BodyBottom: 131
     - W: 557
       H: 398
       BodyLeft: 114
@@ -1074,12 +1074,12 @@ MonoBehaviour:
       BodyRight: 615
       SurfaceY: 48
       BodyBottom: 131
-    - W: 894
-      H: 422
-      BodyLeft: 112
-      BodyRight: 780
-      SurfaceY: 55
-      BodyBottom: 149
+    - W: 898
+      H: 404
+      BodyLeft: 114
+      BodyRight: 783
+      SurfaceY: 48
+      BodyBottom: 131
     - W: 557
       H: 398
       BodyLeft: 114
@@ -1092,12 +1092,12 @@ MonoBehaviour:
       BodyRight: 615
       SurfaceY: 48
       BodyBottom: 131
-    - W: 894
-      H: 422
-      BodyLeft: 112
-      BodyRight: 780
-      SurfaceY: 55
-      BodyBottom: 149
+    - W: 898
+      H: 404
+      BodyLeft: 114
+      BodyRight: 783
+      SurfaceY: 48
+      BodyBottom: 131
     - W: 557
       H: 398
       BodyLeft: 114
@@ -1110,12 +1110,12 @@ MonoBehaviour:
       BodyRight: 615
       SurfaceY: 48
       BodyBottom: 131
-    - W: 894
-      H: 422
-      BodyLeft: 112
-      BodyRight: 780
-      SurfaceY: 55
-      BodyBottom: 149
+    - W: 898
+      H: 404
+      BodyLeft: 114
+      BodyRight: 783
+      SurfaceY: 48
+      BodyBottom: 131
     WidthUnits:
     - 1.5
     - 2
@@ -1909,48 +1909,48 @@ MonoBehaviour:
       BodyRight: 343
       SurfaceY: 32
       BodyBottom: 109
-    - W: 521
-      H: 186
-      BodyLeft: 11
-      BodyRight: 511
-      SurfaceY: 67
-      BodyBottom: 156
+    - W: 525
+      H: 144
+      BodyLeft: 12
+      BodyRight: 513
+      SurfaceY: 45
+      BodyBottom: 128
     - W: 670
       H: 140
       BodyLeft: 1
       BodyRight: 669
       SurfaceY: 43
       BodyBottom: 126
-    - W: 1022
-      H: 208
-      BodyLeft: 11
-      BodyRight: 1012
-      SurfaceY: 81
-      BodyBottom: 176
-    - W: 1356
-      H: 208
-      BodyLeft: 11
-      BodyRight: 1346
-      SurfaceY: 83
-      BodyBottom: 176
-    - W: 1690
-      H: 208
+    - W: 1026
+      H: 144
       BodyLeft: 12
-      BodyRight: 1680
-      SurfaceY: 76
-      BodyBottom: 175
+      BodyRight: 1014
+      SurfaceY: 45
+      BodyBottom: 128
+    - W: 1358
+      H: 144
+      BodyLeft: 12
+      BodyRight: 1346
+      SurfaceY: 45
+      BodyBottom: 128
+    - W: 1694
+      H: 144
+      BodyLeft: 12
+      BodyRight: 1682
+      SurfaceY: 45
+      BodyBottom: 128
     - W: 545
       H: 386
       BodyLeft: 106
       BodyRight: 439
       SurfaceY: 32
       BodyBottom: 109
-    - W: 713
-      H: 446
-      BodyLeft: 107
-      BodyRight: 607
-      SurfaceY: 67
-      BodyBottom: 156
+    - W: 717
+      H: 404
+      BodyLeft: 108
+      BodyRight: 609
+      SurfaceY: 45
+      BodyBottom: 128
     - W: 862
       H: 400
       BodyLeft: 97
@@ -1963,12 +1963,12 @@ MonoBehaviour:
       BodyRight: 439
       SurfaceY: 32
       BodyBottom: 109
-    - W: 713
-      H: 446
-      BodyLeft: 107
-      BodyRight: 607
-      SurfaceY: 67
-      BodyBottom: 156
+    - W: 717
+      H: 404
+      BodyLeft: 108
+      BodyRight: 609
+      SurfaceY: 45
+      BodyBottom: 128
     - W: 862
       H: 400
       BodyLeft: 97
@@ -1981,12 +1981,12 @@ MonoBehaviour:
       BodyRight: 439
       SurfaceY: 32
       BodyBottom: 109
-    - W: 713
-      H: 446
-      BodyLeft: 107
-      BodyRight: 607
-      SurfaceY: 67
-      BodyBottom: 156
+    - W: 717
+      H: 404
+      BodyLeft: 108
+      BodyRight: 609
+      SurfaceY: 45
+      BodyBottom: 128
     - W: 862
       H: 400
       BodyLeft: 97
@@ -3656,11 +3656,11 @@ MonoBehaviour:
       Sprite: {fileID: 21300000, guid: e26d574edcf137f428f54f651b66e425, type: 3}
       Metric:
         W: 349
-        H: 292
+        H: 306
         BodyLeft: 7
         BodyRight: 341
-        SurfaceY: 200
-        BodyBottom: 284
+        SurfaceY: 214
+        BodyBottom: 298
     - Kind: 35
       Dir: -1
       WidthUnits: 3
@@ -3678,11 +3678,11 @@ MonoBehaviour:
       Sprite: {fileID: 21300000, guid: 780b0780f415ea346a4e8bed6963122a, type: 3}
       Metric:
         W: 516
-        H: 292
+        H: 306
         BodyLeft: 7
         BodyRight: 508
-        SurfaceY: 200
-        BodyBottom: 284
+        SurfaceY: 214
+        BodyBottom: 298
     - Kind: 35
       Dir: -1
       WidthUnits: 4
@@ -3700,11 +3700,11 @@ MonoBehaviour:
       Sprite: {fileID: 21300000, guid: 60941579eb1590d42ac3188e68064a7f, type: 3}
       Metric:
         W: 683
-        H: 292
+        H: 306
         BodyLeft: 7
         BodyRight: 675
-        SurfaceY: 200
-        BodyBottom: 284
+        SurfaceY: 214
+        BodyBottom: 298
     - Kind: 56
       Dir: -1
       WidthUnits: 2
@@ -4030,13 +4030,13 @@ MonoBehaviour:
       H: 130
       BodyLeft: 24
       BodyRight: 270
-      SurfaceY: 37
+      SurfaceY: 60
       BodyBottom: 118
     - W: 365
       H: 130
       BodyLeft: 18
       BodyRight: 353
-      SurfaceY: 40
+      SurfaceY: 59
       BodyBottom: 118
     - W: 522
       H: 140
@@ -4072,7 +4072,7 @@ MonoBehaviour:
       H: 390
       BodyLeft: 114
       BodyRight: 449
-      SurfaceY: 40
+      SurfaceY: 59
       BodyBottom: 118
     - W: 714
       H: 400
@@ -4090,7 +4090,7 @@ MonoBehaviour:
       H: 390
       BodyLeft: 114
       BodyRight: 449
-      SurfaceY: 40
+      SurfaceY: 59
       BodyBottom: 118
     - W: 714
       H: 400
@@ -4108,7 +4108,7 @@ MonoBehaviour:
       H: 390
       BodyLeft: 114
       BodyRight: 449
-      SurfaceY: 40
+      SurfaceY: 59
       BodyBottom: 118
     - W: 714
       H: 400

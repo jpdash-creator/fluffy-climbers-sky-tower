@@ -408,18 +408,19 @@ namespace FluffyClimbers.LeaderboardService.Tests
         }
 
         [Fact]
-        public void TheRulesVersionIsSevenOnTheClientAndTheServerRefusesOlderVersions()
+        public void TheRulesVersionIsEightOnTheClientAndTheServerRefusesOlderVersions()
         {
             // owner Final Change 1 (2026-11-22): the speed steps and the crown bonus changed, so a client of the old rules must be told to update (HTTP 426)
             string client = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Assets", "_Game", "Leaderboard", "LeaderboardConfig.cs"));
             Assert.Contains("public const int SimVersion = " + Harness.ClientSimVersion + ";", client);
-            Assert.Equal(7, Harness.ClientSimVersion);
+            Assert.Equal(8, Harness.ClientSimVersion);
             Assert.True(new Limits().SimVersionAllowed(Harness.ClientSimVersion));
             Assert.False(new Limits().SimVersionAllowed(1));
             Assert.False(new Limits().SimVersionAllowed(2), "Final Change 2 (hero bands, powers, region penalty) changed the replay: version 2 runs cannot be replayed");
             string cfg = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Tools", "leaderboard_service", "config.default.json"));
-            Assert.Contains("\"simVersions\": [7]", cfg);
+            Assert.Contains("\"simVersions\": [8]", cfg);
             Assert.False(new Limits().SimVersionAllowed(6), "revives in every mode (2026-11-30) changed what a replay accepts");
+            Assert.False(new Limits().SimVersionAllowed(7), "the level table and platform behaviour of Final Bug 5 (2026-12-01) changed what a replay computes");
             Assert.Equal(RevivePolicy.MaxRevivesPerRun, new Limits().MaxRevives);
             Assert.Contains("\"maxRevives\": " + RevivePolicy.MaxRevivesPerRun, cfg);
             Assert.False(new Limits().SimVersionAllowed(4), "the hero rules and level layouts of 2026-11-28 changed what a replay computes");

@@ -262,7 +262,7 @@ namespace FluffyClimbers.Simulation
         private readonly Fx scrollPerTick;
         /// <summary>Sky Hoops: pickup indices of the rings, Y ascending (null when none).</summary>
         private readonly int[] ringIdx;
-        /// <summary>Endless: base scroll per tick of campaign level N (index 1..15), the speed of that level (EndlessTower.LevelForFloor); null otherwise.</summary>
+        /// <summary>Endless: base scroll per tick of campaign level N (index 1..15), the speed of that level (EndlessTower.ScrollLevelForFloor); null otherwise.</summary>
         private readonly Fx[] endlessScroll;
         private readonly int endlessLevels;
         private readonly bool endlessTimeAttack;
@@ -488,7 +488,7 @@ namespace FluffyClimbers.Simulation
                 rid--;
             s.BestGroundId = rid;
             PlatformKind rk = Platforms[rid].Kind;
-            if ((rk == PlatformKind.Crumble || rk == PlatformKind.SnapDaisy || rk == PlatformKind.SporePop || rk == PlatformKind.JellyWobble || rk == PlatformKind.TaffyStretch || rk == PlatformKind.PrayerScrollRunner || rk == PlatformKind.WaterBambooTipper || rk == PlatformKind.MeltingScoop || rk == PlatformKind.SugarGlassLedge) && s.CrumbleTick != null) s.CrumbleTick[rid] = -1;
+            if ((rk == PlatformKind.Crumble || rk == PlatformKind.SnapDaisy || rk == PlatformKind.SporePop || rk == PlatformKind.JellyWobble || rk == PlatformKind.TaffyStretch || rk == PlatformKind.PrayerScrollRunner || rk == PlatformKind.MeltingScoop || rk == PlatformKind.SugarGlassLedge) && s.CrumbleTick != null) s.CrumbleTick[rid] = -1;
             s.GlassDwell = 0;
             if (rk == PlatformKind.DragonflyDart && s.CrumbleTick != null) s.CrumbleTick[rid] = -1;   // the dragonfly rests again
             Platform p = Platforms[s.BestGroundId];
@@ -1192,7 +1192,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         private Fx UnclampedScrollPerTickAt(in SimState s, int tick)
         {
-            Fx scroll = Endless ? endlessScroll[EndlessTower.LevelForFloor(s.Row, endlessLevels, endlessTimeAttack)] : scrollPerTick;
+            Fx scroll = Endless ? endlessScroll[EndlessTower.ScrollLevelForFloor(s.Row, endlessLevels, endlessTimeAttack)] : scrollPerTick;
             scroll = scroll * (100 + StepPercentAt(in s, tick)) / 100;
             if (!Endless && CampaignRamp)
             {
@@ -1519,6 +1519,9 @@ namespace FluffyClimbers.Simulation
                     Fx cap = maxSpeed * Cfg.FogSpeedCapPercent / 100;
                     s.Vx = Fx.Clamp(s.Vx, -cap, cap);
                 }
+                // Fog and mist (owner 2026-12-01): inside the cloud the rise runs slower (same height) and the fall is capped
+                bool veil = !flying && !holding && (inMist || fogCap > Fx.Zero);
+                bool veilRise = veil && s.Vy > Fx.Zero && s.SlowFall == 0;
                 if (flying)
                 {
                     if (rocket)
@@ -1553,9 +1556,10 @@ namespace FluffyClimbers.Simulation
                 }
                 else
                 {
-                    s.Vy = s.Vy - gravity / d;
+                    s.Vy = s.Vy - (veilRise ? gravity * Cfg.VeilRisePercent / 100 : gravity) / d;
                 }
-                s.Y = s.Y + s.Vy / d;
+                if (veil && s.Vy < -Cfg.VeilMaxFall) s.Vy = -Cfg.VeilMaxFall;
+                s.Y = s.Y + (veilRise ? s.Vy * Cfg.VeilRisePercent / 100 : s.Vy) / d;
                 s.X = s.X + (s.Vx + zonePush) / d;
                 if (hasCandyZones && !flying && !holding) ApplyCandyZones(ref s, tick, d);   // Caramel Magnet pull, Sour Sprinkler push (Final Change 6)
                 if (hasLintel && !flying && s.Vy > Fx.Zero) LintelBump(ref s, prevY);   // Torii Lintel (Final Change 6): the ceiling stops a rising head
@@ -2078,26 +2082,28 @@ namespace FluffyClimbers.Simulation
         // All fixed point; per-platform state lives in SimState.CrumbleTick; none of them can end the run by itself.
         // ------------------------------------------------------------------------------------------
 
-        /// <summary>Dragonfly Dart: ticks of the dart (Amplitude at DartSpeed).</summary>
+        /// <summary>Dragonfly Dart: ticks of one dart (Amplitude at DartSpeed).</summary>
         public int DartOutTicks(in Platform p) { return Movers.DartOutTicks(Cfg, in p); }
 
         /// <summary>Dragonfly Dart: ticks of the glide back (Amplitude at DartBackSpeed).</summary>
         public int DartBackTicks(in Platform p) { return Movers.DartBackTicks(Cfg, in p); }
 
-        /// <summary>Dragonfly Dart: length of a whole cycle (wing buzz, dart, glide back); it repeats for ever (owner 2026-11-30).</summary>
+        /// <summary>Dragonfly Dart: length of a whole cycle (rest, dart out, rest, dart back); it repeats for ever (owner 2026-11-30).</summary>
         public int DartTotalTicks(in Platform p) { return Movers.DartTotalTicks(Cfg, in p); }
 
         /// <summary>Dragonfly Dart: sideways offset from Platform.X (its start side) at a tick. <paramref name="aux"/> is not read.</summary>
         public Fx DartOffset(in Platform p, int id, int tick, int[] aux) { return Movers.OffsetX(Cfg, in p, tick); }
 
-        /// <summary>Dragonfly Dart phase for the view: 1 wing buzz, 2 darting, 4 gliding back (0 = not a dragonfly or no room to move).</summary>
+        /// <summary>Dragonfly Dart phase for the view: 1 resting at home, 2 darting out, 3 resting at the far end, 4 darting back (0 = not a dragonfly or no room to move).</summary>
         public int DartPhase(int id, int tick, int[] aux)
         {
             Platform p = Platforms[id];
             if (p.Kind != PlatformKind.DragonflyDart || p.Amplitude <= Fx.Zero) return 0;
             int e = (tick + p.Phase) % DartTotalTicks(in p);
             if (e < Cfg.DartDelayTicks) return 1;
-            return e - Cfg.DartDelayTicks < DartOutTicks(in p) ? 2 : 4;
+            e -= Cfg.DartDelayTicks + DartOutTicks(in p);
+            if (e < 0) return 2;
+            return e < Cfg.DartPauseTicks ? 3 : 4;
         }
 
         /// <summary>Crystal ball (Dewdrop Mirror Leaf): true while it is on the move (the view shows the blue look).</summary>
@@ -2203,14 +2209,6 @@ namespace FluffyClimbers.Simulation
         {
             switch (p.Kind)
             {
-                case PlatformKind.WaterBambooTipper:
-                    {
-                        // the fill restarts with every landing until the spout has tipped; a tip and its righting run to the end
-                        int landed = s.CrumbleTick[id];
-                        int e = tick - landed;
-                        if (landed < 0 || e < Cfg.TipperFillTicks || e >= Cfg.TipperFillTicks + Cfg.TipperCarryTicks + Cfg.TipperRightTicks) s.CrumbleTick[id] = tick;
-                        break;
-                    }
                 case PlatformKind.Seesaw:
                     {
                         // tilts toward the side landed on (a landing near the centre tilts the way the player was moving)
@@ -2306,10 +2304,8 @@ namespace FluffyClimbers.Simulation
             {
                 case PlatformKind.WaterBambooTipper:
                     {
-                        // the spout has tipped: carried along Dir (toward the middle of the screen) for TipperCarryTicks, never past the end of the slab
-                        int landed = s.CrumbleTick[id];
-                        int e = tick - landed;
-                        if (landed >= 0 && e >= Cfg.TipperFillTicks && e < Cfg.TipperFillTicks + Cfg.TipperCarryTicks)
+                        // the spout is tipped (its own clock): carried along Dir (toward the middle of the screen), never past the end of the slab
+                        if (TipperPhase(id, tick, null) == 1)
                         {
                             Platform tp = Platforms[id];
                             int cd = tp.Dir != 0 ? tp.Dir : (tp.X < Cfg.ScreenWidth / 2 ? 1 : -1);
@@ -2468,14 +2464,21 @@ namespace FluffyClimbers.Simulation
             return len > p.Width ? p.Width : len;
         }
 
-        /// <summary>Water Bamboo Tipper: 0 filling (or untouched), 1 tipped (carrying the player), 2 righting itself. Pure presentation of CrumbleTick (the landing tick).</summary>
+        /// <summary>Water Bamboo Tipper: position in its own cycle at a tick (fill, tip, right itself); 0 = the fill starts.</summary>
+        public int TipperClock(in Platform p, int tick)
+        {
+            int cycle = Cfg.TipperFillTicks + Cfg.TipperCarryTicks + Cfg.TipperRightTicks;
+            return (tick + Movers.Phase(in p, cycle)) % cycle;
+        }
+
+        /// <summary>Water Bamboo Tipper: 0 filling, 1 tipped (carrying a standing player), 2 righting itself. It cycles by itself all the time (owner 2026-12-01); <paramref name="aux"/> is not read.</summary>
         public int TipperPhase(int id, int tick, int[] aux)
         {
-            if (Platforms[id].Kind != PlatformKind.WaterBambooTipper || aux == null || aux[id] < 0) return 0;
-            int e = tick - aux[id];
+            Platform p = Platforms[id];
+            if (p.Kind != PlatformKind.WaterBambooTipper) return 0;
+            int e = TipperClock(in p, tick);
             if (e < Cfg.TipperFillTicks) return 0;
-            if (e < Cfg.TipperFillTicks + Cfg.TipperCarryTicks) return 1;
-            return e < Cfg.TipperFillTicks + Cfg.TipperCarryTicks + Cfg.TipperRightTicks ? 2 : 0;
+            return e < Cfg.TipperFillTicks + Cfg.TipperCarryTicks ? 1 : 2;
         }
 
         /// <summary>Incense Mist Bank: centre x of the cloud at a tick (it drifts side to side all the time).</summary>
@@ -2495,6 +2498,21 @@ namespace FluffyClimbers.Simulation
                 if (Platforms[i].Kind == PlatformKind.IncenseMistBank && Fx.Abs(s.X - MistX(i, tick)) < Cfg.MistHalfWidth && s.Y - Platforms[i].Y < Cfg.MistHeight) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// The cloud the hero is in at the state's tick, for the view (the tint): 0 none, 1 a Fog Puff Drift cloud, 2 an Incense Mist Bank. Same column as the effect, a standing hero included. No allocation.
+        /// </summary>
+        public int VeilAt(in SimState s)
+        {
+            if (!hasAirZones && !hasMist) return 0;
+            for (int i = LowerBound(s.Y - zoneReach); i < Platforms.Length && Platforms[i].Y <= s.Y; i++)
+            {
+                Platform p = Platforms[i];
+                if (p.Kind == PlatformKind.FogPuffDrift && s.Y - p.Y < Cfg.FogHeight && Fx.Abs(s.X - FogX(i, s.WorldTick)) < Cfg.FogCloudWidth / 2) return 1;
+                if (p.Kind == PlatformKind.IncenseMistBank && s.Y - p.Y < Cfg.MistHeight && Fx.Abs(s.X - MistX(i, s.WorldTick)) < Cfg.MistHalfWidth) return 2;
+            }
+            return 0;
         }
 
         /// <summary>Torii Lintel: a rising head that reaches the underside of a lintel (LintelHeight above its slab, LintelHalf either side of the centre) stops there and falls; the player is never hurt.</summary>

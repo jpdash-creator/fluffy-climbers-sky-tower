@@ -80,10 +80,18 @@ namespace FluffyClimbers.Content
             l.GapMinCenti = (int)System.Math.Round(d.GapMin * 100);
             l.GapMaxCenti = (int)System.Math.Round(d.GapMax * 100);
             l.OffsetPercent = d.OffsetPercent;
+            if (d.GapMid.HasValue) l.GapMidCenti = (int)System.Math.Round(d.GapMid.Value * 100);
+            if (d.SpecialPercent.HasValue) l.SpecialPercent = d.SpecialPercent.Value;
             l.Weight2 = d.WidthPercent[0]; l.Weight3 = d.WidthPercent[1]; l.Weight4 = d.WidthPercent[2]; l.Weight6 = d.WidthPercent[3];
             if (l.Weight2 < 0 || l.Weight3 < 0 || l.Weight4 < 0 || l.Weight6 < 0 || l.Weight2 + l.Weight3 + l.Weight4 + l.Weight6 != 100)
                 throw new ContentException(level.Id, "layout.widthPercent must be four non-negative numbers with sum 100.");
             if (l.GapMinCenti < LayoutSpec.MinGapCenti || l.GapMaxCenti < l.GapMinCenti) throw new ContentException(level.Id, "layout gap range is invalid (gapMin at least 1.8, gapMax at least gapMin).");
+            if (d.GapMid.HasValue && (l.GapMidCenti <= l.GapMinCenti || l.GapMidCenti >= l.GapMaxCenti)) throw new ContentException(level.Id, "layout.gapMid must lie between gapMin and gapMax.");
+            if (d.SpecialPercent.HasValue && (l.SpecialPercent < 0 || l.SpecialPercent > 100)) throw new ContentException(level.Id, "layout.specialPercent must be 0 to 100.");
+            if (d.LiftPercent.HasValue) l.LiftPercent = d.LiftPercent.Value;
+            if (d.MaxGongs.HasValue) l.MaxGongs = d.MaxGongs.Value;
+            if (l.MaxGongs < 0) throw new ContentException(level.Id, "layout.maxGongs must be 0 or more.");
+            if (l.LiftPercent < 0 || l.LiftPercent > 100) throw new ContentException(level.Id, "layout.liftPercent must be 0 to 100.");
             if (l.OffsetPercent < 0 || l.OffsetPercent > 100) throw new ContentException(level.Id, "layout.offsetPercent must be 0 to 100.");
             return l;
         }

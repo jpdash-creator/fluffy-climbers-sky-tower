@@ -385,7 +385,7 @@ namespace FluffyClimbers.Simulation
 
         private static bool Slow(Platform p)
         {
-            return Movers.IsMover(p.Kind) || p.Kind == PlatformKind.SporePop || p.Kind == PlatformKind.PrayerScrollRunner || p.Kind == PlatformKind.TeeterCap;
+            return Movers.IsMover(p.Kind) || p.Kind == PlatformKind.SporePop || p.Kind == PlatformKind.WaterBambooTipper || p.Kind == PlatformKind.PrayerScrollRunner || p.Kind == PlatformKind.TeeterCap;
         }
 
         /// <summary>Platforms on the one or two rows above a bounce platform (where the bounce flight should go next).</summary>
@@ -560,7 +560,8 @@ namespace FluffyClimbers.Simulation
         private long TimeBucket(Platform p, int tick)
         {
             // the movers have their own periods: 24 buckets per period
-            if (Movers.IsMover(p.Kind) && p.Period >= 24 && p.Kind != PlatformKind.DewdropMirrorLeaf) return (long)((tick + p.Phase) % p.Period) * 24 / p.Period;
+            if (p.Kind == PlatformKind.DewdropMirrorLeaf && p.Period > 0) return (tick + p.Phase % p.Period) % (p.Period * 2 * SimConfig.WanderLegs) / (p.Period / 2 + 1);   // dash and stop: half-leg buckets
+            if (Movers.IsMover(p.Kind) && p.Period >= 24) return (long)((tick + p.Phase) % p.Period) * 24 / p.Period;
             switch (p.Kind)
             {
                 case PlatformKind.DragonflyDart: { int total = sim.DartTotalTicks(in p); return total > 0 ? (tick + p.Phase) % total / 12 : 0; }
@@ -574,7 +575,9 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.MalletSmash: return ((tick + p.Phase) % sim.Cfg.MalletCycleTicks) / 12;
                 case PlatformKind.RollingLog: return ((tick + p.Phase) % sim.Cfg.LogPeriodTicks) / 12;
                 case PlatformKind.SourSprinklerCannon: return ((tick + p.Phase) % sim.Cfg.SprinklerCycleTicks) / 12;   // Final Change 6: the jet clock
-                case PlatformKind.CloverSwap: return p.Amplitude.Raw == 0 ? 0 : (tick % sim.Cfg.CloverSwapPeriodTicks) / 12;   // a lone slab (Amplitude 0, no pair fitted the row) never moves: no clock in its state key;   // 2026-11-26: the global swap clock (300 ticks, 25 buckets); the member that is where depends on the period parity, which the x bucket tells
+                case PlatformKind.CloverSwap: return p.Amplitude.Raw == 0 ? 0 : tick % sim.Cfg.CloverSwapPeriodTicks / 12;   // the swap clock of a pair (240 ticks); a lone slider has its own Period (the mover buckets above)
+                case PlatformKind.SporePop: return sim.SporePopClock(in p, tick) / 6;
+                case PlatformKind.WaterBambooTipper: return sim.TipperClock(in p, tick) / 6;
                 default: return (tick / 20) % 24;
             }
         }

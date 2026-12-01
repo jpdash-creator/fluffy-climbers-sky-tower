@@ -67,6 +67,13 @@ namespace FluffyClimbers.Content
         /// <summary>Row gap range in units (two decimals).</summary>
         [JsonProperty("gapMin", Required = Required.Always)] public double GapMin { get; set; }
         [JsonProperty("gapMax", Required = Required.Always)] public double GapMax { get; set; }
+        /// <summary>Row gap half way up the level (the typical gap), units; absent = a straight line.</summary>
+        [JsonProperty("gapMid")] public double? GapMid { get; set; }
+        /// <summary>Share of special platforms, percent of all platforms of the level; absent = the difficulty-driven special ramp.</summary>
+        [JsonProperty("specialPercent")] public int? SpecialPercent { get; set; }
+        /// <summary>Share of their equal part the lift kinds get, percent; absent = 100.</summary>
+        [JsonProperty("liftPercent")] public int? LiftPercent { get; set; }
+        [JsonProperty("maxGongs")] public int? MaxGongs { get; set; }
         /// <summary>Weights in percent of the 2, 3, 4 and 6 unit platform widths (four numbers, sum 100).</summary>
         [JsonProperty("widthPercent", Required = Required.Always)] public List<int> WidthPercent { get; set; }
         /// <summary>Sideways offset between rows, percent of the difficulty-driven offset.</summary>

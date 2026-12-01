@@ -95,25 +95,38 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ Clover Swap: the clock
 
         [Fact]
-        public void Swap_ThePairRunsRoundOneEllipseWithoutAPauseAndNeverTouches()
+        public void Swap_ThePairStaysOnItsRowAndPassesThroughItselfWithoutAPause()
         {
-            // owner 2026-11-30: the clovers swap non-stop (5 s lap: 2.5 s there, 2.5 s back), one passing over and one under
+            // owner 2026-12-01: both stay exactly on one row and pass through each other, 2 s per swap
             Sim sim = PairWorld();
             SimConfig cfg = sim.Cfg;
-            Assert.Equal(300, cfg.CloverSwapPeriodTicks);
-            double arc = D(cfg.CloverArc);
+            Assert.Equal(240, cfg.CloverSwapPeriodTicks);
             for (int t = 0; t < 900; t++)
             {
-                double a = 2 * Math.PI * t / 300, f = (1 - Math.Cos(a)) / 2;
-                double x1 = D(sim.PlatformX(1, t)), x2 = D(sim.PlatformX(2, t)), y1 = D(sim.PlatformY(1, t)), y2 = D(sim.PlatformY(2, t));
-                Assert.InRange(x1 - (3.0 + 4.0 * f), -0.02, 0.02);
-                Assert.InRange(x2 - (7.0 - 4.0 * f), -0.02, 0.02);
-                Assert.InRange(y1 - (3.0 + arc * Math.Sin(a)), -0.02, 0.02);
-                Assert.InRange(y2 - (3.0 - arc * Math.Sin(a)), -0.02, 0.02);
-                Assert.True(Math.Abs(x1 - x2) >= 3.0 || Math.Abs(y1 - y2) >= 0.9, "the members touch at tick " + t);
+                double a = 2 * Math.PI * t / 240, f = (1 - Math.Cos(a)) / 2;
+                Assert.InRange(D(sim.PlatformX(1, t)) - (3.0 + 4.0 * f), -0.02, 0.02);
+                Assert.InRange(D(sim.PlatformX(2, t)) - (7.0 - 4.0 * f), -0.02, 0.02);
+                Assert.Equal(sim.Platforms[1].Y, sim.PlatformY(1, t));
+                Assert.Equal(sim.Platforms[2].Y, sim.PlatformY(2, t));
             }
-            Assert.Equal(F(700), sim.PlatformX(1, 150));   // exchanged
-            Assert.Equal(F(300), sim.PlatformX(1, 300));   // home again
+            Assert.Equal(F(700), sim.PlatformX(1, 120));   // exchanged
+            Assert.Equal(F(300), sim.PlatformX(1, 240));   // home again
+        }
+
+        [Fact]
+        public void Swap_ALoneCloverSlidesLeftAndRightOnItsRow()
+        {
+            Platform lone = P(1, 1, PlatformKind.CloverSwap, 500, 300, 300, 17, 120);
+            lone.Mode = Movers.Circle;   // the marker FinishRow gives a clover without a partner
+            Sim sim = World(Start(), lone);
+            double lo = 99, hi = -99;
+            for (int t = 0; t < 480; t++)
+            {
+                Assert.Equal(lone.Y, sim.PlatformY(1, t));
+                double x = D(sim.PlatformX(1, t));
+                lo = Math.Min(lo, x); hi = Math.Max(hi, x);
+            }
+            Assert.InRange(hi - lo, 2.35, 2.41);
         }
 
         [Fact]
@@ -125,7 +138,7 @@ namespace FluffyClimbers.Simulation.Tests
                 {
                     double x = D(sim.PlatformX(id, t)), half = D(sim.Platforms[id].Width) / 2;
                     Assert.True(x - half >= 0.0 && x + half <= 10.0, "member " + id + " at tick " + t + ": " + x);
-                    Assert.InRange(Math.Abs(D(sim.PlatformY(id, t)) - D(sim.Platforms[id].Y)), 0, D(sim.Cfg.CloverArc) + 0.001);
+                    Assert.Equal(sim.Platforms[id].Y, sim.PlatformY(id, t));
                 }
         }
 
@@ -134,7 +147,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             Sim sim = PairWorld();
             SimState s = Stand(sim, 2);   // the right member (home 7.0)
-            for (int t = 0; t < 450; t++)
+            for (int t = 0; t < 360; t++)
             {
                 sim.Step(ref s, 0);
                 Assert.True(s.Grounded && s.GroundId == 2 && !s.Dead, "left the member at tick " + s.Tick);
@@ -147,9 +160,9 @@ namespace FluffyClimbers.Simulation.Tests
         public void Swap_TheLandingSearchSeesTheRealPosition()
         {
             Sim sim = PairWorld();
-            // around tick 150 the members have exchanged: member 0 (id 1) now sits at 7.0 and member 1 (id 2) at 3.0
+            // around tick 120 the members have exchanged: member 0 (id 1) now sits at 7.0 and member 1 (id 2) at 3.0
             SimState s = sim.NewState();
-            s.GroundId = 0; s.Grounded = false; s.Coyote = 0; s.Tick = 130;
+            s.GroundId = 0; s.Grounded = false; s.Coyote = 0; s.Tick = 100;
             s.X = F(700); s.Y = F(500); s.Vy = -F(1, 100);
             s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
             for (int t = 0; t < 200 && !s.Grounded && !s.Dead; t++) sim.Step(ref s, 0);

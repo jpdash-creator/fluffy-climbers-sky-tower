@@ -29,3 +29,8 @@ Known issues kept on purpose (none is used by the 5-region build):
 - `vfx_shockwave_ring_03`: a thin arc fragment after global keying; skip it.
 - Beach (reg003) and bamboo (reg005) tilesets: irregular silhouettes, arrow baked into the moving platform; T15 regeneration.
 - `ui_panel_popup`: baked "X" in the corner; the game overlays an invisible real close button on it (`UiKit.AddHitArea`).
+
+## Regular platform widths (regions 2, 3, 5), 2026-12-01 - `Tools/art_pipeline/even_widths.py`
+`slice_width_sheet.py` picked thicker raw rows for some widths. `even_widths.py` rebuilds region 2 (4, 6, 8, 10 u) and region 3 (3, 6, 8, 10 u) from the thin raw row 3 and the
+crumble / moving / bounce pieces on those slabs; region 5 only has the walking line of the 1.5 and 2 u pieces corrected (its painted slab is 0.35 u at every width).
+Run it again after any rerun of the slicer (which deletes the whole folder). After changing `platform_set.json` rebuild `ArtCatalog.asset` in Unity.
