@@ -636,8 +636,8 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.False(PlatformKinds.IsRegion1New(p.Kind) || PlatformKinds.IsRegion2New(p.Kind) || PlatformKinds.IsRegion3New(p.Kind) || p.Kind == PlatformKind.BounceCap || p.Kind == PlatformKind.Moving || p.Kind == PlatformKind.Vanishing || p.Kind == PlatformKind.Bounce, ll.Id + " has " + p.Kind);
         }
 
-        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
-        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the eight extra rows percent the planner takes from 60 percent up (one special per row, 2026-12-02).</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 8 : s; }
 
         [Fact]
         public void Region4SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()

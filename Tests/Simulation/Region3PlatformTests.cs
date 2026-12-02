@@ -74,11 +74,11 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ 3.1 Surf Boost Wave
 
         [Fact]
-        public void SurfBoostWave_Pushes70UnitsPerSecondSquaredAlongDirAndRunningAgainstItOnlySlowsTheDrift()
+        public void SurfBoostWave_Pushes35UnitsPerSecondSquaredAlongDirAndRunningAgainstItOnlySlowsTheDrift()
         {
-            // owner 2026-11-30: the surf is stronger
+            // owner 2026-12-02: the wave stands still and pushes half as hard
             SimConfig cfg = new SimConfig();
-            Assert.Equal(Fx.FromRatio(70, 3600).Raw, cfg.SurfAccel.Raw);
+            Assert.Equal(Fx.FromRatio(35, 3600).Raw, cfg.SurfAccel.Raw);
             Sim sim = World(Start(), P(1, 1, PlatformKind.SurfBoostWave, 500, 300, 600, dir: 1));
             SimState s = Stand(sim, 1, 250);
             sim.Step(ref s, 0);
@@ -501,8 +501,8 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.False(PlatformKinds.IsRegion1New(p.Kind) || PlatformKinds.IsRegion2New(p.Kind) || p.Kind == PlatformKind.BounceCap, ll.Id + " has " + p.Kind);
         }
 
-        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
-        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the eight extra rows percent the planner takes from 60 percent up (one special per row, 2026-12-02).</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 8 : s; }
 
         [Fact]
         public void Region3SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()

@@ -702,8 +702,8 @@ namespace FluffyClimbers.Simulation.Tests
                         || p.Kind == PlatformKind.BounceCap || p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.Sticky || p.Kind == PlatformKind.Slippery, ll.Id + " has " + p.Kind);
         }
 
-        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
-        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the eight extra rows percent the planner takes from 60 percent up (one special per row, 2026-12-02).</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 8 : s; }
 
         [Fact]
         public void Region5SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()

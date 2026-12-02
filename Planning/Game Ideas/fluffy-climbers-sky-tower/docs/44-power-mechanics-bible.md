@@ -378,7 +378,7 @@ The level 15 target is Momo's own value of the tier measured with the same fast 
 | Elite | 22.2 to 23.0 | +16 to +20% | 11 | 33 | +15 to +20% |
 | Legendary | 23.0 (one value, owner Final Bugs 4) | +20% | 11 | Momo 35 to 36, other lines 34 to 35 | +20 to +25% |
 
-The other Commons stay -3 to +3 percent of Momo Common (19.2/9/29/77, the anchor), FI 1.00 +- 0.005, no powers. **Forgiveness Index window of every upper tier: mean over all 125 shipped levels in 0.95 to 1.05, at home AND with the region penalty** (one rule for every rarity, `HeroIndex.FiWindowMax` / `FiAwayWindowMax`). Level 15 of Region 1 may be 0.02 further out and no single level more than 0.10 outside the window. Measured on the Final Bugs 4 levels every table row and pool row passes: Legendary at home has mean 1.033 to 1.035, level 15 1.066 to 1.068 and no level above 1.135; away mean 0.952 to 0.955, no level below 0.878.
+The other Commons stay -3 to +3 percent of Momo Common (19.2/9/29/77, the anchor), FI 1.00 +- 0.005, no powers. **Forgiveness Index window of every upper tier: mean over all 125 shipped levels in 0.95 to 1.05, at home AND with the region penalty** (one rule for every rarity, `HeroIndex.FiWindowMax` / `FiAwayWindowMax`). Level 15 of Region 1 may be 0.025 further out and no single level more than 0.10 outside the window. Measured on the Final Bugs 4 levels every table row and pool row passes: Legendary at home has mean 1.033 to 1.035, level 15 1.066 to 1.068 and no level above 1.135; away mean 0.952 to 0.955, no level below 0.878.
 
 **Table rows** (launch / speed / control / wall bounce, mean FI over 125 levels; Momo's row is the owner's example; the Common hero is the fixed one):
 

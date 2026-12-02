@@ -18,6 +18,14 @@ namespace FluffyClimbers.Simulation
     /// </summary>
     public sealed class EndlessTower
     {
+        /// <summary>Special share from which a shared floor limits its extra platforms (one special per row, 2026-12-02).</summary>
+        private const int HighShareFloors = 50;
+        /// <summary>How far (hundredths of a platform) a block must be behind its share before a plain extra is left out.</summary>
+        private const int DilutionSlack = 250;
+        /// <summary>A mover on a high-share floor gets no plain neighbour while its block is this far (hundredths of a platform) behind its share.</summary>
+        private const int MoverMateSlack = 100;
+        /// <summary>Most plain extras one 100-floor block leaves out.</summary>
+        private const int DilutionMax = 3;
         /// <summary>Rows added per growth step.</summary>
         public const int ChunkRows = 40;
         /// <summary>The tower is kept this many rows above the player.</summary>
@@ -138,7 +146,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Final Change 6, region 1: swing / dart length of the previous platform.</summary>
         private Fx prevAmp;
         // laid-out towers (owner 2026-12-01): the special plan of the current 100-floor block and the running counts the side platforms balance against
-        private int planBlock = -1, blockPlatforms, blockSpecials;
+        private int planBlock = -1, blockPlatforms, blockSpecials, blockLeftOut;
         private PlatformKind[] blockPlan;
         private readonly int[] blockCategory = new int[PlatformKinds.CategoryCount];
         private readonly int[] blockUsed = new int[64];
@@ -558,7 +566,27 @@ namespace FluffyClimbers.Simulation
             }
             else Add(r, kind, x, y, w, amp, period, phase, pdir);
 
+            // One special per row (2026-12-02): on high-share floors a special row takes no extra and a plain row exactly one, so the side platforms can carry the all-platform share.
+            bool narrowExtras = shared && layout.SpecialPercent >= HighShareFloors && r > LevelGenerator.FixedRows;
+
+            // a mover's neighbour dilutes the share too: on those floors it only comes while the block is not behind
+            if (narrowExtras && (long)blockPlatforms * layout.SpecialPercent - 100L * blockSpecials >= MoverMateSlack) mayMate = false;
+
             if (clover) { }
+            else if (narrowExtras)
+            {
+                if (kind == PlatformKind.Normal)
+                {
+                    Fx w2 = LevelBuilder.SnapWidth(Fx.Min(plannedW, Fx.FromInt(3)), PlatformKind.Normal);
+                    for (int t = 0; t < 8; t++)
+                    {
+                        Fx x2 = rng.Range(w2 / 2, screen - w2 / 2);
+                        if (Fx.Abs(x2 - x) < (w2 + w + amp * 2) / 2 + Fx.FromRatio(6, 10) || !OptionalFits(y)) continue;
+                        Add(r, PlatformKind.Normal, x2, y, w2, Fx.Zero, 0, 0);
+                        break;
+                    }
+                }
+            }
             else if (rowPattern == 1)
             {
                 // Dense patch: 1 to 3 extra small platforms on the same row (about one in four crumbles); the spine platform stays reachable.
@@ -590,6 +618,7 @@ namespace FluffyClimbers.Simulation
                 }
             }
 
+            SpecialPlatforms.OneSpecialPerRow(plats, rowStart);
             Movers.FinishRow(cfg, plats, rowStart, spec.Seed, y - prevY, belowUp, mayMate, Movers.AimsNextRow(prevKind), ramped ? plannedW : Fx.Zero);   // final motion of the row, as in the campaign
             // the next row and the gong are placed from where the spine platform really is
             if (clover) amp = cloverH;                         // a pair: its centre, with the half distance as its swing
@@ -622,9 +651,10 @@ namespace FluffyClimbers.Simulation
             ls.LevelIndex = level;
             ls.LevelsInRegion = levels;
             ls.Layout = layout;
-            blockPlan = SpecialPlatforms.Plan(cfg, ls, sigKind, FloorsPerLevel, NoLocks, -1);
+            blockPlan = SpecialPlatforms.Plan(cfg, ls, sigKind, FloorsPerLevel, NoLocks, -1, SpecialPlatforms.TowerHighShareExtraRows);
             blockPlatforms = 0;
             blockSpecials = 0;
+            blockLeftOut = 0;
             Array.Clear(blockCategory, 0, blockCategory.Length);
             Array.Clear(blockUsed, 0, blockUsed.Length);
         }
@@ -632,6 +662,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Counts the row just built and gives its side platforms special kinds while the block is below its special share (all platforms).</summary>
         private void ShareRow(int r, int level, int pos, LayoutSpec layout, int rowStart)
         {
+            bool taken = plats[rowStart].Kind != PlatformKind.Normal;   // one special per row (owner 2026-12-02)
             for (int i = rowStart; i < plats.Count; i++)
             {
                 Platform p = plats[i];
@@ -640,11 +671,22 @@ namespace FluffyClimbers.Simulation
                 blockPlatforms++;
                 if (side)
                 {
-                    if (r > LevelGenerator.FixedRows && (long)blockPlatforms * layout.SpecialPercent - 100L * blockSpecials >= 50
+                    if (!taken && r > LevelGenerator.FixedRows && (long)blockPlatforms * layout.SpecialPercent - 100L * blockSpecials >= 50
                         && SpecialPlatforms.TrySpecialSide(cfg, levelOptions[level], ref p, layout.GapAt(pos < FloorsPerLevel ? pos + 1 : pos, FloorsPerLevel),
                             SpecialPlatforms.Restricted(pos, FloorsPerLevel, -1), Movers.IsMover(plats[rowStart].Kind), plats, i, blockPlan, pos, SpecialPlatforms.HazardSpacing(cfg, level),
                             blockCategory, blockUsed, sidePool, ref sideRng))
+                    {
                         blockSpecials++;
+                        taken = true;
+                    }
+                    else if (layout.SpecialPercent >= HighShareFloors && r > LevelGenerator.FixedRows
+                        && (long)blockPlatforms * layout.SpecialPercent - 100L * blockSpecials >= DilutionSlack && blockLeftOut < DilutionMax)
+                    {
+                        plats.RemoveAt(i--);   // the extra found no kind while the block is behind its share: it would only dilute it
+                        blockPlatforms--;
+                        blockLeftOut++;
+                        continue;
+                    }
                     plats[i] = p;
                 }
                 else if (p.Kind != PlatformKind.Normal)

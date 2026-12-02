@@ -120,16 +120,24 @@ namespace FluffyClimbers.Simulation.Tests
             Dictionary<string, int> modes = new Dictionary<string, int>();
             foreach (World w in Campaign(3).Concat(Endless(600, 2)))
             {
+                PlatformKind below = PlatformKind.Normal;
                 foreach (var row in w.Sim.Platforms.GroupBy(q => q.Row))
                 {
                     Platform spine = row.First();
+                    // a lift above a platform that aims the next jump is always vertical, so the vertical / diagonal split is counted on the others
+                    if ((spine.Kind == PlatformKind.HiveLift || spine.Kind == PlatformKind.LanternLift) && !Movers.AimsNextRow(below))
+                    {
+                        string free = "free " + spine.Kind + " mode " + spine.Mode;
+                        modes[free] = (modes.ContainsKey(free) ? modes[free] : 0) + 1;
+                    }
+                    below = spine.Kind;
                     if (!Movers.IsMover(spine.Kind)) { Assert.False(row.Any(q => Movers.IsMover(q.Kind)), w.Name + " row " + row.Key); continue; }
                     string key = spine.Kind + " mode " + spine.Mode;
                     modes[key] = (modes.ContainsKey(key) ? modes[key] : 0) + 1;
                     bool alone = Movers.AlwaysAlone(spine.Kind) || spine.Mode == Movers.Diagonal || spine.Mode == Movers.Circle;
                     if (spine.Kind == PlatformKind.CloverSwap) { Assert.True(row.All(q => q.Kind == PlatformKind.CloverSwap) && row.Count() <= 2, w.Name + " clover row " + row.Key); continue; }
                     Assert.True(row.Count() <= (alone ? 1 : 2), w.Name + " row " + row.Key + " " + key + " has " + row.Count() + " platforms");
-                    if (row.Count() == 2) Assert.True(row.Last().Kind == PlatformKind.Normal || row.Last().Kind == PlatformKind.Crumble);
+                    if (row.Count() == 2) Assert.True(row.Last().Kind == PlatformKind.Normal);   // one special per row (2026-12-02)
                     if (alone) continue;
                     may++;
                     if (row.Count() == 2) with++;
@@ -141,7 +149,14 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(modes.ContainsKey(PlatformKind.SproutLift + " mode " + Movers.Vertical) && !modes.ContainsKey(PlatformKind.SproutLift + " mode " + Movers.Diagonal) && !modes.ContainsKey(PlatformKind.SproutLift + " mode " + Movers.Circle),
                 "the sprout is only ever vertical (owner 2026-12-01)");
             foreach (PlatformKind k in new[] { PlatformKind.HiveLift, PlatformKind.LanternLift })
-                for (int m = Movers.Vertical; m <= Movers.Circle; m++) Assert.True(modes.ContainsKey(k + " mode " + m), k + " mode " + m + " never appears");
+            {
+                // owner 2026-12-02: vertical or diagonal, about half each, never a circle
+                int v, dg;
+                modes.TryGetValue("free " + k + " mode " + Movers.Vertical, out v);
+                modes.TryGetValue("free " + k + " mode " + Movers.Diagonal, out dg);
+                Assert.False(modes.ContainsKey(k + " mode " + Movers.Circle), k + " must not circle");
+                Assert.InRange(dg * 100 / Math.Max(1, v + dg), 40, 60);
+            }
         }
 
         [Fact]
@@ -173,6 +188,8 @@ namespace FluffyClimbers.Simulation.Tests
                 {
                     Platform p = w.Sim.Platforms[i];
                     if (!Movers.IsMover(p.Kind) && p.Kind != PlatformKind.JellyWobble && p.Kind != PlatformKind.SquishCap) continue;
+                    // owner 2026-12-02: these four stand still (the raft only sinks under the hero)
+                    bool still = p.Kind == PlatformKind.SurfBoostWave || p.Kind == PlatformKind.SinkingRaft || p.Kind == PlatformKind.KelpTangle || p.Kind == PlatformKind.BambooFlick;
                     seen++;
                     double xLo = 99, xHi = -99, yLo = 99999, yHi = -99999;
                     for (int t = 0; t < 1800; t += 3)
@@ -184,7 +201,7 @@ namespace FluffyClimbers.Simulation.Tests
                         xLo = Math.Min(xLo, cx); xHi = Math.Max(xHi, cx); yLo = Math.Min(yLo, y); yHi = Math.Max(yHi, y);
                     }
                     double moved = (xHi - xLo) + (yHi - yLo);
-                    Assert.True(moved > 0.29, w.Name + " " + p.Kind + " row " + p.Row + " mode " + p.Mode + " hardly moves: " + moved);
+                    Assert.True(still ? moved == 0 : moved > 0.29, w.Name + " " + p.Kind + " row " + p.Row + " mode " + p.Mode + " hardly moves: " + moved);
                 }
             Assert.True(seen > 500);
         }

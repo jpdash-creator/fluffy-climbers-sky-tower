@@ -485,6 +485,8 @@ namespace FluffyClimbers.Simulation
                 }
                 else ctx.Add(row, kind, x, y, w, amp, period, phase, pdir);
 
+                // One special per row (2026-12-02): only a plain row can give its side platform a kind, so on levels with a high special share the mates go to the plain rows.
+                bool preferPlain = specials && SpecialPlatforms.UsesShare(spec) && spec.Layout.SpecialPercent >= PlainMateSharePercent;
                 if (row == gemRow)
                 {
                     // Side platform for the hidden gem: same row, reachable from the previous spine platform by the same rule.
@@ -520,14 +522,16 @@ namespace FluffyClimbers.Simulation
                     data.HiddenGemRow = row;
                     data.HiddenGemX = hiddenGemX;
                 }
-                else if (!clover && !Movers.IsMover(kind) && owed > 0)
+                else if (!clover && !Movers.IsMover(kind) && (preferPlain ? (kind == PlatformKind.Normal ? owed > -PlainMateAdvance : owed >= SpecialMateDebt) : owed > 0))
                 {
                     // Row mate (doc 25: 1.3 platforms per row). A mate that finds no spot stays owed and moves to a later row.
                     TryAddRowMate(ctx, ref exRng, row, y, x, w, kind == PlatformKind.SplittingPier ? Movers.PierGap(cfg, w) / 2 : amp, screen, spec.Layout != null ? plannedW : Fx.Zero);
                 }
 
+                SpecialPlatforms.OneSpecialPerRow(ctx.Plats, rowFrom);
+
                 // The final form of the row (painted widths, mover paths and their neighbour) BEFORE the next row is placed: the next row is laid out from where this one really is.
-                bool mayMate = row != gemRow && !locked[row] && owed > -MateAdvance && CountInWindow(ctx.Plats, y) <= MaxPerWindow - 2;
+                bool mayMate = row != gemRow && !locked[row] && owed > (preferPlain ? MoverMateDebt : -MateAdvance) && CountInWindow(ctx.Plats, y) <= MaxPerWindow - 2;
                 SettleRow(cfg, ctx, rowFrom, spec.Seed, gap, mayMate, Movers.AimsNextRow(prevKind), row == gemRow, spec.Layout != null ? plannedW : Fx.Zero);
                 owed -= ctx.Plats.Count - rowFrom - 1;
                 if (clover) amp = cloverH;   // the next row is placed from the centre of the pair with the half distance as its swing (prevX, prevAmp)
@@ -563,6 +567,9 @@ namespace FluffyClimbers.Simulation
 
         /// <summary>How many row mates a mover's neighbour may take ahead of the plan (about half of the movers share a row; the level still ends at 1.3 platforms per row).</summary>
         private const int MateAdvance = 2;
+
+        /// <summary>Special share from which row mates go to plain rows first; how far plain rows may run ahead of the mate plan and how much debt a special row waits for.</summary>
+        private const int PlainMateSharePercent = 50, PlainMateAdvance = 3, SpecialMateDebt = 6, MoverMateDebt = -3;
 
         /// <summary>
         /// Settles the row made of <c>ctx.Plats[from ..]</c>: painted widths, walls, air between its platforms, then the final mover paths (<see cref="Movers.FinishRow"/>).
@@ -1177,9 +1184,9 @@ namespace FluffyClimbers.Simulation
                 for (int k = 0; k < count; k++) TryPlaceGong(cfg, spec, ctx, platforms, pickups, ref r, row, k == 0 ? side : -side, inWave, d, list);
             }
             int cap = spec.Layout != null ? spec.Layout.MaxGongs : 0;
-            if (cap > 0 && list.Count == 0 && rows >= 2)
+            if ((cap > 0 || (gongRegion && spec.AttemptSeed != 0)) && list.Count == 0 && rows >= 2)
             {
-                // a capped level still holds at least one gong: when every planned row was in conflict, the other rows are tried from a drawn start
+                // a capped level (and every random layout of a gong level) still holds at least one gong: when every planned row was in conflict, the other rows are tried from a drawn start
                 int from = r.Next(rows - 1);
                 for (int i = 0; i < rows - 1 && list.Count == 0; i++) TryPlaceGong(cfg, spec, ctx, platforms, pickups, ref r, 2 + (from + i) % (rows - 1), 1, false, d, list);
             }
@@ -1278,7 +1285,7 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>Redraws of one gong before it is dropped (region 5 placement filter).</summary>
-        private const int GongPlacementTries = 24;
+        private const int GongPlacementTries = 48;
 
         private static long Dist2ToRect(Fx px, Fx py, Fx x0, Fx x1, Fx y0, Fx y1)
         {

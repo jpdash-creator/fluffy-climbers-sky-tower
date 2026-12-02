@@ -77,7 +77,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void Kelp_DriftsOneUnitEachWayBobsAndCarriesTheHero()
+        public void Kelp_StandsStillAndTheHeroStaysOnIt()   // owner 2026-12-02: no drift, no bob
         {
             Platform p = Finished(P(1, 1, PlatformKind.KelpTangle, 500, 300, 300), 11);
             Sim sim = World(Start(), p);
@@ -87,8 +87,8 @@ namespace FluffyClimbers.Simulation.Tests
                 double x = D(sim.PlatformX(1, t)), y = D(sim.PlatformY(1, t));
                 xl = Math.Min(xl, x); xh = Math.Max(xh, x); yl = Math.Min(yl, y); yh = Math.Max(yh, y);
             }
-            Assert.InRange(xh - xl, 1.97, 2.01);
-            Assert.InRange(yh - yl, 0.57, 0.61);
+            Assert.Equal(0.0, xh - xl);
+            Assert.Equal(0.0, yh - yl);
             SimState s = Stand(sim, 1);
             for (int t = 0; t < 300; t++)
             {
@@ -185,7 +185,7 @@ namespace FluffyClimbers.Simulation.Tests
                 sim.Step(ref s, 0);
                 Assert.InRange(D(s.Y - y0), 0.082, 0.09);   // 60 percent of the 0.14 u it would rise
                 // falling: never faster than 4 u/s while inside
-                s.Y = F(550); s.Vy = -F(20, 100); s.X = k == PlatformKind.FogPuffDrift ? sim.FogX(1, s.WorldTick + 1) : sim.MistX(1, s.WorldTick + 1);
+                s.Y = F(450); s.Vy = -F(20, 100); s.X = k == PlatformKind.FogPuffDrift ? sim.FogX(1, s.WorldTick + 1) : sim.MistX(1, s.WorldTick + 1);
                 Fx y1 = s.Y;
                 sim.Step(ref s, 0);
                 Assert.InRange(D(y1 - s.Y), 0.066, 0.067);

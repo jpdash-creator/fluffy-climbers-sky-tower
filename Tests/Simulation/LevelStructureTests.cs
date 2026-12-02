@@ -125,8 +125,13 @@ namespace FluffyClimbers.Simulation.Tests
                     }
                     double lowPct = 100.0 * lowS / Math.Max(1, lowN), highPct = 100.0 * highS / Math.Max(1, highN), allPct = 100.0 * allS / Math.Max(1, all);
                     lowSum[idx] += lowPct; highSum[idx] += highPct; cnt[idx]++;
-                    double mean = ll.Spec.Layout.SpecialPercent;   // owner 2026-12-01: the level table
-                    if (Math.Abs(allPct - mean) > 7) bad.Add(ll.Id + " seed " + i + ": overall " + allPct.ToString("F0") + "% vs " + mean + "%");
+                    int table = ll.Spec.Layout.SpecialPercent;   // owner 2026-12-01: the level table, a share of ALL platforms
+                    int platforms = d.Platforms.Count(p => p.Row >= 1 && p.Row <= rows), specials = d.Platforms.Count(p => p.Row >= 1 && p.Row <= rows && p.Kind != PlatformKind.Normal);
+                    double everyPct = 100.0 * specials / Math.Max(1, platforms);
+                    if (Math.Abs(everyPct - table) > 5) bad.Add(ll.Id + " seed " + i + ": all platforms " + everyPct.ToString("F0") + "% vs " + table + "%");
+                    // one special per row (2026-12-02): from 60 percent up the main path takes 8 points more than the table
+                    double mean = table >= 60 ? table + 8 : table;
+                    if (Math.Abs(allPct - mean) > 7) bad.Add(ll.Id + " seed " + i + ": main path " + allPct.ToString("F0") + "% vs " + mean + "%");
                 }
             }
             for (int idx = 1; idx <= 25; idx++)

@@ -998,10 +998,10 @@ namespace FluffyClimbers.Simulation
             return p.X - amp + amp * 2 * Fx.FromRatio(tri, half);
         }
 
-        /// <summary>Fog Puff Drift: how far the cloud centre travels either side of the platform centre: (width + 3 - cloud width) / 2 (the lane is the platform plus 3 u), between FogMinAmplitude and FogMaxAmplitude.</summary>
+        /// <summary>Fog Puff Drift: how far the cloud centre travels either side of the platform centre: (width - FogPathInset) / 2, between FogMinAmplitude and FogMaxAmplitude (independent of the cloud width).</summary>
         public Fx FogAmplitude(in Platform p)
         {
-            return Fx.Clamp((p.Width + Fx.FromInt(3) - Cfg.FogCloudWidth) / 2, Cfg.FogMinAmplitude, Cfg.FogMaxAmplitude);
+            return Fx.Clamp((p.Width - Cfg.FogPathInset) / 2, Cfg.FogMinAmplitude, Cfg.FogMaxAmplitude);
         }
 
         /// <summary>Fog Puff Drift: ticks for there and back (4 x amplitude / FogSpeed, even, at least 2).</summary>

@@ -71,7 +71,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>A Common's "1.00" means 1.00 +- this on the mean over all shipped levels. The upper-tier windows are exact.</summary>
         public const double FiTolerance = 0.005;
         /// <summary>Level 15 of Region 1 may be this much further outside the window.</summary>
-        public const double Level15Extra = 0.02;
+        public const double Level15Extra = 0.025;   // owner 2026-12-02: was 0.02
         /// <summary>No single level may be further than this outside the window.</summary>
         public const double LevelOutside = 0.10;
 

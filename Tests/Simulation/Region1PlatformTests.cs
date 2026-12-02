@@ -461,8 +461,8 @@ namespace FluffyClimbers.Simulation.Tests
             return ri;
         }
 
-        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the two extra rows percent the planner takes from 60 percent up.</summary>
-        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 2 : s; }
+        /// <summary>Main-path special share of a level: the table's share (all platforms), plus the eight extra rows percent the planner takes from 60 percent up (one special per row, 2026-12-02).</summary>
+        private static double LayoutMean(LoadedLevel ll) { int s = ll.Spec.Layout.SpecialPercent; return s >= 60 ? s + 8 : s; }
 
         [Fact]
         public void Region1SpecialShareFollowsTheLevelTableAndLevel1HasNoHazardTypes()
@@ -669,6 +669,7 @@ namespace FluffyClimbers.Simulation.Tests
                 for (int i = 0; i < 10; i++)
                 {
                     LevelSpec s = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i + 40));
+                    s.GhostRowAtTick = null;   // a Rival Race level never gets an attempt seed in the game, so the ghost baked on the base layout must not race another layout (see RandomLayoutTests.Attempt)
                     LevelData d = LevelBuilder.Build(cfg, s);
                     BotResult r = new LevelBot(new Sim(cfg, d, s), s, d, SolvabilityT4Tests.NodeBudget * Math.Max(1, s.RowsFor() / 60)).Solve();
                     if (!r.Solved) f.Add(ll.Id + " attempt seed " + AttemptSeedOf(i + 40) + ": best row " + r.BestRow + "/" + d.Rows + " nodes " + r.Nodes);

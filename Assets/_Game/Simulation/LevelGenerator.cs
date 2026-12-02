@@ -176,6 +176,7 @@ namespace FluffyClimbers.Simulation
                     }
                 }
 
+                bool rowHasSpecial = kind != PlatformKind.Normal;   // one special per row (owner 2026-12-02)
                 if (rowPattern == PatternDense)
                 {
                     // 1 to 3 extra small platforms on the same row; the main path platform above stays reachable, these are choices (some crumble).
@@ -199,7 +200,8 @@ namespace FluffyClimbers.Simulation
                         ex.Y = y;
                         ex.Width = w2;
                         int roll = rng.Next(100);
-                        ex.Kind = roll < 25 ? PlatformKind.Crumble : PlatformKind.Normal;
+                        ex.Kind = roll < 25 && !rowHasSpecial ? PlatformKind.Crumble : PlatformKind.Normal;
+                        if (ex.Kind != PlatformKind.Normal) rowHasSpecial = true;
                         list.Add(ex);
                         used[nUsed] = x2; usedW[nUsed] = w2; nUsed++;
                     }

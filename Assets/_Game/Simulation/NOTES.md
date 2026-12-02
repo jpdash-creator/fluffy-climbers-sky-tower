@@ -394,3 +394,20 @@ Overrides every older paragraph about the kinds below.
 - **Gong cap:** optional `layout.maxGongs` (region 5 levels 7, 11, 13: 5). Surplus gongs are dropped evenly over the height; a capped level whose planned rows were all in conflict still gets one gong on another row (no random-count test band was re-pinned).
 - Not changed here: `LeaderboardConfig.SimVersion`, golden hashes, medal targets, rival ghosts, difficulty scores, hero FI cells.
 
+
+## Final Bug 6 (owner 2026-12-02, `Planning/FINAL-BUGS-6-DECISIONS.md`)
+
+**One special per row.** A row holds at most one non-Normal platform; a Clover Swap pair counts as one and shares its row with nothing. `SpecialPlatforms.OneSpecialPerRow` (builder and tower rows), `AssignSides` / `EndlessTower.ShareRow` give a side kind only to a plain-spine row without one, mover neighbours and generator extras are plain. Tests `OneSpecialPerRowTests` (125 levels x 61 seeds, Endless and Time Attack of all regions).
+
+To keep the level table's all-platform share (side specials now need a plain row):
+- Campaign, share 50 percent or more: row mates go to plain rows first (`PlainMateSharePercent` 50, `PlainMateAdvance` 3, `SpecialMateDebt` 6, `MoverMateDebt` -3); `HighShareExtraRows` is 8 (main path 68 and 78 percent on 60 and 70 percent levels; `TowerHighShareExtraRows` 4 for Endless blocks).
+- Endless / Time Attack blocks of 50 percent or more (`HighShareFloors`): a special row takes no extra, a plain row one extra of the block width (at most 3 u); a mover gets no neighbour while the block is behind (`MoverMateSlack`); up to `DilutionMax` 3 plain extras per block are left out when behind.
+- `level_layouts.json` gaps retuned for the two-rows-up and typical-gap targets: lvl_001_14, 001_18, 001_20, 002_16, 003_13, 003_23 to 25, 005_18.
+
+No Pinwheel Gust right above sticky gum (`SpecialPlatforms.Allowed`). Gongs: 48 placement tries, and every random layout of a gong level holds at least one gong.
+
+**Sky Hoops.** With fewer plain spine platforms, `RingPlacement` has one more fill-up pass that also takes off from still side platforms (only when fewer than ten rings were placed). `LevelBot` runs a short depth-first pass (400 nodes) on Sky Hoops levels, then a ring-keeping beam (8 states per row), then the full depth-first search; with `RecordInputs` the beam is skipped.
+
+**Platforms.** Hive and Lantern: vertical or diagonal, half each, no circle. Surf Boost Wave (push 35 u/s2), Sinking Raft (sink and spring-back only), Kelp Tangle (jump lock only) and Bamboo Flick stand still where the layout put them; they stay in `Movers.IsMover` (mover row rules), and Surf and Raft stay off rows above a `NoSweeperAbove` platform (`Movers.KeptOffAimedRows`). Fog and Mist: zone and picture 1.6 x 1.6 u. The fog cloud centre keeps its old path, (width - `FogPathInset` 0.4) / 2 either side, 1 to 3 u, same speed and period; the mist drift (+-1.2 u) is unchanged. Dizzy Spores: no cloud overlay (input lock unchanged). View: no kelp rocking, pinwheel wheel at painted size (`SpecialPlatformFx.PinwheelWheelScale`, about 1.1 u), magnet icon 0.9 u, sprinkler burst 1.2 u wide.
+
+`LeaderboardConfig.SimVersion` 9. To regenerate: rival ghosts (full bake), golden hashes, medal targets, difficulty scores, hero FI check, content manifest; redeploy the leaderboard service.

@@ -37,7 +37,7 @@ PENALTY = [0, 7, 5, 10, 10]    # HeroRegionPenalty.PointsByRarity
 WIN_COMMON = (0.995, 1.005)
 WIN = (0.95, 1.05)                  # away from home: every upper tier
 WIN_LEGENDARY_HOME = (0.95, 1.05)   # HeroIndex.FiWindowMax: the same as every upper tier
-L15_EXTRA = 0.02
+L15_EXTRA = 0.025   # HeroIndex.Level15Extra (owner 2026-12-02: was 0.02)
 LEVEL_OUT = 0.10
 
 # Momo's table rows are the owner's example (2026-11-28); the other lines take the same launch and control with their own wall at the same percent

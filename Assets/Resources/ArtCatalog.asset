@@ -2143,45 +2143,45 @@ MonoBehaviour:
       WidthUnits: 3
       Sprite: {fileID: 21300000, guid: 0e1db3ccfc61ad44293c4264c72fec91, type: 3}
       Metric:
-        W: 531
-        H: 314
-        BodyLeft: 15
-        BodyRight: 515
-        SurfaceY: 143
-        BodyBottom: 307
+        W: 526
+        H: 213
+        BodyLeft: 12
+        BodyRight: 513
+        SurfaceY: 98
+        BodyBottom: 207
     - Kind: 24
       Dir: 1
       WidthUnits: 3
       Sprite: {fileID: 21300000, guid: a51e0b0a0649faf4190a9e01eb84467c, type: 3}
       Metric:
-        W: 530
-        H: 199
-        BodyLeft: 13
-        BodyRight: 516
-        SurfaceY: 29
-        BodyBottom: 193
+        W: 524
+        H: 137
+        BodyLeft: 11
+        BodyRight: 512
+        SurfaceY: 21
+        BodyBottom: 130
     - Kind: 24
       Dir: -1
       WidthUnits: 4
       Sprite: {fileID: 21300000, guid: b1c23aabfab313b4289e5fa528c8f958, type: 3}
       Metric:
-        W: 704
-        H: 414
-        BodyLeft: 18
-        BodyRight: 685
-        SurfaceY: 188
-        BodyBottom: 407
+        W: 693
+        H: 213
+        BodyLeft: 12
+        BodyRight: 680
+        SurfaceY: 98
+        BodyBottom: 207
     - Kind: 24
       Dir: 1
       WidthUnits: 4
       Sprite: {fileID: 21300000, guid: 7f45b64fc0da0c04eae69c206ecabcf8, type: 3}
       Metric:
-        W: 703
-        H: 262
-        BodyLeft: 16
-        BodyRight: 686
-        SurfaceY: 36
-        BodyBottom: 255
+        W: 691
+        H: 137
+        BodyLeft: 11
+        BodyRight: 679
+        SurfaceY: 21
+        BodyBottom: 130
     - Kind: 27
       Dir: 0
       WidthUnits: 2

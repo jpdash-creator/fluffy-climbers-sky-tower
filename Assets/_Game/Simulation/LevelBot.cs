@@ -235,7 +235,19 @@ namespace FluffyClimbers.Simulation
                     int quarter = System.Math.Max(1, maxNodes / 4);
                     // Pass 1: the plain search; pass 2 (only when it found nothing, from scratch) = finer run-ups, back-offs and waits ("Rich"); a line any pass finds is a real line.
                     nodeCap = multi ? quarter : maxNodes;
+                    // Sky Hoops: the depth-first search does not aim for rings and can only back out of a line that missed three of them by exhausting the whole tree above the miss,
+                    // so its first pass is short and a ring-keeping beam follows.
+                    bool hoops = multi && !RecordInputs && spec.Goal.Type == GoalType.SkyHoops;
+                    if (hoops) nodeCap = System.Math.Min(quarter, HoopsFirstPassNodes);
                     solved = Search(start, 0);
+                    if (!solved && hoops)
+                    {
+                        visited.Clear(); bufferGap.Clear(); nodes = 0;
+                        BotResult beam = MaxCoinsFrom(start, HoopsBeamWidth);
+                        stopWhenDone = true;
+                        if (beam.Solved) { result = beam; return; }
+                        visited.Clear(); bufferGap.Clear(); nodes = 0; best = start; pathRev.Clear();
+                    }
                     if (!solved && multi)
                     {
                         if (!solved)
@@ -257,6 +269,9 @@ namespace FluffyClimbers.Simulation
             if (error != null) throw new System.InvalidOperationException("LevelBot search failed: " + error.Message, error);
             return result;
         }
+
+        /// <summary>Sky Hoops: node cap of the first depth-first pass, and the states per row of the ring-keeping beam that follows it.</summary>
+        private const int HoopsFirstPassNodes = 400, HoopsBeamWidth = 8;
 
         private BotResult Result(bool solved)
         {
@@ -917,6 +932,8 @@ namespace FluffyClimbers.Simulation
             if (spec != null)
             {
                 if (spec.Goal.Type == GoalType.FindHiddenGem && s.HiddenGems > 0) progress = 1;
+                // Sky Hoops: rings taken first, rings lost against
+                if (spec.Goal.Type == GoalType.SkyHoops) progress = s.Rings - s.RingsGone;
             }
             return progress * 1000000 + (s.Coins + s.Gems * 100) * 16 - s.Tick / 8;
         }

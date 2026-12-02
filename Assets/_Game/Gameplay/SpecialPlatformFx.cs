@@ -21,7 +21,14 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Pinwheel Gust wheel: turns per second (owner 2026-12-01: 0.5, so 3 blade passes a second); no turning with reduced motion.</summary>
         public const float PinwheelTurnsPerSecond = 0.5f;
         /// <summary>Width of the Caramel Magnet icon, world units.</summary>
-        public const float MagnetIconWidth = 1.6f;
+        public const float MagnetIconWidth = 0.9f;
+        /// <summary>Width of the drawn Sour Sprinkler burst, world units (about 2.3 u tall; the push zone is the Sim's).</summary>
+        public const float SprinklerBurstWidth = 1.2f;
+        /// <summary>Uniform scale of the cut pinwheel wheel: its painted pixels at the pixel size of the platform piece (about 1.1 u wide).</summary>
+        public static float PinwheelWheelScale(float platformScale, float platformPixelsPerUnit, float wheelPixelsPerUnit)
+        {
+            return platformScale * wheelPixelsPerUnit / platformPixelsPerUnit;
+        }
         /// <summary>Hub of the pinwheel in the painted w2 / w3 / w4 pieces: pixels right of the piece centre and above its walking surface (printed by Tools/art_pipeline/bake_pinwheel_wheel.py).</summary>
         static readonly Vector2[] PinwheelHubPx = { new Vector2(-9f, 121.5f), new Vector2(-18.5f, 121.5f), new Vector2(-29f, 121.5f) };
 
@@ -76,7 +83,6 @@ namespace FluffyClimbers.Gameplay
             switch (p.Kind)
             {
                 case PlatformKind.DewdropMirrorLeaf: return Part("dewdrop");
-                case PlatformKind.DizzySpores: return Part("spore_cloud_1");   // the swirl above the cap turns all the time (painted part, no drawn cue)
                 case PlatformKind.DragonflyDart: second = Part("dragonfly_buzz"); return Part("dragonfly_perched");
                 case PlatformKind.FogPuffDrift: return Part("spore_cloud_" + (1 + p.Id % 3));
                 case PlatformKind.SeaFoamPad: second = Part("foam_heap_2"); return Part("foam_heap_1");
@@ -279,7 +285,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Air fields (spore clouds, jet, mist) are drawn behind the platforms so they never cover the next platform (CUX-3).</summary>
         static bool BehindPlatforms(PlatformKind k)
         {
-            return k == PlatformKind.FogPuffDrift || k == PlatformKind.DizzySpores
+            return k == PlatformKind.FogPuffDrift
                 || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.IncenseMistBank;
         }
 
@@ -317,12 +323,6 @@ namespace FluffyClimbers.Gameplay
                 if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, -sim.TeeterTilt(in p, tick).F() * 8f);
                 return;
             }
-            if (p.Kind == PlatformKind.KelpTangle)
-            {
-                // the kelp sways a little on top of its real drift and bob (a small rotation of the painted piece; none with reduced motion). The Surf Boost Wave only moves (owner 2026-12-01).
-                if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : Mathf.Sin(tick * 0.045f + p.Id) * (p.Width.F() > 4f ? 2.5f : 4f));
-                return;
-            }
             if (p.Kind == PlatformKind.MoonJellyChain)
             {
                 // the jelly pulses all the time (a slow soft brightness pulse, 1.2 s; far below 3 per second)
@@ -354,10 +354,6 @@ namespace FluffyClimbers.Gameplay
                         break;
                     }
                 case PlatformKind.FogPuffDrift: PlaceCloud(i, ov, a1, sim.Cfg.FogCloudWidth.F(), sim.Cfg.FogHeight.F(), sim.FogX(p.Id, tick).F(), y); break;
-                case PlatformKind.DizzySpores:
-                    Place(ov, a1, Mathf.Min(2f, p.Width.F() * 0.6f), x, y + 0.05f, true);
-                    t.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : tick * 3f);
-                    break;
                 case PlatformKind.SeaFoamPad:
                     {
                         float fade = 0f;
@@ -381,7 +377,7 @@ namespace FluffyClimbers.Gameplay
                         int k = p.Width.F() < 2.5f ? 0 : (p.Width.F() < 3.5f ? 1 : 2);
                         float ks = baseSr.transform.localScale.x, ppu = baseSr.sprite.pixelsPerUnit;
                         int dir = p.Dir < 0 ? -1 : 1;
-                        float ws = ks * ppu / a1.pixelsPerUnit;
+                        float ws = PinwheelWheelScale(ks, ppu, a1.pixelsPerUnit);
                         t.localScale = new Vector3(ws, ws, 1f);
                         t.position = new Vector3(x + dir * PinwheelHubPx[k].x / ppu * ks, y + PinwheelHubPx[k].y / ppu * ks, 0f);
                         ov.flipX = dir < 0;
@@ -392,7 +388,7 @@ namespace FluffyClimbers.Gameplay
                     {
                         bool fire = sim.SprinklerFiring(in p, tick);
                         ov.enabled = fire;
-                        if (fire) Place(ov, (!reduced && a2 != null && (tick / 5) % 2 == 1) ? a2 : Part("sour_burst_a"), 2f, x, y + 0.35f, true);
+                        if (fire) Place(ov, (!reduced && a2 != null && (tick / 5) % 2 == 1) ? a2 : Part("sour_burst_a"), SprinklerBurstWidth, x, y + 0.35f, true);
                         break;
                     }
                 case PlatformKind.ToriiLintel:

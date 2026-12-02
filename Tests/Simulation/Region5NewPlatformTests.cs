@@ -229,13 +229,14 @@ namespace FluffyClimbers.Simulation.Tests
             Sim mist = World(Start(), P(1, 1, PlatformKind.IncenseMistBank, 500, 300, 450));
             Sim plain = World(Start(), P(1, 1, PlatformKind.Normal, 500, 300, 450));
             // drag
-            SimState a = Drop(mist, 1, 500, 150); a.Vx = F(10, 100);
+            SimState a = Drop(mist, 1, 500, 150); a.X = mist.MistX(1, 1); a.Vx = F(10, 100);
             SimState b = Drop(plain, 1, 500, 150); b.Vx = F(10, 100);
             mist.Step(ref a, 0); plain.Step(ref b, 0);
             Assert.Equal(b.Vx.Raw, F(10, 100).Raw);
             Assert.InRange((double)a.Vx.Raw / b.Vx.Raw, 0.935, 0.945);
             // steering from rest: 35 percent of the accel, then the 6 percent drag (owner 2026-11-30: bigger and stronger)
             SimState c = Drop(mist, 1, 500, 150), d = Drop(plain, 1, 500, 150);
+            c.X = mist.MistX(1, 1);
             mist.Step(ref c, SimInput.Right); plain.Step(ref d, SimInput.Right);
             Assert.True(c.Vx.Raw > 0, "the steering is reduced, never inverted");
             Assert.InRange((double)c.Vx.Raw / d.Vx.Raw, 0.32, 0.34);
@@ -249,6 +250,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(6, cfg.MistDragPercent);
             // vertical speed is untouched
             SimState g = Drop(mist, 1, 500, 150), h = Drop(plain, 1, 500, 150);
+            g.X = mist.MistX(1, 1);
             Steps(mist, ref g, 3); Steps(plain, ref h, 3);
             Assert.Equal(h.Vy.Raw, g.Vy.Raw);
         }

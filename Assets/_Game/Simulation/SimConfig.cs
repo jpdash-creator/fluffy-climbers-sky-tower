@@ -328,8 +328,8 @@ namespace FluffyClimbers.Simulation
         public Fx SporePopVx = Fx.FromRatio(75, 1000);
 
         // ---- Region 3 (Sunny Beach) special platforms (doc 30 section 4) ----
-        /// <summary>Surf Boost Wave: extra acceleration along Platform.Dir while stood on (45 u/s2; the player's own run is Accel = 30), capped at the normal top speed. At least SurfMinWidth (3 u) wide.</summary>
-        public Fx SurfAccel = Fx.FromRatio(70, 3600);
+        /// <summary>Surf Boost Wave: extra acceleration along Platform.Dir while stood on (35 u/s2, owner 2026-12-02; the wave stands still; the player's own run is Accel = 30), capped at the normal top speed. At least SurfMinWidth (3 u) wide.</summary>
+        public Fx SurfAccel = Fx.FromRatio(35, 3600);
         public Fx SurfMinWidth = Fx.FromInt(3);
         /// <summary>Sandcastle Step: the raised half is SandcastleRise higher (Platform.Amplitude; 0.16 u = the painted riser, owner picked 0.9 u but the art is a low step, doc 30 section 4); walking down a step is a slide of SandcastleDropSpeed per tick (the player stays grounded). At least SandcastleMinWidth wide (two halves of 1.5 u).</summary>
         public Fx SandcastleRise = Fx.FromRatio(16, 100);
@@ -630,11 +630,11 @@ namespace FluffyClimbers.Simulation
         public Fx LintelMinWidth = Fx.FromRatio(45, 10);
         public Fx LintelMaxWidth = Fx.FromInt(6);
         /// <summary>
-        /// Incense Mist Bank (painted 3 and 4.5 u): in the column MistHalfWidth (1.3 u) either side of the burner and MistHeight (3.0 u) above it an airborne player loses MistDragPercent (4) percent of the horizontal speed per tick
+        /// Incense Mist Bank (painted 3 and 4.5 u): in the column MistHalfWidth (0.8 u) either side of the burner and MistHeight (1.6 u) above it an airborne player loses MistDragPercent (4) percent of the horizontal speed per tick
         /// and has MistSteerPercent (50) percent of the air steering; vertical speed is untouched. The next row sits at most MistNextDxMax (3.2 u) sideways from the burner (a damped jump reaches less).
         /// </summary>
-        public Fx MistHalfWidth = Fx.FromRatio(17, 10);
-        public Fx MistHeight = Fx.FromRatio(34, 10);
+        public Fx MistHalfWidth = Fx.FromRatio(8, 10);
+        public Fx MistHeight = Fx.FromRatio(16, 10);
         public int MistDragPercent = 6;
         /// <summary>Incense Mist Bank (owner 2026-11-30): the cloud drifts MistDrift either side of the burner on a MistDriftTicks sine.</summary>
         public Fx MistDrift = Fx.FromRatio(12, 10);
@@ -674,13 +674,15 @@ namespace FluffyClimbers.Simulation
         public int TeeterCycleTicks = 180;
         public Fx TeeterSlide = Fx.FromRatio(2, 60);
         /// <summary>
-        /// Fog Puff Drift (PlatformKind 48): a cloud FogCloudWidth (2.4 u) wide and FogHeight (3.0 u) high sits over the platform and drifts along a triangle path of Platform.Amplitude
+        /// Fog Puff Drift (PlatformKind 48): a cloud FogCloudWidth (1.6 u) wide and FogHeight (1.6 u) high sits over the platform and drifts along a triangle path of Platform.Amplitude
         /// either side of the platform centre at FogSpeed (1.2 u/s). The lane is the platform width plus 1 u, so the amplitude is (width + 1 - 2.4) / 2, at least FogMinAmplitude
         /// (0.6 u) and at most FogMaxAmplitude (3.0 u); Platform.Period = 4 x amplitude / speed (about 200 ticks per u of amplitude). While an airborne player is inside the cloud the
         /// horizontal speed is limited to FogSpeedCapPercent (35) of the top speed; vertical motion is untouched. Never pushes, never damages.
         /// </summary>
-        public Fx FogCloudWidth = Fx.FromRatio(34, 10);
-        public Fx FogHeight = Fx.FromRatio(34, 10);
+        public Fx FogCloudWidth = Fx.FromRatio(16, 10);
+        public Fx FogHeight = Fx.FromRatio(16, 10);
+        /// <summary>Fog Puff Drift: the cloud centre travels (platform width - FogPathInset) / 2 either side (the path of the 3.4 u cloud, kept when it shrank to 1.6 u).</summary>
+        public Fx FogPathInset = Fx.FromRatio(4, 10);
         public Fx FogSpeed = Fx.FromRatio(28, 1000);
         /// <summary>
         /// Fog Puff Drift AND Incense Mist Bank (owner 2026-12-01): inside the cloud the airborne hero's rise runs at VeilRisePercent of its speed (same jump height, only slower) and the fall is at most VeilMaxFall (4 u/s).

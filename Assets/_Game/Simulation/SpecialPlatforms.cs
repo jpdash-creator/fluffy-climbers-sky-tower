@@ -46,7 +46,7 @@ namespace FluffyClimbers.Simulation
             bool launch = PlatformKinds.IsLaunch(k);
             bool demanding = PlatformKinds.IsDemanding(k);
             if (restricted && (hazard || launch || demanding)) return false;
-            if (Movers.NoSweeperAbove(prev) && Movers.SweepsRow(k)) return false;   // 2026-11-30: where the next platform must be, or where nobody can wait, nothing sweeps the row
+            if (Movers.NoSweeperAbove(prev) && Movers.KeptOffAimedRows(k)) return false;   // 2026-11-30: where the next platform must be, or where nobody can wait, nothing sweeps the row
             if (hazard && (rowsSinceHazard < spacing || PlatformKinds.IsLaunch(prev) || PlatformKinds.IsHazardType(prev) || PlatformKinds.IsDemanding(prev))) return false;
             if (launch && PlatformKinds.IsLaunch(prev)) return false;
             // doc 30 section 8: a demanding kind (Fairy Ring, Orbit Cap) never touches another one, a hazard or a launch flight
@@ -58,6 +58,8 @@ namespace FluffyClimbers.Simulation
             if (BendsFlight(k) && (prev == PlatformKind.Sticky || prev == PlatformKind.TaffyStretch || prev == PlatformKind.FizzVent)) return false;
             if (BendsFlight(prev) && (k == PlatformKind.Sticky || k == PlatformKind.TaffyStretch || k == PlatformKind.FizzVent)) return false;
             if ((k == PlatformKind.MeltingScoop && prev == PlatformKind.Sticky) || (k == PlatformKind.Sticky && prev == PlatformKind.MeltingScoop)) return false;
+            // 2026-12-02: a gust right above sticky gum can leave the weak gum jump no way on (the one-per-row rule takes away the same-row escape)
+            if (k == PlatformKind.PinwheelGust && prev == PlatformKind.Sticky) return false;
             // Final Change 6, region 3: the Moon Jelly Chain is a launcher for the placement rules (its group is placed whole by Plan, never drawn row by row): never after a launcher or another jelly pad,
             // and nothing hazardous, demanding or launching follows its last pad (the flight after pad 2 is not chosen by the player)
             if (k == PlatformKind.MoonJellyChain && (restricted || PlatformKinds.IsLaunch(prev) || prev == PlatformKind.MoonJellyChain)) return false;
@@ -146,7 +148,7 @@ namespace FluffyClimbers.Simulation
         /// the rows (drawn without repeats, weighted by the ramp, so the top of the level is denser) and the kinds are seeded.
         /// <paramref name="locked"/> marks rows owned by a combo ladder or an authored chunk.
         /// </summary>
-        public static PlatformKind[] Plan(SimConfig cfg, LevelSpec spec, PlatformKind sigKind, int rows, bool[] locked, int gemRow)
+        public static PlatformKind[] Plan(SimConfig cfg, LevelSpec spec, PlatformKind sigKind, int rows, bool[] locked, int gemRow, int highShareExtraRows = HighShareExtraRows)
         {
             PlatformKind[] plan = new PlatformKind[rows + 3];
             PlatformKind[] options = Options(spec, sigKind);
@@ -168,7 +170,7 @@ namespace FluffyClimbers.Simulation
                 sumPercent += p;
             }
             // High shares: a few more rows than the share, because the side platforms (mover rows, narrow pieces, adjacency rules) cannot always carry theirs; the side pass stops at the overall share.
-            int want = share ? (rows * (spec.Layout.SpecialPercent + (spec.Layout.SpecialPercent >= 60 ? HighShareExtraRows : 0)) + 50) / 100 : (sumPercent + 50) / 100;
+            int want = share ? (rows * (spec.Layout.SpecialPercent + (spec.Layout.SpecialPercent >= 60 ? highShareExtraRows : 0)) + 50) / 100 : (sumPercent + 50) / 100;
             if (want > cand.Count) want = cand.Count;
             // weighted draw without repeats (integer arithmetic only)
             List<int> chosen = new List<int>(want);
@@ -263,7 +265,7 @@ namespace FluffyClimbers.Simulation
                         PlatformKind k = options[o];
                         if (PlatformKinds.IsHazardType(k) || PlatformKinds.IsLaunch(k) || PlatformKinds.IsDemanding(k) || k == PlatformKind.HiveLift || k == PlatformKind.Sticky || k == PlatformKind.Vanishing
                             || k == PlatformKind.SproutLift || k == PlatformKind.SinkingRaft || k == PlatformKind.SandcastleStep || k == PlatformKind.SurfBoostWave || k == PlatformKind.LanternLift || k == PlatformKind.MoonJellyChain) continue;
-                        if (Movers.NoSweeperAbove(lower) && Movers.SweepsRow(k)) continue;
+                        if (Movers.NoSweeperAbove(lower) && Movers.KeptOffAimedRows(k)) continue;
                         pool.Add(o);
                         break;
                     }
@@ -412,7 +414,9 @@ namespace FluffyClimbers.Simulation
 
         private const int SideOnlyBoost = 135;
         /// <summary>Extra main-path special rows (percent of rows) on levels with a special share of 60 percent or more.</summary>
-        private const int HighShareExtraRows = 2;
+        public const int HighShareExtraRows = 8;
+        /// <summary>The same for a 100-floor block of Endless and Time Attack.</summary>
+        public const int TowerHighShareExtraRows = 4;
 
         /// <summary>
         /// The category of one special row among those with an allowed kind in <paramref name="pool"/>: drawn with the open quota (squared) as weight; Launch, Demanding and Hazard count three times
@@ -618,6 +622,27 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>
+        /// Owner 2026-12-02 (Final Bug 6): a row holds at most ONE special platform. <c>plats[from ..]</c> is one row (spine first): after the first non-Normal platform every other one becomes plain.
+        /// A Clover Swap pair counts as one special (both members stay; no other platform of the row may be special).
+        /// </summary>
+        public static void OneSpecialPerRow(List<Platform> plats, int from)
+        {
+            PlatformKind first = PlatformKind.Normal;
+            int clovers = 0;
+            for (int i = from; i < plats.Count; i++)
+            {
+                Platform p = plats[i];
+                if (p.Kind == PlatformKind.Normal) continue;
+                if (p.Kind == PlatformKind.CloverSwap) clovers++;
+                if (first == PlatformKind.Normal) { first = p.Kind; continue; }
+                if (p.Kind == PlatformKind.CloverSwap && first == PlatformKind.CloverSwap && clovers <= 2) continue;
+                p.Kind = PlatformKind.Normal;
+                p.Amplitude = Fx.Zero; p.Period = 0; p.Phase = 0; p.Dir = 0;
+                plats[i] = p;
+            }
+        }
+
+        /// <summary>
         /// Campaign side platforms of a laid-out level: every platform that is not the spine platform of its row (or the clover twin) is made plain, then as many as the level's special share of ALL
         /// platforms still needs get a non-moving special kind (random places, own Rng stream).
         /// </summary>
@@ -627,6 +652,7 @@ namespace FluffyClimbers.Simulation
             List<int> sides = new List<int>(plats.Count);
             int[] count = new int[PlatformKinds.CategoryCount], used = new int[options.Length];
             int total = 0, special = 0, spineRow = 0;
+            bool[] taken = new bool[rows + 1];   // one special per row (owner 2026-12-02): the row already holds its special
             for (int i = 0; i < plats.Count; i++)
             {
                 Platform p = plats[i];
@@ -643,6 +669,7 @@ namespace FluffyClimbers.Simulation
                     continue;
                 }
                 if (p.Kind == PlatformKind.Normal) continue;
+                if (p.Row <= rows) taken[p.Row] = true;
                 special++;
                 count[(int)PlatformKinds.CategoryOf(p.Kind)]++;
             }
@@ -653,11 +680,13 @@ namespace FluffyClimbers.Simulation
             for (int s = 0; s < sides.Count && need > 0; s++)
             {
                 Platform p = plats[sides[s]];
+                if (p.Row > rows || taken[p.Row]) continue;
                 Fx gapAbove = spec.Layout.GapAt(p.Row < rows ? p.Row + 1 : rows, rows);
                 int spine = sides[s];
                 while (spine > 0 && plats[spine - 1].Row == p.Row) spine--;
                 if (!TrySpecialSide(cfg, options, ref p, gapAbove, Restricted(p.Row, rows, gemRow), Movers.IsMover(plats[spine].Kind), plats, sides[s], null, 0, spacing, count, used, pool, ref rng)) continue;
                 plats[sides[s]] = p;
+                taken[p.Row] = true;
                 need--;
             }
         }
