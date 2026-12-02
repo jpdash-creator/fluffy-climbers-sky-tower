@@ -75,3 +75,7 @@ Service revision `fluffy-leaderboard-00012-d4m` at 100 percent, content hash 650
 
 ## Rules version 6 (hero rules and level layouts, 2026-11-28), NOT deployed
 New hero stat ranges and roll pools (`HeroTable.cs`, `HeroVariants.cs`), region penalty 7/5/10/10, new level layouts of regions 1 to 5. `LeaderboardConfig.SimVersion`, `Limits.SimVersions` and `config.default.json` say 6 only: runs of versions 4 and 5 cannot be replayed on the new data and get HTTP 426. Owner steps: rebuild the content manifest, redeploy `fluffy-leaderboard` from the release commit (same command as step 6; there is no Firestore `config/leaderboard` document, so the deployed defaults apply), re-measure the prize entry limits.
+
+## Deployed 2026-12-02 (owner approved in chat): rules 9, release v0.76.148
+Revision `fluffy-leaderboard-00013-w9x`, 100 percent traffic (previous: `00012-d4m`). Source commit 58530b02, same staging and command as step 6. `dotnet test Tests/LeaderboardService`: 124 passed. Smoke: `/healthz/` content hash c5a357b5... equals the shipped manifest, `/start-run`, `/submit-run`, `/my-week` without a token answer 401, no error log lines. `simVersions` [9] from the deployed defaults (no `config/leaderboard` document). Still open: re-measure the prize entry limits.
+
