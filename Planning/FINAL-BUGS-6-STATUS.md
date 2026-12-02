@@ -10,9 +10,9 @@ Estimates are Claude work time and rough (+-50%). "Waiting" = needs an owner ans
 | 5b | Re-cut the Clam Shell art | Done, approved by owner | - |
 | 6 | Regenerate ghosts, goldens, medals, hero check | Done; hero stats unchanged | - |
 | 7 | Art catalog, tests, hero bot, laptop run | Done: EditMode 1089/0, PlayMode 137/0, hero bot 159,000/159,000, laptop run 1225/1225 | - |
-| 8 | Commit, push, build APK | Running | 20 min |
+| 8 | Commit, push, build APK | Done: v0.76.147, not installed | - |
 
-Total left: about 20 minutes.
+All tasks done. Owner steps: phone playtest, redeploy the leaderboard service, Firestore simVersions [9] and maxRevives 500.
 
 ## Owner decisions (Final Bug 6)
 - Never two special platforms in one row (one special per row, main or side; the other plain). A Clover pair counts as ONE special (no other platform shares its row).
