@@ -468,6 +468,10 @@ namespace FluffyClimbers.Simulation
         public int JellyWobbleTicks = 90;
         public int JellyWaveTicks = 34;
         public int JellyAttackTicks = 12;
+        /// <summary>Quick Fixes 1: the shake is this percent of JellyAmplitude by width (3 u 70, 4 u 80, 6 u 90).</summary>
+        public int JellyShakeMidPercent = 70;
+        public int JellyShakeFourPercent = 80;
+        public int JellyShakeWidePercent = 90;
         /// <summary>Jelly Wobble: the share (percent) of the cube's sideways movement that carries a standing player along (convincing: he rides the cube); the rest is a slight slide under the feet.</summary>
         public int JellyCarryPercent = 92;
         public Fx JellyMinWidth = Fx.FromInt(3);
@@ -583,6 +587,11 @@ namespace FluffyClimbers.Simulation
         public Fx DartSpeed = Fx.FromRatio(12, 60);
         public int DartPauseTicks = 30;
         public Fx DartBackSpeed = Fx.FromRatio(12, 60);
+        /// <summary>Quick Fixes 1 (owner 2026-12-04): narrow movers are calmer. Platforms up to NarrowWidth are "2 u", up to MidWidth "3 u", wider ones keep the large values. A dart flies DartSpeedNarrow / DartSpeedMid there and back (large: DartSpeed / DartBackSpeed).</summary>
+        public Fx NarrowWidth = Fx.FromRatio(25, 10);
+        public Fx MidWidth = Fx.FromRatio(35, 10);
+        public Fx DartSpeedNarrow = Fx.FromRatio(6, 60);
+        public Fx DartSpeedMid = Fx.FromRatio(8, 60);
         public Fx DartLength = Fx.FromRatio(24, 10);
         public Fx DartLengthSmall = Fx.FromRatio(16, 10);
         /// <summary>
@@ -714,6 +723,10 @@ namespace FluffyClimbers.Simulation
         /// <summary>Dewdrop Mirror Leaf (owner 2026-12-01): dash and stop. A dash of WanderDashMin to WanderDashMax u in WanderDashTicks (0.3 s), then a stop of WanderStopTicks (0.4 s); random targets in the free row, WanderLegs steps read forward and back.</summary>
         public int WanderDashTicks = 18;
         public int WanderStopTicks = 24;
+        /// <summary>Quick Fixes 1: the Mirror Leaf's dash is this percent slower by width (same distance, longer dash; the stop stays).</summary>
+        public int WanderSlowNarrowPercent = 40;
+        public int WanderSlowMidPercent = 30;
+        public int WanderSlowWidePercent = 20;
         public Fx WanderDashMin = Fx.FromRatio(15, 10);
         public Fx WanderDashMax = Fx.FromInt(3);
         public const int WanderLegs = 12;

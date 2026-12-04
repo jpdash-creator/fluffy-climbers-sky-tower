@@ -45,6 +45,7 @@ namespace FluffyClimbers.Simulation.Tests
             for (int i = 0; i < seeds; i++)
             {
                 LevelSpec s = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i + 300));
+                s.GhostRowAtTick = null;   // random layouts have no baked Rival Race ghost
                 LevelData d = LevelBuilder.Build(cfg, s);
                 Sim sim = new Sim(cfg, d, s);
                 scroll += BaseScroll(cfg, s);
@@ -102,6 +103,7 @@ namespace FluffyClimbers.Simulation.Tests
             for (int i = 0; i < seeds; i++)
             {
                 LevelSpec s = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i + 300));
+                s.GhostRowAtTick = null;   // random layouts have no baked Rival Race ghost
                 LevelData d = LevelBuilder.Build(cfg, s);
                 double prevY = 0; int prevRow = 0;
                 foreach (Platform p in d.Platforms)

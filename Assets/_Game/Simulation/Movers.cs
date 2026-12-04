@@ -170,7 +170,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.SwingPlank:
                     return p.Period <= 0 ? Fx.Zero : SinOf(tick + p.Phase, p.Period) * p.Amplitude;
                 case PlatformKind.JellyWobble:
-                    return p.Amplitude * SinOf(tick + Phase(in p, cfg.JellyWaveTicks), cfg.JellyWaveTicks);
+                    return Fx.Min(p.Amplitude, JellyShake(cfg, p.Width)) * SinOf(tick + Phase(in p, cfg.JellyWaveTicks), cfg.JellyWaveTicks);
                 case PlatformKind.DragonflyDart:
                     return DartOffset(cfg, in p, tick);
                 case PlatformKind.DewdropMirrorLeaf:
@@ -253,8 +253,28 @@ namespace FluffyClimbers.Simulation
             return t < 1 ? 1 : t;
         }
 
-        public static int DartOutTicks(SimConfig cfg, in Platform p) { return Ticks(p.Amplitude, cfg.DartSpeed); }
-        public static int DartBackTicks(SimConfig cfg, in Platform p) { return Ticks(p.Amplitude, cfg.DartBackSpeed); }
+        private static Fx DartSpeedFor(SimConfig cfg, Fx width, Fx wide)
+        {
+            return width <= cfg.NarrowWidth ? cfg.DartSpeedNarrow : (width <= cfg.MidWidth ? cfg.DartSpeedMid : wide);
+        }
+
+        /// <summary>Ticks of one Mirror Leaf dash for a platform width (rounded).</summary>
+        public static int WanderDashTicksFor(SimConfig cfg, Fx width)
+        {
+            int slow = width <= cfg.NarrowWidth ? cfg.WanderSlowNarrowPercent : (width <= cfg.MidWidth ? cfg.WanderSlowMidPercent : cfg.WanderSlowWidePercent);
+            int keep = 100 - slow;
+            return (cfg.WanderDashTicks * 100 + keep / 2) / keep;
+        }
+
+        /// <summary>Jelly Wobble shake (each way) for a platform width.</summary>
+        public static Fx JellyShake(SimConfig cfg, Fx width)
+        {
+            int percent = width <= cfg.MidWidth ? cfg.JellyShakeMidPercent : (width < Fx.FromInt(5) ? cfg.JellyShakeFourPercent : cfg.JellyShakeWidePercent);
+            return cfg.JellyAmplitude * percent / 100;
+        }
+
+        public static int DartOutTicks(SimConfig cfg, in Platform p) { return Ticks(p.Amplitude, DartSpeedFor(cfg, p.Width, cfg.DartSpeed)); }
+        public static int DartBackTicks(SimConfig cfg, in Platform p) { return Ticks(p.Amplitude, DartSpeedFor(cfg, p.Width, cfg.DartBackSpeed)); }
         /// <summary>Dragonfly Dart: one whole cycle (rest at home, dart out, rest at the far end, dart back).</summary>
         public static int DartTotalTicks(SimConfig cfg, in Platform p) { return cfg.DartDelayTicks + DartOutTicks(cfg, in p) + cfg.DartPauseTicks + DartBackTicks(cfg, in p); }
 
@@ -280,7 +300,8 @@ namespace FluffyClimbers.Simulation
             int t = tick + p.Phase % p.Period;
             int leg = t / p.Period;
             int into = t - leg * p.Period;
-            int dash = cfg.WanderDashTicks < p.Period ? cfg.WanderDashTicks : p.Period;
+            int full = WanderDashTicksFor(cfg, p.Width);
+            int dash = full < p.Period ? full : p.Period;
             Fx b = WanderTarget(cfg, in p, leg + 1);
             if (into >= dash - 1) return b;
             Fx a = WanderTarget(cfg, in p, leg);
@@ -389,7 +410,7 @@ namespace FluffyClimbers.Simulation
             {
                 if (p.Kind == PlatformKind.JellyWobble)
                 {
-                    p.Amplitude = cfg.JellyAmplitude;   // shakes all the time, also at a wall (moved inward)
+                    p.Amplitude = JellyShake(cfg, p.Width);   // shakes all the time, also at a wall (moved inward)
                     Fx edge = p.Width / 2 + p.Amplitude;
                     p.X = Fx.Clamp(p.X, edge, screen - edge);
                     plats[from] = p;
@@ -501,7 +522,7 @@ namespace FluffyClimbers.Simulation
                     }
                 case PlatformKind.DewdropMirrorLeaf:
                     p.X = laneMid; p.Amplitude = laneHalf;
-                    p.Period = cfg.WanderDashTicks + cfg.WanderStopTicks;
+                    p.Period = WanderDashTicksFor(cfg, p.Width) + cfg.WanderStopTicks;
                     p.Phase = h % 100000;
                     break;
                 case PlatformKind.HiveLift:

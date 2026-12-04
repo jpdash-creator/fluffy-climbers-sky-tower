@@ -202,7 +202,7 @@ namespace FluffyClimbers.Simulation.Tests
         // owner 2026-12-01: dash and stop (0.3 s dash of 1.5 to 3 u, 0.4 s stop) to random targets across its row, deterministically, also while stood on.
         private static Sim WanderWorld(int phase = 12345)
         {
-            return World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 500, 300, 400, phase: phase, period: 42, ampHundredths: 300));
+            return World(Start(), P(1, 1, PlatformKind.DewdropMirrorLeaf, 500, 300, 400, phase: phase, period: 47, ampHundredths: 300));
         }
 
         [Fact]
@@ -210,7 +210,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             Sim a = WanderWorld(), b = WanderWorld();
             double min = 99, max = -99, fastest = 0;
-            int still = 0, ticks = 42 * 96;
+            int still = 0, ticks = 47 * 96;
             for (int t = 0; t < ticks; t++)
             {
                 double x = D(a.PlatformX(1, t));
@@ -222,8 +222,8 @@ namespace FluffyClimbers.Simulation.Tests
                 if (v < 0.001) still++;
             }
             Assert.True(max - min > 3.0, "covers the lane: " + min + " to " + max);
-            Assert.InRange(fastest, 5.0, 10.05);   // 1.5 to 3 u in 0.3 s
-            Assert.InRange(still * 100 / ticks, 54, 60);   // 24 of every 42 ticks it stands
+            Assert.InRange(fastest, 3.9, 7.85);   // 1.5 to 3 u in 23 ticks (4 u wide, Quick Fixes 1)
+            Assert.InRange(still * 100 / ticks, 48, 54);   // 24 of every 47 ticks it stands
         }
 
         [Fact]
@@ -407,6 +407,7 @@ namespace FluffyClimbers.Simulation.Tests
                 for (int i = 0; i < 8; i++)
                 {
                     LevelSpec s = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i + 70));
+                    s.GhostRowAtTick = null;   // reach test only: the Rival Race ghost is baked for the shipped layout, not for random ones
                     LevelData d = LevelBuilder.Build(cfg, s);
                     BotResult r = new LevelBot(new Sim(cfg, d, s), s, d, SolvabilityT4Tests.NodeBudget * Math.Max(1, s.RowsFor() / 60)).Solve();
                     if (!r.Solved) f.Add(ll.Id + " attempt seed " + RandomLayoutTests.AttemptSeed(i + 70) + ": best row " + r.BestRow + "/" + d.Rows + " nodes " + r.Nodes);

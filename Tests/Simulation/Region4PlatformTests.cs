@@ -391,7 +391,7 @@ namespace FluffyClimbers.Simulation.Tests
                 vel = v; lastOff = off;
                 maxSlide = Math.Max(maxSlide, Math.Abs(D(s.X) - D(sim.PlatformX(1, s.Tick)) - start));
             }
-            Assert.InRange(max, 0.55, 0.601);
+            Assert.InRange(max, 0.44, 0.481);   // Quick Fixes 1: a 4 u cube shakes 80 percent
             Assert.True(maxVel < 0.13, "smooth: " + maxVel);
             Assert.True(maxAcc < 0.05, "smooth: " + maxAcc);
             Assert.InRange(crossings, 18, 22);   // a 34-tick wave for 340 ticks

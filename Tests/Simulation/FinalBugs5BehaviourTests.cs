@@ -106,15 +106,15 @@ namespace FluffyClimbers.Simulation.Tests
             SimConfig cfg = new SimConfig();
             Assert.Equal(18, cfg.WanderDashTicks);
             Assert.Equal(24, cfg.WanderStopTicks);
-            Assert.Equal(42, p.Period);
+            Assert.Equal(54, p.Period);   // Quick Fixes 1: a 2 u leaf dashes 0.5 s
             Sim sim = World(Start(), p);
             int offset = p.Phase % p.Period;
             for (int leg = 1; leg < 60; leg++)
             {
-                int start = leg * 42 - offset;
-                double from = D(sim.PlatformX(1, start - 1)), to = D(sim.PlatformX(1, start + 17));
+                int start = leg * 54 - offset;
+                double from = D(sim.PlatformX(1, start - 1)), to = D(sim.PlatformX(1, start + 29));
                 Assert.InRange(Math.Abs(to - from), 1.49, 3.01);
-                for (int t = start + 18; t < start + 42; t++) Assert.Equal(sim.PlatformX(1, start + 17), sim.PlatformX(1, t));
+                for (int t = start + 30; t < start + 54; t++) Assert.Equal(sim.PlatformX(1, start + 29), sim.PlatformX(1, t));
                 Assert.InRange(to - p.Width.Raw / 131072.0, -0.001, 10);
                 Assert.InRange(to + p.Width.Raw / 131072.0, 0, 10.001);
             }
@@ -128,7 +128,7 @@ namespace FluffyClimbers.Simulation.Tests
             int total = sim.DartTotalTicks(in p), outT = sim.DartOutTicks(in p);
             Assert.Equal(outT, sim.DartBackTicks(in p));
             Assert.Equal(60 + 2 * outT, total);
-            Assert.InRange(D(p.Amplitude) / outT * 60, 11.5, 12.5);
+            Assert.InRange(D(p.Amplitude) / outT * 60, 7.5, 8.5);   // Quick Fixes 1: a 3 u dart flies 8 u/s
             var phases = new Dictionary<int, int>();
             for (int t = 0; t < total; t++)
             {

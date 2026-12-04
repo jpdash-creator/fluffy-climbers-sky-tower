@@ -91,6 +91,19 @@ namespace FluffyClimbers.Simulation
                     if (r + k <= rows && TryArc(cfg, sim, platforms, rowFirst, r, k, list, rings, out ring, true, i) && FarFromRings(rings, ring, Fx.FromRatio(23, 10), true)) rings.Add(ring);
                 }
             }
+            // and when that is short too: every still platform, rings 1.5 u apart (they never overlap); only builds that would hold fewer than the full set ever get here
+            for (int i = 0; i < platforms.Length && rings.Count < total; i++)
+            {
+                int r = platforms[i].Row;
+                if (r < lo || r > hi || r >= rowFirst.Length) continue;
+                for (int j = 0; j < platforms.Length && rings.Count < total; j++)
+                {
+                    int k = platforms[j].Row - r;   // steer to any still platform one to four rows up, not only the spine
+                    if (k < 1 || k > 4) continue;
+                    Pickup ring;
+                    if (TryArc(cfg, sim, platforms, rowFirst, r, k, list, rings, out ring, true, i, j) && FarFromRings(rings, ring, Fx.FromRatio(15, 10), true)) rings.Add(ring);
+                }
+            }
             for (int i = 0; i < rings.Count; i++) { Pickup p = rings[i]; p.Tag = i; rings[i] = p; list.Add(p); }
             list.Sort(ComparePickup);
             Pickup[] arr = list.ToArray();
@@ -112,10 +125,10 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>Plays the jump from the spine platform of row <paramref name="row"/> to the one <paramref name="skip"/> rows higher; true with the ring on the highest clear point of the arc.</summary>
-        private static bool TryArc(SimConfig cfg, Sim sim, Platform[] platforms, int[] rowFirst, int row, int skip, List<Pickup> others, List<Pickup> rings, out Pickup ring, bool anyHigherLanding = false, int takeOff = -1)
+        private static bool TryArc(SimConfig cfg, Sim sim, Platform[] platforms, int[] rowFirst, int row, int skip, List<Pickup> others, List<Pickup> rings, out Pickup ring, bool anyHigherLanding = false, int takeOff = -1, int target = -1)
         {
             ring = default(Pickup);
-            int ia = takeOff >= 0 ? takeOff : rowFirst[row], ib = row + skip < rowFirst.Length ? rowFirst[row + skip] : -1;
+            int ia = takeOff >= 0 ? takeOff : rowFirst[row], ib = target >= 0 ? target : (row + skip < rowFirst.Length ? rowFirst[row + skip] : -1);
             if (ia < 0 || ib < 0 || !Static(in platforms[ia]) || !Static(in platforms[ib])) return false;
             Platform a = platforms[ia], b = platforms[ib];
             SimState s = sim.NewState();
