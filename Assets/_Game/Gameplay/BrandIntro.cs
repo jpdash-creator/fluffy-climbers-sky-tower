@@ -47,6 +47,7 @@ namespace FluffyClimbers.Gameplay
 
         Canvas canvas;
         CanvasGroup group;
+        RectTransform content;
         RectTransform jRt, dRt, shineJ, shineD;
         RectTransform[] letters = new RectTransform[LetterCount];
         Image[] sparks;
@@ -72,9 +73,6 @@ namespace FluffyClimbers.Gameplay
             reduced = GameSettings.ReducedMotion;
             canvas = UiKit.CreateCanvas("BrandIntroUi", 5000);
             canvas.transform.SetParent(transform, false);
-            group = canvas.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = 0f;
-
             RectTransform root = (RectTransform)canvas.transform;
             // background: vertical navy gradient (a 1 x 64 texture stretched over the screen; one-off allocation)
             var tex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
@@ -86,6 +84,15 @@ namespace FluffyClimbers.Gameplay
             bg.raycastTarget = true;
             RectTransform bgr = bg.rectTransform;
             bgr.anchorMin = Vector2.zero; bgr.anchorMax = Vector2.one; bgr.offsetMin = bgr.offsetMax = Vector2.zero;
+
+            // everything that fades (logo, letters, sparkles) sits in "Content"; the navy background is solid from the very first frame and stays until the scene changes (owner 2026-12-06: nothing of the loading screen shows)
+            content = new GameObject("Content", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+            content.SetParent(root, false);
+            content.anchorMin = Vector2.zero; content.anchorMax = Vector2.one; content.offsetMin = content.offsetMax = Vector2.zero;
+            group = content.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+            root = content;
 
             jRt = Layer(root, "J", Resources.Load<Sprite>(ResJ), out shineJ);
             dRt = Layer(root, "D", Resources.Load<Sprite>(ResD), out shineD);
@@ -251,7 +258,7 @@ namespace FluffyClimbers.Gameplay
             Finished = true;
             Done = true;
             if (audio != null) audio.Stop();
-            if (canvas != null) canvas.gameObject.SetActive(false);
+            if (content != null) content.gameObject.SetActive(false);   // the solid background stays: the loading finishes unseen behind it and the next scene replaces it
         }
     }
 }

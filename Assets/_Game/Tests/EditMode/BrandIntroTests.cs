@@ -89,8 +89,8 @@ namespace FluffyClimbers.Tests.EditModeTests
             try
             {
                 BrandIntro b = BrandIntro.Begin(go.transform, true);
-                RectTransform jr = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/J");
-                RectTransform dr = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/D");
+                RectTransform jr = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/Content/J");
+                RectTransform dr = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/Content/D");
                 Assert.NotNull(jr); Assert.NotNull(dr);
                 b.Evaluate(0.2f);
                 Assert.Less(jr.anchoredPosition.x, -700f); Assert.Greater(dr.anchoredPosition.x, 700f);
@@ -129,12 +129,35 @@ namespace FluffyClimbers.Tests.EditModeTests
             {
                 BrandIntro b = BrandIntro.Begin(go.transform, true);
                 Assert.AreEqual(2.5f, b.TotalDuration);
-                RectTransform jr = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/J");
+                RectTransform jr = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/Content/J");
                 b.Evaluate(0.2f);
                 Assert.AreEqual(0f, jr.anchoredPosition.x, 0.01f, "no slide");
                 b.Evaluate(1.0f);
-                for (int i = 0; i < 30; i++) Assert.IsFalse(go.transform.Find("BrandIntro/BrandIntroUi/Spark" + i).gameObject.activeSelf);
+                for (int i = 0; i < 30; i++) Assert.IsFalse(go.transform.Find("BrandIntro/BrandIntroUi/Content/Spark" + i).gameObject.activeSelf);
                 b.Evaluate(2.51f); Assert.IsTrue(b.Finished);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void TheNavyBackgroundIsSolidFromTheFirstFrameAndStaysAfterTheContentFadedOut()
+        {
+            SyncBrand();
+            var go = new GameObject("host");
+            try
+            {
+                BrandIntro b = BrandIntro.Begin(go.transform, true);
+                Transform ui = go.transform.Find("BrandIntro/BrandIntroUi");
+                RawImage bg = ui.Find("Bg").GetComponent<RawImage>();
+                CanvasGroup content = ui.Find("Content").GetComponent<CanvasGroup>();
+                b.Evaluate(0f);
+                Assert.AreEqual(1f, bg.color.a, 1e-5f, "nothing of the loading screen can show through");
+                Assert.AreEqual(0f, content.alpha, 1e-5f);
+                Assert.IsTrue(bg.gameObject.activeInHierarchy);
+                b.Evaluate(4.01f);
+                Assert.IsTrue(b.Finished);
+                Assert.IsTrue(bg.gameObject.activeInHierarchy, "the background stays until the next scene replaces it");
+                Assert.IsFalse(ui.Find("Content").gameObject.activeSelf);
             }
             finally { Object.DestroyImmediate(go); }
         }
@@ -152,7 +175,7 @@ namespace FluffyClimbers.Tests.EditModeTests
                 float left = 9999f, right = -9999f;
                 for (int i = 0; i < 5; i++)
                 {
-                    RectTransform r = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/Letter" + i);
+                    RectTransform r = (RectTransform)go.transform.Find("BrandIntro/BrandIntroUi/Content/Letter" + i);
                     left = Mathf.Min(left, r.anchoredPosition.x - r.sizeDelta.x / 2f); right = Mathf.Max(right, r.anchoredPosition.x + r.sizeDelta.x / 2f);
                 }
                 Assert.GreaterOrEqual(left, -540f + 140f); Assert.LessOrEqual(right, 540f - 140f);

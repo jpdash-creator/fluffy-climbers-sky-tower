@@ -40,7 +40,19 @@ namespace FluffyClimbers.Gameplay
             GameSession.EnsureInit();
             if (BrandIntro.ShouldPlay) intro = BrandIntro.Begin(transform);
             _ = Services.Ads;   // starts the UMP consent flow and AdMob early (stub in the editor)
-            ArtCatalog art = GameSession.Art;
+            // With the J D Games intro on screen nothing of the loading screen is built (owner 2026-12-06): the warm-up runs unseen behind the solid intro background.
+            if (intro == null) BuildLoadingUi(GameSession.Art);
+
+            steps.Add(Theme.Warmup);
+            steps.Add(() => { foreach (string n in new[] { "btn_green", "btn_yellow", "btn_blue", "btn_red", "panel_cream", "plate_pill", "plate_sky" }) ToyKit.Get(n); });
+            steps.Add(() => { foreach (string n in new[] { "icon_shop", "icon_gear", "icon_heroes", "icon_daily", "icon_play", "icon_home", "icon_coin", "icon_gem", "icon_star", "icon_flame", "icon_chest", "icon_bolt", "icon_crown", "icon_tower", "icon_flag", "icon_speed", "shop_scene" }) ToyKit.Get(n); });
+            steps.Add(() => ToyKit.ApplyTo(GameSession.Art));
+            steps.Add(AudioManager.Warm);   // loads the clips during the loading screen
+            steps.Add(StoreLink.Start);   // connects the store, recovers purchases that finished while the app was closed (docs/33)
+        }
+
+        void BuildLoadingUi(ArtCatalog art)
+        {
             Canvas canvas = UiKit.CreateCanvas("BootUi", 0);
             canvas.transform.SetParent(transform, false);
 
@@ -96,12 +108,6 @@ namespace FluffyClimbers.Gameplay
             if (to != null) to.enabled = false;
             UiKit.Place((RectTransform)tipText.transform, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(940f, 70f));
 
-            steps.Add(Theme.Warmup);
-            steps.Add(() => { foreach (string n in new[] { "btn_green", "btn_yellow", "btn_blue", "btn_red", "panel_cream", "plate_pill", "plate_sky" }) ToyKit.Get(n); });
-            steps.Add(() => { foreach (string n in new[] { "icon_shop", "icon_gear", "icon_heroes", "icon_daily", "icon_play", "icon_home", "icon_coin", "icon_gem", "icon_star", "icon_flame", "icon_chest", "icon_bolt", "icon_crown", "icon_tower", "icon_flag", "icon_speed", "shop_scene" }) ToyKit.Get(n); });
-            steps.Add(() => ToyKit.ApplyTo(GameSession.Art));
-            steps.Add(AudioManager.Warm);   // loads the clips during the loading screen
-            steps.Add(StoreLink.Start);   // connects the store, recovers purchases that finished while the app was closed (docs/33)
         }
 
         void Update()
