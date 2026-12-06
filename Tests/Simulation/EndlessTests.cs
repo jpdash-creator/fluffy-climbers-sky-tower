@@ -185,7 +185,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(GoldenR3S12345, d.ComputeHash());
         }
 
-        private const long GoldenR3S12345 = -1226223362087124331L;   // re-rolled 2026-12-01 (Final Bug 5 level table and platform behaviour; was 3689481753696136152); re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
+        private const long GoldenR3S12345 = -8702314985258375293L;   // re-rolled 2026-12-01 (Final Bug 5 level table and platform behaviour; was 3689481753696136152); re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
     }
 }
 

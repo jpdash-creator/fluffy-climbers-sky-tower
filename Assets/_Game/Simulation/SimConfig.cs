@@ -245,7 +245,13 @@ namespace FluffyClimbers.Simulation
         public int WindFlipTicks = 150;
         public int WindCueTicks = 30;
         /// <summary>Wind Petals are at least this wide so the gust never blows a landed player straight off (u).</summary>
-        public Fx WindMinWidth = Fx.FromInt(3);
+        public Fx WindMinWidth = Fx.FromInt(2);   // Quick Fixes 2 (owner 2026-12-06): a 2 u petal exists, with a weaker push (WindNarrowPercent)
+        /// <summary>Wind Petal up to NarrowWidth wide pushes only this percent as hard (owner 2026-12-06).</summary>
+        public int WindNarrowPercent = 60;
+        /// <summary>Wind Petal and Thorn Bush are built 2 u wide only on levels 1 to this (Endless follows its level); from the next level on they stay 3 u and wider (owner 2026-12-06).</summary>
+        public int NarrowKindsMaxLevel = 8;
+        /// <summary>Sandcastle Step is built 2 u wide up to this level (3 u and wider above; level 24 would miss the gap table by 0.02 u).</summary>
+        public int SandcastleNarrowMaxLevel = 23;
 
         /// <summary>Bee Hive Lift: half amplitude of the vertical bob (peak to peak 2.4 u = about 0.8 of a 3 u row) and the full period (3 s).</summary>
         public Fx HiveBobAmplitude = Fx.FromRatio(12, 10);
@@ -269,7 +275,7 @@ namespace FluffyClimbers.Simulation
         public Fx ThornKnockVy = Fx.FromRatio(12, 100);
         public Fx ThornDeadZone = Fx.FromRatio(15, 100);
         /// <summary>Thorn Bushes are at least this wide so the safe half is a fair landing spot (u).</summary>
-        public Fx ThornMinWidth = Fx.FromInt(3);
+        public Fx ThornMinWidth = Fx.FromInt(2);   // Quick Fixes 2: a 2 u bush exists, same rule at every width
 
         /// <summary>Ladybug Rider: runs along a short path; while the player stands on it the path advances LadybugBoostPercent of the normal speed (150 = 1.5x).</summary>
         public int LadybugBoostPercent = 150;
@@ -334,7 +340,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Sandcastle Step: the raised half is SandcastleRise higher (Platform.Amplitude; 0.16 u = the painted riser, owner picked 0.9 u but the art is a low step, doc 30 section 4); walking down a step is a slide of SandcastleDropSpeed per tick (the player stays grounded). At least SandcastleMinWidth wide (two halves of 1.5 u).</summary>
         public Fx SandcastleRise = Fx.FromRatio(16, 100);
         public Fx SandcastleDropSpeed = Fx.FromRatio(1, 10);
-        public Fx SandcastleMinWidth = Fx.FromInt(3);
+        public Fx SandcastleMinWidth = Fx.FromInt(2);   // Quick Fixes 2: a 2 u step has halves of 1 u
         /// <summary>Clam Shell Pad: global clock, open for ClamOpenTicks of every ClamCycleTicks (open 1.2 s, shut 1.2 s); a landing while open launches x1.4 (ClamLaunch).</summary>
         public int ClamCycleTicks = 144;
         public int ClamOpenTicks = 72;
@@ -474,7 +480,8 @@ namespace FluffyClimbers.Simulation
         public int JellyShakeWidePercent = 90;
         /// <summary>Jelly Wobble: the share (percent) of the cube's sideways movement that carries a standing player along (convincing: he rides the cube); the rest is a slight slide under the feet.</summary>
         public int JellyCarryPercent = 92;
-        public Fx JellyMinWidth = Fx.FromInt(3);
+        public Fx JellyMinWidth = Fx.FromInt(2);   // Quick Fixes 2: a 2 u cube exists (shake JellyShakeNarrowPercent)
+        public int JellyShakeNarrowPercent = 60;
         /// <summary>Pinwheel Gust: airborne players in the column PinwheelHalfWidth (1.4 u) either side and up to PinwheelHeight (3.5 u) above it are pushed PinwheelPush (6.5 u/s) along Platform.Dir (owner 2026-12-01).</summary>
         public Fx PinwheelHalfWidth = Fx.FromRatio(14, 10);
         public Fx PinwheelHeight = Fx.FromRatio(35, 10);

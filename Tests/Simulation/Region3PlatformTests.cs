@@ -600,7 +600,7 @@ namespace FluffyClimbers.Simulation.Tests
                         }
                         if (p.Kind == PlatformKind.SandcastleStep)
                         {
-                            if (p.Width < Fx.FromInt(3)) bad.Add(ll.Id + ": sandcastle narrower than 3 (" + D(p.Width) + ")");
+                            if (p.Width < (ll.Spec.LevelIndex <= cfg.SandcastleNarrowMaxLevel ? cfg.SandcastleMinWidth : Fx.FromInt(3))) bad.Add(ll.Id + ": sandcastle narrower than " + D(cfg.SandcastleMinWidth) + " (" + D(p.Width) + ")");   // 2 u since Quick Fixes 2
                             if (p.Dir == 0 || p.Amplitude != cfg.SandcastleRise) bad.Add(ll.Id + ": sandcastle without riser or side");
                             Fx below = FirstYOfRow(d, p.Row - 1);
                             if (p.Y - below > cfg.NormalGapMax - cfg.SandcastleRise + Fx.FromRatio(1, 100)) bad.Add(ll.Id + " seed " + i + ": sandcastle climb gap " + D(p.Y - below).ToString("F2"));

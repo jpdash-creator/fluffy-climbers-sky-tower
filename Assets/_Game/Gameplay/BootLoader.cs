@@ -25,6 +25,7 @@ namespace FluffyClimbers.Gameplay
         RectTransform momoRt, logoRt;
         Vector2 momoBase, logoBase;
         int lastTip = -1;
+        BrandIntro intro;   // J D Games intro on top of the loading screen (owner 2026-12-06)
 
         static readonly string[] Tips =
         {
@@ -37,6 +38,7 @@ namespace FluffyClimbers.Gameplay
         void Start()
         {
             GameSession.EnsureInit();
+            if (BrandIntro.ShouldPlay) intro = BrandIntro.Begin(transform);
             _ = Services.Ads;   // starts the UMP consent flow and AdMob early (stub in the editor)
             ArtCatalog art = GameSession.Art;
             Canvas canvas = UiKit.CreateCanvas("BootUi", 0);
@@ -123,7 +125,7 @@ namespace FluffyClimbers.Gameplay
             if (fill != null) fill.sizeDelta = new Vector2(Mathf.Lerp(60f, trackW - 16f, shown), -16f);
             int tip = Mathf.FloorToInt(timer / 1.1f) % Tips.Length;
             if (tip != lastTip && tipText != null) { lastTip = tip; tipText.text = Tips[tip]; }
-            if (shown >= 0.999f && real >= 1f && timer >= MinSeconds && !started)
+            if (shown >= 0.999f && real >= 1f && timer >= MinSeconds && !started && (intro == null || intro.Finished))
             {
                 started = true;
                 SceneManager.LoadScene("Meta");

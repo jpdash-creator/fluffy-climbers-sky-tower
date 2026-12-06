@@ -374,7 +374,7 @@ namespace FluffyClimbers.Simulation
                 if (spec.Layout != null) w = spec.Layout.WidthAt(row, rows);
                 Fx plannedW = w;                                          // the width of the row's block: row mates take it too
                 if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
-                if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
+                if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w, spec.LevelIndex);
                 if (row == gemRow && w > Fx.FromRatio(35, 10)) w = Fx.FromRatio(35, 10);
                 if (spec.Layout == null && extraRow[row] && w > Fx.FromInt(4) && kind != PlatformKind.FairyRing) w = Fx.FromInt(4);   // old draws only: a row with a mate keeps room for it. A ramped level never narrows its main path for a mate (owner 2026-11-30)
                 if (shelterRow) w = cfg.ShelterWidth;                    // Sprint and Rest shelter: 8 u

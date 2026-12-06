@@ -224,14 +224,14 @@ namespace FluffyClimbers.Simulation
                 bool restricted = Restricted(r, rows, gemRow);
                 bool beside = locked[r - 1] || locked[r + 1];   // next to a ladder or chunk: only kinds without gap or position rules
                 if (share && r > 1 && plan[r - 1] == PlatformKind.MoonJellyChain) lower = PlatformKind.MoonJellyChain;
-                Fx planned = share ? FittingWidth(cfg, options, spec.Layout.WidthAt(r, rows)) : Fx.Zero;
+                Fx planned = share ? FittingWidth(cfg, options, spec.Layout.WidthAt(r, rows), spec.LevelIndex) : Fx.Zero;
                 pool.Clear();
                 for (int o = 0; o < options.Length; o++)
                 {
                     PlatformKind k = options[o];
                     if (share)
                     {
-                        if (!FitsRow(cfg, k, planned)) continue;   // only kinds that exist at the row's width
+                        if (!FitsRow(cfg, k, planned, spec.LevelIndex)) continue;   // only kinds that exist at the row's width
                         if (IsLift(k) && used[o] >= liftCap) continue;
                         if (lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k)) continue;   // the builder would turn the pad into a plain row
                         if (k == PlatformKind.MoonJellyChain && !JellyWidthsFit(cfg, spec.Layout, r, rows)) continue;
@@ -320,20 +320,20 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>The width a platform of <paramref name="kind"/> is built with on a row planned <paramref name="planned"/> wide (the builder's own constraint and snap).</summary>
-        public static Fx BuiltWidth(SimConfig cfg, PlatformKind kind, Fx planned)
+        public static Fx BuiltWidth(SimConfig cfg, PlatformKind kind, Fx planned, int level = 1)
         {
             Fx w = planned;
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
-            if (PlatformKinds.IsRegionNew(kind)) w = ConstrainWidth(cfg, kind, w);
+            if (PlatformKinds.IsRegionNew(kind)) w = ConstrainWidth(cfg, kind, w, level);
             return LevelBuilder.SnapWidth(w, kind);
         }
 
         /// <summary>
         /// May <paramref name="kind"/> take a row planned 2, 3, 4 or 6 u wide? Its built width stays in the row's class: exactly 2; 3 (or the 2.4 u taffy); 4 to 4.5; 5 to 7. Nothing is stretched, no new art.
         /// </summary>
-        public static bool FitsRow(SimConfig cfg, PlatformKind kind, Fx planned)
+        public static bool FitsRow(SimConfig cfg, PlatformKind kind, Fx planned, int level = 1)
         {
-            Fx b = BuiltWidth(cfg, kind, planned);
+            Fx b = BuiltWidth(cfg, kind, planned, level);
             if (planned <= Fx.FromInt(2)) return b == Fx.FromInt(2);
             if (planned <= Fx.FromInt(3)) return b == Fx.FromInt(3) || (kind == PlatformKind.TaffyStretch && b < Fx.FromInt(3));
             if (planned <= Fx.FromInt(4)) return b >= Fx.FromInt(4) && b <= Fx.FromRatio(45, 10);
@@ -341,10 +341,10 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>The planned width the kinds of a row are matched against: a 2 u row takes 3 u specials only when no kind of the region and level exists at 2 u.</summary>
-        private static Fx FittingWidth(SimConfig cfg, PlatformKind[] options, Fx planned)
+        private static Fx FittingWidth(SimConfig cfg, PlatformKind[] options, Fx planned, int level)
         {
             if (planned > Fx.FromInt(2)) return planned;
-            for (int o = 0; o < options.Length; o++) if (FitsRow(cfg, options[o], planned)) return planned;
+            for (int o = 0; o < options.Length; o++) if (FitsRow(cfg, options[o], planned, level)) return planned;
             return Fx.FromInt(3);
         }
 
@@ -472,7 +472,7 @@ namespace FluffyClimbers.Simulation
                 int r = free[f];
                 bool restricted = Restricted(r, rows, gemRow);
                 PlatformKind lower = plan[r - 1], upper = plan[r + 1];
-                Fx planned = FittingWidth(cfg, options, spec.Layout.WidthAt(r, rows));
+                Fx planned = FittingWidth(cfg, options, spec.Layout.WidthAt(r, rows), spec.LevelIndex);
                 int below = 1000, above = 1000;
                 for (int i = 1; i < spacing && r - i >= 1; i++) if (PlatformKinds.IsHazardType(plan[r - i])) { below = i; break; }
                 for (int i = 1; i < spacing && r + i <= rows; i++) if (PlatformKinds.IsHazardType(plan[r + i])) { above = i; break; }
@@ -480,7 +480,7 @@ namespace FluffyClimbers.Simulation
                 for (int o = 0; o < options.Length; o++)
                 {
                     PlatformKind k = options[o];
-                    if (k == PlatformKind.MoonJellyChain || !FitsRow(cfg, k, planned) || (restricted && k == PlatformKind.Vanishing) || (IsLift(k) && used[o] >= liftCap)) continue;
+                    if (k == PlatformKind.MoonJellyChain || !FitsRow(cfg, k, planned, spec.LevelIndex) || (restricted && k == PlatformKind.Vanishing) || (IsLift(k) && used[o] >= liftCap)) continue;
                     if (lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k)) continue;
                     if (PlatformKinds.IsHazardType(k) && above < spacing) continue;
                     if (!Allowed(k, lower, below, spacing, restricted)) continue;
@@ -546,11 +546,11 @@ namespace FluffyClimbers.Simulation
         /// May the side platform of width <paramref name="w"/> carry <paramref name="k"/> when the next row is <paramref name="gapAbove"/> higher? The kind must exist at exactly that width and must not
         /// need a closer next row than the ramp gives (teeter cap, undertow, kelp); the finish rows take no launcher, hazard, demanding or vanishing kind; beside a mover only the crumble log may stand.
         /// </summary>
-        public static bool SideFits(SimConfig cfg, PlatformKind k, Fx w, Fx gapAbove, bool restricted, bool moverRow)
+        public static bool SideFits(SimConfig cfg, PlatformKind k, Fx w, Fx gapAbove, bool restricted, bool moverRow, int level = 1)
         {
             if (!SideSafe(k) || (moverRow && k != PlatformKind.Crumble)) return false;
             if (restricted && (PlatformKinds.IsHazardType(k) || PlatformKinds.IsLaunch(k) || PlatformKinds.IsDemanding(k) || k == PlatformKind.Vanishing)) return false;
-            if (BuiltWidth(cfg, k, w) != w) return false;
+            if (BuiltWidth(cfg, k, w, level) != w) return false;
             return ConstrainGap(cfg, PlatformKind.Normal, k, gapAbove) >= gapAbove;
         }
 
@@ -569,13 +569,13 @@ namespace FluffyClimbers.Simulation
         /// False when no option fits (the platform stays plain).
         /// </summary>
         public static bool TrySpecialSide(SimConfig cfg, PlatformKind[] options, ref Platform p, Fx gapAbove, bool restricted, bool moverRow, List<Platform> plats, int index, PlatformKind[] above, int abovePos, int spacing,
-            int[] count, int[] used, List<int> pool, ref Rng rng)
+            int[] count, int[] used, List<int> pool, ref Rng rng, int level = 1)
         {
             pool.Clear();
             int best = int.MaxValue;
             for (int o = 0; o < options.Length; o++)
             {
-                if (!SideFits(cfg, options[o], p.Width, gapAbove, restricted, moverRow) || !NeighboursAllow(options[o], plats, index, above, abovePos, spacing)) continue;
+                if (!SideFits(cfg, options[o], p.Width, gapAbove, restricted, moverRow, level) || !NeighboursAllow(options[o], plats, index, above, abovePos, spacing)) continue;
                 int c = count[(int)PlatformKinds.CategoryOf(options[o])];
                 if (c < best) { best = c; pool.Clear(); }
                 if (c <= best) pool.Add(o);
@@ -684,7 +684,7 @@ namespace FluffyClimbers.Simulation
                 Fx gapAbove = spec.Layout.GapAt(p.Row < rows ? p.Row + 1 : rows, rows);
                 int spine = sides[s];
                 while (spine > 0 && plats[spine - 1].Row == p.Row) spine--;
-                if (!TrySpecialSide(cfg, options, ref p, gapAbove, Restricted(p.Row, rows, gemRow), Movers.IsMover(plats[spine].Kind), plats, sides[s], null, 0, spacing, count, used, pool, ref rng)) continue;
+                if (!TrySpecialSide(cfg, options, ref p, gapAbove, Restricted(p.Row, rows, gemRow), Movers.IsMover(plats[spine].Kind), plats, sides[s], null, 0, spacing, count, used, pool, ref rng, spec.LevelIndex)) continue;
                 plats[sides[s]] = p;
                 taken[p.Row] = true;
                 need--;
@@ -724,12 +724,12 @@ namespace FluffyClimbers.Simulation
         // ------------------------------------------------------------------------------------------------------------------
 
         /// <summary>Per-kind width limits (u): wind petals and seesaws need room, thorn bushes need a fair safe half, ladybugs and dandelions stay compact.</summary>
-        public static Fx ConstrainWidth(SimConfig cfg, PlatformKind kind, Fx w)
+        public static Fx ConstrainWidth(SimConfig cfg, PlatformKind kind, Fx w, int level = 1)
         {
             switch (kind)
             {
-                case PlatformKind.WindPetal: return Fx.Max(w, cfg.WindMinWidth);
-                case PlatformKind.ThornBush: return Fx.Max(w, cfg.ThornMinWidth);
+                case PlatformKind.WindPetal: return Fx.Max(w, level <= cfg.NarrowKindsMaxLevel ? cfg.WindMinWidth : Fx.FromInt(3));   // 2 u only on levels 1 to 8 (owner 2026-12-06: the level table needs the two-rows-up share above)
+                case PlatformKind.ThornBush: return Fx.Max(w, level <= cfg.NarrowKindsMaxLevel ? cfg.ThornMinWidth : Fx.FromInt(3));
                 case PlatformKind.Seesaw: return Fx.Clamp(w, cfg.SeesawMinWidth, Fx.FromInt(6));
                 case PlatformKind.Ladybug: return Fx.Clamp(w, Fx.FromInt(2), cfg.LadybugMaxWidth);
                 case PlatformKind.Dandelion: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
@@ -738,10 +738,10 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.SproutLift: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.FairyRing: return cfg.FairyRingWidth;   // two halves of at least 1.4 u around the hole
                 case PlatformKind.OrbitCap: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.DizzySpores: return Fx.Max(w, Fx.FromInt(2));
-                case PlatformKind.SporePop: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));   // painted in 2, 3, 4 and 6 u
+                case PlatformKind.DizzySpores: return Fx.Max(w, Fx.FromInt(3));   // Quick Fixes 2 (owner 2026-12-06): 3 u and above only
+                case PlatformKind.SporePop: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(6));   // painted in 2, 3, 4 and 6 u; since Quick Fixes 2 only 3 u and above is built
                 case PlatformKind.SurfBoostWave: return Fx.Clamp(w, cfg.SurfMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
-                case PlatformKind.SandcastleStep: return Fx.Clamp(w, cfg.SandcastleMinWidth, Fx.FromInt(6));    // two halves of at least 1.5 u
+                case PlatformKind.SandcastleStep: return Fx.Clamp(w, level <= cfg.SandcastleNarrowMaxLevel ? cfg.SandcastleMinWidth : Fx.FromInt(3), Fx.FromInt(6));   // 2 u up to level 23: at level 24 it pulled the typical gap 0.02 u under the table    // two halves of at least 1.5 u
                 case PlatformKind.ClamShellPad: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.SinkingRaft: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
                 case PlatformKind.TurtleShuttle: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
@@ -757,7 +757,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.LicoriceBelt: return Fx.Clamp(w, cfg.BeltMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
                 case PlatformKind.TaffyStretch: return cfg.TaffyMinWidth;                                       // the narrow width; the breathing is Platform.Amplitude per edge
                 case PlatformKind.JellyWobble: return Fx.Clamp(w, cfg.JellyMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
-                case PlatformKind.PinwheelGust: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
+                case PlatformKind.PinwheelGust: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(4));   // Quick Fixes 2: 3 u and above only
                 // Final Change 6, region 4 (painted widths: Scoop 2, 3, 4, 6; Magnet 2, 3, 4; Sprinkler 2, 3; Glass Ledge 3, 4, 6, 8; LevelBuilder.Region4NewWidthsTenths snaps to them)
                 case PlatformKind.MeltingScoop: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));
                 case PlatformKind.CaramelMagnet: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));

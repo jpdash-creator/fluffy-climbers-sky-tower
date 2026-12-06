@@ -2318,8 +2318,11 @@ namespace FluffyClimbers.Simulation
                         break;
                     }
                 case PlatformKind.WindPetal:
-                    s.X = s.X + Cfg.WindPush * WindDirection(id, tick);
-                    break;
+                    {
+                        Fx push = Platforms[id].Width <= Cfg.NarrowWidth ? Cfg.WindPush * Cfg.WindNarrowPercent / 100 : Cfg.WindPush;   // Quick Fixes 2: a 2 u petal pushes 60 percent as hard
+                        s.X = s.X + push * WindDirection(id, tick);
+                        break;
+                    }
                 case PlatformKind.Seesaw:
                     s.X = s.X + Cfg.SeesawSlide * s.TiltDir;
                     break;

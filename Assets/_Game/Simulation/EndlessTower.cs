@@ -480,7 +480,7 @@ namespace FluffyClimbers.Simulation
             if (ramped) w = layout.WidthAt(pos, FloorsPerLevel);
             Fx plannedW = w;
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
-            if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w);
+            if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w, level);
             w = LevelBuilder.SnapWidth(w, kind);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
             if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = Fx.FromInt(2);
             gap = Fx.Min(gap, ramped ? LevelBuilder.LayoutGapCap(maxGap, Fx.Min(w, prevW)) : LevelBuilder.SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
@@ -674,7 +674,7 @@ namespace FluffyClimbers.Simulation
                     if (!taken && r > LevelGenerator.FixedRows && (long)blockPlatforms * layout.SpecialPercent - 100L * blockSpecials >= 50
                         && SpecialPlatforms.TrySpecialSide(cfg, levelOptions[level], ref p, layout.GapAt(pos < FloorsPerLevel ? pos + 1 : pos, FloorsPerLevel),
                             SpecialPlatforms.Restricted(pos, FloorsPerLevel, -1), Movers.IsMover(plats[rowStart].Kind), plats, i, blockPlan, pos, SpecialPlatforms.HazardSpacing(cfg, level),
-                            blockCategory, blockUsed, sidePool, ref sideRng))
+                            blockCategory, blockUsed, sidePool, ref sideRng, level))
                     {
                         blockSpecials++;
                         taken = true;

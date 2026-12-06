@@ -269,7 +269,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Jelly Wobble shake (each way) for a platform width.</summary>
         public static Fx JellyShake(SimConfig cfg, Fx width)
         {
-            int percent = width <= cfg.MidWidth ? cfg.JellyShakeMidPercent : (width < Fx.FromInt(5) ? cfg.JellyShakeFourPercent : cfg.JellyShakeWidePercent);
+            int percent = width <= cfg.NarrowWidth ? cfg.JellyShakeNarrowPercent : width <= cfg.MidWidth ? cfg.JellyShakeMidPercent : (width < Fx.FromInt(5) ? cfg.JellyShakeFourPercent : cfg.JellyShakeWidePercent);
             return cfg.JellyAmplitude * percent / 100;
         }
 

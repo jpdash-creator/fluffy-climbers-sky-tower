@@ -53,3 +53,7 @@ Tests/Simulation/nuget/
 
 # test run output (crash dumps are >100MB)
 Tests/Simulation/TestResults/
+
+# Generated copy of Planning/Brand/jd-games (Assets/Editor/Brand/BrandSync.cs); edit the master folder only
+/Assets/Resources/Brand/
+/Assets/Resources/Brand.meta
