@@ -16,27 +16,27 @@ Columns: `d` = effective difficulty; `rows` = platform rows; `nodes` = search no
 | lvl_001_02 | simple | 0.200 | reachFloor 75 | 75 | yes | 71 | 3828 | 0 | 0 | n/a | yes (solved without a revive) |
 | lvl_001_03 | simple | 0.231 | reachFloor 75 | 75 | yes | 66 | 3853 | 5 | 0 | n/a | yes (solved without a revive) |
 | lvl_001_04 | medium | 0.290 | reachFloor 75 | 75 | yes | 76 | 4104 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_05 | medium | 0.540 | reachFloor 75 | 75 | yes | 64 | 3616 | 10 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_05 | medium | 0.540 | reachFloor 75 | 75 | yes | 64 | 3597 | 10 | 0 | n/a | yes (solved without a revive) |
 | lvl_001_06 | medium | 0.395 | noWallBounce 90 | 90 | yes | 79 | 4443 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_07 | medium | 0.423 | reachFloor 90 | 90 | yes | 75 | 4360 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_08 | medium | 0.442 | SkyHoops | 90 | yes | 76 | 4440 | 10 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_09 | hard | 0.471 | reachFloor 90 | 90 | yes | 80 | 4516 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_10 | hard | 0.511 | reachFloor 90 | 90 | yes | 73 | 4328 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_11 | hard | 0.541 | reachFloor 105 | 105 | yes | 102 | 5848 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_12 | hard | 0.544 | RivalRace | 105 | yes | 144 | 3087 | 20 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_13 | hard | 0.616 | reachFloor 105 | 105 | yes | 94 | 5479 | 10 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_14 | hard | 0.650 | reachFloor 105 | 105 | yes | 99 | 5777 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_15 | complex | 0.646 | reachFloor 105 | 105 | yes | 78 | 4758 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_16 | complex | 0.687 | reachFloor 120 | 120 | yes | 108 | 6338 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_17 | complex | 0.698 | reachFloor 120 | 120 | yes | 109 | 6460 | 10 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_18 | complex | 0.726 | reachFloor 120 | 120 | yes | 91 | 5554 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_19 | complex | 0.753 | reachFloor 120 | 120 | yes | 106 | 6269 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_20 | complex | 0.821 | reachFloor 120 | 120 | yes | 96 | 5924 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_21 | complex | 0.814 | reachFloor 150 | 150 | yes | 114 | 7170 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_22 | complex | 0.853 | reachFloor 150 | 150 | yes | 132 | 8094 | 15 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_23 | complex | 0.896 | reachFloor 150 | 150 | yes | 134 | 7881 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_24 | complex | 0.904 | SkyHoops | 150 | yes | 131 | 7549 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_001_25 | highly complex | 0.936 | reachFloor 150 | 150 | yes | 123 | 7094 | 10 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_07 | medium | 0.423 | reachFloor 90 | 90 | yes | 78 | 4588 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_08 | medium | 0.442 | SkyHoops | 90 | yes | 74 | 4301 | 5 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_09 | hard | 0.471 | reachFloor 90 | 90 | yes | 73 | 4213 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_10 | hard | 0.511 | reachFloor 90 | 90 | yes | 81 | 4511 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_11 | hard | 0.541 | reachFloor 105 | 105 | yes | 95 | 5412 | 5 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_12 | hard | 0.544 | RivalRace | 105 | yes | 169 | 3277 | 10 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_13 | hard | 0.616 | reachFloor 105 | 105 | yes | 101 | 5822 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_14 | hard | 0.650 | reachFloor 105 | 105 | yes | 92 | 5465 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_15 | complex | 0.646 | reachFloor 105 | 105 | yes | 84 | 5016 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_16 | complex | 0.687 | reachFloor 120 | 120 | yes | 112 | 6415 | 5 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_17 | complex | 0.698 | reachFloor 120 | 120 | yes | 104 | 5885 | 5 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_18 | complex | 0.726 | reachFloor 120 | 120 | yes | 92 | 5332 | 5 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_19 | complex | 0.753 | reachFloor 120 | 120 | yes | 110 | 6372 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_20 | complex | 0.821 | reachFloor 120 | 120 | yes | 98 | 6093 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_21 | complex | 0.814 | reachFloor 150 | 150 | yes | 111 | 6891 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_22 | complex | 0.853 | reachFloor 150 | 150 | yes | 132 | 8040 | 15 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_23 | complex | 0.896 | reachFloor 150 | 150 | yes | 118 | 7222 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_24 | complex | 0.904 | SkyHoops | 150 | yes | 160 | 7447 | 5 | 0 | n/a | yes (solved without a revive) |
+| lvl_001_25 | highly complex | 0.936 | reachFloor 150 | 150 | yes | 129 | 7359 | 5 | 0 | n/a | yes (solved without a revive) |
 | lvl_002_01 | simple | 0.086 | reachFloor 60 | 60 | yes | 66 | 3205 | 0 | 0 | n/a | yes (solved without a revive) |
 | lvl_002_02 | simple | 0.226 | reachFloor 75 | 75 | yes | 82 | 4449 | 0 | 0 | n/a | yes (solved without a revive) |
 | lvl_002_03 | simple | 0.250 | reachFloor 75 | 75 | yes | 65 | 3462 | 5 | 0 | n/a | yes (solved without a revive) |
@@ -114,29 +114,29 @@ Columns: `d` = effective difficulty; `rows` = platform rows; `nodes` = search no
 | lvl_004_25 | highly complex | 1.000 | reachFloor 150 | 150 | yes | 167 | 7919 | 0 | 0 | n/a | yes (solved without a revive) |
 | lvl_005_01 | simple | 0.037 | reachFloor 60 | 60 | yes | 75 | 3844 | 0 | 0 | n/a | yes (solved without a revive) |
 | lvl_005_02 | simple | 0.228 | reachFloor 75 | 75 | yes | 84 | 4299 | 5 | 0 | n/a | yes (solved without a revive) |
-| lvl_005_03 | simple | 0.231 | reachFloor 75 | 75 | yes | 92 | 4598 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_005_04 | medium | 0.286 | noWallBounce 75 | 75 | yes | 95 | 4986 | 0 | 1 | n/a | yes (solved without a revive) |
+| lvl_005_03 | simple | 0.231 | reachFloor 75 | 75 | yes | 91 | 4506 | 0 | 0 | n/a | yes (solved without a revive) |
+| lvl_005_04 | medium | 0.286 | noWallBounce 75 | 75 | yes | 102 | 5505 | 0 | 1 | n/a | yes (solved without a revive) |
 | lvl_005_05 | medium | 0.521 | reachFloor 75 | 75 | yes | 81 | 4037 | 0 | 0 | n/a | yes (solved without a revive) |
 | lvl_005_06 | medium | 0.338 | reachFloor 90 | 90 | yes | 109 | 5233 | 0 | 0 | n/a | yes (solved without a revive) |
-| lvl_005_07 | medium | 0.409 | reachFloor 90 | 90 | yes | 116 | 5807 | 0 | 3 | n/a | yes (solved without a revive) |
-| lvl_005_08 | medium | 0.428 | reachFloor 90 | 90 | yes | 119 | 5941 | 0 | 1 | n/a | yes (solved without a revive) |
+| lvl_005_07 | medium | 0.409 | reachFloor 90 | 90 | yes | 118 | 5981 | 0 | 2 | n/a | yes (solved without a revive) |
+| lvl_005_08 | medium | 0.428 | reachFloor 90 | 90 | yes | 119 | 6177 | 0 | 3 | n/a | yes (solved without a revive) |
 | lvl_005_09 | hard | 0.431 | reachFloor 90 | 90 | yes | 101 | 5232 | 10 | 2 | n/a | yes (solved without a revive) |
-| lvl_005_10 | hard | 0.505 | reachFloor 90 | 90 | yes | 103 | 5359 | 0 | 1 | n/a | yes (solved without a revive) |
-| lvl_005_11 | hard | 0.538 | reachFloor 105 | 105 | yes | 132 | 7088 | 15 | 2 | n/a | yes (solved without a revive) |
+| lvl_005_10 | hard | 0.505 | reachFloor 90 | 90 | yes | 102 | 5146 | 0 | 2 | n/a | yes (solved without a revive) |
+| lvl_005_11 | hard | 0.538 | reachFloor 105 | 105 | yes | 130 | 6963 | 15 | 2 | n/a | yes (solved without a revive) |
 | lvl_005_12 | hard | 0.541 | SkyHoops | 105 | yes | 122 | 6468 | 10 | 8 | n/a | yes (solved without a revive) |
-| lvl_005_13 | hard | 0.564 | reachFloor 105 | 105 | yes | 113 | 6145 | 20 | 2 | n/a | yes (solved without a revive) |
-| lvl_005_14 | hard | 0.621 | SkyHoops | 105 | yes | 175 | 6044 | 5 | 7 | n/a | yes (solved without a revive) |
-| lvl_005_15 | complex | 0.655 | reachFloor 105 | 105 | yes | 124 | 6797 | 10 | 3 | n/a | yes (solved without a revive) |
-| lvl_005_16 | complex | 0.691 | reachFloor 120 | 120 | yes | 150 | 7348 | 0 | 3 | n/a | yes (solved without a revive) |
-| lvl_005_17 | complex | 0.707 | reachFloor 120 | 120 | yes | 149 | 7252 | 0 | 8 | n/a | yes (solved without a revive) |
-| lvl_005_18 | complex | 0.723 | reachFloor 120 | 120 | yes | 152 | 7559 | 0 | 5 | n/a | yes (solved without a revive) |
-| lvl_005_19 | complex | 0.755 | reachFloor 120 | 120 | yes | 135 | 6562 | 0 | 6 | n/a | yes (solved without a revive) |
-| lvl_005_20 | complex | 0.789 | reachFloor 120 | 120 | yes | 148 | 7164 | 0 | 8 | n/a | yes (solved without a revive) |
-| lvl_005_21 | complex | 0.829 | RivalRace | 150 | yes | 1170 | 5992 | 25 | 16 | n/a | yes (solved without a revive) |
-| lvl_005_22 | complex | 0.862 | reachFloor 150 | 150 | yes | 178 | 8621 | 0 | 6 | n/a | yes (solved without a revive) |
-| lvl_005_23 | complex | 0.899 | reachFloor 150 | 150 | yes | 179 | 8887 | 0 | 14 | n/a | yes (solved without a revive) |
-| lvl_005_24 | complex | 0.902 | reachFloor 150 | 150 | yes | 177 | 8738 | 0 | 13 | n/a | yes (solved without a revive) |
-| lvl_005_25 | highly complex | 0.977 | reachFloor 150 | 150 | yes | 179 | 8793 | 0 | 14 | n/a | yes (solved without a revive) |
+| lvl_005_13 | hard | 0.564 | reachFloor 105 | 105 | yes | 116 | 6282 | 10 | 3 | n/a | yes (solved without a revive) |
+| lvl_005_14 | hard | 0.621 | SkyHoops | 105 | yes | 241 | 6134 | 5 | 5 | n/a | yes (solved without a revive) |
+| lvl_005_15 | complex | 0.655 | reachFloor 105 | 105 | yes | 123 | 6708 | 10 | 2 | n/a | yes (solved without a revive) |
+| lvl_005_16 | complex | 0.691 | reachFloor 120 | 120 | yes | 150 | 7377 | 0 | 3 | n/a | yes (solved without a revive) |
+| lvl_005_17 | complex | 0.707 | reachFloor 120 | 120 | yes | 149 | 7424 | 0 | 9 | n/a | yes (solved without a revive) |
+| lvl_005_18 | complex | 0.723 | reachFloor 120 | 120 | yes | 151 | 7505 | 0 | 5 | n/a | yes (solved without a revive) |
+| lvl_005_19 | complex | 0.755 | reachFloor 120 | 120 | yes | 137 | 6453 | 0 | 9 | n/a | yes (solved without a revive) |
+| lvl_005_20 | complex | 0.789 | reachFloor 120 | 120 | yes | 153 | 7546 | 0 | 12 | n/a | yes (solved without a revive) |
+| lvl_005_21 | complex | 0.829 | RivalRace | 150 | yes | 642 | 5946 | 25 | 14 | n/a | yes (solved without a revive) |
+| lvl_005_22 | complex | 0.862 | reachFloor 150 | 150 | yes | 183 | 9071 | 5 | 7 | n/a | yes (solved without a revive) |
+| lvl_005_23 | complex | 0.899 | reachFloor 150 | 150 | yes | 186 | 9072 | 0 | 18 | n/a | yes (solved without a revive) |
+| lvl_005_24 | complex | 0.902 | reachFloor 150 | 150 | yes | 177 | 8673 | 0 | 14 | n/a | yes (solved without a revive) |
+| lvl_005_25 | highly complex | 0.977 | reachFloor 150 | 150 | yes | 180 | 9014 | 0 | 12 | n/a | yes (solved without a revive) |
 
 Star 2 feasible: 0 yes, 0 no (of the solved levels). Star 3 (no revive) is feasible wherever star 1 is solved.
 

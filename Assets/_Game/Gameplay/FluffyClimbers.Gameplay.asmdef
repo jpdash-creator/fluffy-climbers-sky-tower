@@ -8,7 +8,9 @@
     "FluffyClimbers.Services",
     "FluffyClimbers.Leaderboard",
     "Unity.InputSystem",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "Google.Play.Review",
+    "Google.Play.Common"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

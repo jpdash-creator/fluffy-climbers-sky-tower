@@ -53,11 +53,16 @@ namespace FluffyClimbers.Gameplay
             progress.MarkGooglePromptShown(DateTime.UtcNow);
         }
 
-        /// <summary>Opens the pop-up itself (no rules): the gear goes to Settings, the cross and the back key just close it.</summary>
+        /// <summary>Opens the sign-in notice itself (no rules): "Agree and sign in" signs in, "Not now" and the back key just close it (owner 2026-12-10).</summary>
         public void ShowGooglePrompt()
         {
             ClosePopup();
-            popup = GoogleConnectPrompt.Build(canvas.transform, () => { ClosePopup(); ShowSettings(); }, ClosePopup);
+            popup = SignInNotice.Ask(canvas.transform, art, () => AccountSync.SignInAndLink((ok, message) =>
+            {
+                if (this == null) return;
+                if (!ok) ShowMessage("Sign in", message ?? "Sign-in did not work. You can try again in Settings.");
+                else if (CurrentScreen == "Menu") ShowMenu();
+            }), null);
         }
     }
 }

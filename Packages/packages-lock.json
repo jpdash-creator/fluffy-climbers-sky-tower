@@ -50,6 +50,20 @@
         "com.google.firebase.app": "14.1.0"
       }
     },
+    "com.google.play.common": {
+      "version": "file:../../../tools/google_play_review/com.google.play.common-1.9.2.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {}
+    },
+    "com.google.play.core": {
+      "version": "file:../../../tools/google_play_review/com.google.play.core-1.8.5.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.external-dependency-manager": "1.2.172"
+      }
+    },
     "com.google.play.games": {
       "version": "2.3.0",
       "depth": 0,
@@ -58,6 +72,15 @@
         "com.google.external-dependency-manager": "1.2.182"
       },
       "url": "https://package.openupm.com"
+    },
+    "com.google.play.review": {
+      "version": "file:../../../tools/google_play_review/com.google.play.review-1.8.3.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.play.common": "1.9.2",
+        "com.google.play.core": "1.8.5"
+      }
     },
     "com.unity.2d.animation": {
       "version": "13.0.6",

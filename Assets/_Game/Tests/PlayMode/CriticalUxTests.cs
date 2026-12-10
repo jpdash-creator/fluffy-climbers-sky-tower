@@ -821,34 +821,23 @@ namespace FluffyClimbers.Tests
             Report(problems);
         }
 
-        /// <summary>The Google connect pop-up: a G icon, one line and two icon buttons (Open Settings, Later); the gear opens Settings, Later closes it.</summary>
+        /// <summary>The sign-in reminder is the sign-in notice itself: Privacy Policy, "Agree and sign in", "Not now"; "Not now" closes it and stays on Home.</summary>
         [UnityTest]
-        public IEnumerator GooglePromptHasIconButtonsThatOpenSettingsOrClose()
+        public IEnumerator SignInReminderIsTheNoticeWithPolicyAgreeAndNotNow()
         {
             yield return Load("Meta");
             var meta = Object.FindFirstObjectByType<MetaController>();
             meta.ShowMenu();
             meta.ShowGooglePrompt();
             yield return null;
-            Assert.IsNotNull(FindRt("GoogleIcon"), "the G icon");
-            Assert.IsNotNull(FindRt("Line"), "the one line");
-            RectTransform open = FindRt("OpenSettings"), later = FindRt("Later");
-            Assert.IsNotNull(open); Assert.IsNotNull(later);
-            Assert.AreEqual("Open Settings", open.GetComponent<A11yLabel>().Text);
-            Assert.AreEqual("Later", later.GetComponent<A11yLabel>().Text);
-            Assert.IsTrue(CanvasBox(open).width >= UiKit.MinTouchPx - 1f && CanvasBox(later).width >= UiKit.MinTouchPx - 1f, "48 dp targets");
-            later.GetComponent<Button>().onClick.Invoke();
+            RectTransform policy = FindRt(SignInNotice.PolicyName), agree = FindRt(SignInNotice.AgreeName), notNow = FindRt(SignInNotice.NotNowName);
+            Assert.IsNotNull(policy); Assert.IsNotNull(agree); Assert.IsNotNull(notNow);
+            foreach (RectTransform r in new[] { policy, agree, notNow }) Assert.GreaterOrEqual(CanvasBox(r).height, UiKit.MinTouchPx - 1f, "48 dp target");
+            notNow.GetComponent<Button>().onClick.Invoke();
             yield return null;
             yield return null;
-            Assert.IsNull(FindRt("OpenSettings"), "Later closes the pop-up");
+            Assert.IsNull(FindRt(SignInNotice.AgreeName), "Not now closes the pop-up");
             Assert.AreEqual("Menu", meta.CurrentScreen);
-            meta.ShowGooglePrompt();
-            yield return null;
-            FindRt("OpenSettings").GetComponent<Button>().onClick.Invoke();
-            yield return null;
-            yield return null;
-            Assert.AreEqual("Settings", meta.CurrentScreen, "the gear opens Settings");
-            Assert.IsNull(FindRt("OpenSettings"));
         }
 
         /// <summary>The automatic prompt on Home: after a completed level, as a guest, once; never for a fresh player.</summary>
@@ -861,19 +850,19 @@ namespace FluffyClimbers.Tests
             GoogleConnectPrompt.ResetForTests();
             meta.ShowMenu();
             yield return null;
-            Assert.IsNull(FindRt("OpenSettings"), "nothing completed yet: no prompt");
+            Assert.IsNull(FindRt(SignInNotice.AgreeName), "nothing completed yet: no prompt");
             GameSession.Progress.ApplyRun("lvl_001_01", new RunOutcome { Completed = true, StarMask = 7, Score = 100, CoinsCollected = 5 });
             meta.ShowMenu();
             yield return null;
-            Assert.IsNotNull(FindRt("OpenSettings"), "guest after a completed level: the prompt shows");
+            Assert.IsNotNull(FindRt(SignInNotice.AgreeName), "guest after a completed level: the prompt shows");
             Assert.IsTrue(GoogleConnectPrompt.ShownThisSession);
             Assert.IsNotEmpty(GameSession.Progress.Data.LastGooglePromptUtc, "the day is stored");
-            FindRt("Later").GetComponent<Button>().onClick.Invoke();
+            FindRt(SignInNotice.NotNowName).GetComponent<Button>().onClick.Invoke();
             yield return null;
             yield return null;
             meta.ShowMenu();
             yield return null;
-            Assert.IsNull(FindRt("OpenSettings"), "once per session");
+            Assert.IsNull(FindRt(SignInNotice.AgreeName), "once per session");
             AccountCleanup();
             GoogleConnectPrompt.ResetForTests();
             GoogleConnectPrompt.AutoShow = false;

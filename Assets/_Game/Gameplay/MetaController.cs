@@ -87,6 +87,8 @@ namespace FluffyClimbers.Gameplay
             }
             else ShowMenu();
             LoginFlow.Begin(canvas.transform, ShowMenu);   // first launch: Google Play or guest; later launches sync a Google player in the background
+            progress.NoteReviewFirstDay(System.DateTime.UtcNow);
+            StartCoroutine(ReviewService.ShowWhenIdle(() => popup == null));   // Google's review card after a won level, once no pop-up is open
             StartLeaderboard();   // MetaController.Leaderboard.cs: remote config switch (default OFF), silent sign-in of a returning player, a pending consent popup
         }
 

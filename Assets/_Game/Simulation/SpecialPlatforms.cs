@@ -757,6 +757,8 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.LicoriceBelt: return Fx.Clamp(w, cfg.BeltMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
                 case PlatformKind.TaffyStretch: return cfg.TaffyMinWidth;                                       // the narrow width; the breathing is Platform.Amplitude per edge
                 case PlatformKind.JellyWobble: return Fx.Clamp(w, cfg.JellyMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
+                case PlatformKind.DragonflyDart: return Fx.Max(w, Fx.FromInt(3));       // Quick Fixes 3 (owner 2026-12-10): 3 u and above only
+                case PlatformKind.DewdropMirrorLeaf: return Fx.Max(w, Fx.FromInt(3));   // Quick Fixes 3: 3 u and above only
                 case PlatformKind.PinwheelGust: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(4));   // Quick Fixes 2: 3 u and above only
                 // Final Change 6, region 4 (painted widths: Scoop 2, 3, 4, 6; Magnet 2, 3, 4; Sprinkler 2, 3; Glass Ledge 3, 4, 6, 8; LevelBuilder.Region4NewWidthsTenths snaps to them)
                 case PlatformKind.MeltingScoop: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));

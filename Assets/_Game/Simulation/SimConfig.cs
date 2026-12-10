@@ -552,7 +552,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Pagoda Ridge: 2.5 to 4.5 u wide; beyond RidgeFlatHalf (0.5 u) of the centre a standing player slides outward at RidgeSlide (2.4 u/s).</summary>
         public Fx RidgeFlatHalf = Fx.FromRatio(5, 10);
         public Fx RidgeSlide = Fx.FromRatio(36, 600);
-        public Fx RidgeMinWidth = Fx.FromInt(2);
+        public Fx RidgeMinWidth = Fx.FromInt(3);   // Quick Fixes 3 (owner 2026-12-10): the Pagoda Ridge is 3 u and wider only
         public Fx RidgeMaxWidth = Fx.FromRatio(45, 10);
         /// <summary>Mallet Smash: global cycle MalletCycleTicks (2.5 s): the mallet rises 0 to MalletSmashStart (1.0 s), smashes for MalletSmashTicks (10 ticks), lies down until MalletDownEnd (pose only), then lifts again. The zone is MalletZoneHalf (0.8 u) either side of a point MalletZoneHalf inside the end on side Platform.Dir
         /// (1.6 u wide; the rest of a 4.5 u platform, 2.9 u, is always safe). A standing or landing player in the zone at the smash is hopped MalletKnockVx (inward, 3 u) and MalletKnockVy (0.7 u up) and is invulnerable MalletInvulnTicks (also against gongs). Width 4.5 or 6 u.</summary>

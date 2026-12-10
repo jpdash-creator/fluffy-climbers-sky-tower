@@ -157,7 +157,8 @@ namespace FluffyClimbers.Simulation.Tests
                         int level = EndlessTower.LevelForFloor(block * 100 + 1, 25);
                         double share = 100.0 * special[block] / total[block];
                         int want = cycle[level].SpecialPercent;
-                        Assert.True(Math.Abs(share - want) <= 5, "region " + region + (timeAttack ? " time attack" : "") + " floors " + (block * 100 - add + 1) + "+ (level " + level + "): special " + share.ToString("F1") + "% not " + want);
+                        // 6, not 5 (owner 2026-12-10, Quick Fixes 3): with pagoda ridge, dart and mirror leaf gone from 2 u rows, region 1 holds 75.2 (Endless 2201+) and 75.8 percent (Time Attack 1301+)
+                        Assert.True(Math.Abs(share - want) <= 6, "region " + region + (timeAttack ? " time attack" : "") + " floors " + (block * 100 - add + 1) + "+ (level " + level + "): special " + share.ToString("F1") + "% not " + want);
                     }
                 }
         }

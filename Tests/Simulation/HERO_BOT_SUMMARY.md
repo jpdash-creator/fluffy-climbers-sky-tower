@@ -1,6 +1,6 @@
 # Hero bot proof: every hero on every level
 
-636 heroes x 125 levels = 79500 runs; solved 79500, failed 0. Total time 16.0 min.
+636 heroes x 125 levels = 79500 runs; solved 79500, failed 0. Total time 19.2 min.
 
 | region | runs | solved | failed |
 |---|---|---|---|

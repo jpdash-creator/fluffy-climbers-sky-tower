@@ -253,6 +253,10 @@ namespace FluffyClimbers.Economy
         [JsonProperty("coins")] public int Coins;
         [JsonProperty("gems")] public int Gems;
         [JsonProperty("levels")] public Dictionary<string, LevelProgress> Levels = new Dictionary<string, LevelProgress>();
+        /// <summary>Play Store review asking (ReviewRules): the first UTC day number seen, how often asked and the day of the last ask. Additive, no version bump.</summary>
+        [JsonProperty("reviewFirstDay")] public int ReviewFirstDay;
+        [JsonProperty("reviewAsks")] public int ReviewAsks;
+        [JsonProperty("reviewLastDay")] public int ReviewLastDay;
         /// <summary>Region ids unlocked by progress or by paying the gem skip. Region 1 is always unlocked and is not stored.</summary>
         [JsonProperty("unlockedRegions")] public List<string> UnlockedRegions = new List<string>();
         /// <summary>Endless mode: best floor per region id. Added with endless mode; old saves simply have no entry (no version bump needed).</summary>

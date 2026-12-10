@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Terms of Use
 
-Last updated: 2026-11-30
+Last updated: 2026-12-10
 
 > **In short**
 >

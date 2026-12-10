@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Privacy Policy
 
-Last updated: 2026-11-30
+Last updated: 2026-12-10
 
 > **In short**
 >
@@ -96,6 +96,10 @@ The Game has three weekly leaderboards: Overall, Regions (the campaign levels) a
 **Your choices and deletion.** Unlinking your Google account in the Game, or choosing to play as a guest, stops new submissions. It does not delete what is already stored. To have your leaderboard data deleted at once (profile, weekly rows and claims), e-mail jpdash.creator@gmail.com from the address you want us to reply to and tell us your Google Play Games player name; we delete it within one month and your name and picture disappear from the boards when the next board refresh runs. **Reset progress** in Settings also deletes your weekly leaderboard data: when you confirm a reset while signed in, the Game asks our leaderboard service to delete your weekly rows in every week (slot scores, weekly totals and your uploaded crown calculation), and your scores leave the boards of the open week. If you stay signed in, your profile is registered again straight away, so your name and picture can appear on the open week's boards with 0 points; to stay off the boards, switch to guest play and ask us to delete your data. A reset does not delete your profile row (display name, picture link, public player id, hero variants), your prize claim records or boards of weeks that already ended; those stay until you ask us to delete them by e-mail (above) or expire automatically after 90 days (profile: until you ask). If you are offline at that moment, or the request fails, the Game keeps the deletion request on your device and repeats it automatically (at the next sign-in and then regularly) until our service has confirmed it, and it sends no new scores until then; you do not need to do anything. Deleting the Game's Play Games data in your Google account does not by itself delete the leaderboard rows.
 
 **Prizes.** The top players of a finished week can claim a prize (section 5 of the Terms of Use). Claiming one stores a record that you claimed it, so that it cannot be claimed twice.
+
+## 4b. Rating the Game on Google Play (Android)
+
+After you have played for a while and won some levels, the Game may ask Google Play to show its own review card, where you can give a star rating and an optional comment or close it. The card, and anything you write in it, is handled by Google Play under Google's terms and privacy policy. The Game does not receive your rating or comment and cannot tell whether the card was shown or whether you reviewed. To avoid asking too often, the Game stores on your device (and in your cloud save) the day it was first used, how many times it asked and the day of the last time. Rating is entirely optional and gives no reward.
 
 ## 5. Purchases and payments
 

@@ -67,3 +67,6 @@
 -dontwarn org.openjsse.**
 -dontwarn javax.annotation.**
 -dontwarn com.google.errorprone.annotations.**
+
+# Google Play In-App Review (Quick Fixes 3): the Unity plugin reaches these classes by name
+-keep class com.google.android.play.core.** { *; }

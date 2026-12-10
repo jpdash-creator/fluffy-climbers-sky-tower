@@ -311,6 +311,7 @@ namespace FluffyClimbers.Gameplay
             {
                 if (GameSettings.ReducedMotion) Haptics.Strong();   // no warp with reduced motion: the buzz comes with the results
                 RewardResult reward = GameSession.Progress.ApplyRun(Session.Level.Id, Session.BuildOutcome());
+                ReviewService.NoteLevelWon();   // asked later, back in the menus (Quick Fixes 3)
                 Hud.RunPaid = true;   // the wallet now holds the picked gems (Final Bugs 2 #1)
                 Session.MarkStatsReported();   // the outcome carried the combo and power-up statistics
                 GameSession.Progress.FlushPlayTime();
@@ -465,6 +466,7 @@ namespace FluffyClimbers.Gameplay
                 return;
             }
             adBusy = true;
+            ReviewService.NoteAdShown();
             AdGate.ShowInterstitial(AdPlacements.RestartInterstitial, shown =>
             {
                 adBusy = false;
