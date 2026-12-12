@@ -29,13 +29,13 @@ All descriptions are at most 80 characters. The first-purchase double (packs up 
 
 ## 2. Subscriptions
 
-> **Final Change 1 (owner 2026-11-22): new prices and contents for all four plans. OWNER STEP, still open: set these four prices in the Play Console** (Monetize > Subscriptions > the product > base plan > Prices) for `com.jdlabs.fluffyclimbers.sub.weekly`, `.sub.weekly_plus`, `.sub.monthly` and `.sub.monthly_premium`, and update the benefit lines. The ids do not change. The game shows the store price at run time, so the store and the table below must agree before the build ships. Before: 1.49 / 2.99 / 4.99 / 9.99 USD (149 / 299 / 449 / 899 INR).
+> **Final Change 1 (owner 2026-11-22): new prices and contents for all four plans. OWNER STEP, still open: set these four prices in the Play Console** (Monetize > Subscriptions > the product > base plan > Prices) for `com.jdlabs.fluffyclimbers.sub.weekly`, `.sub.weekly_p`, `.sub.monthly` and `.sub.monthly_p`, and update the benefit lines. The ids do not change. The game shows the store price at run time, so the store and the table below must agree before the build ships. Before: 1.49 / 2.99 / 4.99 / 9.99 USD (149 / 299 / 449 / 899 INR).
 
 Play Console > **Monetize > Products > Subscriptions > Create subscription**. The **product ID is the subscription id** the game asks for. One base plan per subscription. **Four subscriptions since 2026-11-13** (owner economy review; the first two keep their existing ids).
 
 | Field | Weekly Starter | Weekly Plus | Monthly Standard | Monthly Premium |
 |---|---|---|---|---|
-| Product ID (exact) | `com.jdlabs.fluffyclimbers.sub.weekly` | `com.jdlabs.fluffyclimbers.sub.weekly_plus` | `com.jdlabs.fluffyclimbers.sub.monthly` | `com.jdlabs.fluffyclimbers.sub.monthly_premium` |
+| Product ID (exact) | `com.jdlabs.fluffyclimbers.sub.weekly` | `com.jdlabs.fluffyclimbers.sub.weekly_p` | `com.jdlabs.fluffyclimbers.sub.monthly` | `com.jdlabs.fluffyclimbers.sub.monthly_p` |
 | Name | Weekly Starter | Weekly Plus | Monthly Standard | Monthly Premium |
 | Base plan ID (suggested) | `weekly-autorenew` | `weekly-plus-autorenew` | `monthly-autorenew` | `monthly-premium-autorenew` |
 | Base plan type | Auto-renewing, 1 week | Auto-renewing, 1 week | Auto-renewing, 1 month | Auto-renewing, 1 month |

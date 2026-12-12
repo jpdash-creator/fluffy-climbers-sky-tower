@@ -363,13 +363,15 @@ namespace FluffyClimbers.Economy
         [JsonProperty("paceGhost")] public bool PaceGhost;
         /// <summary>Menu music choice: "random" or a track id (MusicCatalog).</summary>
         [JsonProperty("menuMusic")] public string MenuMusic = "random";
-        /// <summary>The Help switch (default OFF): while on, every screen shows its help once the next time it is entered.</summary>
-        [JsonProperty("help")] public bool Help;
+        /// <summary>The Help switch (default ON since 2026-12-12): while on, every screen shows its help once the next time it is entered.</summary>
+        [JsonProperty("help")] public bool Help = true;
+        /// <summary>This block was written after the one-time Help switch-on (GameSettings.MigrateHelpDefault), so <see cref="Help"/> is meaningful. False = an older save, whose "off" was only the old default. Additive, no version bump.</summary>
+        [JsonProperty("helpDefaultOn")] public bool HelpDefaultOn;
 
         public bool SameAs(SyncedSettings o)
         {
             return o != null && Sound == o.Sound && Music == o.Music && Haptics == o.Haptics && ReducedMotion == o.ReducedMotion && LeftHanded == o.LeftHanded
-                && TextPercent == o.TextPercent && Difficulty == o.Difficulty && PaceGhost == o.PaceGhost && MenuMusic == o.MenuMusic && Help == o.Help;
+                && TextPercent == o.TextPercent && Difficulty == o.Difficulty && PaceGhost == o.PaceGhost && MenuMusic == o.MenuMusic && Help == o.Help && HelpDefaultOn == o.HelpDefaultOn;
         }
 
         public SyncedSettings Clone() { return (SyncedSettings)MemberwiseClone(); }

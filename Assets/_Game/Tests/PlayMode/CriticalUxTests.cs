@@ -2847,6 +2847,28 @@ namespace FluffyClimbers.Tests
 
         // ---- VIP page (docs/26 section 2, renamed from Subscription): release and test layouts, an active plan with Claim, the claimed state with countdown, the popups ----
 
+        /// <summary>CUX-3: the "Exit game?" card, the forced update card and the locked region card with its always-tappable unlock button (owner 2026-12-12).</summary>
+        [UnityTest]
+        public IEnumerator ExitUpdateAndUnlockCardsFitEveryAspect()
+        {
+            yield return Load("Meta");
+            var meta = Object.FindFirstObjectByType<MetaController>();
+            var problems = new List<string>();
+            var r2 = GameSession.Repo.GetRegionByIndex(2);
+            yield return CheckScreen("card-region-locked", () => { meta.ShowMap(); meta.OnRegionTapped(r2); }, problems);
+            yield return CheckScreen("card-exit-game", () => { if (!meta.ExitPromptOpen) { meta.ShowMenu(); meta.HandleBack(); } }, problems);
+            meta.HandleBack();   // Stay
+            yield return null;
+            UpdateGate.Reset();
+            UpdateGate.CheckOverride = done => Answered(done);
+            yield return CheckScreen("card-update-needed", () => meta.ShowMenu(), problems);
+            Assert.IsTrue(meta.UpdatePromptOpen);
+            UpdateGate.Reset();
+            Report(problems);
+        }
+
+        static IEnumerator Answered(System.Action<bool> done) { done(true); yield break; }
+
         [UnityTest]
         public IEnumerator VipScreenHasNoOverlapAndFitsEveryAspect() { return SubscriptionAudit(100); }
 

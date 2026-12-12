@@ -62,8 +62,9 @@ namespace FluffyClimbers.Monetization
         public const string Gems15000 = Prefix + "gems.pack_15000";
         public const string SubWeekly = Prefix + "sub.weekly";
         public const string SubMonthly = Prefix + "sub.monthly";
-        public const string SubWeeklyPlus = Prefix + "sub.weekly_plus";
-        public const string SubMonthlyPremium = Prefix + "sub.monthly_premium";
+        // Play limits a subscription id to 40 characters, so these two are shortened ("sub.weekly_plus" was 41). The plan ids in the save are unchanged.
+        public const string SubWeeklyPlus = Prefix + "sub.weekly_p";
+        public const string SubMonthlyPremium = Prefix + "sub.monthly_p";
         /// <summary>One-time NON-CONSUMABLE "Remove Ads" (owner 2026-11-17, $2.99): no interstitials, and every rewarded ad placement pays its reward at once. Kept in the save as SaveData.AdsRemoved.</summary>
         public const string AdsRemove = Prefix + "ads.remove";
         /// <summary>Planned (doc 22 point 7: $0.99 = 100 gems + 2,000 coins). Not live: do not create it in the store yet.</summary>

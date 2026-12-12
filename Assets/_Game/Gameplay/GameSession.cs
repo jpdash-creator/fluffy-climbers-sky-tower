@@ -190,15 +190,17 @@ namespace FluffyClimbers.Gameplay
             GameSettings.ApplyTextScale();
             Repo = ContentRepository.LoadFromResources();
             Progress = new ProgressService(Repo, new FileSaveStore(Path.Combine(Application.persistentDataPath, "save.json")), PlayableRegions);
+            GameSettings.MigrateHelpDefault(Progress);   // Help is on by default; players from before get it switched on once
             EndlessSettlement.Recover(Progress);   // an Endless / Time Attack game over the app was closed on is paid and recorded now
             Art = Resources.Load<ArtCatalog>("ArtCatalog");
             ToyKit.ApplyTo(Art);
             Initialized = true;
         }
 
-        /// <summary>For tests: install a store (for example in memory) instead of the file save.</summary>
+        /// <summary>For tests: install a store (for example in memory) instead of the file save. The first-time Help switch starts OFF (a test that wants it sets GameSettings.Help).</summary>
         public static void InitForTests(ISaveStore store, ArtCatalog art = null)
         {
+            GameSettings.SetHelpDefaultForTests(false);
             Repo = ContentRepository.LoadFromResources();
             Progress = new ProgressService(Repo, store, PlayableRegions);
             EndlessSettlement.Discard();
@@ -217,6 +219,7 @@ namespace FluffyClimbers.Gameplay
 
         public static void Reset()
         {
+            GameSettings.SetHelpDefaultForTests(true);
             Initialized = false;
             Repo = null;
             Progress = null;

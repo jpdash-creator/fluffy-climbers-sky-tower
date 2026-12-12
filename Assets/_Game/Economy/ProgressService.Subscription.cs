@@ -170,7 +170,7 @@ namespace FluffyClimbers.Economy
         {
             if (!testPurchasesEnabled) return SubscriptionBuyResult.NotAvailableYet;
             SubscriptionDef pd = SubscriptionDefs.Get(planId);   // docs/38: the record is saved in the same single save as the grant
-            return GrantWithRecord(ProductIdPrefix + "sub." + planId, PurchaseRecord.KindSubscription, "test-" + nowUtc.Ticks, nowUtc, pd != null ? pd.Days : 0, () => CreditSubscription(planId, nowUtc), r => r == SubscriptionBuyResult.Ok);
+            return GrantWithRecord(ProductIdPrefix + "sub." + ProductSuffixOfPlan(planId), PurchaseRecord.KindSubscription, "test-" + nowUtc.Ticks, nowUtc, pd != null ? pd.Days : 0, () => CreditSubscription(planId, nowUtc), r => r == SubscriptionBuyResult.Ok);
         }
 
         /// <summary>

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace FluffyClimbers.Gameplay
@@ -512,9 +511,7 @@ namespace FluffyClimbers.Gameplay
 
         void Update()
         {
-            Keyboard kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) { Dismiss(); return; }   // the Android back key closes it like the X
-            if (!animating) return;
+            if (!animating) return;   // the Android back key is read in one place (MetaController.Back.cs) and closes this like the X
             float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);   // frame-rate independent ease
             stripX = Mathf.Lerp(stripX, targetX, k);
             if (Mathf.Abs(stripX - targetX) < 0.5f) { stripX = targetX; animating = false; }

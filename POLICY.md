@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Privacy Policy
 
-Last updated: 2026-12-10
+Last updated: 2026-12-12
 
 > **In short**
 >
@@ -146,6 +146,7 @@ The processing by Google is described in the [Google Privacy Policy](https://pol
 | Google Mobile Ads SDK (Google AdMob) | Google LLC | Rewarded video and interstitial ads | Advertising ID, IP address, device and app information, ad interaction data, diagnostics (section 6) | [Google Privacy Policy](https://policies.google.com/privacy), [AdMob terms](https://admob.google.com/home/terms/) |
 | Google User Messaging Platform (consent form) | Google LLC | Shows the ad consent / privacy choices form and stores your choice | Your consent choices, device and app identifiers needed to apply them | [Google Privacy Policy](https://policies.google.com/privacy) |
 | Google Play Billing | Google LLC | Payments | Payment and order data (never seen by us) | [Google Privacy Policy](https://policies.google.com/privacy) |
+| Google Play In-App Updates | Google LLC | Checks whether Google Play has a newer version of the Game and installs it; an update can be required to keep playing | Installed version and device information, handled by Google Play | [Google Privacy Policy](https://policies.google.com/privacy) |
 | Google Play Games Services | Google LLC | Automatic sign-in check at launch; optional sign-in and cloud save | Play Games player id, display name, saved game file (section 4) | [Google Privacy Policy](https://policies.google.com/privacy) |
 | Firebase Authentication | Google LLC (as our processor) | Signs your Google Play Games account in to our service for the weekly leaderboards (section 4a) and for the save backup copy (section 4) | Firebase user id, the Play Games sign-in token, time and approximate network information of the sign-in | [Firebase privacy information](https://firebase.google.com/support/privacy) |
 | Cloud Firestore | Google LLC (as our processor) | Stores your weekly leaderboard rows (section 4a) and the backup copy of your save (section 4) in Mumbai, India (asia-south1) | Display name, profile picture link, weekly scores and totals, public player id, prize claims; the compressed backup copy of your whole save, keyed by your Firebase user id | [Firebase privacy information](https://firebase.google.com/support/privacy) |

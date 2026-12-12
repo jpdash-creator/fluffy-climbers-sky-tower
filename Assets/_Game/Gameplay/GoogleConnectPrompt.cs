@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using FluffyClimbers.Economy;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace FluffyClimbers.Gameplay
 {
@@ -52,16 +51,12 @@ namespace FluffyClimbers.Gameplay
             return days >= MinDaysBetween || days < 0;   // a clock set back never locks the prompt away for good
         }
 
-        /// <summary>Back key (Android back = Escape in the Input System) dismisses the pop-up like Later.</summary>
+        /// <summary>
+        /// What the Android back key does on this pop-up (dismiss it like Later). It does not read the key itself: MetaController.Back.cs is the one reader, so one press never does two things.
+        /// </summary>
         internal sealed class BackKey : MonoBehaviour
         {
             public Action OnBack;
-
-            void Update()
-            {
-                Keyboard kb = Keyboard.current;
-                if (kb != null && kb.escapeKey.wasPressedThisFrame && OnBack != null) OnBack();
-            }
         }
     }
 }

@@ -22,6 +22,9 @@ namespace FluffyClimbers.Gameplay
         const string FirstPurchaseKey = "settings.firstpurchasedouble";
         const string PaceGhostKey = "settings.paceghost";
         const string HelpKey = "settings.help";
+        /// <summary>Set once this device has done the one-time Help switch-on (or adopted a save that had): it is never done again here, even if an older app version strips the marker from the cloud save.</summary>
+        const string HelpDefaultKey = "settings.help.defaulton";
+        static bool helpDefault = true;
 
         /// <summary>True in a development build on a device (not in the editor tests): the testing toggles are offered and default to on.</summary>
         public static bool DevBuild
@@ -193,10 +196,10 @@ namespace FluffyClimbers.Gameplay
         public static bool PaceGhost { get { return PlayerPrefs.GetInt(PaceGhostKey, 0) == 1; } set { PlayerPrefs.SetInt(PaceGhostKey, value ? 1 : 0); PlayerPrefs.Save(); CaptureToSave(); } }
 
         /// <summary>Accessibility text size: 100, 115 or 130 percent. Applied to every text built afterwards.</summary>
-        /// <summary>First-time help switch (owner 2026-11-25, default OFF): while on, each screen shows its help once the next time it is entered; it turns itself off when every topic was seen (HelpState).</summary>
+        /// <summary>First-time help switch (owner 2026-11-25, default ON since 2026-12-12): while on, each screen shows its help once the next time it is entered; it turns itself off when every topic was seen (HelpState).</summary>
         public static bool Help
         {
-            get { return PlayerPrefs.GetInt(HelpKey, 0) == 1; }
+            get { return PlayerPrefs.GetInt(HelpKey, helpDefault ? 1 : 0) == 1; }
             set { PlayerPrefs.SetInt(HelpKey, value ? 1 : 0); PlayerPrefs.Save(); CaptureToSave(); }
         }
 
@@ -216,7 +219,7 @@ namespace FluffyClimbers.Gameplay
             return new SyncedSettings
             {
                 Sound = Sound, Music = Music, Haptics = Haptics, ReducedMotion = ReducedMotion, LeftHanded = LeftHanded,
-                TextPercent = TextPercent, Difficulty = Difficulty, PaceGhost = PaceGhost, MenuMusic = MusicCatalog.Choice, Help = Help
+                TextPercent = TextPercent, Difficulty = Difficulty, PaceGhost = PaceGhost, MenuMusic = MusicCatalog.Choice, Help = Help, HelpDefaultOn = true
             };
         }
 
@@ -242,6 +245,38 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>
+        /// The Help default (owner 2026-12-12), called on every start right after the save is loaded. A player from before it gets the switch turned ON one time, unless every topic was
+        /// already seen (then it is left off); the seen marks are not touched. Later starts change nothing, so a switch the player turned off stays off. The marker goes into the save's settings
+        /// block in memory only: no quiet save and no dirty marker, or a mere app update could raise a cloud conflict. Any later change of the switch saves it.
+        /// </summary>
+        public static void MigrateHelpDefault(ProgressService p)
+        {
+            if (p == null) return;
+            SyncedSettings s = p.Data.Settings;
+            bool inSave = s != null && s.HelpDefaultOn;
+            if (!inSave && PlayerPrefs.GetInt(HelpDefaultKey, 0) != 1)
+                PlayerPrefs.SetInt(HelpKey, AllHelpSeen(p) ? 0 : 1);
+            else if (inSave && !PlayerPrefs.HasKey(HelpKey))
+                PlayerPrefs.SetInt(HelpKey, s.Help ? 1 : 0);   // the save came without the device's preferences: its value stands
+            PlayerPrefs.SetInt(HelpDefaultKey, 1);
+            PlayerPrefs.Save();
+            if (s == null) p.Data.Settings = Snapshot();
+            else { s.Help = Help; s.HelpDefaultOn = true; }
+        }
+
+        static bool AllHelpSeen(ProgressService p) { return HelpProgress.AllSeen(p.Data.HelpSeen, HelpTable.AllIds()); }
+
+        /// <summary>
+        /// Tests and dev tools (GameSession.InitForTests): false = the switch reads OFF until something sets it, so no help pop-up covers the screen under test (holds across
+        /// PlayerPrefs.DeleteAll). True = the shipped default (GameSession.Reset).
+        /// </summary>
+        public static void SetHelpDefaultForTests(bool on)
+        {
+            helpDefault = on;
+            if (!on) PlayerPrefs.DeleteKey(HelpKey);
+        }
+
+        /// <summary>
         /// Applies the settings of an ADOPTED cloud save to this device (a new or fresh device, or the player chose the cloud save). Never called on upload and never for a save that was
         /// only compared. A null block (an older cloud save) changes nothing.
         /// </summary>
@@ -259,13 +294,31 @@ namespace FluffyClimbers.Gameplay
                 PlayerPrefs.SetInt(TextKey, System.Array.IndexOf(TextPercents, s.TextPercent) >= 0 ? s.TextPercent : 100);
                 PlayerPrefs.SetInt(DifficultyKey, Mathf.Clamp(s.Difficulty, 0, DifficultyNames.Length - 1));
                 PlayerPrefs.SetInt(PaceGhostKey, s.PaceGhost ? 1 : 0);
-                PlayerPrefs.SetInt(HelpKey, s.Help ? 1 : 0);
+                ApplyHelpFromSave(s);
                 MusicCatalog.SetChoiceQuiet(s.MenuMusic);
                 PlayerPrefs.Save();
                 ApplyTextScale();
                 AudioManager.Refresh();
             }
             finally { applyingFromSave = false; }
+        }
+
+        /// <summary>
+        /// The Help value of an adopted block. A block from before the default-on change knows nothing about it, so its "off" is not the player's choice: this device's value stands
+        /// (switched on once if that has not happened here), and it is off when the adopted save has seen every topic. The block is brought up to date.
+        /// </summary>
+        static void ApplyHelpFromSave(SyncedSettings s)
+        {
+            if (s.HelpDefaultOn) PlayerPrefs.SetInt(HelpKey, s.Help ? 1 : 0);
+            else
+            {
+                ProgressService p = GameSession.Progress;
+                if (p != null && AllHelpSeen(p)) PlayerPrefs.SetInt(HelpKey, 0);
+                else if (PlayerPrefs.GetInt(HelpDefaultKey, 0) != 1) PlayerPrefs.SetInt(HelpKey, 1);
+                s.Help = Help;
+                s.HelpDefaultOn = true;
+            }
+            PlayerPrefs.SetInt(HelpDefaultKey, 1);
         }
 
         public static void ApplyTextScale() { UiKit.TextScale = Mathf.Clamp(TextPercent, 100, 130) / 100f; }

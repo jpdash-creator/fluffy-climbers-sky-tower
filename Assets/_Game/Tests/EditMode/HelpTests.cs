@@ -12,19 +12,33 @@ namespace FluffyClimbers.Tests
     public class HelpTests
     {
         const string HelpKey = "settings.help";
-        int oldHelp;
+        const string HelpDefaultKey = "settings.help.defaulton";
+        int? oldHelp, oldDefault;
+
+        static int? Stored(string key) { return PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null; }
+
+        static void Restore(string key, int? value)
+        {
+            if (value.HasValue) PlayerPrefs.SetInt(key, value.Value);
+            else PlayerPrefs.DeleteKey(key);
+        }
 
         [SetUp]
         public void SetUp()
         {
-            oldHelp = PlayerPrefs.GetInt(HelpKey, 0);
+            oldHelp = Stored(HelpKey);
+            oldDefault = Stored(HelpDefaultKey);
+            GameSession.Reset();
             PlayerPrefs.SetInt(HelpKey, 0);
+            PlayerPrefs.DeleteKey(HelpDefaultKey);
         }
 
         [TearDown]
         public void TearDown()
         {
-            PlayerPrefs.SetInt(HelpKey, oldHelp);
+            GameSession.Reset();
+            Restore(HelpKey, oldHelp);
+            Restore(HelpDefaultKey, oldDefault);
             PlayerPrefs.Save();
         }
 
@@ -66,7 +80,6 @@ namespace FluffyClimbers.Tests
         public void HelpShowsOnlyWhenTheSwitchIsOnAndTheTopicIsNew()
         {
             ProgressService p = NewService();
-            Assert.IsFalse(GameSettings.Help, "the switch is OFF by default");
             Assert.IsFalse(HelpState.ShouldShow(p, HelpTable.Map));
             GameSettings.Help = true;
             Assert.IsTrue(HelpState.ShouldShow(p, HelpTable.Map));
@@ -169,11 +182,136 @@ namespace FluffyClimbers.Tests
             string json = JsonConvert.SerializeObject(d);
             StringAssert.Contains("\"helpSeen\":[\"map\"]", json);
             var a = new SyncedSettings();
-            var b = new SyncedSettings { Help = true };
-            Assert.IsFalse(a.Help, "default OFF");
+            var b = new SyncedSettings { Help = false };
+            Assert.IsTrue(a.Help, "default ON");
             Assert.IsFalse(a.SameAs(b));
-            StringAssert.Contains("\"help\":true", JsonConvert.SerializeObject(b));
-            Assert.IsFalse(JsonConvert.DeserializeObject<SyncedSettings>("{\"sound\":true}").Help, "a cloud save from before the switch turns it off");
+            Assert.IsFalse(a.SameAs(new SyncedSettings { HelpDefaultOn = true }));
+            StringAssert.Contains("\"help\":false", JsonConvert.SerializeObject(b));
+            Assert.IsFalse(JsonConvert.DeserializeObject<SyncedSettings>("{\"help\":false}").HelpDefaultOn, "an older block has no marker");
+        }
+
+        // ---------------- on by default (owner 2026-12-12) ----------------
+
+        /// <summary>A save written before the change: the old default "off" in its settings, no marker.</summary>
+        static SaveData OldSave(params string[] seen)
+        {
+            var d = new SaveData { Settings = new SyncedSettings { Help = false } };
+            d.HelpSeen.AddRange(seen);
+            return d;
+        }
+
+        /// <summary>A start of the app on this save: the session, then what EnsureInit does for Help. The device's PlayerPrefs stay as they are.</summary>
+        static ProgressService Start(MemorySaveStore store)
+        {
+            int? device = Stored(HelpKey);
+            GameSession.InitForTests(store);
+            Restore(HelpKey, device);   // InitForTests forgets the stored switch; a real start does not
+            GameSettings.MigrateHelpDefault(GameSession.Progress);
+            return GameSession.Progress;
+        }
+
+        static void FreshDevice()
+        {
+            PlayerPrefs.DeleteKey(HelpKey);
+            PlayerPrefs.DeleteKey(HelpDefaultKey);
+        }
+
+        /// <summary>What AccountSync.ApplyCloud does with the Help switch.</summary>
+        static void Adopt(ProgressService p, SaveData cloud)
+        {
+            p.ReplaceData(JsonConvert.DeserializeObject<SaveData>(JsonConvert.SerializeObject(cloud)));
+            GameSettings.ApplyFromSave(p.Data.Settings);
+        }
+
+        [Test]
+        public void ANewPlayerStartsWithHelpOn()
+        {
+            FreshDevice();
+            Assert.IsTrue(GameSettings.Help, "the shipped default");
+            ProgressService p = Start(new MemorySaveStore());
+            Assert.IsTrue(GameSettings.Help);
+            Assert.IsTrue(p.Data.Settings.Help);
+            Assert.IsTrue(HelpState.ShouldShow(p, HelpTable.Map));
+        }
+
+        [Test]
+        public void TestSessionsStartWithHelpOff()
+        {
+            GameSession.InitForTests(new MemorySaveStore());
+            Assert.IsFalse(GameSettings.Help);
+            PlayerPrefs.DeleteKey(HelpKey);
+            Assert.IsFalse(GameSettings.Help, "also after the preferences are cleared");
+        }
+
+        [Test]
+        public void AnExistingPlayerIsSwitchedOnOnceAndKeepsTheMarks()
+        {
+            var store = new MemorySaveStore();
+            store.Save(OldSave(HelpTable.Map));
+            GameSession.InitForTests(store);
+            ProgressService p = GameSession.Progress;
+            int events = 0;
+            p.QuietChanged += () => events++;
+            p.Changed += () => events++;
+            GameSettings.MigrateHelpDefault(p);
+            Assert.AreEqual(0, events, "an app update alone is not a change to upload");
+            Assert.IsTrue(GameSettings.Help);
+            Assert.IsTrue(p.Data.Settings.HelpDefaultOn);
+            CollectionAssert.AreEqual(new[] { HelpTable.Map }, p.Data.HelpSeen);
+
+            GameSettings.Help = false;
+            Start(store);
+            Assert.IsFalse(GameSettings.Help, "off stays off after a reload");
+            FreshDevice();
+            Start(store);
+            Assert.IsFalse(GameSettings.Help, "the save alone carries it");
+        }
+
+        [Test]
+        public void TheSwitchStaysOffWhenEveryTopicWasSeen()
+        {
+            var store = new MemorySaveStore();
+            store.Save(OldSave(AllIds().ToArray()));
+            ProgressService p = Start(store);
+            Assert.IsFalse(GameSettings.Help);
+            Assert.AreEqual(AllIds().Count, p.Data.HelpSeen.Count);
+        }
+
+        [Test]
+        public void SwitchedOffStaysOffAcrossACloudAdopt()
+        {
+            var store = new MemorySaveStore();
+            store.Save(OldSave());
+            ProgressService p = Start(store);
+            GameSettings.Help = false;
+            SaveData cloud = JsonConvert.DeserializeObject<SaveData>(JsonConvert.SerializeObject(p.Data));
+
+            // a second device that updated on its own, then takes the cloud save
+            FreshDevice();
+            var second = new MemorySaveStore();
+            second.Save(OldSave());
+            p = Start(second);
+            Assert.IsTrue(GameSettings.Help);
+            Adopt(p, cloud);
+            Assert.IsFalse(GameSettings.Help);
+            Start(second);
+            Assert.IsFalse(GameSettings.Help);
+
+            // a cloud save written by an older app version (no marker) does not switch it on again
+            Adopt(GameSession.Progress, OldSave());
+            Assert.IsFalse(GameSettings.Help);
+            Assert.IsFalse(GameSession.Progress.Data.Settings.Help);
+        }
+
+        [Test]
+        public void AnOlderCloudSaveDoesNotSwitchANewDeviceOff()
+        {
+            FreshDevice();
+            ProgressService p = Start(new MemorySaveStore());
+            Adopt(p, OldSave());
+            Assert.IsTrue(GameSettings.Help);
+            Adopt(p, OldSave(AllIds().ToArray()));
+            Assert.IsFalse(GameSettings.Help, "nothing left to show");
         }
 
         [Test]

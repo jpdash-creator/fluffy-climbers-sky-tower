@@ -171,8 +171,8 @@ namespace FluffyClimbers.Tests
         {
             SubscriptionCatalog c = SubscriptionCatalog.BuiltIn();
             SubscriptionDef mp = c.Get("monthly_premium"), w = c.Get("weekly");
-            Assert.AreEqual("Pay once, rewards every day for 30 days", SubscriptionCatalog.IntroLine(mp));
-            Assert.AreEqual("Pay once, rewards every day for 7 days", SubscriptionCatalog.IntroLine(w));
+            Assert.AreEqual("Daily rewards. Renews monthly until cancelled", SubscriptionCatalog.IntroLine(mp));
+            Assert.AreEqual("Daily rewards. Renews weekly until cancelled", SubscriptionCatalog.IntroLine(w));
             Assert.AreEqual("Worth x4.6", SubscriptionCatalog.WorthBadge(mp));
             Assert.AreEqual("Worth x3.1", SubscriptionCatalog.WorthBadge(w));
             string info = FluffyClimbers.Gameplay.SubscriptionScreen.InfoText(mp);
@@ -195,6 +195,8 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual("monthly", ProgressService.PlanOfProduct(FluffyClimbers.Monetization.ProductCatalog.SubMonthly));
             Assert.AreEqual("monthly_premium", ProgressService.PlanOfProduct(FluffyClimbers.Monetization.ProductCatalog.SubMonthlyPremium));
             Assert.IsNull(ProgressService.PlanOfProduct("com.jdlabs.fluffyclimbers.sub.yearly"));
+            foreach (var p in FluffyClimbers.Monetization.ProductCatalog.All)
+                if (p.Kind == FluffyClimbers.Monetization.ProductKind.Subscription) Assert.LessOrEqual(p.Id.Length, 40, "Play refuses a longer subscription id: " + p.Id);
             foreach (SubscriptionDef d in SubscriptionCatalog.BuiltIn().All)
                 Assert.AreEqual(d.Id, ProgressService.PlanOfProduct(FluffyClimbers.Monetization.ProductCatalog.ForSubscription(d.Id)));
         }

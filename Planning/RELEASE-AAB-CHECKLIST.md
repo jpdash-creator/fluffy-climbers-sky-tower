@@ -47,9 +47,9 @@ These are done by the owner, not by the build:
    | Product ID | Plan | New USD price | Was |
    |---|---|---|---|
    | `com.jdlabs.fluffyclimbers.sub.weekly` | Weekly Starter | 1.99 | 1.49 |
-   | `com.jdlabs.fluffyclimbers.sub.weekly_plus` | Weekly Plus | 4.99 | 2.99 |
+   | `com.jdlabs.fluffyclimbers.sub.weekly_p` | Weekly Plus | 4.99 | 2.99 |
    | `com.jdlabs.fluffyclimbers.sub.monthly` | Monthly Standard | 6.99 | 4.99 |
-   | `com.jdlabs.fluffyclimbers.sub.monthly_premium` | Monthly Premium | 14.99 | 9.99 |
+   | `com.jdlabs.fluffyclimbers.sub.monthly_p` | Monthly Premium | 14.99 | 9.99 |
 
    The game shows the store's price at run time, so a build shipped before the console change shows the old price next to the new contents. Existing subscribers are handled by Google Play's own price-change rules (read the notice the console shows when the price is saved; not verified here).
 2. **Leaderboard service.** Redeploy the Cloud Run service from the release commit, set `simVersions` [3] in Firestore (rules version 3, Final Change 2) `config/leaderboard`, clear or roll over the open week, re-measure the entry limits (`Planning/LEADERBOARD-DEPLOY-LOG.md`, section "Pending owner steps (2026-11-22)"). The release AAB has the leaderboard ON, so do this before testers get the build.

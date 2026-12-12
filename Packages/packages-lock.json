@@ -50,6 +50,15 @@
         "com.google.firebase.app": "14.1.0"
       }
     },
+    "com.google.play.appupdate": {
+      "version": "file:../../../tools/google_play_review/com.google.play.appupdate-1.8.3.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.play.common": "1.9.2",
+        "com.google.play.core": "1.8.5"
+      }
+    },
     "com.google.play.common": {
       "version": "file:../../../tools/google_play_review/com.google.play.common-1.9.2.tgz",
       "depth": 0,

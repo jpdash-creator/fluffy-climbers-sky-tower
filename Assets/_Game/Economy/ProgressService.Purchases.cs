@@ -73,15 +73,25 @@ namespace FluffyClimbers.Economy
             return res;
         }
 
-        /// <summary>The plan id ("weekly", "weekly_plus", "monthly", "monthly_premium") for a subscription product id ("...sub.weekly_plus"), else null.</summary>
+        /// <summary>The plan id ("weekly", "weekly_plus", "monthly", "monthly_premium") for a subscription product id ("...sub.weekly_p"), else null.</summary>
         public static string PlanOfProduct(string productId)
         {
             if (productId == null) return null;
             const string marker = ".sub.";
             int at = productId.LastIndexOf(marker, StringComparison.Ordinal);
             if (at < 0) return null;
-            string plan = productId.Substring(at + marker.Length);
-            return plan == SubscriptionCatalog.Weekly || plan == SubscriptionCatalog.WeeklyPlus || plan == SubscriptionCatalog.Monthly || plan == SubscriptionCatalog.MonthlyPremium ? plan : null;
+            string suffix = productId.Substring(at + marker.Length);
+            foreach (string plan in new[] { SubscriptionCatalog.Weekly, SubscriptionCatalog.WeeklyPlus, SubscriptionCatalog.Monthly, SubscriptionCatalog.MonthlyPremium })
+                if (ProductSuffixOfPlan(plan) == suffix) return plan;
+            return null;
+        }
+
+        /// <summary>The part of a plan's store product id after "sub.": the plan id, shortened for the two plus plans (Play's 40 character limit).</summary>
+        public static string ProductSuffixOfPlan(string planId)
+        {
+            if (planId == SubscriptionCatalog.WeeklyPlus) return "weekly_p";
+            if (planId == SubscriptionCatalog.MonthlyPremium) return "monthly_p";
+            return planId;
         }
 
         /// <summary>

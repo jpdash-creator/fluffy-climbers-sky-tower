@@ -201,10 +201,10 @@ namespace FluffyClimbers.Economy
             return "Worth x" + WorthMultiple(def).ToString("0.0", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>The one line under a card title: "Pay once, rewards every day for 30 days".</summary>
+        /// <summary>The one line under a card title: "Daily rewards. Renews monthly until cancelled". The plans are auto-renewing store subscriptions, so the card must say so.</summary>
         public static string IntroLine(SubscriptionDef def)
         {
-            return "Pay once, rewards every day for " + def.Days.ToString(CultureInfo.InvariantCulture) + " days";
+            return "Daily rewards. Renews " + (def.IsMonthly ? "monthly" : "weekly") + " until cancelled";
         }
 
         /// <summary>"Worth about 3.1x" (one decimal, invariant culture).</summary>

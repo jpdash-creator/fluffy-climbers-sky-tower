@@ -8,7 +8,7 @@ Base: main = origin/main at 891b67e (v0.71.134). Nothing committed yet. ETA = ro
 | 2 | After revive (ad AND gem) land on Pause/Resume popup | Worker B | Running | ~25 min | |
 | 3 | Interstitial also on Home / Shop exit during a run, shared counter with Restart | Worker B | Running | ~25 min | Same InterstitialPolicy counter |
 | 4 | Hero sheet back (X) returns to Heroes screen, not main | Worker B | Running | ~10 min | |
-| 5a | Help system: per-screen first-visit carousel, Settings switch (default off, auto-off after all seen, Review button), seen marks in save | Worker C | Running | ~60 min | Code-built, existing icons and fonts |
+| 5a | Help system: per-screen first-visit carousel, Settings switch (default off then, on by default since 2026-12-12; auto-off after all seen, Review button), seen marks in save | Worker C | Running | ~60 min | Code-built, existing icons and fonts |
 | 5b | New OpenArt help frame | Lead | Waiting for owner OK | - | Credit ask sent before any generation |
 | 6a | Special platforms by region 1-5, duplicate check (doc only) | Worker D | Running | ~20 min | `Planning/FINAL-CHANGE-5-PLATFORMS-AND-LEVEL-TYPES.md` |
 | 6b | Six special level types listed for review (doc only) | Worker D | Running | ~20 min | same doc |

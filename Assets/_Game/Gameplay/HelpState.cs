@@ -5,7 +5,7 @@ using UnityEngine;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// First-time help rules (owner 2026-11-25), free of UI so they are unit-tested: the Help switch (<see cref="GameSettings.Help"/>, default OFF), the per-topic "seen" marks in the save
+    /// First-time help rules (owner 2026-11-25), free of UI so they are unit-tested: the Help switch (<see cref="GameSettings.Help"/>, default ON since 2026-12-12), the per-topic "seen" marks in the save
     /// (<see cref="SaveData.HelpSeen"/>) and the two rules around them: when EVERY topic has been seen the switch turns itself off, and "Show help again" forgets the marks and turns the switch on.
     /// </summary>
     public static class HelpState

@@ -14,7 +14,7 @@ namespace FluffyClimbers.Gameplay
     /// (ShopChrome: Momo scene, wood background, yellow italic ribbon "VIP") whose body is a LIST OF SECTIONS, each a header plus content (add a section by
     /// calling BuildSection in BuildSections). The first section is "Subscription": ONE card per plan, four in all (owner 2026-11-13: Weekly Starter and Weekly Plus in blue,
     /// Monthly Standard and Monthly Premium in gold; Plus and Premium carry a BEST VALUE tag under the ticket), built like the chest cards (Main Bug List 3 item 4): the (i) button top left, plan name and
-    /// "Worth x3.9" badge, the ticket on the left, the line "Pay once, rewards every day for N days" and icon chips (gems, coins, power-ups, chests, days: totals over the period) on the right, and as the last row the
+    /// "Worth x3.9" badge, the ticket on the left, the line "Daily rewards. Renews weekly/monthly until cancelled" and icon chips (gems, coins, power-ups, chests, days: totals over the period) on the right, and as the last row the
     /// PAY button with the price (an active plan shows the days left and a Claim button, or the countdown to local midnight, instead). The long text lines live in the (i) pop-up (ShowInfo). The four cards share one height
     /// and the VIP page scrolls (ShopChrome.ScrollArea end padding keeps the last button clear of the bottom bar). Purchases are TEST purchases in development builds
     /// (ShopScreen.TestPurchasesEnabled), "Not available yet" in release builds. Menu screen only.
@@ -285,7 +285,7 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>
         /// One plan, built like the chest cards (owner Main Bug List 3 item 4): the "i" button top left, the plan name and the "Worth x3.9" badge on the top row; under it the ticket on the left
-        /// (BEST VALUE under the ticket on Plus and Premium) and on the right the line "Pay once, rewards every day for N days" above icon chips (gems, coins, power-ups, chests, days: totals over the
+        /// (BEST VALUE under the ticket on Plus and Premium) and on the right the line "Daily rewards. Renews weekly/monthly until cancelled" above icon chips (gems, coins, power-ups, chests, days: totals over the
         /// whole period, <see cref="SubscriptionChips"/>); the last row holds the Pay button (or days left + Claim). The long lines are in the "i" pop-up. All heights are computed, so there is no
         /// overlap by construction and the four cards share one height; the VIP page scrolls (ShopChrome.ScrollArea end padding).
         /// </summary>

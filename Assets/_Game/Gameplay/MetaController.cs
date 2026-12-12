@@ -106,6 +106,8 @@ namespace FluffyClimbers.Gameplay
                 SizeMap();
                 mapScroll.verticalNormalizedPosition = norm;   // the window changed shape: keep looking at the same part of the map
             }
+            KeepUpdateOnTop();   // MetaController.Update.cs: forced update card
+            UpdateBack();   // MetaController.Back.cs: the phone's Back button
             UpdateHelp();   // MetaController.Help.cs: first-time help, polled four times a second
             if (momo != null && !GameSettings.ReducedMotion) momo.anchoredPosition = momoBase + new Vector2(0f, Mathf.Sin(Time.unscaledTime * 2.2f) * 22f);
         }
@@ -388,6 +390,7 @@ namespace FluffyClimbers.Gameplay
             BundleTimerButton.Attach(screen, progress, art, BundleHost(), RefreshWallet);   // timer bundle offer, bottom left (docs/26)
             MaybeShowHeroReveal();
             MaybeShowGooglePrompt();   // B1.c: the guest-only "connect Google in Settings" pop-up (never over a hero reveal)
+            MaybeRequireUpdate();   // forced update when Play has a newer version (MetaController.Update.cs)
         }
 
         // ---------------- new hero reveal (docs/21) ----------------
@@ -1460,12 +1463,13 @@ namespace FluffyClimbers.Gameplay
             OpenPopup(region.Name + " is locked", body);
             if (isNext)
             {
-                bool can = progress.Gems >= price;
-                Button b = PopupButton("Unlock for " + price + " gems", Btn(1), can ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.8f), 230f, () =>
+                // Enough gems: one tap unlocks. Too few: the same button opens the Gems page, whose Back returns to the map (owner 2026-12-12).
+                PopupButton("Unlock for " + price + " gems", Btn(1), Color.white, 230f, () =>
                 {
-                    if (progress.TrySkipToRegion(region) == SkipResult.Ok) ShowMap();
+                    SkipResult r = progress.TrySkipToRegion(region);
+                    if (r == SkipResult.Ok) ShowMap();
+                    else if (r == SkipResult.NotEnoughGems) { ClosePopup(); ShowShop(ShopScreen.TabGems); }
                 });
-                b.interactable = can;
             }
             PopupButton("Close", Btn(0), Color.white, 60f, ClosePopup);
         }
