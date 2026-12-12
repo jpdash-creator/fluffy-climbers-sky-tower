@@ -6,4 +6,5 @@ Every production release. Build files are archived privately.
 | # | Version | Version code | Build date | Status | Released on | Code commit | Notes |
 |--|--|--|--|--|--|--|--|
 | 1 | v1.0.160 | 160 | 2026-12-12 | Released | 2026-12-12 | a1b4d147 | First production release |
+| 2 | v1.1.161 | 161 | 2026-12-12 | Built, not yet submitted | - | d8b8cf23 | Back button, forced update, new subscription ids |
 <!-- releases:end -->
