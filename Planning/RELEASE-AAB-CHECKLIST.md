@@ -60,3 +60,10 @@ These are done by the owner, not by the build:
 - Firebase Analytics is OFF by the manifest flags in `Assets/Plugins/Android/FluffyPrivacyDefaults.androidlib` (`firebase_analytics_collection_deactivated`, `firebase_analytics_collection_enabled=false`, no ad-ID or SSAID collection, consent defaults denied) and the install-referrer permission is removed. Check the merged manifest of the AAB: `java -jar %BT% dump manifest --bundle=...aab` must show the flags and must NOT list `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`.
 - The Firebase Unity packages 14.1.0 (`com.google.firebase.app`, `.auth`) are local tgz files in `E:/tools/firebase_unity` (see CLAUDE.md); a build on another machine fails at package resolve until they are there.
 - Play Console: upload the mapping file and the symbols zip of every release; the Data safety form must carry the leaderboard answers (doc 49, last section).
+
+## Record every production release (owner rule 2026-12-12)
+Do this for every AAB sent to the production track, in the same session.
+1. Put the Play Store notes of the version in a text file.
+2. `python Tools/release_publish.py add --version <M.m.b> --commit <build commit> --notes <file> --note "<short>" --server-revision <Cloud Run revision>`. It copies the AAB, mapping and symbols from `E:/Unity/builds` with checksums, notes, POLICY.md and TERMS.md into `releases/v<M.m.b>/` of the PRIVATE repo `jpdash-creator/fluffy-climbers-releases` (local `E:/Code/fluffy-climbers-releases`, Git LFS), and adds the row to its `README.md` and to `RELEASES.md` here.
+3. Commit and push both repos; tag both `v<M.m.b>` (code repo: on the build commit). Never commit the build files to this public repo.
+4. When Google approves it: `python Tools/release_publish.py status --version <M.m.b> --status Released --date <YYYY-MM-DD>`, then commit and push both repos.
