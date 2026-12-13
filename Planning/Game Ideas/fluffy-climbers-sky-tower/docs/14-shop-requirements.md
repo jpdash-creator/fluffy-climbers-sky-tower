@@ -190,7 +190,7 @@ Power-up rules [CODE `PowerUpCatalog.cs`, doc 27 section 7]: 9 types are sold (F
 
 ## 10. Bundles and offers
 
-Built [doc 26 section 3, doc 27 section 9]: **1,000 generated Bundles** priced in gems (200 to 500), each worth 1.4 to 1.8 times its price (average 1.60); the Bundles page shows 6 random bundles (stable until refreshed); **Refresh** costs 100 coins or 5 gems; a **timer bundle** (30 percent off, 5 minutes, about every 45 minutes of play, never twice in a row, saved across restarts) sits in a corner button on the home screen (hidden on the world map).
+Built [doc 26 section 3, doc 27 section 9]: **1,000 generated Bundles** priced in gems (200 to 500), each worth 1.4 to 1.8 times its price (average 1.60); the Bundles page shows 6 random bundles (stable until refreshed); **Refresh** costs 100 coins or 5 gems; a **daily offer bundle** (one offer a day for 60 minutes at a random local time from 08:00 to 22:00, 30 / 40 / 50 percent off (40 / 30 / 30 percent of days), closing or buying ends it (owner 2026-12-12); never the same bundle two days in a row) sits in a corner button on the home screen (hidden on the world map).
 
 | ID | Requirement | Pri | Acceptance criteria | State |
 |---|---|---|---|---|

@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace FluffyClimbers.Tests
 {
-    /// <summary>Gem bundles (docs/26 section 3): the 2,000 bundle data, atomic buying, the paid refresh, the 6 saved offers, the timer offer and the save round trip.</summary>
+    /// <summary>Gem bundles (docs/26 section 3): the 2,000 bundle data, atomic buying, the paid refresh, the 6 saved offers, the daily offer and the save round trip.</summary>
     public class BundleTests
     {
         static string ProjectRoot { get { return Path.GetDirectoryName(Application.dataPath); } }
@@ -36,6 +36,8 @@ namespace FluffyClimbers.Tests
             var svc = new ProgressService(repo, store, 5);
             svc.Bundles = bundles ?? catalog;
             svc.BundleClock = () => now;
+            svc.BundleOfferEnabled = true;
+            svc.BundleLocalOffset = TimeSpan.Zero;   // local day = UTC day, deterministic on every machine
             return svc;
         }
 
@@ -300,7 +302,7 @@ namespace FluffyClimbers.Tests
         {
             var svc = NewService(BundleCatalog.FromDefs(new[] { CardBundle("only", 600) }));
             svc.AddGems(2000);
-            svc.TickPlayTime(60 * 60);
+            now = OfferStart(svc, 0);
             Assert.NotNull(svc.CurrentTimerOffer(now));
             int before = TotalCopies(svc);
             CharacterSpec card;
@@ -464,53 +466,55 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(BundleResult.Invalid, empty.RefreshBundleOffers());
         }
 
-        // ---- the timer offer ----
+        // ---- the daily offer (BundleSchedule) ----
 
-        int TickUntilOffer(ProgressService svc, double step, int maxSeconds)
+        /// <summary>Start of the scheduled offer <paramref name="day"/> days after T0, as UTC (the service runs with a zero local offset).</summary>
+        DateTime OfferStart(ProgressService svc, int day)
         {
-            int total = 0;
-            while (svc.CurrentTimerOffer(now) == null && total < maxSeconds)
-            {
-                svc.TickPlayTime(step);
-                total += (int)step;
-            }
-            return total;
+            return BundleSchedule.StartLocal(svc.BundleScheduleSeed, T0.Date.AddDays(day));
         }
 
         [Test]
-        public void TimerOfferAppearsAboutEvery45MinutesOfPlay()
+        public void TheOfferRunsOnceADayForSixtyMinutesAtTheScheduledTime()
         {
             ProgressService svc = NewService();
-            Assert.IsNull(svc.CurrentTimerOffer(now));
-            int played = TickUntilOffer(svc, 10, 3600);
-            Assert.That(played, Is.InRange(40 * 60, 50 * 60 + 10), "45 minutes plus or minus 5");
-            Assert.IsNotNull(svc.CurrentTimerOffer(now));
-        }
-
-        [Test]
-        public void TimerOfferLastsFiveMinutesAndIsThirtyPercentOffRoundedUp()
-        {
-            ProgressService svc = NewService();
-            TickUntilOffer(svc, 10, 3600);
-            BundleDef d = svc.CurrentTimerOffer(now);
+            DateTime start = OfferStart(svc, 0);
+            Assert.IsNull(svc.CurrentTimerOffer(start.AddSeconds(-1)));
+            BundleDef d = svc.CurrentTimerOffer(start);
             Assert.IsNotNull(d);
-            Assert.AreEqual((d.PriceGems * 70 + 99) / 100, svc.TimerOfferPrice(d));
-            Assert.AreEqual(140, svc.TimerOfferPrice(Def("p", 200, 1)));
-            Assert.AreEqual(161, svc.TimerOfferPrice(Def("p", 230, 1)), "230 x 0.7 is exactly 161");
-            Assert.AreEqual(137, svc.TimerOfferPrice(Def("p", 195, 1)), "136.5 rounds up");
-            Assert.AreEqual(300, svc.TimerOfferSecondsLeft(now));
-            Assert.IsNotNull(svc.CurrentTimerOffer(now.AddSeconds(299)));
-            Assert.AreEqual(1, svc.TimerOfferSecondsLeft(now.AddSeconds(299)));
-            Assert.IsNull(svc.CurrentTimerOffer(now.AddSeconds(300)), "ends after 5 minutes");
-            Assert.AreEqual(0, svc.TimerOfferSecondsLeft(now.AddSeconds(300)));
-            Assert.AreEqual(BundleResult.Invalid, svc.TryBuyTimerOffer(now.AddSeconds(301)));
+            Assert.AreEqual(catalog.All[BundleSchedule.BundleIndex(svc.BundleScheduleSeed, BundleSchedule.DayNumber(start), catalog.Count)].Id, d.Id);
+            Assert.AreEqual(3600, svc.TimerOfferSecondsLeft(start));
+            Assert.AreEqual(900, svc.TimerOfferSecondsLeft(start.AddMinutes(45)), "opening mid-window shows the remaining time only");
+            Assert.AreEqual(1, svc.TimerOfferSecondsLeft(start.AddSeconds(3599)));
+            Assert.IsNull(svc.CurrentTimerOffer(start.AddSeconds(3600)), "ends after 60 minutes");
+            Assert.AreEqual(0, svc.TimerOfferSecondsLeft(start.AddSeconds(3600)));
+            Assert.AreEqual(BundleResult.Invalid, svc.TryBuyTimerOffer(start.AddSeconds(3601)));
         }
 
         [Test]
-        public void BuyingTheTimerOfferPaysTheDiscountAndEndsIt()
+        public void TheOfferPriceUsesTodaysPercentRoundedUp()
         {
             ProgressService svc = NewService();
-            TickUntilOffer(svc, 10, 3600);
+            var seen = new HashSet<int>();
+            for (int day = 0; day < 60; day++)
+            {
+                now = OfferStart(svc, day);
+                int percent = svc.TimerOfferPercent(now);
+                Assert.That(percent, Is.EqualTo(30).Or.EqualTo(40).Or.EqualTo(50));
+                seen.Add(percent);
+                Assert.AreEqual((230 * (100 - percent) + 99) / 100, svc.TimerOfferPrice(Def("p", 230, 1)));
+                Assert.AreEqual((195 * (100 - percent) + 99) / 100, svc.TimerOfferPrice(Def("p", 195, 1)));
+                BundleDef d = svc.CurrentTimerOffer(now);
+                Assert.AreEqual((d.PriceGems * (100 - percent) + 99) / 100, svc.TimerOfferPrice(d));
+            }
+            Assert.AreEqual(3, seen.Count);
+        }
+
+        [Test]
+        public void BuyingTheOfferPaysTheDiscountAndEndsItForToday()
+        {
+            ProgressService svc = NewService();
+            now = OfferStart(svc, 0);
             BundleDef d = svc.CurrentTimerOffer(now);
             int price = svc.TimerOfferPrice(d);
             svc.AddGems(price - 1);
@@ -521,75 +525,100 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(BundleResult.Ok, svc.TryBuyTimerOffer(now));
             Assert.AreEqual(0, svc.Gems, "no gems back");
             Assert.AreEqual(d.Coins, svc.Coins);
-            Assert.IsNull(svc.CurrentTimerOffer(now), "one purchase per offer");
+            Assert.IsNull(svc.CurrentTimerOffer(now), "one purchase per day");
+            Assert.AreEqual(BundleSchedule.DayNumber(now), store.Load().Bundles.OfferDoneDay);
+            Assert.IsNull(NewService().CurrentTimerOffer(now.AddSeconds(5)), "saved across restarts");
+            Assert.IsNotNull(svc.CurrentTimerOffer(OfferStart(svc, 1)), "tomorrow has its own offer");
         }
 
         [Test]
-        public void NeverDuringARunAndNeverTwiceInARow()
+        public void ClosingEndsTodayAndAClockSetBackNeverReopens()
         {
             ProgressService svc = NewService();
-            for (int i = 0; i < 70; i++) svc.TickPlayTime(60, true);   // 70 minutes inside a run: the time counts, no offer starts
+            now = OfferStart(svc, 1);
+            svc.DismissTimerOffer();
             Assert.IsNull(svc.CurrentTimerOffer(now));
-            svc.TickPlayTime(1, false);
-            Assert.IsNotNull(svc.CurrentTimerOffer(now), "starts right after the run");
-
-            string last = svc.CurrentTimerOffer(now).Id;
-            for (int round = 0; round < 25; round++)
-            {
-                svc.DismissTimerOffer();
-                Assert.IsNull(svc.CurrentTimerOffer(now));
-                TickUntilOffer(svc, 30, 3600);
-                BundleDef d = svc.CurrentTimerOffer(now);
-                Assert.IsNotNull(d, "round " + round);
-                Assert.AreNotEqual(last, d.Id, "never the same bundle twice in a row");
-                last = d.Id;
-            }
+            Assert.AreEqual(BundleSchedule.DayNumber(now), svc.BundleOfferDoneDay);
+            Assert.IsNull(svc.CurrentTimerOffer(OfferStart(svc, 0)), "a day before the done day");
+            Assert.IsNull(svc.CurrentTimerOffer(now));
+            now = OfferStart(svc, 0);
+            svc.DismissTimerOffer();   // nothing runs: the done day stays
+            Assert.AreEqual(BundleSchedule.DayNumber(T0) + 1, svc.BundleOfferDoneDay);
+            Assert.IsNotNull(svc.CurrentTimerOffer(OfferStart(svc, 2)));
         }
 
         [Test]
-        public void NeverTwiceInARowEvenWithTwoBundles()
+        public void ResetAndACloudSaveDoNotReopenTheOfferOfToday()
+        {
+            ProgressService svc = NewService();
+            now = OfferStart(svc, 0);
+            svc.DismissTimerOffer();
+            int done = svc.BundleOfferDoneDay;
+            svc.ResetAll(now);
+            Assert.AreEqual(done, svc.BundleOfferDoneDay);
+            svc.ReplaceData(new SaveData());
+            Assert.AreEqual(done, svc.BundleOfferDoneDay);
+        }
+
+        [Test]
+        public void NeverTheSameBundleTwoDaysInARowEvenWithTwoBundles()
         {
             var defs = new List<BundleDef> { Def("x", 200, 5000, Pw("pw_safety_net", 1)), Def("y", 210, 5000, Pw("pw_shield", 1)) };
             ProgressService svc = NewService(BundleCatalog.FromDefs(defs));
             string last = null;
-            for (int round = 0; round < 12; round++)
+            for (int day = 0; day < 12; day++)
             {
-                TickUntilOffer(svc, 30, 3600);
-                BundleDef d = svc.CurrentTimerOffer(now);
+                BundleDef d = svc.CurrentTimerOffer(OfferStart(svc, day));
                 Assert.IsNotNull(d);
-                if (last != null) Assert.AreNotEqual(last, d.Id);
+                Assert.AreNotEqual(last, d.Id);
                 last = d.Id;
-                svc.DismissTimerOffer();
             }
         }
 
         [Test]
-        public void ExpiredOfferIsReplacedAfterTheNextGap()
+        public void TheSeedIsSavedBeforeUseAndTheOfferSurvivesARestart()
         {
             ProgressService svc = NewService();
-            TickUntilOffer(svc, 10, 3600);
-            string first = svc.CurrentTimerOffer(now).Id;
-            now = now.AddMinutes(6);   // wall clock passes the expiry
-            Assert.IsNull(svc.CurrentTimerOffer(now));
-            svc.TickPlayTime(1);        // clears the stale offer
-            Assert.IsNull(svc.CurrentTimerOffer(now));
-            int played = TickUntilOffer(svc, 10, 3600);
-            Assert.That(played, Is.InRange(35 * 60, 51 * 60));
-            Assert.AreNotEqual(first, svc.CurrentTimerOffer(now).Id);
+            int seed = svc.BundleScheduleSeed;
+            Assert.AreNotEqual(0, seed);
+            Assert.AreEqual(seed, store.Load().Bundles.Seed);
+            now = OfferStart(svc, 0);
+            string id = svc.CurrentTimerOffer(now).Id;
+            now = now.AddSeconds(100);
+            ProgressService restarted = NewService();
+            Assert.AreEqual(id, restarted.CurrentTimerOffer(now).Id);
+            Assert.AreEqual(3500, restarted.TimerOfferSecondsLeft(now));
         }
 
         [Test]
-        public void TimerStateSurvivesARestart()
+        public void TheWindowFollowsTheLocalTime()
         {
             ProgressService svc = NewService();
-            TickUntilOffer(svc, 10, 3600);
-            string id = svc.CurrentTimerOffer(now).Id;
-            now = now.AddSeconds(100);
-            var restarted = new ProgressService(repo, store, 5) { Bundles = catalog, BundleClock = () => now };
-            BundleDef d = restarted.CurrentTimerOffer(now);
-            Assert.IsNotNull(d);
-            Assert.AreEqual(id, d.Id);
-            Assert.AreEqual(200, restarted.TimerOfferSecondsLeft(now));
+            svc.BundleLocalOffset = TimeSpan.FromMinutes(330);
+            DateTime startUtc = OfferStart(svc, 0) - TimeSpan.FromMinutes(330);
+            Assert.AreEqual(3600, svc.TimerOfferSecondsLeft(startUtc));
+            Assert.IsNull(svc.CurrentTimerOffer(startUtc.AddSeconds(-1)));
+        }
+
+        [Test]
+        public void NoOfferWhenSwitchedOff()
+        {
+            ProgressService svc = NewService();
+            DateTime start = OfferStart(svc, 0);
+            svc.BundleOfferEnabled = false;
+            Assert.IsNull(svc.CurrentTimerOffer(start));
+            Assert.AreEqual(0, svc.TimerOfferSecondsLeft(start));
+        }
+
+        [Test]
+        public void TheOldPlayTimeFieldsInASaveAreIgnored()
+        {
+            SaveData old = JsonConvert.DeserializeObject<SaveData>("{\"version\":2,\"bundles\":{\"seed\":7,\"timerStarted\":true,\"timerNextSec\":3.5,\"timerOffer\":\"bnd_0001\","
+                + "\"timerExpiry\":5,\"timerLast\":\"bnd_0002\",\"timerCount\":2,\"cardDraws\":4,\"heroBuys\":3}}");
+            Assert.AreEqual(7, old.Bundles.Seed);
+            Assert.AreEqual(4, old.Bundles.CardDraws);
+            Assert.AreEqual(3, old.Bundles.HeroBuys);
+            Assert.AreEqual(0, old.Bundles.OfferDoneDay);
         }
 
         [Test]
@@ -599,12 +628,10 @@ namespace FluffyClimbers.Tests
             svc.AddGems(100);
             svc.CurrentBundleOffers();
             svc.RefreshBundleOffers();
-            svc.TickPlayTime(120);
             SaveData loaded = store.Load();
             Assert.AreEqual(6, loaded.Bundles.Offers.Count);
             Assert.AreEqual(2, loaded.Bundles.Draws);
             Assert.AreNotEqual(0, loaded.Bundles.Seed);
-            Assert.IsTrue(loaded.Bundles.TimerStarted);
             // an old save without the field loads with an empty state
             SaveData old = JsonConvert.DeserializeObject<SaveData>("{\"version\":2,\"coins\":5}");
             Assert.IsNotNull(old.Bundles);
@@ -626,5 +653,13 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, svc.Data.Bundles.Offers.Count);
             Assert.AreEqual(6, svc.CurrentBundleOffers().Count);
         }
+    }
+
+    /// <summary>Other edit mode tests never see the wall-clock daily bundle offer (BundleTests switches it on for its own services).</summary>
+    [SetUpFixture]
+    public class NoDailyBundleOfferInEditModeTests
+    {
+        [OneTimeSetUp] public void Off() { ProgressService.BundleOffersOffByDefault = true; }
+        [OneTimeTearDown] public void Back() { ProgressService.BundleOffersOffByDefault = false; }
     }
 }

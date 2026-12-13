@@ -391,6 +391,7 @@ namespace FluffyClimbers.Gameplay
             MaybeShowHeroReveal();
             MaybeShowGooglePrompt();   // B1.c: the guest-only "connect Google in Settings" pop-up (never over a hero reveal)
             MaybeRequireUpdate();   // forced update when Play has a newer version (MetaController.Update.cs)
+            MaybeAskNotifications();   // Android 13+ permission asks, only when nothing else is open (MetaController.Notifications.cs)
         }
 
         // ---------------- new hero reveal (docs/21) ----------------

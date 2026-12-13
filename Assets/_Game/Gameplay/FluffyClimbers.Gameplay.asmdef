@@ -11,7 +11,8 @@
     "UnityEngine.UI",
     "Google.Play.Review",
     "Google.Play.AppUpdate",
-    "Google.Play.Common"
+    "Google.Play.Common",
+    "Unity.Notifications.Android"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

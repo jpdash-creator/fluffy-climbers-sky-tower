@@ -154,6 +154,7 @@ namespace FluffyClimbers.Economy
             EnsurePowerUpFields();
             EnsureChestFields();
             ApplyLedger(kept);
+            if (!wipePurchases && old.Bundles != null) Data.Bundles.OfferDoneDay = old.Bundles.OfferDoneDay;   // a reset never reopens today's bundle offer
             if (!wipePurchases) RestoreFromRecords(nowUtc);   // a subscription that still runs is a purchase too (instant gems are in the ledger already, restore never pays them twice)
             Commit();
         }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fluffy Climbers notification icons only (res/, made by Tools/art_pipeline/make_notification_icons.py). The permissions and receivers come from com.unity.mobile.notifications. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.jdlabs.fluffyclimbers.notificationicons"
+    android:versionCode="1"
+    android:versionName="1.0" />

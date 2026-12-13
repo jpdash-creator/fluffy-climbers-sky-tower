@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Terms of Use
 
-Last updated: 2026-12-10
+Last updated: 2026-12-12
 
 > **In short**
 >
@@ -67,6 +67,7 @@ We grant you a personal, limited, non-exclusive, non-transferable, non-sublicens
 - Your Google account, Google Play Games and Google Play are governed by Google's terms, including the [Google Play Terms of Service](https://play.google.com/about/play-terms/) and the [Google Play Games Services terms](https://developers.google.com/games/services/terms). You are responsible for keeping your Google account and your device secure and for everything that happens through them. Do not use another person's account or let another person use yours to play the Game.
 - One person per linked account. We may rely on the Google Play Games player id to link, compare and replace saves as described in section 11.
 - The Game needs a compatible device and, for ads, purchases, cloud save and leaderboards, an internet connection. You are responsible for your device, operating system, connection and any data charges.
+- The Game can show optional reminders (notifications) about gifts, tasks, offers and coming back to play. They are planned on your device, you may refuse them, and you can turn them off at any time in the Game's Settings or in your device settings. A reminder may arrive late or not at all; offers and rewards are those shown in the Game.
 
 ## 5. Virtual items, currency and random rewards
 

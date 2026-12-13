@@ -70,3 +70,6 @@
 
 # Google Play In-App Review (Quick Fixes 3): the Unity plugin reaches these classes by name
 -keep class com.google.android.play.core.** { *; }
+
+# ---- Local notifications (com.unity.mobile.notifications 2.5): reached from C# by name, and its receivers are restarted by Android. The package ships rules too; belt and braces ----
+-keep class com.unity.androidnotifications.** { *; }

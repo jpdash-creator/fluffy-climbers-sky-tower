@@ -518,7 +518,7 @@ namespace FluffyClimbers.Tests
             GameSettings.ShowDevRowsForTests = true;
             AccountScenario("guest");
             var holder = new RenderTexture[1];
-            string[] names = { "SoundToggle", "MusicToggle", "HapticsToggle", "Reduced motionToggle", "Left-handedToggle", "Pace ghostToggle", "TextsizeButton", "Google", "SaveProgress", "Reset", "RestorePurchases", "PrivacyPolicy", "TermsOfUse", "Admin" };
+            string[] names = { "SoundToggle", "MusicToggle", "HapticsToggle", "Reduced motionToggle", "Left-handedToggle", "Pace ghostToggle", "TextsizeButton", "Google", "SaveProgress", "NotificationsToggle", "Reset", "RestorePurchases", "PrivacyPolicy", "TermsOfUse", "Admin" };
             foreach (Aspect a in Aspects)
             {
                 UiKit.SafeAreaNormalized = () => FullSafe;
@@ -3080,13 +3080,17 @@ namespace FluffyClimbers.Tests
                 if (b.gameObject.activeInHierarchy && b.name.StartsWith(name)) { b.onClick.Invoke(); return; }
         }
 
-        /// <summary>Clean wallet with a running timer offer (the play-time counter is ticked past the longest gap).</summary>
+        /// <summary>Clean wallet with a running daily offer: the clock stands one minute after today's scheduled start.</summary>
         static void TimerOfferState()
         {
             DropBundlesCanvas();
             MetaUiActive(true);
-            GameSession.Progress.ResetAll();
-            for (int i = 0; i < 70 && GameSession.Progress.CurrentTimerOffer(System.DateTime.UtcNow) == null; i++) GameSession.Progress.TickPlayTime(60);
+            ProgressService p = GameSession.Progress;
+            p.ResetAll();
+            p.BundleOfferEnabled = true;
+            p.BundleLocalOffset = System.TimeSpan.Zero;
+            System.DateTime at = BundleSchedule.StartLocal(p.BundleScheduleSeed, System.DateTime.UtcNow.Date).AddMinutes(1);
+            p.BundleClock = () => at;
         }
 
         [UnityTest]

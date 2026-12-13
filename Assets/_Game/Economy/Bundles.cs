@@ -188,7 +188,7 @@ namespace FluffyClimbers.Economy
         Invalid
     }
 
-    /// <summary>Saved bundle state (SaveData.Bundles): the current offer set, the draw counter and the timer offer. Plain data.</summary>
+    /// <summary>Saved bundle state (SaveData.Bundles): the current offer set, the draw counter and the day the daily offer was last used. Plain data (the fields of the older play-time timer in a save are ignored).</summary>
     public sealed class BundleSaveData
     {
         /// <summary>Ids of the 6 bundles on the Bundles page (stable until refreshed).</summary>
@@ -197,17 +197,8 @@ namespace FluffyClimbers.Economy
         [JsonProperty("seed")] public int Seed;
         /// <summary>Draws of an offer set so far (first set and each refresh).</summary>
         [JsonProperty("draws")] public int Draws;
-        [JsonProperty("timerStarted")] public bool TimerStarted;
-        /// <summary>Play seconds until the next timer offer.</summary>
-        [JsonProperty("timerNextSec")] public double TimerNextSec;
-        /// <summary>Id of the timer offer being shown, "" when none.</summary>
-        [JsonProperty("timerOffer")] public string TimerOfferId = "";
-        /// <summary>UTC ticks at which the timer offer ends, 0 when none.</summary>
-        [JsonProperty("timerExpiry")] public long TimerExpiryTicks;
-        /// <summary>The previous timer offer: the next one is never the same bundle.</summary>
-        [JsonProperty("timerLast")] public string TimerLastId = "";
-        /// <summary>Timer offers made so far (seeds the next ones).</summary>
-        [JsonProperty("timerCount")] public int TimerOffers;
+        /// <summary>Day number (<see cref="BundleSchedule.DayNumber"/>) of the last daily offer that was bought or closed, 0 = none. It only grows.</summary>
+        [JsonProperty("offerDoneDay")] public int OfferDoneDay;
         /// <summary>Pool version the saved offers belong to (see <see cref="BundleCatalog.PoolVersion"/>); 0 in older saves.</summary>
         [JsonProperty("poolVer")] public int PoolVersion;
         /// <summary>Hidden hero cards drawn so far (with Seed it makes every card draw repeatable and different).</summary>

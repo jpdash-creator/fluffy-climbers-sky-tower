@@ -390,7 +390,7 @@ Every plan must be worth 3.0 to 6.0 (`SubscriptionCatalog.WorthMin/WorthMax`, `S
 
 - 1,000 generated bundles (`Content/economy/bundles.json`, `Tools/content_cli/gen_bundles.py`), each priced in **gems** (200 to 500, steps of 10). Contents: coins (at least 1,000) + 1 to 4 distinct power-up types (1 to 10 each) + gems back; a character field exists, none used.
 - Value at list rates must be 1.4 to 1.8 times the price (measured: min 1.41, average 1.60, max 1.79).
-- The Bundles page shows 6 random bundles (stable until refreshed); **Refresh** costs 100 coins or 5 gems. A **timer bundle** (30 percent off, rounded up) appears in a corner button for 5 minutes about every 45 minutes of play, never twice in a row.
+- The Bundles page shows 6 random bundles (stable until refreshed); **Refresh** costs 100 coins or 5 gems. A **daily offer bundle** (price rounded up) appears in a corner button: one offer a day for 60 minutes at a random local time from 08:00 to 22:00, 30 / 40 / 50 percent off (40 / 30 / 30 percent of days), closing or buying ends it (owner 2026-12-12); never the same bundle two days in a row.
 - No starter pack, daily deal or money bundle exists in code (docs 22 point 7 describes a future $0.99 starter: 100 gems + 2,000 coins).
 
 ### 9.2 Tier averages (computed from the shipped file)

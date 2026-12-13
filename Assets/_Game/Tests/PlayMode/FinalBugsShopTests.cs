@@ -1017,12 +1017,16 @@ namespace FluffyClimbers.Tests
 
         IEnumerator BundleTimer()
         {
-            DateTime now = DateTime.UtcNow;
+            P.BundleOfferEnabled = true;
+            P.BundleLocalOffset = TimeSpan.Zero;
+            int seed = P.BundleScheduleSeed;
+            DateTime today = DateTime.UtcNow.Date;
+            int day = 0;
+            DateTime now = BundleSchedule.StartLocal(seed, today).AddSeconds(1);
             P.BundleClock = () => now;
-            Func<IEnumerator> start = () => StartOffer();
-            yield return start();
+            Action nextOffer = () => { day++; now = BundleSchedule.StartLocal(seed, today.AddDays(day)).AddSeconds(1); };   // one offer a day: the next one is tomorrow's
             BundleDef def = P.CurrentTimerOffer(now);
-            if (def == null) { Check(false, "no timer offer after two hours of play time"); yield break; }
+            if (def == null) { Check(false, "no daily offer at its scheduled time"); yield break; }
             meta.ShowMenu();
             yield return Seconds(1.2f);
             yield return Snap("timer_home");
@@ -1032,10 +1036,13 @@ namespace FluffyClimbers.Tests
             meta.ShowMenu();
             yield return Seconds(1.2f);
             int price = P.TimerOfferPrice(def);
-            Eq((def.PriceGems * 70 + 99) / 100, price, "timer price is 30 percent off");
+            int percent = P.TimerOfferPercent(now);
+            Eq((def.PriceGems * (100 - percent) + 99) / 100, price, "offer price is today's percent off");
+            Check(TextOf(FindT("BundleTimer")).Contains(percent + "%"), "the button shows today's percent: " + TextOf(FindT("BundleTimer")));
 
             SetWallet(0, price - 1);
             yield return TapIn("BundleOffer", FindT("BundleTimer"), "timer button");
+            PopupSays(percent + "% OFF!", "offer popup title");
             yield return Snap("timer_popup");
             yield return TapIn("BundleInfo", Popup(), "timer (i)");
             yield return Snap("timer_info");
@@ -1059,7 +1066,7 @@ namespace FluffyClimbers.Tests
             yield return Seconds(1.2f);
             Check(Btn("BundleOffer") == null, "the timer button is gone after the purchase");
 
-            yield return start();
+            nextOffer();
             Check(P.CurrentTimerOffer(now) != null && P.CurrentTimerOffer(now).Id != def.Id, "the next offer is a different bundle");
             meta.ShowMenu();
             yield return Seconds(1.2f);
@@ -1069,13 +1076,22 @@ namespace FluffyClimbers.Tests
             Unchanged(w, "Hide offer");
             Check(P.CurrentTimerOffer(now) == null, "Hide offer ends it");
 
-            yield return start();
+            nextOffer();
+            meta.ShowMenu();
+            yield return Seconds(1.2f);
+            w = Now();
+            yield return TapIn("BundleOffer", FindT("BundleTimer"), "offer to close with the X");
+            yield return Tap(Btn("CloseX", Popup()), "popup X");
+            Unchanged(w, "popup X");
+            Check(P.CurrentTimerOffer(now) == null, "the X ends today's offer");
+
+            nextOffer();
             meta.ShowMenu();
             yield return Seconds(1.2f);
             SetWallet(0, 5000);
             w = Now();
-            yield return TapIn("BundleOffer", FindT("BundleTimer"), "third offer");
-            now = now.AddSeconds(ProgressService.BundleTimerWindowSec + 1);
+            yield return TapIn("BundleOffer", FindT("BundleTimer"), "offer left open past its end");
+            now = now.AddSeconds(BundleSchedule.DurationMinutes * 60 + 1);
             yield return Seconds(1.5f);
             yield return Snap("timer_expired_popup_open");
             yield return Tap(BtnStarting("Buy for", Popup()), "buy an expired offer");
@@ -1084,14 +1100,18 @@ namespace FluffyClimbers.Tests
             yield return Snap("timer_offer_ended");
             yield return CloseAnyPopup();
             Check(Btn("BundleOffer") == null, "the timer button hides when the offer expires");
-        }
 
-        IEnumerator StartOffer()
-        {
-            P.TickPlayTime(1);
-            P.TickPlayTime(3600);
-            P.TickPlayTime(3600);
-            yield return null;
+            nextOffer();
+            meta.ShowMenu();
+            yield return Seconds(1.2f);
+            yield return TapIn("BundleOffer", FindT("BundleTimer"), "offer left open until the next day");
+            nextOffer();
+            yield return Seconds(1.5f);
+            yield return Tap(BtnStarting("Buy for", Popup()), "buy from yesterday's popup");
+            Unchanged(w, "yesterday's popup");
+            PopupSays("Offer ended", "yesterday's popup");
+            Check(P.CurrentTimerOffer(now) != null, "today's offer is untouched");
+            yield return CloseAnyPopup();
         }
 
         IEnumerator RemoveAds()
@@ -1783,5 +1803,13 @@ namespace FluffyClimbers.Tests
             Delta(w, run.LastReward.TotalCoins, 0, 0, 0, "x2 with ads removed");
             Eq(0, ads.ShowCount, "no ad shown");
         }
+    }
+
+    /// <summary>Play mode tests never see the wall-clock daily bundle offer unless a test switches it on (menu layouts must not depend on the time of day).</summary>
+    [SetUpFixture]
+    public class NoDailyBundleOfferInPlayModeTests
+    {
+        [OneTimeSetUp] public void Off() { ProgressService.BundleOffersOffByDefault = true; }
+        [OneTimeTearDown] public void Back() { ProgressService.BundleOffersOffByDefault = false; }
     }
 }

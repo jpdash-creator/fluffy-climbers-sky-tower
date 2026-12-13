@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace FluffyClimbers.Economy
 {
     /// <summary>
-    /// Gem bundles (docs/26 section 3): the saved set of 6 offers, buying, the paid refresh, and the timer offer (30 percent off for 5 minutes,
-    /// about every 45 minutes of play, never twice in a row, never during a run). Every public change saves once. All draws are repeatable:
-    /// they come from the stored seed and counters, never from UnityEngine.Random.
+    /// Gem bundles (docs/26 section 3): the saved set of 6 offers, buying, the paid refresh, and the one daily offer (<see cref="BundleSchedule"/>:
+    /// 60 minutes, 30 / 40 / 50 percent off, owner 2026-12-12; shown in the menus only). Every public change saves once. All draws are repeatable:
+    /// they come from the stored seed and counters (the daily offer also from the local date), never from UnityEngine.Random.
     /// </summary>
     public sealed partial class ProgressService
     {
@@ -14,16 +14,9 @@ namespace FluffyClimbers.Economy
         public const int BundleRefreshGems = 25;   // owner 2026-11-26 (Final Bugs 1): gems only, no coin option
         /// <summary>Gems cost above which the page asks the player to confirm (docs/26: confirm above 50 gems).</summary>
         public const int BundleConfirmAboveGems = 50;
-        public const int BundleTimerPercentOff = 30;
-        public const int BundleTimerWindowSec = 5 * 60;
-        /// <summary>Average play time between timer offers; each gap varies by plus or minus 5 minutes.</summary>
-        public const int BundleTimerIntervalSec = 45 * 60;
-        const int BundleTimerJitterSec = 5 * 60;
-        const double BundleSaveEverySec = 30.0;
 
         BundleCatalog bundleCatalog;
         Func<DateTime> bundleClock;
-        double bundleUnsavedSec;
 
         static readonly Func<DateTime> SystemUtcNow = () => DateTime.UtcNow;
 
@@ -34,7 +27,7 @@ namespace FluffyClimbers.Economy
             set { bundleCatalog = value; }
         }
 
-        /// <summary>Clock used when a call has no explicit time (TickPlayTime, the draw seed). UTC. Tests inject a fixed one.</summary>
+        /// <summary>Clock used when a call has no explicit time (the daily offer, the draw seed). UTC. Tests inject a fixed one.</summary>
         public Func<DateTime> BundleClock
         {
             get { return bundleClock ?? SystemUtcNow; }
@@ -49,15 +42,11 @@ namespace FluffyClimbers.Economy
                 if (Data.Bundles == null) Data.Bundles = new BundleSaveData();
                 BundleSaveData b = Data.Bundles;
                 if (b.Offers == null) b.Offers = new List<string>();
-                if (b.TimerOfferId == null) b.TimerOfferId = "";
-                if (b.TimerLastId == null) b.TimerLastId = "";
                 if (b.PoolVersion != BundleCatalog.PoolVersion)
                 {
-                    // an older pool (before the 200 to 600 gem bundles): its offers and timer offer are dropped once, so they are drawn again from the new pool
+                    // an older pool (before the 200 to 600 gem bundles): its offers are dropped once, so they are drawn again from the new pool
                     b.PoolVersion = BundleCatalog.PoolVersion;
                     b.Offers.Clear();
-                    b.TimerOfferId = "";
-                    b.TimerExpiryTicks = 0;
                 }
                 return b;
             }
@@ -165,20 +154,20 @@ namespace FluffyClimbers.Economy
         public BundleResult TryBuyBundle(BundleDef def)
         {
             CharacterSpec card;
-            return BuyBundleCore(def, BundlePrice(def), false, out card);
+            return BuyBundleCore(def, BundlePrice(def), 0, out card);
         }
 
         /// <summary>Same, and tells which hidden hero card was drawn and added (1 copy through <c>AddCopies</c>). Null when the bundle has no card or no card hero exists.</summary>
         public BundleResult TryBuyBundle(BundleDef def, out CharacterSpec card)
         {
-            return BuyBundleCore(def, BundlePrice(def), false, out card);
+            return BuyBundleCore(def, BundlePrice(def), 0, out card);
         }
 
         public BundleResult TryBuyBundle(string bundleId)
         {
             CharacterSpec card;
             BundleDef def = Bundles.Get(bundleId);
-            return BuyBundleCore(def, def != null ? def.PriceGems : 0, false, out card);
+            return BuyBundleCore(def, def != null ? def.PriceGems : 0, 0, out card);
         }
 
         /// <summary>
@@ -217,7 +206,7 @@ namespace FluffyClimbers.Economy
             return BundleCards.Pool(rarity, CharacterDefs.All, IsBundleRegionOpen);
         }
 
-        BundleResult BuyBundleCore(BundleDef def, int price, bool clearTimerOffer, out CharacterSpec card)
+        BundleResult BuyBundleCore(BundleDef def, int price, int offerDay, out CharacterSpec card)
         {
             card = null;
             if (def == null) return BundleResult.Invalid;
@@ -236,40 +225,103 @@ namespace FluffyClimbers.Economy
                 LedgerAddPowerUp(p.Id, p.Count);
             }
             if (def.HiddenCard) card = DrawBundleCard(BundleState);
-            if (clearTimerOffer) ClearTimerOffer(BundleState);
+            if (offerDay > 0) MarkOfferDone(BundleState, offerDay);
             if (card != null) AddBoughtCopy(card.Id);   // like AddCopies (it saves); it saves, and that one save also holds everything above
             else Commit();
             return BundleResult.Ok;
         }
 
-        // ---- timer offer ----
+        // ---- the daily offer (owner 2026-12-12) ----
 
-        /// <summary>Price of a bundle while it is the timer offer: 30 percent off, rounded up to whole gems.</summary>
+        /// <summary>
+        /// Test switch: when true, services that were not told otherwise (<see cref="BundleOfferEnabled"/>) never run the daily offer, so a menu or layout test
+        /// does not depend on the time of day. The game leaves it false.
+        /// </summary>
+        public static bool BundleOffersOffByDefault;
+
+        bool? bundleOfferEnabled;
+
+        /// <summary>False = no daily offer on this service. Defaults to the opposite of <see cref="BundleOffersOffByDefault"/>.</summary>
+        public bool BundleOfferEnabled
+        {
+            get { return bundleOfferEnabled ?? !BundleOffersOffByDefault; }
+            set { bundleOfferEnabled = value; }
+        }
+
+        /// <summary>Local time zone offset of the daily offer. Null = the device's zone; tests set it to make days deterministic.</summary>
+        public TimeSpan? BundleLocalOffset;
+
+        DateTime BundleLocal(DateTime nowUtc)
+        {
+            DateTime utc = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+            return utc + (BundleLocalOffset ?? TimeZoneInfo.Local.GetUtcOffset(utc));
+        }
+
+        /// <summary>The per-account seed of <see cref="BundleSchedule"/>: created on first use and saved before anything is derived from it.</summary>
+        public int BundleScheduleSeed
+        {
+            get
+            {
+                BundleSaveData b = BundleState;
+                if (b.Seed == 0)
+                {
+                    EnsureBundleSeed(b);
+                    CommitQuiet();
+                }
+                return b.Seed;
+            }
+        }
+
+        /// <summary>Day number (<see cref="BundleSchedule.DayNumber"/>) of the last daily offer that was bought or closed, 0 = none. Never goes back.</summary>
+        public int BundleOfferDoneDay { get { return BundleState.OfferDoneDay; } }
+
+        /// <summary>Today's discount in percent (30, 40 or 50), whether or not the offer is running now.</summary>
+        public int TimerOfferPercent(DateTime nowUtc)
+        {
+            return BundleSchedule.PercentOff(BundleScheduleSeed, BundleSchedule.DayNumber(BundleLocal(nowUtc)));
+        }
+
+        /// <summary>Price of a bundle as today's offer: today's percent off (by <see cref="BundleClock"/>), rounded up to whole gems.</summary>
         public int TimerOfferPrice(BundleDef def)
         {
+            return TimerOfferPrice(def, BundleClock());
+        }
+
+        /// <summary>Same with an explicit time.</summary>
+        public int TimerOfferPrice(BundleDef def, DateTime nowUtc)
+        {
             if (def == null) return 0;
-            long p = ((long)def.PriceGems * (100 - BundleTimerPercentOff) + 99) / 100;
+            long p = ((long)def.PriceGems * (100 - TimerOfferPercent(nowUtc)) + 99) / 100;
             return (int)Math.Max(1, p);
         }
 
-        /// <summary>The running timer offer, or null when there is none or it ended (<paramref name="nowUtc"/> is the injectable clock).</summary>
+        /// <summary>The running daily offer, or null outside its window or when it was bought or closed (<paramref name="nowUtc"/> is the injectable clock).</summary>
         public BundleDef CurrentTimerOffer(DateTime nowUtc)
         {
-            BundleSaveData b = BundleState;
-            if (b.TimerOfferId.Length == 0 || nowUtc.Ticks >= b.TimerExpiryTicks) return null;
-            return Bundles.Get(b.TimerOfferId);
+            if (!BundleOfferEnabled) return null;
+            int count = Bundles.Count;
+            if (count == 0) return null;
+            DateTime local = BundleLocal(nowUtc);
+            int day = BundleSchedule.DayNumber(local);
+            if (day <= BundleState.OfferDoneDay) return null;   // done today; a clock set backwards never reopens an earlier day
+            int seed = BundleScheduleSeed;
+            if (BundleSchedule.SecondsLeft(seed, local) <= 0) return null;
+            return Bundles.All[BundleSchedule.BundleIndex(seed, day, count)];
         }
 
-        /// <summary>Whole seconds left of the timer offer (rounded up), 0 when there is none.</summary>
+        /// <summary>Day number of the running offer, 0 when none runs. A popup keeps it so that it never acts on another day's offer.</summary>
+        public int TimerOfferDay(DateTime nowUtc)
+        {
+            return CurrentTimerOffer(nowUtc) != null ? BundleSchedule.DayNumber(BundleLocal(nowUtc)) : 0;
+        }
+
+        /// <summary>Whole seconds left of the running offer (rounded up), 0 when there is none.</summary>
         public int TimerOfferSecondsLeft(DateTime nowUtc)
         {
-            BundleSaveData b = BundleState;
-            if (b.TimerOfferId.Length == 0 || nowUtc.Ticks >= b.TimerExpiryTicks) return 0;
-            long ticks = b.TimerExpiryTicks - nowUtc.Ticks;
-            return (int)((ticks + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond);
+            return CurrentTimerOffer(nowUtc) != null ? BundleSchedule.SecondsLeft(BundleScheduleSeed, BundleLocal(nowUtc)) : 0;
         }
 
-        /// <summary>Buys the running timer offer at the discounted price. Atomic like <see cref="TryBuyBundle(BundleDef)"/>; the offer ends with the purchase.</summary>
+        /// <summary>Buys the running offer at the discounted price. Atomic like <see cref="TryBuyBundle(BundleDef)"/>; today's offer ends with the purchase.</summary>
         public BundleResult TryBuyTimerOffer(DateTime nowUtc)
         {
             CharacterSpec card;
@@ -282,91 +334,21 @@ namespace FluffyClimbers.Economy
             card = null;
             BundleDef def = CurrentTimerOffer(nowUtc);
             if (def == null) return BundleResult.Invalid;
-            return BuyBundleCore(def, TimerOfferPrice(def), true, out card);
+            return BuyBundleCore(def, TimerOfferPrice(def, nowUtc), TimerOfferDay(nowUtc), out card);
         }
 
-        /// <summary>The player closed the timer offer (X). It ends; the next one comes after the normal gap and is a different bundle.</summary>
+        /// <summary>The player closed the running offer: it is over for today.</summary>
         public void DismissTimerOffer()
         {
-            BundleSaveData b = BundleState;
-            if (b.TimerOfferId.Length == 0) return;
-            ClearTimerOffer(b);
+            int day = TimerOfferDay(BundleClock());
+            if (day == 0) return;
+            MarkOfferDone(BundleState, day);
             Commit();
         }
 
-        static void ClearTimerOffer(BundleSaveData b)
+        static void MarkOfferDone(BundleSaveData b, int day)
         {
-            b.TimerOfferId = "";
-            b.TimerExpiryTicks = 0;
-        }
-
-        /// <summary>
-        /// Counts play time toward the next timer offer. Call about once a second while the app is in the foreground; pass inRun = true while a run is
-        /// active: the time still counts but an offer never starts during a run (it starts on the first call after it). Saves when an offer starts or
-        /// ends and otherwise every 30 seconds of play, so a restart loses at most half a minute.
-        /// </summary>
-        public void TickPlayTime(double seconds, bool inRun = false)
-        {
-            if (!(seconds > 0.0)) return;
-            if (seconds > 3600.0) seconds = 3600.0;
-            BundleSaveData b = BundleState;
-            DateTime now = BundleClock();
-            bool changed = false;
-            if (b.TimerOfferId.Length > 0 && now.Ticks >= b.TimerExpiryTicks) { ClearTimerOffer(b); changed = true; }
-            if (!b.TimerStarted)
-            {
-                EnsureBundleSeed(b);
-                b.TimerStarted = true;
-                b.TimerNextSec = NextTimerGapSec(b);
-                changed = true;
-            }
-            b.TimerNextSec -= seconds;
-            if (b.TimerNextSec <= 0.0 && !inRun && b.TimerOfferId.Length == 0 && Bundles.Count > 0)
-            {
-                StartTimerOffer(b, now);
-                changed = true;
-            }
-            if (changed)
-            {
-                bundleUnsavedSec = 0.0;
-                Commit();
-            }
-            else if (!inRun)   // no file write during a run; the next menu tick saves
-            {
-                bundleUnsavedSec += seconds;
-                if (bundleUnsavedSec >= BundleSaveEverySec)
-                {
-                    bundleUnsavedSec = 0.0;
-                    CommitQuiet();
-                }
-            }
-        }
-
-        double NextTimerGapSec(BundleSaveData b)
-        {
-            ulong r = BundleMix(((ulong)(uint)b.Seed << 32) ^ (ulong)(uint)b.TimerOffers ^ 0x7131713UL);
-            return BundleTimerIntervalSec - BundleTimerJitterSec + (double)(r % (2UL * BundleTimerJitterSec + 1UL));
-        }
-
-        void StartTimerOffer(BundleSaveData b, DateTime now)
-        {
-            IReadOnlyList<BundleDef> all = Bundles.All;
-            int n = all.Count;
-            ulong state = BundleMix(((ulong)(uint)b.Seed << 32) ^ (ulong)(uint)b.TimerOffers ^ 0x5EEDC0DEUL);
-            BundleDef pick = null;
-            for (int guard = 0; guard < 2000 && pick == null; guard++)
-            {
-                state = BundleMix(state);
-                BundleDef d = all[(int)(state % (ulong)n)];
-                if (n > 1 && d.Id == b.TimerLastId) continue;   // never twice in a row
-                pick = d;
-            }
-            if (pick == null) pick = all[0];
-            b.TimerOfferId = pick.Id;
-            b.TimerLastId = pick.Id;
-            b.TimerExpiryTicks = now.AddSeconds(BundleTimerWindowSec).Ticks;
-            b.TimerOffers++;
-            b.TimerNextSec = NextTimerGapSec(b);
+            if (day > b.OfferDoneDay) b.OfferDoneDay = day;
         }
     }
 }

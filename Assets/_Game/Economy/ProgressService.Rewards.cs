@@ -220,7 +220,7 @@ namespace FluffyClimbers.Economy
             if (save && before / 60 != StatOf(r.Day, RewardStat.PlaySeconds) / 60) FlushPlayTime();
         }
 
-        /// <summary>Frame-time feed (named apart from the bundle timer TickPlayTime) for <see cref="AddPlaySeconds"/>: collects fractions and passes whole seconds on every 5 seconds or so.</summary>
+        /// <summary>Frame-time feed for <see cref="AddPlaySeconds"/>: collects fractions and passes whole seconds on every 5 seconds or so.</summary>
         public void FeedPlayTime(float deltaSeconds, bool save, int regionIndex = 0)
         {
             if (deltaSeconds <= 0f) return;

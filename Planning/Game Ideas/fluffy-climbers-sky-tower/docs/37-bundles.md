@@ -26,7 +26,7 @@ Per tier of the shipped file:
 | 3 | 635 | 750 to 1,000 | 870 | 32,073 | 1,209 | 4.42x |
 | All | 2,000 | 200 to 1,000 | 610 | 19,384 | 719 | **4.54x** |
 
-A Common card is the base hero of an open region (Momo in region 1 always exists), drawn like a Common chest card (`BundleCards.Pool`, also used by `ChestRolls.Pool`). A tier with no hero in an open region falls back to the next lower tier. The info popup shows three columns "Common 50%", "Uncommon 40%", "Rare 10%". The timer offer (30 percent off), Refresh (25 gems only, no coin option, owner Final Bugs 1 2026-11-26) and the 6 offers at a time are unchanged. Tests: `Tests/content/test_bundles.py`, `Tests/Simulation/BundleCardTests.cs`, `Assets/_Game/Tests/EditMode/BundleTests.cs` pin the new price range, the 3.0 to 6.0 band, the odds and pool version 5.
+A Common card is the base hero of an open region (Momo in region 1 always exists), drawn like a Common chest card (`BundleCards.Pool`, also used by `ChestRolls.Pool`). A tier with no hero in an open region falls back to the next lower tier. The info popup shows three columns "Common 50%", "Uncommon 40%", "Rare 10%". Refresh (25 gems only, no coin option, owner Final Bugs 1 2026-11-26) and the 6 offers at a time are unchanged; the timed offer is the daily offer (section "Daily offer" below). Tests: `Tests/content/test_bundles.py`, `Tests/Simulation/BundleCardTests.cs`, `Assets/_Game/Tests/EditMode/BundleTests.cs` pin the new price range, the 3.0 to 6.0 band, the odds and pool version 5.
 
 ## History: the pool of Bug List 1 (2026-11-03) and its rules
 
@@ -72,7 +72,7 @@ Numbers of the shipped set (2,000 bundles):
 - **Price (v0.47 pool):** 200 to 500 gems, average 365.6; per hundred: 200-299 = 451, 300-399 = 738, 400-499 = 771, exactly 500 = 40.
 - **Worth multiplier:** 1.518 to 2.480, average 2.05; 1.5-1.75 = 351, 1.75-2.0 = 456, 2.0-2.25 = 613, 2.25-2.5 = 580 (11 different one-decimal values shown).
 - Coins 2,450 to 29,100; power-up types per bundle 1/2/3/4 = 690/734/388/188; bag size by price (under 300, under 450, above) = 477/757/766; 2,000 distinct names (all at most 24 characters) and 2,000 distinct contents.
-- The **timer offer** (30 percent off for 5 minutes) is a sale shown only by the cheaper gem price: it displays the worth at the LIST price (the same "Worth x2.1" as the normal card, always 1.5 to 2.5). The info popup opened from it reads "Worth x2.1 for 238 gems" (list worth, gems really paid).
+- The **daily offer** (30, 40 or 50 percent off for 60 minutes, once a day) is a sale shown only by the cheaper gem price: it displays the worth at the LIST price (the same "Worth x2.1" as the normal card, always 1.5 to 2.5). The info popup opened from it reads "Worth x2.1 for 238 gems" (list worth, gems really paid).
 
 ## Chests share this logic (Bug List 5 F3)
 The Treasure Chests draw their hero card the same way (`Economy/ChestCards.cs`, details in docs/26): same open-regions predicate, same pool (`BundleCards.Pool` for Uncommon and up, plus the base hero of each open region for Common), same fallback to the next lower tier, same card gem values (`BundleCards.TierGems`; `ChestRolls.CardGems` adds Elite 10,000 and Legendary 25,000; `ChestRolls.CommonCardGems` = 400). Since 2026-11-22: Iron 400 gems, 50 Common / 30 Uncommon / 20 Rare, worth x3.7. Gold 1,500 gems, 60 Rare / 30 Elite / 10 Legendary, worth x5.5 (odds since 2026-11-13). A duplicate card is another copy, in bundles and chests alike. Bundles can give a Common since 2026-11-22.
@@ -80,14 +80,14 @@ The Treasure Chests draw their hero card the same way (`Economy/ChestCards.cs`, 
 ## Generator and data
 `python Tools/content_cli/gen_bundles.py` (splitmix64, fixed seeds, no wall clock) writes `Content/economy/bundles.json` and the identical game copy `Assets/Resources/Content/bundles.json`. Fields: `id, name, tier, priceGems, coins, powerups[], hiddenCard: true`; no hero is ever named in the file and no money value is stored. Schema `Content/schemas/bundle.schema.json` (price 200 to 1,000 since 2026-11-22, `joke` required, 10 to 140 characters). Seeds since 2026-11-22: contents `20261122`, names `22112026` (before `20261108`, `8112026`). Names are "Adjective Noun" from 56 adjectives and 40 nouns (the v0.46 words are reused on purpose, the owner allowed it; 2,240 combinations, 2,000 used in a new shuffled order, so the ids map to different bundles).
 - **Jokes (info popup only):** `joke` = the noun joke + " " + the adjective joke (`NOUN_JOKES` 40 + `ADJ_JOKES` 56 = 96 jokes in `gen_bundles.py`), e.g. "Syrup not included, regrets neither. Cozy, pairs well with a blanket and a sigh." 2,000 different names give 2,000 different lines (longest 100 characters). Family friendly, no dollars, no competitor names.
-Save compatibility: `BundleSaveData.PoolVersion` (`BundleCatalog.PoolVersion = 5` since 2026-11-22); a save with another version drops its 6 offers and its timer offer once and draws again. The per-account seed and card counters are kept.
+Save compatibility: `BundleSaveData.PoolVersion` (`BundleCatalog.PoolVersion = 5` since 2026-11-22); a save with another version drops its 6 offers once and draws again. The per-account seed and card counters are kept.
 
 ## UI
 - **Card** (a gold row): left column = the **"i" button** (48 dp, top left, object `BundleInfo`) over the bag; middle = the name and compact chips (coin, each power-up with amount, the `HeroCardIcon` with "?"); right column = the **italic "Worth x2.1" text** (top right, object `Worth`, no star, no pill) over the green gem-price button. It is right aligned inside the strip between the name and the right edge of the card, so it never meets the "i" target, the name, the bag or the price button; the row grows with text scale.
 - **"i" popup** (`BundlesScreen.ShowInfo`, object `BundleInfoPopup`): title = bundle name; the contents as icon chips with amounts (coins, power-ups, "?" card); a line "HeroCardIcon + Heroes from your open regions (N)"; three columns "Common 50%", "Uncommon 40%", "Rare 10%" in their rarity colour (since 2026-11-22); the pill "Worth x2.1 for 340 gems" and, below it, the **joke** in small italic text (object `Joke`, 16 sp and up, wrapped, panel height measured). Text 16 sp and up, built for 130 percent; the same "i" sits at the top left of the timer-offer popup (it opens the info popup and OK/X returns to the offer).
 - **Hero card icon:** object name `HeroCardIcon`; sprite `Resources/Art/Ui/hero_card_icon.png` when it exists, else `icon_heroes` (existing). To use an OpenArt icon, drop it there under that name; no code change. The white "?" is a text child (`Mark`).
 - **Confirm popup** ("Buy X for N gems?", gems you have, "Worth x2.1", "Includes 1 hidden hero card (?)"), **reveal popup** (hero portrait, "You got: name (rarity)" in the rarity colour, the worth pill "Worth x2.1", the rest of the bundle as icon chips) and the **timer offer** (bag, "i", italic worth text, chips with the "?" card, was/ends in, Buy, Hide) all use the same helpers.
-- Refresh (25 gems only, no coin option, owner Final Bugs 1 2026-11-26), 6 offers at a time, the 45 minute timer offer and the per-account seed draw are unchanged; every price (200+ gems) shows the confirm popup (threshold 50 gems).
+- Refresh (25 gems only, no coin option, owner Final Bugs 1 2026-11-26), 6 offers at a time and the per-account seed draw are unchanged (the timed offer is now the daily offer below); every price (200+ gems) shows the confirm popup (threshold 50 gems).
 - CUX: layout audit screens `bundles-page-*`, `bundles-info`, `bundles-confirm-popup`, `bundles-card-reveal`, `bundles-card-reveal-long-name`, `bundles-card-reveal-no-hero-fallback`, `timer-offer-popup`, `timer-offer-info` at 100 and 130 percent text.
 
 ## Tests
@@ -97,3 +97,14 @@ Save compatibility: `BundleSaveData.PoolVersion` (`BundleCatalog.PoolVersion = 5
 - `Assets/_Game/Tests/EditMode/BundleTests.cs`: 2,000 bundles 200-500 and 1.5-2.5 via `BundleWorth`, no dollar strings in the bundle sources, 2,000 jokes, pool version 3, purchase adds exactly 1 copy in one save, card pool grows with unlocked regions, old pool version redraws, timer offer card, repeatable draws, save round trip.
 
 - **Hero card mark (C2.b.v):** icon and "?" only, no words. The white "?" now sits on a dark rounded disc (`MarkBacking`, near black violet at 88 percent) so it reads at 4.5:1 or better on any icon art.
+
+## Daily offer (owner 2026-12-12, replaces the play-time timer offer)
+
+The play-time offer (30 percent off for 5 minutes, about every 45 minutes of play) is removed. There is ONE timed offer per local day.
+
+- **When:** 60 minutes, starting at a random local minute from 08:00 to 22:00, at least one hour away from the other notification times (09:00, 10:00, 14:00, 19:30, 22:00).
+- **Discount:** 30 / 40 / 50 percent off on 40 / 30 / 30 percent of days; the price is rounded up to whole gems.
+- **What:** one bundle of the 2,000, never the same one two days in a row. Start time, percent and bundle follow from the save's bundle seed and the local date (`Economy/BundleSchedule.cs`), so a notification can announce it in advance.
+- **Where:** the corner button on the home and world-map screens (menus only, nothing pops up in a run). A player who arrives mid-window sees only the remaining minutes. Button label, accessibility label and popup title show today's percent.
+- **End:** buying it, or closing it (popup X, "Hide offer", phone Back), ends today's offer. The done day is saved (`BundleSaveData.offerDoneDay`) and only grows, so a clock set backwards never reopens it. A popup left open past the end of its offer cannot buy, also not another day's offer.
+- **Tests:** `Tests/Simulation/BundleScheduleTests.cs`, `Assets/_Game/Tests/EditMode/BundleTests.cs`, PlayMode `FinalBugsShopTests` and the `timer-offer-*` screens of `CriticalUxTests`.

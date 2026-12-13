@@ -230,8 +230,6 @@ namespace FluffyClimbers.Gameplay
             if (hookedProgress != null) hookedProgress.Changed -= MarkStockDirty;
         }
 
-        float bundleTickAcc;   // run time toward the 45 minute bundle timer (ProgressService.TickPlayTime)
-
         void Tick()
         {
             if (Session == null) return;
@@ -248,7 +246,6 @@ namespace FluffyClimbers.Gameplay
             }
             if (stockDirty) { stockDirty = false; Session.SyncStock(GameSession.Progress.BuildRunStock()); }
             if (!Paused && !Session.Over && Hud.IntroRemaining <= 0f && GameSession.Progress != null) GameSession.Progress.FeedPlayTime(dt, false, Session.Region.Index);   // reward statistics: play time (no file write in a run)
-            if (!Paused && !Session.Over && GameSession.Progress != null) { bundleTickAcc += dt; if (bundleTickAcc >= 1f) { GameSession.Progress.TickPlayTime(bundleTickAcc, true); bundleTickAcc = 0f; } }   // bundle timer: run time counts, no offer starts in a run, no file write
 
             bool introDone = Hud.IntroRemaining <= 0f;
             if (!Paused && !Session.Over && introDone)

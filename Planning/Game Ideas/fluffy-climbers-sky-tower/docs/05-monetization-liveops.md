@@ -12,7 +12,7 @@
 | Gem spending: bundles, chests, power-ups, coin packs, skips, revives | Sinks | **Built** | Everything except the packs and subscriptions is bought with gems or coins; bundles give 1.4 to 1.8 times their gem price in value, chests 0.81 to 0.86 times |
 | Rewarded ads | Free-user monetization | **Revive only (first revive of a run)**; LevelPlay test ads, app key and ad unit are placeholders | Double result, daily power-up ad and gem ads are planned, not built |
 | Starter pack | Conversion | Planned, not built | Doc 22 point 7: $0.99 = 100 gems + 2,000 coins, once per account |
-| Limited-time offers | Spike | Planned, not built | The timer bundle (30 percent off, 5 minutes, gems) is the only timed offer in the game |
+| Limited-time offers | Spike | Planned, not built | The daily bundle offer (gems; one offer a day for 60 minutes at a random local time from 08:00 to 22:00, 30 / 40 / 50 percent off (40 / 30 / 30 percent of days), closing or buying ends it (owner 2026-12-12)) is the only timed offer in the game |
 | Battle pass, Remove Ads, interstitials, daily login streak | - | **Not built, not in docs 20 to 26** | Re-open only by owner decision |
 
 Realistic revenue mix with only the revive ad built: ads about 5 to 12 percent of ARPDAU (roughly $0.003 to $0.007 of about $0.06), IAP the rest. The old target of "ads 50-60 percent" needs 2.5 rewarded views per player per day at $10 eCPM, or high-eCPM traffic, and more placements than exist today (doc 27 section 16). Tune using soft launch data.

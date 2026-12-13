@@ -6,13 +6,13 @@ using UnityEngine.UI;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// The timer bundle offer (docs/26 section 3): a round-ish button at the bottom-left above the tab bar with the bag icon, "30%" and the
-    /// time left as mm:ss, shown on the home and world-map screens only while an offer runs (never during a run: this component only exists on those
-    /// menu screens). A tap opens a popup with the bundle, its chips, the discounted price and a Buy button; the popup's X closes it and a second
-    /// button hides the offer for good. The component also feeds the play-time counter (ProgressService.TickPlayTime, once per second).
+    /// The daily bundle offer (docs/26 section 3, BundleSchedule): a round-ish button at the bottom-left above the tab bar with the bag icon, today's
+    /// percent and the time left as mm:ss, shown on the home and world-map screens only while the offer runs (never during a run: this component only
+    /// exists on those menu screens). A player who arrives mid-window sees the remaining time. A tap opens a popup with the bundle, its chips, the
+    /// discounted price and a Buy button; the popup's X and its "Hide offer" button end today's offer. The popup belongs to the day it was opened on.
     ///
-    /// Performance: Update adds one float per frame; everything else runs once per second. The countdown strings come from a cache of 301 strings, so
-    /// a steady tick allocates nothing (the button text changes only when the whole second changes).
+    /// Performance: Update adds one float per frame; everything else runs once per second. The countdown strings are cached as they are first shown,
+    /// so a frame allocates nothing (the button text changes only when the whole second changes).
     /// Layout: a round-cornered plate of 220 px (about 80 dp) at the bottom LEFT, just above the tab bar (above the Shop tab), on the home and map screens:
     /// "30%" on top, the bag in the middle, mm:ss at the bottom, in three non-overlapping rows (they hold at 130 percent text).
     /// </summary>
@@ -23,7 +23,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Extra height of the timer button on the World Map screen only (canvas px): keeps it clear of the Meadow Springs pin and tag at the bottom of the map. PlanTags uses the same value.</summary>
         public const float MapLift = 300f;
 
-        static readonly string[] Mmss = new string[ProgressService.BundleTimerWindowSec + 1];
+        static readonly string[] Mmss = new string[BundleSchedule.DurationMinutes * 60 + 1];
 
         ProgressService progress;
         ArtCatalog art;
@@ -32,6 +32,10 @@ namespace FluffyClimbers.Gameplay
         GameObject buttonGo;
         Text timeText;
         Text popupTime;
+        Text offText;
+        A11yLabel buttonLabel;
+        int popupDay;   // day number of the offer the open popup shows
+        int shownPercent;
         int shown = -1;
         bool visible = true;
         float acc;
@@ -56,10 +60,10 @@ namespace FluffyClimbers.Gameplay
             return t;
         }
 
-        /// <summary>"04:59" for a number of seconds (cached, 0 to 300).</summary>
+        /// <summary>"59:59" for a number of seconds (cached, 0 to the offer's 60 minutes).</summary>
         public static string FormatTime(int seconds)
         {
-            int s = Mathf.Clamp(seconds, 0, ProgressService.BundleTimerWindowSec);
+            int s = Mathf.Clamp(seconds, 0, Mmss.Length - 1);
             string text = Mmss[s];
             if (text == null)
             {
@@ -73,7 +77,7 @@ namespace FluffyClimbers.Gameplay
         {
             Button b = UiKit.AddButton(root, "BundleOffer", "", ToyKit.Button(0), Color.white, new Vector2(W, H), OpenOffer);
             b.GetComponent<Image>().raycastTarget = true;
-            b.GetComponent<A11yLabel>().Text = "Special bundle offer, 30 percent off. Opens the offer.";
+            buttonLabel = b.GetComponent<A11yLabel>();
             UiKit.Stretch((RectTransform)b.transform);
             buttonGo = b.gameObject;
 
@@ -81,7 +85,7 @@ namespace FluffyClimbers.Gameplay
             bag.preserveAspect = true;
             UiKit.Place(bag.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(72f, 72f));
 
-            Text off = UiKit.AddText(b.transform, "Off", ProgressService.BundleTimerPercentOff + "%", 42, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
+            Text off = offText = UiKit.AddText(b.transform, "Off", "", 42, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(off);
             off.horizontalOverflow = HorizontalWrapMode.Overflow;
             var ort = (RectTransform)off.transform;
@@ -106,9 +110,7 @@ namespace FluffyClimbers.Gameplay
         {
             acc += Time.unscaledDeltaTime;
             if (acc < 1f) return;
-            int whole = (int)acc;
-            acc -= whole;
-            progress.TickPlayTime(whole);
+            acc -= (int)acc;
             Refresh();
         }
 
@@ -121,10 +123,21 @@ namespace FluffyClimbers.Gameplay
             shown = left;
             bool on = visible && left > 0 && progress.CurrentTimerOffer(now) != null;
             if (buttonGo.activeSelf != on) buttonGo.SetActive(on);
+            bool samePopup = popupTime != null && progress.TimerOfferDay(now) == popupDay;
+            if (popupTime != null && !samePopup) UiKit.SetText(popupTime, FormatTime(0));
             if (!on) return;
+            ShowPercent(progress.TimerOfferPercent(now));
             string t = FormatTime(left);
             UiKit.SetText(timeText, t);
-            if (popupTime != null) UiKit.SetText(popupTime, t);
+            if (samePopup) UiKit.SetText(popupTime, t);
+        }
+
+        void ShowPercent(int percent)
+        {
+            if (percent == shownPercent) return;
+            shownPercent = percent;
+            UiKit.SetText(offText, percent + "%");
+            buttonLabel.Text = "Special bundle offer, " + percent + " percent off. Opens the offer.";
         }
 
         // ---------------- the popup ----------------
@@ -146,12 +159,14 @@ namespace FluffyClimbers.Gameplay
                 Refresh();
                 return;
             }
-            int price = progress.TimerOfferPrice(def);
+            popupDay = progress.TimerOfferDay(now);
+            int price = progress.TimerOfferPrice(def, now);
+            string title = progress.TimerOfferPercent(now) + "% OFF!";
             if (host.NewOverlay == null)
             {
-                host.OpenPopup("30% OFF!", def.Name + "\n" + BundlesScreen.Describe(def, ", ") + "\n" + BundleWorth.Text(def) + "\nNow " + BundlesScreen.Num(price) + " gems, was " + BundlesScreen.Num(def.PriceGems) + ".", 1180f);
+                host.OpenPopup(title, def.Name + "\n" + BundlesScreen.Describe(def, ", ") + "\n" + BundleWorth.Text(def) + "\nNow " + BundlesScreen.Num(price) + " gems, was " + BundlesScreen.Num(def.PriceGems) + ".", 1180f);
                 host.PopupButton("Buy for " + BundlesScreen.Num(price) + " gems", true, 230f, Buy);
-                host.PopupButton("Close", false, 60f, host.ClosePopup);
+                host.PopupButton("Close", false, 60f, () => { DismissPopupOffer(); host.ClosePopup(); });
                 return;
             }
 
@@ -178,7 +193,9 @@ namespace FluffyClimbers.Gameplay
                 bagSize = 0f; nameY -= up; chipY -= up; wasY -= up; leftY -= up; panelH -= up;
             }
             // 412 = the two buttons below (Buy up from 230, Hide offer up from 60) and a gap
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, ProgressService.BundleTimerPercentOff + "% OFF!", art, new Vector2(panelW, panelH), host.CloseOverlay);
+            RectTransform panel = UiKit.BuildPopupFrame(overlay, title, art, new Vector2(panelW, panelH), HideOffer);
+            Transform closeX = panel.Find("CloseX");
+            if (closeX != null) closeX.GetComponent<A11yLabel>().Text = "Close and end today's offer";
 
             int middleStart = panel.childCount;   // everything added from here to the buttons scrolls when the screen is too short
             if (bagSize > 0f)
@@ -221,7 +238,7 @@ namespace FluffyClimbers.Gameplay
         {
             DateTime now = progress.BundleClock();
             BundleDef def = progress.CurrentTimerOffer(now);
-            if (def == null)
+            if (def == null || progress.TimerOfferDay(now) != popupDay)   // a popup left open never buys another day's offer
             {
                 host.CloseOverlay();
                 Info("Offer ended", "This offer has ended.");
@@ -229,7 +246,7 @@ namespace FluffyClimbers.Gameplay
                 Refresh();
                 return;
             }
-            int price = progress.TimerOfferPrice(def);
+            int price = progress.TimerOfferPrice(def, now);
             if (progress.Gems < price)
             {
                 host.CloseOverlay();
@@ -244,9 +261,15 @@ namespace FluffyClimbers.Gameplay
             Refresh();
         }
 
+        /// <summary>Ends today's offer, but only the one this popup shows.</summary>
+        void DismissPopupOffer()
+        {
+            if (progress.TimerOfferDay(progress.BundleClock()) == popupDay) progress.DismissTimerOffer();
+        }
+
         void HideOffer()
         {
-            progress.DismissTimerOffer();
+            DismissPopupOffer();
             host.CloseOverlay();
             shown = -1;
             Refresh();

@@ -7,7 +7,9 @@ namespace FluffyClimbers.Economy
         public void ReplaceData(SaveData data)
         {
             if (data == null) return;
+            int offerDone = Data != null && Data.Bundles != null ? Data.Bundles.OfferDoneDay : 0;
             Data = data;
+            if (offerDone > 0) MarkOfferDone(BundleState, offerDone);   // an older cloud save never reopens a daily bundle offer used on this device
             EnsureLevelFields();   // a cloud save from before the per-setting stars: everything counts as Relaxed (ProgressService.cs)
             EnsureEndlessFields();
             EnsurePowerUpFields();

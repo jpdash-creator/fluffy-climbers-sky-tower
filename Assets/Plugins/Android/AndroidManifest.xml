@@ -8,6 +8,9 @@
     <!-- Haptics (Settings): short VibrationEffect ticks made by Haptics.cs through JNI, so Unity no longer adds this permission on its own. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Local notifications (2026-12-12): the scheduled ones are set again after a restart. The notifications package declares the receiver but, in our build, not this permission. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Owner Final Change 2 (2026-11-23): the game is portrait, but the portrait feature is not required, so the store does not hide it from devices that report no portrait screen (the Unity activities set screenOrientation portrait, which Android would otherwise turn into a REQUIRED feature). -->
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 

@@ -203,6 +203,7 @@ namespace FluffyClimbers.Gameplay
             GameSettings.SetHelpDefaultForTests(false);
             Repo = ContentRepository.LoadFromResources();
             Progress = new ProgressService(Repo, store, PlayableRegions);
+            Progress.BundleOfferEnabled = false;   // tests: no wall-clock bundle offer unless a test asks for it
             EndlessSettlement.Discard();
             Art = art ?? Resources.Load<ArtCatalog>("ArtCatalog");
             ToyKit.ApplyTo(Art);

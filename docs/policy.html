@@ -33,7 +33,7 @@
 <blockquote>
 <p><strong>In short</strong></p>
 <ul>
-<li>Fluffy Climbers: Tower Jump (&quot;the Game&quot;) has no account system of its own, no server of its own except an optional service (the weekly leaderboard, section 4a, and the save backup copy, section 4) that runs only if you sign in with Google Play Games, no analytics or crash-reporting software of its own (the advertising and purchasing libraries report their own diagnostics to Google and Unity, sections 5 to 7), no chat and no push notifications.</li>
+<li>Fluffy Climbers: Tower Jump (&quot;the Game&quot;) has no account system of its own, no server of its own except an optional service (the weekly leaderboard, section 4a, and the save backup copy, section 4) that runs only if you sign in with Google Play Games, no analytics or crash-reporting software of its own (the advertising and purchasing libraries report their own diagnostics to Google and Unity, sections 5 to 7), no chat and no push notifications. It can show reminders (&quot;local notifications&quot;) that the Game itself schedules on your device; nothing is sent to us or to anyone for them, and you can turn them off (sections 9 and 14).</li>
 <li>Your progress (levels, stars, coins, gems, heroes, power-ups, records and settings) is stored on your device. If you choose to sign in with Google Play Games, a copy of your progress is also stored in your Google account through Google's Saved Games service, and a second backup copy of the whole save is stored on Google Cloud servers (Firebase) in Mumbai, India, linked to your Firebase user id, so that it can be restored on another device if Saved Games cannot supply it. Guests keep their progress on the device only.</li>
 <li>If you sign in with Google Play Games and play the optional weekly leaderboards, your Google Play Games display name, a link to your Google Play Games profile picture, and your weekly scores are stored on Google Cloud servers in Mumbai, India (Firebase), and other players can see your display name, picture and score on the boards. Guests are never on a leaderboard (section 4a).</li>
 <li>Purchases are processed by Google Play (and, where the Game is offered there, the Apple App Store). We never receive card or bank details.</li>
@@ -82,7 +82,7 @@
 <li><strong>Wallet and items:</strong> coins, gems, owned power-ups, owned heroes and their copies, chest-opening counter, bundle offers and their timers, reward claims and daily or weekly counters, and subscription claim state (days left, last claim day).</li>
 <li><strong>Purchase records (purchase ledger):</strong> for each real-money purchase, the product id, the kind of product (gem pack, subscription or Remove Ads), the store transaction id and the time, plus a record of what you bought in the shop and still have (coins, gems, power-ups and hero copies) and whether you own Remove Ads. These records let the Game restore your purchases, keep what you bought when you reset your progress, and prevent a purchase or a one-time bonus from being granted twice. They contain no payment details. While you are signed in with Google Play Games, they are also part of your cloud save and of the backup copy (section 4), so your purchases can be restored after you reinstall the Game.</li>
 <li><strong>Account fields:</strong> whether you chose guest or Google play, the Google Play Games player id of a linked account, the time of the last cloud sync, the time of the last change, and when the &quot;connect Google&quot; reminder was last shown.</li>
-<li><strong>Settings:</strong> sound, music, menu music, haptics, reduced motion, left-handed layout, text size, gameplay difficulty, pace ghost, and promotional flags. Development-only test switches exist in development builds and have no effect in release builds.</li>
+<li><strong>Settings:</strong> sound, music, menu music, haptics, reduced motion, left-handed layout, text size, gameplay difficulty, pace ghost, the Notifications switch, and promotional flags. For reminders the Game also keeps how often it has asked for permission and the times it planned today's and the coming reminders; these stay on the device and are not part of the cloud save. Development-only test switches exist in development builds and have no effect in release builds.</li>
 <li><strong>Other:</strong> the hero you have chosen, which first-time help screens you have seen and, if you use the weekly leaderboards (section 4a), your leaderboard choice, your own display name, runs waiting to be sent and prizes already received.</li>
 </ul>
 <p>This data is written as plain (unencrypted) files in the app's private folder, which other apps cannot read on an unmodified device. Release (store) builds of the Game use Android's default backup setting, which is on: Android may therefore copy the save into your Google device backup (a Google service that we do not control and cannot read) and restore it when you reinstall the Game or set up a new device, and may include it in a device-to-device transfer. You can switch device backup off in your Android settings (Settings &gt; Google &gt; Backup). Pre-release development builds that we use for testing switch Android backup off. Apart from such a backup, the only off-device copies are the optional cloud save and the backup copy described in section 4. Nothing in this section is sent to us unless you sign in (the backup copy, section 4, and the weekly leaderboards, section 4a). Uninstalling the Game deletes the files on your device; a Google device backup or cloud save, if one exists, is not deleted by uninstalling.</p>
@@ -244,11 +244,11 @@
 <li>No analytics, usage-tracking or crash-reporting software of ours is switched on (the Google Analytics for Firebase library is present but deactivated, section 7), and the Game sends no usage events to us. The only diagnostics that leave your device are those the Google Mobile Ads SDK, Google Play services and the Unity In-App Purchasing library report to their own makers (sections 5 to 7).</li>
 <li>No precise location, contacts, calendar, photos, files, camera or microphone access.</li>
 <li>No chat, messages or friend lists, and no user-generated content apart from the optional leaderboard display name. The only thing other players can see is your display name (your Play Games name, or the name you chose in Settings), profile picture and weekly score on the leaderboards, and only if you sign in and play them (section 4a).</li>
-<li>No push or remote notifications; the Game has no notification feature at all.</li>
+<li>No push or remote notifications: no message is ever sent to your device by us or by a server, and the Game creates no notification token. The reminders it shows (about your subscriber gift, daily tasks, the free power-up, bundle offers, your daily reward progress and coming back to play) are planned on your device from your saved progress and delivered by Android.</li>
 <li>No server of ours for normal play: the Game does not connect to a computer operated by us, except to our service for the weekly leaderboard (section 4a) and the save backup copy (section 4) when you are signed in. All other network activity is performed by the Google (including AdMob), Apple and Unity software described above.</li>
 <li>No sale of personal data, and no cross-app tracking by us.</li>
 </ul>
-<p>The weekly leaderboards (section 4a) were added on 2026-11-12 and the backup copy of your save (section 4) on 2026-11-26. If the Game gains another feature that changes any of this (for example events, notifications or analytics), we will update this policy before the feature is released and tell you about it in the Game or in the store release notes.</p>
+<p>The weekly leaderboards (section 4a) were added on 2026-11-12 and the backup copy of your save (section 4) on 2026-11-26. If the Game gains another feature that changes any of this (for example events, remote notifications or analytics), we will update this policy before the feature is released and tell you about it in the Game or in the store release notes.</p>
 <h2 id="9-device-permissions">9. Device permissions</h2>
 <table>
 <thead>
@@ -280,6 +280,16 @@
 <td>The Game</td>
 </tr>
 <tr>
+<td><code>POST_NOTIFICATIONS</code> (Android 13 and later, asked for in the Game; you may refuse)</td>
+<td>Show the reminders described in section 8</td>
+<td>The Game (Unity Mobile Notifications package)</td>
+</tr>
+<tr>
+<td><code>RECEIVE_BOOT_COMPLETED</code></td>
+<td>Plan the reminders again after the device restarts</td>
+<td>The Game (Unity Mobile Notifications package)</td>
+</tr>
+<tr>
 <td><code>ACCESS_ADSERVICES_AD_ID</code>, <code>ACCESS_ADSERVICES_ATTRIBUTION</code>, <code>ACCESS_ADSERVICES_TOPICS</code></td>
 <td>Android Privacy Sandbox advertising features</td>
 <td>Google Mobile Ads SDK</td>
@@ -291,7 +301,7 @@
 </tr>
 </tbody>
 </table>
-<p>The Game requests no runtime permissions: it never asks for camera, microphone, location, contacts, storage, photos or notification access. Google Play Games sign-in uses the Google account picker provided by Google Play services and needs no separate permission from the Game.</p>
+<p>The only runtime permission the Game asks for is the notification permission on Android 13 and later (on Android 12 and earlier notifications are on unless you turn them off in Android settings). It never asks for camera, microphone, location, contacts, storage or photos. Google Play Games sign-in uses the Google account picker provided by Google Play services and needs no separate permission from the Game.</p>
 <h2 id="10-why-we-process-data-and-our-legal-bases">10. Why we process data and our legal bases</h2>
 <table>
 <thead>
@@ -446,6 +456,7 @@
 <li><strong>Ads.</strong> Do not tap ad buttons and no rewarded ad is shown; interstitial ads can be switched off with the Remove Ads purchase (the ad software still loads ads in the background, also after Remove Ads is bought, section 6). Open <strong>Privacy choices</strong> in Settings at any time to review, change or withdraw your ad consent (this reopens Google's consent form). Reset or delete your advertising ID, or opt out of ads personalisation, in Android settings.</li>
 <li><strong>Purchases.</strong> Manage subscriptions, payment methods and purchase approvals (for example &quot;require authentication for purchases&quot; and Family Link approvals) in your Google Play or Apple account.</li>
 <li><strong>Haptics, sound, music, reduced motion, text size and left-handed layout</strong> are in Settings and stay on your device.</li>
+<li><strong>Notifications.</strong> Turn the Notifications switch off in the Game's Settings, or turn notifications off for the Game in your Android settings (Settings &gt; Apps &gt; Fluffy Climbers &gt; Notifications). The Game works the same without them.</li>
 </ul>
 <h2 id="15-children-and-age">15. Children and age</h2>
 <p>The Game is a general-audience game. It is <strong>not directed to children under 13</strong>, and we do not knowingly collect personal data from children under 13, or under the higher age at which a person can consent to data processing in their country (for example 16 in parts of the European Union). If you are below that age, do not play the Game, or ask a parent or guardian to set it up and supervise your play through their own account.</p>

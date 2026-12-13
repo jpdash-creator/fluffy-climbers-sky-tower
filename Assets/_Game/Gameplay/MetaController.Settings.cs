@@ -134,16 +134,20 @@ namespace FluffyClimbers.Gameplay
                 y += rowH + gap;
             }
 
-            // ---- big button 2: Save Progress (Google Saved Games when signed in, this phone when guest) ----
+            float w3 = (contentW - 2f * gap) / 3f, xa = w3 + gap, xb = 2f * (w3 + gap);
+
+            // ---- big button 2: Save Progress (Google Saved Games when signed in, this phone when guest), two thirds of the row ----
+            // The last third is the Notifications switch (owner 2026-12-12): no extra row, so the popup keeps its height.
             float saveH = Mathf.Max(132f, UiKit.MinTouchRef);
-            saveButton = UiKit.AddButton(c, "SaveProgress", AccountPopup.SaveLabel, ToyKit.Button(0), Color.white, new Vector2(contentW, saveH), OnSaveProgress, 46);
+            float saveW = xb - gap;
+            saveButton = UiKit.AddButton(c, "SaveProgress", AccountPopup.SaveLabel, ToyKit.Button(0), Color.white, new Vector2(saveW, saveH), OnSaveProgress, 46);
             saveLabel = saveButton.transform.Find("Label").GetComponent<Text>();
-            UiKit.Place((RectTransform)saveButton.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(contentW, saveH));
+            UiKit.Place((RectTransform)saveButton.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(saveW, saveH));
+            SettingsSwitchAt(c, "Notifications", "icon_bell", xb, y + (saveH - rowH) * 0.5f, w3, rowH, () => NotificationService.Enabled, NotificationService.SetEnabled, 56f, 170f, 8f);
             y += saveH + gap;
 
             // ---- two small rows of THREE equal buttons (owner 2026-11-25: the Help controls must not add a row, the popup stays under 1500) ----
             // Row 1: Reset, Restore, Show help again. Row 2: Privacy, Terms, the Help switch. Painted icon (owner 2026-11-25, OpenArt batch 9) plus the short word on a third of the row: the label shrinks (never below 16 sp) so "Restore" fits at 130 percent text; no icon file = the word alone.
-            float w3 = (contentW - 2f * gap) / 3f, xa = w3 + gap, xb = 2f * (w3 + gap);
             SettingsIconWordButton(c, "Reset", "Reset", "icon_reset", 3, "Reset progress", 0f, y, w3, rowH, ConfirmReset);
             SettingsIconWordButton(c, "RestorePurchases", "Restore", "icon_restore", 0, "Restore purchases", xa, y, w3, rowH, RestorePurchases);
             AddSettingsHelpAgain(c, xb, y, w3, rowH);

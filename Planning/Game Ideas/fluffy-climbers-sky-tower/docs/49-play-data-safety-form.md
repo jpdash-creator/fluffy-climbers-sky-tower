@@ -2,10 +2,11 @@
 
 Owner request 2026-11-10. Play Console > App content > Data safety. The answers below are derived from what the build actually ships
 (`Packages/manifest.json`: Google Mobile Ads Unity plugin 11.6.0 with the UMP consent form, Play Games Services plugin 2.3.0 with Saved Games,
-Unity In-App Purchasing 5.4.4; Firebase App and Auth 14.1.0 with Analytics deactivated; Unity Analytics / Crash Reporting / Performance Reporting off; our own Cloud Run service for the leaderboard and the save backup copy; no notifications) and from the
+Unity In-App Purchasing 5.4.4; Firebase App and Auth 14.1.0 with Analytics deactivated; Unity Analytics / Crash Reporting / Performance Reporting off; our own Cloud Run service for the leaderboard and the save backup copy; `com.unity.mobile.notifications` 2.5.0 for on-device local notifications only, no push) and from the
 three vendor disclosure pages (links at the end). `POLICY.md` section 18 must say the same thing as the form; see "Policy follow-up" below.
 
 Facts the answers rest on:
+- Notifications (2026-12-12): local reminders only, planned and shown on the device (`NotificationPlanner`); no push service, no token, nothing sent to any server, so the Data safety answers do not change. New permissions: `POST_NOTIFICATIONS` (asked in the game on Android 13+) and `RECEIVE_BOOT_COMPLETED`; no exact-alarm permission.
 - Ads: `BootLoader` creates `Services.Ads` (`AdMobAdService.Begin()`) at boot. After the UMP consent step the SDK is initialised and the rewarded and interstitial ads are
   **pre-loaded immediately** (also when Remove Ads is owned), so the ad SDK sends its data at app start, not only when the player taps an ad button. Ad content rating T,
   child-directed tag unspecified, consent form shown where the law requires it (EEA, UK, Switzerland; US state privacy messages).
