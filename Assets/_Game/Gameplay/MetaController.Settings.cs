@@ -143,7 +143,8 @@ namespace FluffyClimbers.Gameplay
             saveButton = UiKit.AddButton(c, "SaveProgress", AccountPopup.SaveLabel, ToyKit.Button(0), Color.white, new Vector2(saveW, saveH), OnSaveProgress, 46);
             saveLabel = saveButton.transform.Find("Label").GetComponent<Text>();
             UiKit.Place((RectTransform)saveButton.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(saveW, saveH));
-            SettingsSwitchAt(c, "Notifications", "icon_bell", xb, y + (saveH - rowH) * 0.5f, w3, rowH, () => NotificationService.Enabled, NotificationService.SetEnabled, 56f, 170f, 8f);
+            SettingsSwitchAt(c, "Notifications", "icon_bell", xb, y + (saveH - rowH) * 0.5f, w3, rowH, () => NotificationService.SwitchOn, NotificationService.SetEnabled, 56f, 170f, 8f);
+            WatchNotificationSwitch();
             y += saveH + gap;
 
             // ---- two small rows of THREE equal buttons (owner 2026-11-25: the Help controls must not add a row, the popup stays under 1500) ----

@@ -1,0 +1,4 @@
+- New daily bundle deal: 30, 40 or 50% off for 60 minutes, once a day
+- Optional reminders for fresh tasks, your free power-up, rewards and deals
+- VIP members get a reminder when the daily gift is ready
+- Turn reminders on or off any time with the bell in Settings

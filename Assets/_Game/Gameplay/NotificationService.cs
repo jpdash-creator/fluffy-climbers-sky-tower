@@ -10,15 +10,20 @@ using Unity.Notifications.Android;
 
 namespace FluffyClimbers.Gameplay
 {
+    /// <summary>How Android's permission request ended. NotShown = no box appeared (Android will not ask again, or the request was dropped).</summary>
+    public enum PermissionAnswer { Allowed, Refused, NotShown }
+
     /// <summary>The device side of local notifications. There is none in the editor and in batch mode, so everything there is a no-op; tests give a fake.</summary>
     public interface INotificationDevice
     {
         /// <summary>True on Android 13 and newer, where notifications are off until the player allows them.</summary>
         bool NeedsPermission { get; }
         bool Allowed { get; }
-        /// <summary>Android would still show its permission box (it does so only twice).</summary>
-        bool CanPrompt { get; }
-        void RequestPermission();
+        /// <summary>The player turned this app's notifications off in the phone settings; no box can undo that.</summary>
+        bool BlockedInSettings { get; }
+        /// <summary>Stamp of this installation; a new one after a reinstall or on another phone.</summary>
+        string InstallStamp { get; }
+        void RequestPermission(Action<PermissionAnswer> answered);
         void OpenSettings();
         /// <summary>Removes every scheduled and every shown notification.</summary>
         void CancelAll();
@@ -34,7 +39,11 @@ namespace FluffyClimbers.Gameplay
     {
         public const string EnabledKey = "notif.on", AsksKey = "notif.asks", PlanKey = "notif.plan", DeliveredDayKey = "notif.delivered.day", DeliveredKey = "notif.delivered";
 
+        public const string InstallKey = "notif.install";
+
         public static INotificationDevice Device;
+        /// <summary>The permission may have changed (an answer, or the player came back from the phone settings).</summary>
+        public static Action Changed;
         static Runner runner;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -51,7 +60,39 @@ namespace FluffyClimbers.Gameplay
                 UnityEngine.Object.DontDestroyOnLoad(go);
                 runner = go.AddComponent<Runner>();
             }
+            Guard(() => AdoptInstall(Device.InstallStamp));
             OnForeground(DateTime.Now);
+        }
+
+        /// <summary>
+        /// Android's backup restores the preferences after a reinstall or on a new phone, but not the permission. What was asked or shown before belongs to that other
+        /// installation, so it is forgotten; the player's on/off choice stays.
+        /// </summary>
+        public static void AdoptInstall(string stamp)
+        {
+            if (string.IsNullOrEmpty(stamp) || PlayerPrefs.GetString(InstallKey, "") == stamp) return;
+            PlayerPrefs.DeleteKey(AsksKey);
+            PlayerPrefs.DeleteKey(PlanKey);
+            PlayerPrefs.DeleteKey(DeliveredDayKey);
+            PlayerPrefs.DeleteKey(DeliveredKey);
+#if UNITY_ANDROID
+            PlayerPrefs.DeleteKey(AndroidNotificationCenter.SETTING_POST_NOTIFICATIONS_PERMISSION);
+#endif
+            PlayerPrefs.SetString(InstallKey, stamp);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>What the Settings switch shows: on only when the player wants notifications and the phone lets them through.</summary>
+        public static bool SwitchOn
+        {
+            get
+            {
+                if (!Enabled) return false;
+                if (Device == null) return true;
+                bool allowed = false;
+                Guard(() => allowed = Device.Allowed);
+                return allowed;
+            }
         }
 
         /// <summary>The Settings switch, default on.</summary>
@@ -60,7 +101,7 @@ namespace FluffyClimbers.Gameplay
             get { return PlayerPrefs.GetInt(EnabledKey, 1) == 1; }
         }
 
-        /// <summary>The Settings switch was tapped. Turning it on without the permission asks for it, or opens the system settings when Android will not ask any more.</summary>
+        /// <summary>The Settings switch was tapped. Turning it on without the permission asks for it, or opens the phone settings when Android shows no box.</summary>
         public static void SetEnabled(bool on)
         {
             PlayerPrefs.SetInt(EnabledKey, on ? 1 : 0);
@@ -73,16 +114,30 @@ namespace FluffyClimbers.Gameplay
             });
         }
 
-        /// <summary>Android's permission box, or the app's notification settings when the box would not show.</summary>
-        public static void AskSystem()
+        /// <summary>
+        /// Android's permission box. <paramref name="answered"/> runs only when the player really answered one. When no box can appear the phone settings open instead,
+        /// if <paramref name="orOpenSettings"/> (the player tapped something that promises notifications).
+        /// </summary>
+        public static void AskSystem(bool orOpenSettings, Action answered)
         {
             if (Device == null) return;
             Guard(() =>
             {
-                if (Device.CanPrompt) Device.RequestPermission();
-                else Device.OpenSettings();
+                if (!Device.NeedsPermission || Device.BlockedInSettings)
+                {
+                    if (orOpenSettings) Device.OpenSettings();
+                    return;
+                }
+                Device.RequestPermission(answer => Guard(() =>
+                {
+                    if (answer != PermissionAnswer.NotShown) { if (answered != null) answered(); }
+                    else if (orOpenSettings) Device.OpenSettings();
+                    if (Changed != null) Changed();
+                }));
             });
         }
+
+        public static void AskSystem() { AskSystem(true, null); }
 
         public static void OpenSettings()
         {
@@ -112,6 +167,7 @@ namespace FluffyClimbers.Gameplay
             {
                 Settle(now);
                 Device.CancelAll();
+                if (Changed != null) Changed();
             });
         }
 
@@ -232,16 +288,35 @@ namespace FluffyClimbers.Gameplay
                 get { Ready(); return AndroidNotificationCenter.UserPermissionToPost == PermissionStatus.Allowed; }
             }
 
-            public bool CanPrompt
+            public bool BlockedInSettings
+            {
+                get { Ready(); return AndroidNotificationCenter.UserPermissionToPost == PermissionStatus.NotificationsBlockedForApp; }
+            }
+
+            public string InstallStamp
             {
                 get
                 {
-                    Ready();
-                    return Sdk >= 33 && (AndroidNotificationCenter.UserPermissionToPost == PermissionStatus.NotRequested || AndroidNotificationCenter.ShouldShowPermissionToPostRationale);
+                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                    using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                    using (var packages = activity.Call<AndroidJavaObject>("getPackageManager"))
+                    using (var info = packages.Call<AndroidJavaObject>("getPackageInfo", activity.Call<string>("getPackageName"), 0))
+                        return info.Get<long>("firstInstallTime").ToString(CultureInfo.InvariantCulture);
                 }
             }
 
-            public void RequestPermission() { Ready(); new PermissionRequest(); }   // shows Android's box; the answer is read later from UserPermissionToPost
+            /// <summary>Android answers "refused" at once when it shows no box; a player needs longer than that.</summary>
+            const float InstantAnswerSeconds = 0.6f;
+
+            public void RequestPermission(Action<PermissionAnswer> answered)
+            {
+                Ready();
+                float asked = Time.realtimeSinceStartup;
+                var callbacks = new UnityEngine.Android.PermissionCallbacks();
+                callbacks.PermissionGranted += _ => answered(PermissionAnswer.Allowed);
+                callbacks.PermissionDenied += _ => answered(Time.realtimeSinceStartup - asked < InstantAnswerSeconds ? PermissionAnswer.NotShown : PermissionAnswer.Refused);
+                UnityEngine.Android.Permission.RequestUserPermission("android.permission.POST_NOTIFICATIONS", callbacks);
+            }
 
             public void OpenSettings() { Ready(); AndroidNotificationCenter.OpenNotificationSettings(); }
 

@@ -15,16 +15,18 @@ namespace FluffyClimbers.Tests
         {
             public bool NeedsPermission { get; set; }
             public bool Allowed { get; set; }
-            public bool CanPrompt { get; set; }
+            public bool BlockedInSettings { get; set; }
+            public string InstallStamp { get; set; }
+            public PermissionAnswer Answer = PermissionAnswer.Refused;
             public int Requests, Settings, Cancels;
             public readonly List<PlannedNotification> Scheduled = new List<PlannedNotification>();
-            public void RequestPermission() { Requests++; }
+            public void RequestPermission(Action<PermissionAnswer> answered) { Requests++; answered(Answer); }
             public void OpenSettings() { Settings++; }
             public void CancelAll() { Cancels++; Scheduled.Clear(); }
             public void Schedule(PlannedNotification n, int id) { Scheduled.Add(n); }
         }
 
-        static readonly string[] Keys = { NotificationService.EnabledKey, NotificationService.AsksKey, NotificationService.PlanKey, NotificationService.DeliveredDayKey, NotificationService.DeliveredKey };
+        static readonly string[] Keys = { NotificationService.EnabledKey, NotificationService.AsksKey, NotificationService.PlanKey, NotificationService.DeliveredDayKey, NotificationService.DeliveredKey, NotificationService.InstallKey };
         static readonly DateTime Now = new DateTime(2026, 12, 12, 7, 0, 0, DateTimeKind.Local);
 
         FakeDevice device;
@@ -34,7 +36,7 @@ namespace FluffyClimbers.Tests
         public void SetUp()
         {
             foreach (string k in Keys) PlayerPrefs.DeleteKey(k);
-            device = new FakeDevice { NeedsPermission = true, Allowed = true, CanPrompt = true };
+            device = new FakeDevice { NeedsPermission = true, Allowed = true };
             NotificationService.Device = device;
             progress = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore()) { Clock = () => Now, BundleOfferEnabled = true };
         }
@@ -85,9 +87,52 @@ namespace FluffyClimbers.Tests
             device.Allowed = false;
             NotificationService.SetEnabled(true);
             Assert.AreEqual(1, device.Requests);
-            device.CanPrompt = false;
+            Assert.AreEqual(0, device.Settings);
+            device.Answer = PermissionAnswer.NotShown;
             NotificationService.SetEnabled(true);
-            Assert.AreEqual(1, device.Settings);
+            Assert.AreEqual(1, device.Settings, "no box appeared: the phone settings open");
+            device.BlockedInSettings = true;
+            NotificationService.SetEnabled(true);
+            Assert.AreEqual(2, device.Settings);
+            Assert.AreEqual(2, device.Requests);
+        }
+
+        [Test]
+        public void TheSwitchShowsOffWhileThePhoneBlocksNotifications()
+        {
+            Assert.IsTrue(NotificationService.SwitchOn);
+            device.Allowed = false;
+            Assert.IsFalse(NotificationService.SwitchOn);
+            device.Allowed = true;
+            NotificationService.SetEnabled(false);
+            Assert.IsFalse(NotificationService.SwitchOn);
+        }
+
+        [Test]
+        public void ABoxThatNeverAppearedIsNotCountedAsAnAsk()
+        {
+            device.Allowed = false;
+            int counted = 0;
+            device.Answer = PermissionAnswer.NotShown;
+            NotificationService.AskSystem(false, () => counted++);
+            Assert.AreEqual(0, counted);
+            Assert.AreEqual(0, device.Settings, "the automatic ask never opens the phone settings");
+            device.Answer = PermissionAnswer.Refused;
+            NotificationService.AskSystem(false, () => counted++);
+            Assert.AreEqual(1, counted);
+        }
+
+        [Test]
+        public void ARestoredBackupForgetsTheAsksOfTheOtherInstall()
+        {
+            NotificationService.AdoptInstall("100");
+            NotificationService.AsksDone = 3;
+            NotificationService.SetEnabled(false);
+            NotificationService.AdoptInstall("100");
+            Assert.AreEqual(3, NotificationService.AsksDone, "same install keeps them");
+            NotificationService.AdoptInstall("200");
+            Assert.AreEqual(0, NotificationService.AsksDone);
+            Assert.IsFalse(NotificationService.Enabled, "the player's choice stays");
         }
 
         [Test]

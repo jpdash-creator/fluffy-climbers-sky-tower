@@ -57,10 +57,28 @@ namespace FluffyClimbers.Gameplay
             NotificationAskKind kind = NotificationService.DueAsk(wins);
             if (kind == NotificationAskKind.None) return;
             askedAtWins = wins;
-            NotificationService.AsksDone = NotificationService.AsksDone + 1;
-            if (kind == NotificationAskKind.SystemBox) NotificationService.AskSystem();
-            else if (kind == NotificationAskKind.MomoCard) ShowNotificationCard(NotifyCardTitle, NotifyCardBody, "Yes", NotificationService.AskSystem);
+            if (kind == NotificationAskKind.SystemBox)
+            {
+                NotificationService.AskSystem(false, CountNotificationAsk);   // counted only once the player answered: a box that never appeared is asked again
+                return;
+            }
+            CountNotificationAsk();
+            if (kind == NotificationAskKind.MomoCard) ShowNotificationCard(NotifyCardTitle, NotifyCardBody, "Yes", NotificationService.AskSystem);
             else ShowNotificationCard(NotifySettingsTitle, NotifySettingsBody, "Open settings", NotificationService.OpenSettings);
+        }
+
+        static void CountNotificationAsk() { NotificationService.AsksDone = NotificationService.AsksDone + 1; }
+
+        bool shownNotificationSwitch;
+
+        /// <summary>Settings shows whether notifications really come through; it is rebuilt when that changes under it.</summary>
+        void WatchNotificationSwitch()
+        {
+            shownNotificationSwitch = NotificationService.SwitchOn;
+            NotificationService.Changed = () =>
+            {
+                if (this != null && CurrentScreen == "Settings" && popup == null && NotificationService.SwitchOn != shownNotificationSwitch) ShowSettings();
+            };
         }
 
         void ShowNotificationCard(string title, string body, string yesLabel, Action yes)
