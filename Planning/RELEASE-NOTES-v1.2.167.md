@@ -1,4 +1,8 @@
-- New daily bundle deal: 30, 40 or 50% off for 60 minutes, once a day
-- Optional reminders for fresh tasks, your free power-up, rewards and deals
-- VIP members get a reminder when the daily gift is ready
-- Turn reminders on or off any time with the bell in Settings
+- New daily bundle deal: 30, 40 or 50% off for 60 minutes
+- Optional reminders for tasks, free power-ups, rewards and deals
+- VIP members are reminded when the daily gift is ready
+- Turn reminders on or off with the bell in Settings
+- Your phone's Back button now works in the menus
+- Short of gems to open a region? Go straight to the shop
+- Clearer subscription cards, and Help is on by default
+- The game now asks you to update when a new version is needed

@@ -7,5 +7,5 @@ Every production release. Build files are archived privately.
 |--|--|--|--|--|--|--|--|
 | 1 | v1.0.160 | 160 | 2026-12-12 | Released | 2026-12-12 | a1b4d147 | First production release |
 | 2 | v1.1.161 | 161 | 2026-12-12 | Built, not yet submitted | - | d8b8cf23 | Back button, forced update, new subscription ids |
-| 3 | v1.2.167 | 167 | 2026-12-13 | Built, not yet submitted | - | 189ac889 | Notifications, daily bundle deal |
+| 3 | v1.2.167 | 167 | 2026-12-13 | Submitted for review | - | 189ac889 | Notifications, daily bundle deal |
 <!-- releases:end -->
