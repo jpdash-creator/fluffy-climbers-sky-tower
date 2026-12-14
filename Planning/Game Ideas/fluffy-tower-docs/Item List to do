@@ -790,12 +790,610 @@ Store Listing Tasks - Place them in directory called Store Assets under Assets o
 	
 Latest Items 1
 1. When uploading the aab. here were 2 warnings we need to fix that.
-Warning
-There is no deobfuscation file associated with this App Bundle. If you use obfuscated code (R8/proguard), uploading a deobfuscation file will make crashes and ANRs easier to analyze and debug. Using R8/proguard can help reduce app size. Learn More
+	a. Warning - There is no deobfuscation file associated with this App Bundle. If you use obfuscated code (R8/proguard), uploading a deobfuscation file will make crashes and ANRs easier to analyze and debug. Using R8/proguard can help reduce app size.
+	b. Warning - This App Bundle contains native code, and you've not uploaded debug symbols. We recommend you upload a symbol file to make your crashes and ANRs easier to analyze and debug. 
 
-Warning
-This App Bundle contains native code, and you've not uploaded debug symbols. We recommend you upload a symbol file to make your crashes and ANRs easier to analyze and debug. 
+2. Base Game music - The base game music seems ominous. Come up with bubbly and good theme of music in main screen, shop, world map and level wherever it plays. Look at all other gameplay music and allow me to hear it once for decision apart from main music.
 
-2. Base Game music - 
+3. Login Screen SS 41 image and Home Screen SS 42
+	a. Home Screen - Bring the Banner Fluffy Climbers down and remove the hero from there. The game version already shows in settings, so we do not need it in home screen as well.
+	b. Login Screen - It just shows cloud image with momo, we do not need that. replicate Home screen and continue with Sign in and Play as guest as buttons, but the UI should replicate Home screen and above suggestions of home included.
+
+3. Right now Momo, Capi, Otto, Bonbon and Bao stats are defaulted. But I have noticed that each of their Uncommon to legendary also has static stats, No we cannot have that, Based on the hero, their uncommon, rare, elite legendary, must follow the FI (Forgiveness Index) but the stats cannot be static, it should follow the rules of FI for that rarity, but it should be generated per character, so when people playing compare, there will be slight differences, but not major. with static generation, there is no mystery or difference even though it is negligible. Follow each rarity uncommon, rare, elite legendary table calculation but we need it generated during unlock or merge or buy.
+
+4. Gameplay - SS 61
+	a. Gameplay Setting - Relaxed to Insane - speed up every 5 seconds Relaxed to 10%, Easy is at 20%, Normal - 25%, Hard - 40%, Insane - 50% - update the same.
+	b. Medals - as the speed up is different, the medal expectations should differ for each Gameplay Setting it should should be kept challenging for each level to reach but aligned with gameplay setting as well. Now it is static for all. This essentially feeds into leaderboard. 
+	c. Crown There is a crown calculation which is (floors × 10 + combo² × 5) we should add gameplay setting % in there to calculate the right best score for each gameplay setting. This feeds into the leaderboard.
+
+4. Leaderboard - I have given 4 separate images SS 51, 52, 53, 54 on how home screen should look.
+	a. This should be the 4th icon in world map and level screen. It should be Shop, Leaderboard, Heroes, Daily Rewards in both screen.
+	b. Leaderboard is for only folks who have logged in they google play account. Show login and going to settings for people who want to be part of leaderboard.
+	c. Leaderboard should capture 3 areas
+		i. Region wise level wise - For each gameplay setting as we will have different medal expectations, we need to have leaderboard which shows the minimum time taken to complete the level and show plat/sec in brackets.
+		ii. Region wise Endless - Show max of how many platforms covered in Endless and timed attack.
+		iii. There is a crown calculation above which should be shown summed at player level.
+	d. There will be 3 to 4 tabs or as you decide to show above, come up with best possible things
+	e. Use the Crown OpenArt for Leaderboard icon at the bottom and use any needed open art as for this work.
+
+
+Main Bug List 1
+1. Music - The meta screen music is too high pitch, the previous one tone and pitch was better.
+2. Leaderboard - 
+	a. THe UI of Leaderboard looks horrendous - The background is good, but the entire UI made from buttons is bad. also the black background behind leader board and reset and prizes is bad.
+	b. Use OpenArt to the fullest and avoid text buttons. Look at the images SS 51, SS 52, SS 53, SS 54 - There is a border as well.
+	c. Look at the fonts of everything, of text and numbers - also the row crown is too small and text too big. looks very bad.
+	d. If a player is not in top 100 but even lower show their rank at the end. weneed to give rank numbers. not just the medal. Essentially at the end.
+	e. In Settings after google account is linked players are allowed to set their own display name which gets stored and it is visible in leaderboard, if no display name is set then use the google play name.
+
+Re do the complete UI apart from background and use Open ARt where needed
+
+Main Bug List 2 - Additional add to above list.
+1. The Daily rewards are too easy can get done in 10 to 20 mins of play. Instead of having 8 tasks for daily make it 20 - totalling to 200 and on each 40 they receive the gifts. 500 Coins, 5 Gems, 1000 Coins, 10 Gems, 1 Common Character on open regions.
+2. Weekly Rewards also increase to 25 instead of 12. This allows people to play more.
+3. Music - Music should never overlap - for example a background music is playing then a success of reward, or merge or anything else, plays, then the music background restarts. that should solve all overlap.
+4. Level pop up shows that black for crown and coin % - that black should not be there make them come in a single line so the height is less. Also the crown score for each level show the calculation in a small pop up, use proper font. This way people know what they need to do. Do the same for endless - it only shows how many platforms not the crown score, we need to see both and in the score, we need to the details so people know what they need to do.
+
+Talk to me about the game economics of game play (levels, endless) - rewards - main, daily, endless, shop (chests, bundles, heroes, power ups, gems, coins) - What I want to understand that with 30 mins and 1 hour per day game play - can a regular play never needs to buy gems. Also I would like to understand if we are giving away too much coins and gems in level wins and endless wins and rewards and what is the right level for it to feel difficult and pushing people to buy gems - should we reduce game prize in level game play, endless and rewards - also identify if 1 gem to 20 coins is being handled progressively across all these places - I get a feeling we are giving away too much gems and coins and people will never buy gems - - For extreme clarity use askuserquestion as many times as you need for 100% clarity and continue asking to understand what I want.
+
+
+All Common Heroes - have +50 Coins but +Gems are 0
+All Uncommon Heroes - have +100 Coins +1 gems (with 50% chance of 2nd gem)
+All Rare Heroes - have +200 Coins +2 Gems (with 50% chance of 3rd gem)
+All Elite Heroes - have +300 Coins +3 Gems (with 50% chance of 4th gem)
+All Legendary Heroes - have +500 Coins +5 Gems (with 50% chance of 6th gem)
+
+
+Main Bug List 3
+1. Leaderboard calculation - I have attached image SS 81 to 87. Recheck entire leaderboard UI and calculation
+	a. It seems the leader board calculation is not properly. It is not using the right numbers and probably for the same level it is not taking all the gameplay settings. For example I played relaxed and insane in level 1, but I did not see both numbers. Only the max of the crowns from level and game play combination setting and endless max should be considered.
+	b. If we need to consider every endless run which is essentially to get more crowns, suggest leaderboard limits as 200000 may not be enough.
+	c. The crowns in level screen for levels and gameplay setting combination is reset to 0 once leaderboard is reset.
+	b. Whenever a player clicks their own row, it pops up how the calculation was made and it should match all the game play across all levels and regions and all game play settings including endless and timed attack.
+	c. leaderboard UI - The space seems inadequate to show every information - the google face icon, the medals and name is cropped - height is too low. Make space height big enough 
+	d. leaderboard UI - click on that and it shows the calculation how it was arrived and from which runs in the week.
+2. Level Screen - 
+	a. the gem has a count next to it - remove the count and bring gem closer to the green circular button.	
+	b. The crowns in level screen pop for levels and gameplay setting combination is reset to 0 once leaderboard is reset. Bronze, Silver and Gold rating based on plat/s stays obviously as they are not related to leaderboard.
+3. Rewards - Main, Weekly - All completed rewards in these 2 should first come top so that user can click on green button. Once reward it accepted, it immediately goes to completed section below.
+4. Shop - Subscription and Chests
+	a. Subscription UI should be similar to Chest UI - Subscription UI has too much text - move the text to i pop up like chest and use available icons
+	b. Buttons what they say are correct and in the screen now apart from quick icon and info saying like pay once to get continous x days rewards.
+	c. UI has too many text right now use available openart icons to make it look sleek like Chests
 	
+Main Bug List 4
+1. Leaderboard - I have attached image.
+	a. Leaderboard is too cluttered and the UI is not sleek at all. Values and text overlap and we cannot really see any thing. There is not enough space, reduce font or do something.
+	b. Crown calculation is not matching what is taken from levels and gameplay settings.
+	c. Leaderboard resets always 12 AM GMT on every Monday.
+	d. redo the Leaderboard UI for overall, region and endless - looks horrendous.
+	e. Overall, Regions and Endless cal must match crown calculation for each region, level, game setting and endless / timed attack. It seems the calculation does not match at all.
+2. While testing myself, do not store my results in android auto, clean it when I have a fresh debug install. If app is deleted, not sure why the game save is kept in android auto.
+3. Power-ups - 
+	a. Double jump works only for 20 seconds, Wall Stick works for 20 seconds, Shield works only for 20 seconds
+	b. Now that we only have stars to collect, Magnet power up is a waster, come up with 3 other options at 1000 coins which will be viable to use.
+4. For all heroes - Uncommon to Legendary - their hero power up is only free once, not always, once done, if they have bought it they can use it. also their timing works based on actual power up which is updated above and others that are set, hero power should not be separate. FREE only once per gameplay. if they restart then it resets again, but if they revive using ad or gems, cannot be used. They way they cannot cheat clearing levels faster as I was able to very easily. It will be fair.
+4. Combos - Combos do not stack with power-ups - only with gameplay jumps - if a power up is used, it adds one and then closes.
+5. Crown calculation - It should be based on level and combo points calculation should be
+(floors + combo square) × 5 × (1 + setting bonus). It seems it was doing combo square chained and added. which is too much it should be linear If I reached 80 th floor and 48 combo then it should be (80 + 2304) * 5 * 1.5 (for insane)
+6. After I merged 3 momo to create cloud guard momo, another common momo came in Hero list - it should not - I should have only 1 cloud guard momo not another extra momo. that is wrong.
+7. Gameplay - See the green on you fell - it is outside the black and looks bad UI
+8. Level Screen, make the gem closer to the level and remove numeral and the tick. Also now each gem level provides 50% chance to get 2 additional gems which can be picked up during the game for level 5/10/15/20 and 4 gems in level 25. Do this for all 5 regions.
+9. Gameplay - Level 5 (1 think) - has these platforms all near each other and only hitting one of them you can succeed it seems, going to the top did not work. this is bad. Fix this bad platform mechanics in level 5 (I think)
+
+Main Bug List 5
+0. Update POLICY.md and TERMS.md, then regenerate the html pages
+1. Leaderboard - Calculation matches, but the UI still looks bad the google icon image for the player goes over the bad. the name is dotted (...), there is a small i section, that is not needed, just tapping your row should work and give the calculation. The calculation should always be available on phone and synced with cloud, so this tap works. It asks me to connect and retry. The numbers on the right - reduce the font and do not bold the numbers. Increase the height if you have to but the UI should not overlap with borders for each player including the golden thing. Also In settings leadership test mode add another test button - like test 1000 users in all 3 with various users samples with basic icons and such across overall, region and endless so I can test leaderboard end to end.
+2. Gameplay
+	a. Safety Net - This right just warps me back to a platform may be 10 levels up, just do 3 platforms jump when safety net is armed, the player can take it from there. The power when armed, the text can be smaller it is too big and overlaps on the UI with the circle button. 
+	b. The wide platform - should actually widen platform - right now it feels as if I stay on air. Think of a way to just widen them during the duration.
+3. Level Screen - when we click crown icon, we see chain squares with x 5 at the bottom we need to have x 5 at same row not at the bottom. then total calculation below that then gameplay setting bonus and total crowns at the end. Essentially - 
+	Floors						100
+	Chain Squares				56
+	Total (x5)					780
+	Bonus (Insane)				+50%
+	-----------------------------------
+	Total Crowns				1170
+	
+Sharing this as an example
+
+4. Hero list - there was a time when I was testing and had 2 legendary momo, I was only able to select one of them, not the other one. Check it pls
+
+5. Reset Progress from settings should also clear leaderboard scores for the player - essentially anything saved locally or in cloud is cleaned up. Apart from purchases from shops be it coins, gems, heros, power ups, etc. The message should be updated and the logic of reset progress should exclude anything bought from shop. This also resets all rewards so that this is a fresh play.
+
+Main Bug List 6
+1. Gameplay
+	a. Safety Net - Now it is better - see if you can get the jump to smoothen it now feels for the hero that game over, and just saved after game over.
+	b. wide platform - The UI looks bad due to 50% stretching - make it 20% stretching and see that the UI does not look bad. Review the UI properly after widening.
+	c. The armed text for Safety net - make it even smaller so it shows up within the circle.
+	d. Glide - For 20 seconds the after the jump drop is smoother for 20 seconds. Every time we jump it slows the screen for us to reach the platform easily so glide slows all down by 50% for us to navigate. Once 20 second timer is up, it speeds up again.
+2. Leaderboard - It seems Leaderboard is actually decent, only the gold is smaller in all overall, region and endless - We need to fix the UI for the gold in terms of sizing of the box similar to silver and others.
+3. Music - Apart from the 1 on the phone, these 5 musics are pretty decent, we should use random generator to play and change in game music, please can go change in settings, through a pop up for main screen music. This allows the experience to stay fresh.
+
+Another bugs - 
+1. for shop for Subscription and Chest - we should not use crown icon as it is confusing - same like we did for gem and coin, let us use the Red Ticket and Gold Chest combo for the btom icon. Ask for an open art for this icon
+2. Take the screenshot of all subscription i pop up, it should be similar to chests - there should be icons not just chest. Take the first screenshot of the weekly starter as example and I will open chest next for you to take another screenshot. Then you understand and fix 
+
+Main Bug List 7
+1. Game play
+	a. Safety Net - after 1 armed, it does not get armed again. By the way it works perfectly now. Just that I have bought 2 or 3, then all can be armed one after another.
+	b. Wide platform - the 20% increase is only width of the platform, we are increasing everything like thinkness or spring or other things
+2. Gameplay - Level Screen - Level 5/10/15/20 were gem levels where we were giving 1/2/2/3 gems with additional (2 to 3 gems) at 50% chance. And Level 25 with 4 gems with additional 2 to 3 gems at 50% chance. Now I test played level 5 there are no gems given and gem icon which was supposed to show tied to the level just above it on right side is also missing. Did the logic go away - bring it back and make it like I have written right now. This should happen across all 5 regions.
+3. Leaderboard - The UI now looks good. Few hygiene things
+	a. Can we reduce the leaderboard banner height on the top so that we can have a 9 rows of people showing up. I will tell you why next.
+	b. Across overall, Region and Endless the leaderboard always opens at top. Now with above change, we can see 9th folks. Always the leader board opens at the top, If I am at the top, I can only see 9 folks, this is how I see.
+		i. If I am rank 1 to 3, name shows there with gold silver or bronze background.
+		ii. If I am rank 4 through 8, name shows with light green color, and others show in light blue as it is now.
+		iii. If I am rank 9 and above, name shows with light green color and it should be pinned at the bottom - like rank 123 for me when we test 1000 then 123 shows me pinned at the bottom. Once I drag and go to 123 it scrolls normally, and there is no pinning. If I keep scrolling, but I scroll back up above upwards again, it will pin 123 at the bottom again. Calculate and do the pinning.
+		iv. This happens Overall, Regions and Endless Leaderboards
+
+Next Actions - 1
+1. Payment Integration - We have payment integration to be done for 4 Subscription and Buying Gems - we need com ids for each of them to be set for actual payments.
+2. Leaderboard integration and enabling - I would like to verify this in closed testing. as it will be a real aab
+3. Ad Integration - Currently Ad is integrated only to revive - give 10 other places where ads can show - I will select what is feasible. Easy one I can think is during restart every 2nd or 3rd restart attempt have an ad showing, similarly think others.
+4. Finally create an .aab for closed testing installation.
+
+Next Actions 2
+1. Instead of 13 there are 14 payments. The 14th one is add removal - it shows up in the button of Gems, Ads Removal, Coins. Add removal will be $2.99. All the ads we are setting up will have a purchase flag, if the ad is not purchased, ads continue to show if it is purchaged as verified with Google Play store and part of restore purchaes along with other 13, then ads will not show. Revive ads allow free revives in the same button and ads do not play. For the options 1,3,4,7 selected also ads do not come if purchased.
+2. Ad Buying has to be kept between Gems and Coins as a new section with a single item centered on screen slightly wide. Create an open art of No Ads and Ads. 2 icons, We can use the Ads icon Instead of "Watch Ad" text in revive.
+
+
+Next Actions 3
+1. Leaderboard - Does leaderboard take all the played game for calculations or only the highest in regions and endless. I would like to understand what is the currently coded and based on play time of 30 mins to 1 hr to 2 hours come up with a good game rule on how the logic of leaderboard should be considered.
+2. Gameplay Economics
+	a. When I played the game for over an hour, i was able to get to uncommon very easily within 10 levels.
+	b. With Coins in games, Main, Daily Rewards, Weekly Rewards, it is not difficult to get to uncommon heroes.
+	c. Once you get uncommon or rare heroes, it is really easy to pass levels very quickly.
+	d. Also once you use x2 for coins ad, it becomes even easier to get to powers and heroes.
+	e. Once you have uncommon or rare, all regions are easy.
+	f. I would like to do few things
+		i. Do an in depth game economics of the play mentioned above how to adjust it in a way the game play is enjoyable and people continue to get coins and gems, but attaining powers and heroes should not be this easy.
+		ii. Once rarer heroes are there, all regions become easy, I need to find a way to make it difficult or make rarer heroes face some penalty in future regions
+Come up with different views and thoughts on how you would do this. Do an in depth study and place in chat and i will read through this. No imemdiate changes for both points, but we would like players to continue playing for months, so moment the game is easy they will uninstall.
+
+How about another additional change - The game setting from relaxed to insane also gives both crowns and stars - so people can get more and more stars and we can get more variety of rewards as we can give more daily and weekly rewards based on game settings as well - this can allow people to play more and get more.
+
+
+Spring Boots
+
+What it would do: the next 3 jumps are 20 percent higher, capped at a peak of 6.5 units.
+Price in the table: 1,000 coins, no gem price.
+How strong it would be: a 20 percent higher jump takes Common Momo from 4.51 to about 5.4 units, which is almost exactly today's Uncommon jump (5.46). So it is three jumps of "being an Uncommon".
+My view: it is a small, safe power-up as designed, because three jumps is very short. It would matter more if you compress the hero jump as proposed, because then it becomes the one way a Common hero briefly out-jumps its tier.
+
+Coin Doubler
+
+What it would do: doubles the coins paid at the end of the level it is used in.
+Price in the table: 120 coins, no gem price.
+Why it is switched off: a 3-star level pays about 200 coins, so doubling it earns 200 for a cost of 120. The design document (doc 15) already marks it "not planned (pays more than it costs)".
+My view: leave it off. It also overlaps with the x2 coins ad, which does the same job for free. If you ever want it, it needs a price well above one level's payout, and it should not stack with the ad.
+
+
+Final Change 1
+1. Level Screen
+	a. Move Game settings above the region name and endless. Remove the green and yellow background and make the icons larger.
+	b. Region name comes next and the endless button is slighly wider now has endless and time attack icon.
+2. Gameplay
+	a. Generally stars are stored per level per region. Now stars must be stored per gameplay setting per level per region. So In this region we have 25 levels, 75 stars previously now we can have 375 stars.
+	b. Gameplay Setting Modifier
+		i. Crowns and Coins Modifier - Relaxed - 0%,  Easy - 5%, Normal - 10%, Hard - 15%, Insane - 25%
+		ii. Speed Modifier - From starting Speed (let's consider that 100%) - every 30 seconds - Relaxed - +10%,  Easy - +20%, Normal - +30%, Hard - +40%, Insane - +50%. I saw some issue where I say 163% 213% etc. Please review and correct the math
+		iii. Ensure this done thoroughly.
+	c. Future Region Unlocks happens if 25 levels in a single game setting are completed. So I complete on relaxed or easy or insane, Future region will unlock.
+	d. When we select each region, like it displays bronze, silver, gold based on gameplay setting, stars for that level also show like that, else we cannot see 15 stars.
+3. Leaderboard - 
+	a. We will record crowns for each gameplay setting, each level, each region. Only the highest record goes to the leaderboard for Crowns.
+	b. Endless - We will record every endless run for the leaderboard for each gameplay setting for each region. Each gameplay setting per region - we can play as many times as we can, but only the top 3 scores will be recorded.
+4. Heroes Cost in Shop
+	Legendary Heroes - 500000 in Coins, Elite Heroes - 20000 in Coins, Rare Heroes - 72000 in Coins, Uncommon - 24000 in Coins, Common - 8000 in Coins
+5. Power-ups Cost in Shop in Coins
+	Wall Stick, Shield, Wide Platforms - 2000 in Coins
+	Safety Net, Double Jump, Glide Cape, Slow Time - 3000 in Coins
+	Flight, Rocket - 4000 in Coins
+
+6. Based on this daily rewards, weekly rewards and main rewards will change as gameplay settings storing coins, stars and gameplay are relevant.
+	a. Daily rewards instead of 200 points make it 500 points and add more tasks, but suggest and increase coins proportionately. We do not give characters in daily rewards any more. Daily provides 1 power up if you see an ad. This is once every day.
+	b. Weekly rewards - increase more tasks based on gameplay settings. Do not give heroes on weekly rewards. Power-ups can be given in hard task victors. Max 3 provided per week through tasks.
+	c. Main rewards - increase more tasks based on gameplay settings. Do not give heroes on main rewards. Power-ups can be given in hard task victors. Max 5 provided per week through tasks.
+
+Ensure this is implemented for all regions properly.
+
 For extreme clarity use askuserquestion as many times as you need for 100% clarity and continue asking to understand what I want. Run these in parallel sub-agents and background workers to execute faster.
+
+
+Pending Items are Hero stats and special powers and penalty and gameplay impact
+Leaderboard review
+InlaidSinger136 - there is another user in firebase - though there are no scores, but should we not show a 0 - give me your thoughts - Also Until targets are hit we cannot show gold silver or bronze.
+
+
+
+Gameplay Special Levels across all regions- Change between level 5 to level 20 any 2 levels in each region and it is a special level as we cannot use any power-ups in those levels - do not merge with any other special levels like no wall touch or gem levels. Come with 3 additional special levels recommendations and they go as weekly reward tasks like complete this. Use askuserqeustion to deliberate multiple special levels beyond no power-up or no wall-touch.
+
+Daily Rewards - Redraw daily rewards from all the tasks from scratch as we have gameplay setting also enabled - comeback with 30 daily tasks
+Total - 4000 Coins as below  - 100 points - 250 Coins - 100 points - 250 Coins
+200 points - 500 Coins
+300 Points - 750 Coins
+400 Points - 1000 Coins
+500 Points - 1500 Coins
+
+Weekly Rewards - Cap weekly rewards between 15000 to 16000 coins. Redraw weekly rewards from all the tasks from scratch as we have gameplay setting also enabled - Have weekly tasks of overall 40 grouped across different areas of gameplay - gameplay setting, levels, endless, special levels. Round to nearest 50 or 100 the prizes.
+
+Main Rewards - Redraw daily rewards from all the tasks from scratch as we have gameplay setting also enabled, Have weekly tasks of overall 75 grouped across different areas of gameplay - gameplay setting, levels, endless, time attack, special levels. Cap coin increase to max of 2 times
+
+Region 2 to 5  - +5% coins from Region 1 - Coins Round to Nearest 10
+Region 6 to 10 - +10% coins from Region 1 - Coins Round to Nearest 10
+Region 11 to 15 - +10% coins from Region 1 - Coins Round to Nearest 10
+Region 16 to 20 - +15% coins from Region 1 - Coins Round to Nearest 10
+Region 21 to 25 - +15% coins from Region 1 - Coins Round to Nearest 10
+Region 26 to 30 - +20% coins from Region 1 - Coins Round to Nearest 10
+
+
+	Wall Stick, Shield, Wide Platforms - 2000 in Coins
+	Safety Net, Double Jump, Glide Cape, Slow Time - 3000 in Coins
+	Flight, Rocket - 4000 in Coins
+
+provide detailed tasks and coins and gems, power up breakdown
+
+Final Change 2
+1. Hero Stats and Special Powers
+	a. Common - Momo and other Common Heroes - Momo is fixed other stay within -3% to +3% and maintaining a 1.00 forgiveness index. There should be no special powers
+	b. Uncommon - Any generated uncommon (generated any every buy or every merge) should stay within +3% to +7% of their common counterpart and maintaining a 1.00 forgiveness index. There should be no special powers.
+	c. Rare - Any generated Rare (generated any every buy or every merge) should stay within +6% to +10% of their common counterpart and maintaining a 1.00 to 1.03 forgiveness index. There should be a single power from (Wide Platforms, Shield, Safety Net, Wall Stick, Glide Cape, Slow Time).
+	d. Elite - Any generated Elite (generated any every buy or every merge) should stay within +10% to +14% of their common counterpart and maintaining a 1.00 to 1.03 forgiveness index. There should be a single power from (Safety Net, Double Jump, Glide Cape, Slow Time, Flight, Rocket).
+	e. Legendary - Any generated Legendary (generated any every buy or every merge) should stay within +14% to +18% of their common counterpart and maintaining a 1.00 to 1.05 forgiveness index. There should be a 2 powers from (Safety Net, Double Jump, Glide Cape, Slow Time, Flight, Rocket).
+2. Region Penalty
+	a. When a Hero of one region plays in their region their Hero stats and special powers work as is.
+	b. When a Hero of one region is played in another region 
+		i. There will be % penalty applied while maintaining the forgiveness index between 1.00 and 1.05. Uncommon will get a 5% penalty (making it similar to common), Rare get a 3% penalty (making it similar to uncommon), Elite gets a 7% penalty (making it similar to uncommon), Legendary will get a 8% penalty  (making it similar to rare) to their stats essentially undoing above powers - Common and Uncommon from another region plays like Common of Another region, Rare, Elite play like Uncommon and Legendary play like rare in another region.
+		ii. Special Powers in another region - Common and Uncommon never had powers, Rare, Elite will have their single power disabled. Legendary will have any one of their 2 powers disabled at random during game play (it can be any one of the 2)
+		iii. Common Heroes do not get any penalty and can play anywhere.
+	c. Ensure when a hero from another region plays in a different region, we provide a pop up with penalty openart icon with message that there is a penalty (happens for all uncommon, rare, elite and legendary, not for common), just at the start of level screen pop up next to green play icon on level pop up when there is penalty.
+3. Conduct a thorough leaderboard review 
+	a. with all the rules changes made above and suggested here and ensure that all information is recorded in regions, levels and gameplays and crowns are recorded well and updated in leaderboard properly in overall, regions and endless and provide a recommendations of the limit. 
+	b. Another thing to do is of the limit is not reached, we cannot color the character in gold, silver or bronze, they should be in regular color, until they cross the threshold then based on their score they get the colors.
+4. Fix this settings
+	<uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+
+
+Final Change 3
+1. Take a screenshot - The game settings, there is a white border, it is not needed, expand the icon to the size of border.
+2. Firebase - All are player related successes stuff like coins, gems, stars, rewards (main, daily, weekly), Heroes, Power-ups, all purchaes from shop recorded? I feel the character may not be recorded, check in firebase and ensure that it is recorded correctly.
+
+Final Change 4
+1. Leaderboard seems to be like an opt in and we need to click join now - only then it works. Once the user logs in to play game services, after that we should auto opt and no additional pop up is required on leaderboard screen. also even when some one has 0 points, there name shows up on leaderboard. so we know that it is integrated.
+2. I am currently logged into the game with my another account called MasonReaper555 and I have played mutliple games in meadow sprints, but leaderboard does not show my name. Take screenshot of settings, level screen for meadow sprints and leaderboard and fix the issue.
+
+Final Change 5 - See that we have latest from main - origin/main and then start
+1. Leaderboard - The individual pop up of a player in the leader board does not scroll - I see only some levels. Additionally listing all levels does not make sense. For a region example
+	Region Name
+		Relaxed - Levels (1,2,3,4 - show all levels comma separated)
+		Hard - Levels (1,2,3,4 - show all levels comma separated)
+		Insane - Levels (1,2,3,4 - show all levels comma separated)
+	
+	This way the list is manageable and scrolls.
+2. After watching an ad after we fell, the game starts immediately, we should immediately keep it in pause / resume pop up which allows player to align and play after that.
+3. When the interstitial ad happens for retry or restart, player can skip that and click on home or shop icon, the ad must play there as well in clicking Home or Shop icon on game play.
+4. In Heroes screen when we click I and red x it goes directly goes to main screen, it should go to hero screen back.
+5. Help Pop ups
+	a. come up with a new Open Art pop up for first time help.
+	b. Every time we enter a screen for the first time, it explains about the screen (World Map, Level Screen, Hero Screens, Merge, Powers, Shop - (Bundles, Subscription and Chests, Heroes and Powers, Gems and Coins and AD removal), Gameplay, Leaderboard, Rewards.
+	c. The help can be turned on or off in settings, if turned on, it comes one more time and turns itself off once all screens. We should track this within the phone underneath that single setting, screen by screen.
+	d. This open art pop up should be explaining each icon, each screen, so use icons and texts.
+	e. Please make it sleek, good fonts and use existing icons and images and texts to explain as help pop ups. It can also be carousel to explain how to navigate and play this game so players understand.
+	f. They can click the button again in settings if they want to review it again, default it stays off first time and internally tracks each of the screens
+6. Gameplay - Regions 1 to 5 - 
+	a. Special platforms - List all platforms by regions, I feel there are some duplicates - also we will revisit different types of special platforms.
+	b. Special Level Types - List all we will review each one
+	c. Once done I will come up with recommendations for Final Change 6.
+	
+Final Change 6
+1. Game play and level screen - 
+	a. The Combo Climb special level type is not good, Chase  special level type is not good
+	b. Come up with 4 to 8 options which we will decide 3 options - use details to explain in chat then provide askuserqeustion with checkbox to as me question.
+	
+2. Region Platforms
+	i. Region 1 Platforms
+		a. Ladybug Rider - sometimes does not move
+		b. Seesaw Leaf - If you exactly land in the middle the see saw does not work. It needs to be faster as well.
+		c. Rest are good.
+		d. I would 3 more extremely difficuly demanding or hazard platforms open art added for this Region. Use Open Art
+	ii. Region 2 Platforms
+		a. Fairy Ring is useless remove it.
+		b. Rest are good.
+		c. I would 3 more extremely difficuly demanding or hazard platforms open art added for this Region. Use Open Art
+	iii. Region 3 Platforms
+		a. Turtle Shuttle - sometimes does not move
+		b. Rest are good.
+		c. I would 3 more extremely difficuly demanding or hazard platforms open art added for this Region. Use Open Art
+	iv. Region 4 Platforms
+		a. Jelly Wobble - Check the wobble should be better
+		b. Taffy Stretch - Width change, see how it can surprise the player
+		c. Rest are good.
+		d. I would 3 more extremely difficuly demanding or hazard platforms open art added for this Region. Use Open Art
+	v. Region 4 Platforms
+		a. Mallet Smash - sometimes does not work.
+		b. Rolling Log - sometimes does not work.
+		c. Rest are good.
+		d. I would 3 more extremely difficuly demanding or hazard platforms open art added for this Region. Use Open Art
+	For each region provide at least 8 variations then use chat details to explain in chat then provide askuserqeustion with checkbox to as me question. We need to have these 3 openart for each region done so that it works in all width.
+	
+	Platforms Normal, Generic, Helper, Launch, Demanding, Hazard, Air zone should appear in all regions all levels, code it in current randomization so that there is a good % mix of platforms. come up with a recommendations which you can add to coded randomization as % across all regions and levels. It does not mean that every platform will appear across all levels, but it should be following the currently coded randomization with the % being a guide. We are setting region level % not level based. Levels continue to be random based on code.
+	
+	Ensure that we do end to end testing across all levels and the 5 regions first build the dev apk for testing only no aab right now. Once all these changes are done, Final Change 5 and 6 are combined into 0.71.135.
+
+Final Bugs 1
+1. Boss Levels - They do not look good, change boss levels into something else altogether. Remove the bosses and their icons as well. Remove from gameplay as well as their icons. This looked horrendous. Also ensure that their arts and images are deleted.
+2. Region 1 - Cloud platform style - They do not look good, delete them and their art.
+3. Region 2 - The cone looking thing on the platform is hideous - remove it.
+4. Locked levels - Do not lock the level with lock icon rather have translucent black disable it and have the number there. People can view the badges and also click and find out what the level is about, but the play icon in level pop up will be disabled. Do this for all regions and levels. Do the locking how you are doing for regions. Bottom right lock.
+5. When I have 4 gems I played level 25 and got 1 gem during the game. when I fell, could you show reduced gem to 4 on the top of game play so that players do not confuse that they have 5 gems and they could not play.
+6. Help Pop up size height can increase by 30% so that the text can get some gap - if so, we can center the text - rest looks good.
+7. Gameplay - Interstitial Ad we need to change how it happens
+	a. Paused - Every time someone wants to restart after pausing or going to shop or Home - then show a restart interstitial ad. Essentially every paused gameplay if we do an exit event like restart, going to Shop or Home - run an interstitial ad every time.
+	b. For Failed (All Failed pop ups), Endless game over, Time Attack game over - right now runs on 3 clicks  on restart or going to Shop or Home, make it 2 clicks instead of 3 clicks. Essentially instead of 3 exit events, on 2nd exit event.
+8. Bundle refresh should be based on Gems only
+9. After we buy a bundle - the yellow worth x4.2 example is too small in width. so the Worth x4.2 is wrapped.
+10. Spring jump platform somehow jumps higher in Region 2 instead of Region 1. Let all region jumps happen same as region 2.
+11. I did a reset of leaderboard a dev reset for MasonReaper555, now when I played Endless in Region 2, it was not recorded, we need to ensure even after reset or clean up of data for users, if they play any game, data should be recorded in leaderboard firebase properly and shows in leaderboard properly. I feel the user was removed completely, it needs to come back if the user plays a game again.
+12. Setting Save progress, should save progress to google as well as firebase.
+
+Final Bugs 2
+1. Save progress, just should say saved internally it should do for Google and Firebase, do not put it to the player. to see messages on the button.
+2.  
+2. There is a beach water funnel in Region 3 platform which stops going upward or slows down - I do not like it, remove it.
+3. Run a complete end to end test on the phone connected from Region 1 to 5 using each common character and find bugs and list them to me.
+
+Final Bugs 3
+1. Increase the Coins gains from each level from level 1 to 25 by 50% of its current and ensure that it is rounded to nearest 10.
+2. Heroes In Shop can only be bought using Gems. Convert the coins back to gems with 1 Gem = 20 Coins Convertion
+3. Daily Rewards - Change rewards
+100 points - 500 Coins
+200 points - 1000 Coins
+300 Points - 1500 Coins and 10 Gems
+400 Points - 2000 Coins and 20 Gems
+500 Points - 3000 Coins and 50 Gems
+
+4. Weekly Rewards - Change Weekly Rewards 
+	from 15,800 coins, 50 gems and 3 power-ups 
+	to 40000 Coins, 200 Gems, 5 power-ups and 5 Common Characters
+	
+5. Main Rewards - Change Main Rewards
+	from 19,200 coins, 50 gems and 5 power-ups
+	to 50000 Coins, 500 Gems, 15 power-ups and 10 Common Characters
+
+	Main Rewards - for other regions
+
+	Region 2 to 5  - +5% coins from Region 1 - Coins Round to Nearest 10
+	Region 6 to 10 - +10% coins from Region 1 - Coins Round to Nearest 10
+	Region 11 to 15 - +10% coins from Region 1 - Coins Round to Nearest 10
+	Region 16 to 20 - +15% coins from Region 1 - Coins Round to Nearest 10
+	Region 21 to 25 - +15% coins from Region 1 - Coins Round to Nearest 10
+	Region 26 to 30 - +20% coins from Region 1 - Coins Round to Nearest 10 
+
+6. Gameplay Platforms - This is the new rules for platform playing - across all regions. These are targets. This has to be changed across all regions and redraw all regions and levels.
+Level	Target Difficulty score	Typical width	Rows 2 u or narrower	Typical row gap	Platforms allowing 2 rows up
+Level 1	5	5	1% to 5%	2.6 to 3.0	70% to 100%
+Level 2	20	5	10% to 20%	2.6 to 3.0	70% to 100%
+Level 3	23	5	10% to 20%	2.6 to 3.0	70% to 100%
+Level 4	26	4	10% to 20%	2.6 to 3.0	50% to 70%
+Level 5	30	4	10% to 20%	2.6 to 3.0	50% to 70%
+Level 6	32	3 to 4	20% to 30%	3.0 to 3.3	50% to 70%
+Level 7	34	3 to 4	20% to 30%	3.0 to 3.3	50% to 70%
+Level 8	36	3 to 4	20% to 30%	3.0 to 3.3	30% to 50%
+Level 9	38	3 to 4	20% to 30%	3.0 to 3.3	30% to 50%
+Level 10	40	3 to 4	20% to 30%	3.0 to 3.3	30% to 50%
+Level 11	42	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 12	44	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 13	46	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 14	48	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 15	50	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 16	52	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 17	54	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 18	56	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 19	58	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 20	60	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 21	62	2 to 3	50% to 60%	3.6	10% to 20%
+Level 22	64	2 to 3	50% to 60%	3.6	10% to 20%
+Level 23	66	2 to 3	50% to 60%	3.6	10% to 20%
+Level 24	68	2 to 3	50% to 60%	3.6	10% to 20%
+Level 25	70	2 to 3	50% to 60%	3.6	10% to 20%
+
+7. Hero Stats and Special Powers
+	a. Common - Momo and other Common Heroes - Momo is fixed other stay within -3% to +3% and maintaining a 1.00 forgiveness index. There should be no special powers
+	b. Uncommon - Any generated uncommon (generated any every buy or every merge) should stay within +5% to +10% of their common counterpart and maintaining a 1.00 forgiveness index. There should be no special powers.
+	c. Rare - Any generated Rare (generated any every buy or every merge) should stay within +10% to +15% of their common counterpart and maintaining a 1.00 to 1.03 forgiveness index. There should be a single power from (Wide Platforms, Shield, Safety Net, Wall Stick, Glide Cape, Slow Time).
+	d. Elite - Any generated Elite (generated any every buy or every merge) should stay within +15% to +20% of their common counterpart and maintaining a 1.00 to 1.03 forgiveness index. There should be a single power from (Safety Net, Double Jump, Glide Cape, Slow Time, Flight, Rocket).
+	e. Legendary - Any generated Legendary (generated any every buy or every merge) should stay within +20% to +25% of their common counterpart and maintaining a 1.00 to 1.05 forgiveness index. There should be a 2 powers from (Safety Net, Double Jump, Glide Cape, Slow Time, Flight, Rocket).
+8. Region Penalty
+	a. When a Hero of one region plays in their region their Hero stats and special powers work as is.
+	b. When a Hero of one region is played in another region 
+		i. There will be % penalty applied while maintaining the forgiveness index between 1.00 and 1.05. Uncommon will get a 7% penalty (making it similar to common), Rare get a 12%penalty (making it similar to uncommon), Elite gets a 10% penalty (making it similar to uncommon), Legendary will get a 10% penalty  (making it similar to rare) to their stats essentially undoing above powers - Common and Uncommon from another region plays like Common of Another region, Rare, Elite play like Uncommon and Legendary play like rare in another region.
+		ii. Special Powers in another region - Common and Uncommon never had powers, Rare, Elite will have their single power disabled. Legendary will have any one of their 2 powers disabled at random during game play (it can be any one of the 2)
+		iii. Common Heroes do not get any penalty and can play anywhere.
+	c. Ensure when a hero from another region plays in a different region, we provide a pop up with penalty openart icon with message that there is a penalty (happens for all uncommon, rare, elite and legendary, not for common), just at the start of level screen pop up next to green play icon on level pop up when there is penalty.
+	
+9. Ads - Updating how it happens
+	a. Revive	Rewarded, optional	Continue the run - Change to 3 ad revives per run
+
+	b. Leaving a run	Full-screen interstitial	None	See below
+
+		How you leave - When an ad shows
+		From a paused run (Restart, Shop, Home)	- Change to Every 2nd time
+		From a failed or finished run (Retry, Shop, Home, X, Play again, Next level, game over)	- Change to Every 2nd time
+
+Final Bugs
+1. We need to change size of platforms to reduce gradually and the vertical gap between platforms to increase gradually within a level. Randomness can be the position of the platform in a row, which type of platform regular, special, demanding or hazard, others is used, but the width or the gap between 2 platforms must be gradually done else the game looks bad.
+
+Platforms - This is the new rules for platform playing - across all regions. These are targets. This has to be changed across all  regionsand redraw all regions and levels.
+Level	Target Difficulty score	Typical width	Rows 2 u or narrower	Typical row gap	Platforms allowing 2 rows up
+Level 1	5	5	1% to 5%	2.6 to 3.0	70% to 100%
+Level 2	20	5	10% to 20%	2.6 to 3.0	70% to 100%
+Level 3	23	5	10% to 20%	2.6 to 3.0	70% to 100%
+Level 4	26	4	10% to 20%	2.6 to 3.0	50% to 70%
+Level 5	30	4	10% to 20%	2.6 to 3.0	50% to 70%
+Level 6	32	3 to 4	20% to 30%	3.0 to 3.3	50% to 70%
+Level 7	34	3 to 4	20% to 30%	3.0 to 3.3	50% to 70%
+Level 8	36	3 to 4	20% to 30%	3.0 to 3.3	30% to 50%
+Level 9	38	3 to 4	20% to 30%	3.0 to 3.3	30% to 50%
+Level 10	40	3 to 4	20% to 30%	3.0 to 3.3	30% to 50%
+Level 11	42	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 12	44	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 13	46	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 14	48	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 15	50	3 to 4	30% to 40%	3.3 to 3.6	30% to 50%
+Level 16	52	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 17	54	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 18	56	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 19	58	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 20	60	3	40% to 50%	3.3 to 3.6	20% to 30%
+Level 21	62	2 to 3	50% to 60%	3.6	10% to 20%
+Level 22	64	2 to 3	50% to 60%	3.6	10% to 20%
+Level 23	66	2 to 3	50% to 60%	3.6	10% to 20%
+Level 24	68	2 to 3	50% to 60%	3.6	10% to 20%
+Level 25	70	2 to 3	50% to 60%	3.6	10% to 20%	
+
+2. Wall touch and other special levels if there is a retry, it did not call ads. What I am seeing is most of these pop ups in game play is not standardized, it may be per level or per region. I would like to have a single pop up and that being reused everywhere, every level, every reason and every region. Now it looks like every gameplay pop up is coded separately which gives wrong experience. There should be a single pop up and header and other text and buttons and how many platforms covered baat should be added. You fell, paused or wall touch or other types should follow the same reused code. All of them have the same buttons, Retry, Shop and Home along with ad play revive and gem revive, only the paused one has Resume, Retry Shop and home,  Ads should happen on all these pop ups following the ad rules. We should only have a single gameplay over or paused pop up across all gameplay settings, levels and regions. 
+
+3.
+A. Region 1 platforms- the 2 clover platform (no other platform should be there on same row) must start 4 rows before the hero reaches and continuously exchange without stopping even if the hero lands on it. The crystal platform which keeps moving at random should also start 4 rows before hero reaches and should, continuously move at random and use the entire available row space and should not stop once hero lands on it. The fly platform which ever direction it moves, it moves fast in that direction then goes back normal speed. The bee hive platform which goes up and down can also go diagonal. The beetle platform that goes side ways, should use the entire available row space. 
+
+B. Region 2 platforms - looks good. 
+
+C. Region 3 platforms - looks good. 
+
+D. Region 4 platforms - Looks good. For the platform which reduces jump, ensure there is some other platform close by to complete next jump else gameplay not happen. This is the only time when the gap rule from point 1 may not be honoured. The red platform which moves vigourously from left to right should continue doing it. There is another platform green blue aqua color which shoots confetti from center what is action? Another platforms one completely pink looks fur like, what is action? Did not trigger anything. There is another blueish platform what does it do? There is another platform pink candy like and confetti on the floor what does it do? We need to ensure that they do there actions 4 rows in advance and continue doing.
+
+E. Region 5 - there is a platform with cloud what is it's purpose?
+
+For all special demanding, hazard platforms across all regions - try not to have too many platforms in same row, preferably only 50% of all special movement platforms have 1 more platform on same row can be special or normal. If these movement platforms have another platform in same row the platform uses available space for their movements. Any platforms that does vertical movement can now do diagonal and circular movement. Platforms which move in a single row stay as is. If it is action platform in the same place it can have other platforms special or normal. If a platform has action movement for all regions, it should start 4 rows in advance and should continuously happen. In no way shape or form one platform should ever overlap another platform. Check with me region by region and platform by platform using askuserquestion as many as needed so each platform behaviour across all open regions are reviewed thoroughly before we regenerate.
+
+
+Final Bug 5
+1. Gameplay Platforms - These are the updated  rules for platform playing - across all regions. These are targets. This has to be changed across all  regionsand redraw all regions and levels. I have also give importance of each parameter
+
+Importance of each Parameter  → 	Left Blank as other parameters will be used to calculate	7	6	3	2	1	5	4
+Level	Difficulty score	Typical width (u)	Gap, first → top row (u)	Typical gap (u)	Two rows up possible	Row share at 6/4/3/2 u	Rows 2 u or narrower	"Platform Type Share
+Regular / Special (Helper, Launch, Demanding, Hazard, Others)"
+1		4-5	2.60 → 3.00	2.7-2.8	90% to 100%	30/40/20/10	Around 10%	70/30
+2		4-4.5	2.60 → 3.00	2.7-2.8	80% to 90%	30/40/20/10	Around 10%	70/30
+3		4-5	2.60 → 3.00	2.7-2.8	80% to 90%	30/40/20/10	Around 10%	60/40
+4		4	2.7 → 3.10	2.8-3.0	70% to 80%	10/50/30/10	Around 10%	60/40
+5		4	2.7 → 3.10	2.8-3.0	70% to 80%	10/50/30/10	Around 10%	60/40
+6		4	2.80 → 3.3	3.0-3.1	60% to 70%	0/50/30/20	Around 20%	60/40
+7		4	2.80 → 3.3	3.0-3.1	50% to 60%	0/50/30/20	Around 20%	50/50
+8		3-4	2.80 → 3.3	3.0-3.1	50% to 60%	0/50/30/20	Around 20%	50/50
+9		3-4	2.80 → 3.3	3.1-3.2	40% to 50%	0/50/30/20	Around 20%	50/50
+10		3-4	2.80 → 3.3	3.1-3.2	40% to 50%	0/50/30/20	Around 20%	50/50
+11		3-4	2.80 → 3.3	3.1-3.2	30% to 40%	0/40/30/30	Around 30%	50/50
+12		3	2.80 → 3.3	3.2-3.3	30% to 40%	0/40/30/30	Around 30%	40/60
+13		3	2.80 → 3.3	3.2-3.3	30% to 40%	0/40/30/30	Around 30%	40/60
+14		3	2.80 → 3.3	3.2-3.3	30% to 40%	0/40/30/30	Around 30%	40/60
+15		3	2.80 → 3.3	3.2-3.3	30% to 40%	0/30/40/30	Around 30%	40/60
+16		2-3	3.0 → 3.6	3.3-3.4	20% to 30%	0/30/40/30	Around 30%	40/60
+17		2-3	3.0 → 3.6	3.3-3.4	20% to 30%	0/20/40/40	Around 40%	40/60
+18		2-3	3.0 → 3.6	3.3-3.4	20% to 30%	0/20/40/40	Around 40%	30/70
+19		2-3	3.1 → 3.7	3.4-3.5	20% to 30%	0/20/40/40	Around 40%	30/70
+20		2-3	3.1 → 3.7	3.4-3.5	20% to 30%	0/20/40/40	Around 40%	30/70
+21		2-3	3.1 → 3.7	3.4-3.5	10% to 20%	0/10/40/50	Around 50%	30/70
+22		2-2.4	3.1 → 3.7	3.4-3.5	10% to 20%	0/10/40/50	Around 50%	30/70
+23		2	3.1 → 3.7	3.5-3.6	10% to 20%	0/10/40/50	Around 50%	30/70
+24		2	3.1 → 3.7	3.5-3.6	10% to 20%	0/10/40/50	Around 50%	30/70
+25		2	3.1 → 3.7	3.5-3.6	10% to 20%	0/10/40/50	Around 50%	30/70
+
+
+2. Height of Regular platforms in regions 2 is thicker for some reason - check that.
+
+
+Final Bugs 5
+3. Platforms
+	a. Region 1
+		i. Clover swap should happen in the same row, it should not go vertically, should happen continuously.
+		ii. Mirror Leaf - needs to move more and jerk within the row faster.
+		iii. Dragonfly Dart - Needs to dart faster in the direction it goes.
+		iv. Seasaw leaf - needs to see saw faster
+	b. Region 2
+		i. Sprout Lift - only rises Vertically
+		ii. Spore Pop - does its work faster.
+		iii. Fog Puff Drift - Slowness visible
+	c. Region 5
+		i. Incense Mist Bank - Slowness is visible
+		ii. Bamboo Water Tipper - Continuously happens and faster
+	d. Region 3
+		i. Surf Boost Wave - it moves, but does not shake up and down.
+		ii. Turtle Shuttle - Only goes left and right
+		iii. Kelp Tangle - Only goes left and right
+	e. Region 4
+		i. Taffy Stretch happens faster
+		ii. Pinwheel Gust - happens faster - more visible
+		iii. Caramel Magnet - More visible
+		iv. Sugar Glass Ledge - happens faster.
+		
+Final Bug 6
+1. For all regions - In a row if there is a special platform, the other platform if you add it, only regular is allowed. No special platforms allowed. There should never be 2 special platforms in the same row.
+
+2. Platform fixes
+	a. Region 1
+		i. Bee Hive Lift - Moves 1.2 u each way over a 3 s. It goes up or down or in a diagonal. Never in a circle.
+	b. Region 2
+		i. 	Dizzy Spores - Ignores your left and right input for 1 s after landing. There is a cloud that shows in this. Remove that.
+		ii. Fog Puff Drift	- The Cloud zone is too big. Reduce it. Effects can stay.
+	c. Region 3
+		i. Surf Boost Wave - Stays in one place it should not move. The sliding is too fast, reduce it.
+		ii. Sinking Raft	Sinks 1 u over 1.5 s while you stand on it, and springs back at about 2 u/s once you leave. It should stay in one place.
+		iii. Kelp Tangle	It should not move. Rest is good.
+	d. Region 4
+		i. Pinwheel Gust - There is a huge pinwheel, that is bad, revert the size of pinwheel only the action stays.
+		ii. Caramel Magnet	 - The magnet size is huge, reduce size. Action stays.
+	e. Region 5
+		i. Bamboo Flick - It should not move. Rest is good.
+		ii. Lantern Lift - Moving all the time. It moves up down and diagonal and rest is good.
+		
+3. For all regions - check the size of things, like pinwheel or the magnet, sizes should match the smaller size so it looks good with the platform. look all regions and levels.
+
+Quick Fixes 1
+1. Dragonfly Dart - Reduce speed based on plaform size - if it is 3/2 - then it will be 6 to 8 u/s so it is easier to cross. Larger one 12 u/s is okay.
+2. Dewdrop Mirror Leaf	- speed reduce by 20% to 40% based on platform size
+3. Jelly Wobble - Reduce shake by 30% based on platform size reduction
+
+Look at other movement platforms so that people can play. If it is slow enough we need not change
+
+Quick Fixes 2
+1. Currently at 2u - Dizzy Spores, Spore Pop, Pinwheel Gust - Going forward they are only allowed at 3u or above.
+2. Wind Petal, Thorn Bush, Sandcastle Step, Jelly Wobble can be added to 2u as well.
+
+Quick Fixes 3
+1. Should not be available in 2u section at all. Only available 3u regions.
+	a. Region 5 - Pagoda
+	b. Region 4 - Pinwheel Gust
+	c. Region 1 - Dragonfly Dart. Dewdrop Mirror Leaf
+2. I would like to create a review pop up for players to take them to give review rating and comments in playstore. Specific when they play for decent time or win and if they have not reviewed the game yet, if they have reviewed the game, we do not need it. Use Open Art if needed.
+
+
+At the end of it create an apk then I test and confirm then go for aab upload.
+
+Refactor Audit - Check
+I would like to check the entire code base where code is specific and repeated which are generic and used across - try to group the code into specific and where it can be made generic. This will allow the code changed one time and testing can happen across all areas and variations and quirks can be specifics coded under and methods which can be kept separate. Come up with a list of refactoring items.
+
+1. We have a blue back button on many screens on top left, same action should work with phone back button in many phones.
+2. If you are on home screen and you click back button on the game closes
+3. Help should be enabled and on by default.
+4. Unlock for Gems for regions - if gems do not exist, it should redirect to shop
+
+
+
+New Requirement Notifications - Use emojis where it makes sense. Use icons or let me know if open art is needed or not.
+1. Momo misses you "The tower is waiting. Come jump!" - everyday (decide what local time is best).
+2. Free power-up today "Watch a short ad and get a power-up." - everyday (decide what time is best - Not yet claimed (drop the ad wording for Remove Ads owners). This can repeat max 2 times a day if they have not claimed
+3. So close! "Just {points} points to your next daily reward." - everyday (you decide the time) - Player is close or near the next 100-point step
+4. Your VIP gift is ready "Claim today's subscriber reward." - everyday (you decide the time) - Active subscriber with claims left. Not for every body.
+5. Fresh tasks are here! "30 new tasks. Fill the track for coins, gems and a power-up." - everyday (you decide the time) - Not opened today.
+6. Bundle notifications
+	a. Change the logic of bundle offers to appear 2 times daily and it is not on play time, but any 2 random times per day. The bundle offers either 30%, 40% or 50% off on the gems. There should be a notification based on that - make the code change to do this and provide 60 mins for the bundle to stay not 5 mins. The bundles should not have overlap - and should start after 8 AM local time till 10 PM local time with at least 3 to 5 hours gap.
+	b. Come up with a good notification for it as well.
+	
+We need to order the notifications in a way it is not loud or bothersome. We should check users allow notifications for the game.
+	
+Create a task status table with tasks, status and estimated time left with 5 min ticker.
+
+For extreme clarity use askuserquestion as many times as you need for 100% clarity and continue asking to understand what I want.  Run these in parallel sub-agents and background workers to execute faster.
+

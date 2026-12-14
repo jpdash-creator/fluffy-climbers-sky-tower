@@ -10,7 +10,7 @@ Package `com.jdlabs.fluffyclimbers` | Publisher J. P. Dash | Prepared 2026-11-10
 2. `Hop up floating towers, collect stars and merge fluffy heroes. Free to play!` (76)
 3. `Fluffy bounce-and-climb arcade: 5 regions, endless tower, hero merging.` (71)
 
-## 3. Full description (max 4000; this one is 2709 chars). Paste everything between the lines.
+## 3. Full description (max 4000; this one is 2867 chars). Paste everything between the lines.
 -----
 Climb the sky, one bounce at a time!
 
@@ -35,7 +35,7 @@ COLLECT AND MERGE HEROES
 - Open Iron and Gold chests for hero cards, coins and power-ups.
 
 POWER-UPS
-Fly with Flight, blast off with Rocket, add a Double Jump, cling with Wall Stick, protect yourself with Shield, pull in treasure with Magnet or calm the tower with Slow Time. Pick the right one at the right moment.
+Fly with Flight, blast off with Rocket, add a Double Jump, cling with Wall Stick, protect yourself with Shield, catch a fall with the Safety Net, land more easily with Wide Platforms, float down with the Glide Cape or calm the tower with Slow Time. Pick the right one at the right moment.
 
 REWARDS EVERY DAY
 Claim daily and weekly rewards, finish simple goals and earn coins, gems and stars as you climb.
@@ -49,7 +49,7 @@ MADE FOR EVERYONE
 - Play as a guest, or sign in with Google Play Games to keep a cloud save
 
 FREE TO PLAY
-Fluffy Climbers: Tower Jump is free to download. It shows optional rewarded video ads that you only watch when you choose to, and offers optional in-app purchases (gem packs and subscriptions) that include randomised chest rewards.
+Fluffy Climbers: Tower Jump is free to download. It shows optional rewarded video ads and, between some runs, full-screen ads. A one-time Remove Ads purchase turns these ads off. It also offers optional in-app purchases (gem packs and subscriptions); gems can be spent on chests and bundles with randomised rewards.
 
 Questions or feedback? Write to jpdash.creator@gmail.com.
 -----
@@ -66,7 +66,7 @@ Questions or feedback? Write to jpdash.creator@gmail.com.
 
 ## 5. Content rating and Data safety hints (suggestions from POLICY.md / LEGAL-HOSTING.md; the authoritative step list is docs/49-play-data-safety-form.md)
 - Target audience: 13 and over, NOT designed for children (POLICY s15). Choosing under-13 would trigger the Families policy and break the AdMob setup.
-- Ads: Contains ads = Yes (rewarded video only, AdMob). Advertising ID: Yes (AD_ID permission, ads and fraud prevention).
+- Ads: Contains ads = Yes (rewarded video and full-screen ads between some runs, AdMob). Advertising ID: Yes (AD_ID permission, ads and fraud prevention).
 - IARC questionnaire: in-app purchases yes; randomised paid items (chests) yes; cartoon violence none or very mild; no user-generated content, no chat, no location sharing. Expect an Everyone/PEGI 3-ish result (VERIFY from the real answers).
 - Data safety: nine types per POLICY s18 (approximate location, user IDs, purchase history, app interactions, other actions = cloud save, crash logs, diagnostics, other app performance data, device or other IDs). Shared only where AdMob is the recipient. Encrypted in transit yes; deletion request yes (reset/uninstall, Play Games data); account creation no (Google sign-in optional).
 - Release blockers listed in LEGAL-HOSTING s3 still apply (UMP consent flow, chest odds in the (i) popup, receipt validation, admin code).
