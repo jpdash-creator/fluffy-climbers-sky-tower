@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Economy",
   "rootNamespace": "FluffyClimbers.Economy",
   "references": [
+    "FluffyCore.Economy",
     "FluffyCore.Sim",
     "FluffyClimbers.Simulation",
     "FluffyClimbers.Content",

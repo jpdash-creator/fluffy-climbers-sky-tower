@@ -15,7 +15,7 @@
     <Compile Include="../../Assets/_Game/Gameplay/RunSession.cs" Link="Linked/RunSession.cs" />
     <Compile Include="../../Assets/_Game/Gameplay/RevivePolicy.cs" Link="Linked/RevivePolicy.cs" />
     <Compile Include="../../Assets/_Game/Gameplay/LevelFailRules.cs" Link="Linked/LevelFailRules.cs" />
-    <Compile Include="../../Assets/_Game/Economy/LeaderboardPlates.cs" Link="Linked/LeaderboardPlates.cs" />
+    <Compile Include="../../Assets/_Game/Core/Economy/LeaderboardPlates.cs" Link="Linked/LeaderboardPlates.cs" />
   </ItemGroup>
 
   <ItemGroup>

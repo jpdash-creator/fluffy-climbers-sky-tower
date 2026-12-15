@@ -1,7 +1,7 @@
 # Cloud Build / gcloud run deploy --source upload filter. Run the deploy from the REPO ROOT with
 #   gcloud run deploy leaderboard --source . --region asia-south1   (and --project fluffy-climbers-tower-jump)
 # only after the owner approved a cloud change. This file keeps the upload to what the service needs.
-# The service links Assets/_Game/{Simulation,Content,Economy} sources and Assets/Resources/Content/content_manifest.json: keep those.
+# The service links Assets/_Game/{Core,Simulation,Content,Economy} sources and Assets/Resources/Content/content_manifest.json: keep those.
 .git/
 .gitignore
 Library/
