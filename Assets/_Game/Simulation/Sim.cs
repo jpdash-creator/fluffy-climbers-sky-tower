@@ -2192,10 +2192,7 @@ namespace FluffyClimbers.Simulation
             if (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap)
             {
                 Fx mul = Cfg.BounceCapMultiplier;   // owner Final Bugs 1 (2026-11-26): every region's spring (Bounce and BounceCap) launches exactly as high as Region 2's Bounce Cap
-                s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * mul;
-                s.Grounded = false;
-                s.Coyote = 0;
-                s.JumpStartRow = p.Row;
+                PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * mul, p.Row);
             }
             if (p.Kind != PlatformKind.MoonJellyChain) s.JellyArm = 0;   // a landing off the jelly chain ends it
             if (p.Kind >= PlatformKind.WindPetal) LandOnNewPlatform(ref s, in p, id, tick);
@@ -2234,11 +2231,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.BambooFlick:
                     {
                         // the stalk springs back: a fixed 0.8 jump (not dependent on the run speed) and 8 u/s sideways toward the middle of the screen
-                        s.Vy = Cfg.JumpBase * Cfg.FlickLaunch;
-                        s.Vx = Cfg.FlickVx * (p.Dir == 0 ? 1 : p.Dir);
-                        s.Grounded = false;
-                        s.Coyote = 0;
-                        s.JumpStartRow = p.Row;
+                        PlayerKick.Launch(ref s, Cfg.JumpBase * Cfg.FlickLaunch, Cfg.FlickVx * (p.Dir == 0 ? 1 : p.Dir), p.Row);
                         break;
                     }
                 case PlatformKind.KelpTangle:
@@ -2250,10 +2243,7 @@ namespace FluffyClimbers.Simulation
                         int k = JellyIndexOf(id);
                         if (k == 0 || (s.JellyArm == k && tick - s.JellyTick <= Cfg.JellyChainWindowTicks))
                         {
-                            s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.JellyLaunchOf(k);
-                            s.Grounded = false;
-                            s.Coyote = 0;
-                            s.JumpStartRow = p.Row;
+                            PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.JellyLaunchOf(k), p.Row);
                             s.JellyArm = k + 1 < SimConfig.JellyChainLength ? k + 1 : 0;
                             s.JellyTick = tick;
                         }
@@ -2264,10 +2254,7 @@ namespace FluffyClimbers.Simulation
                     if (ClamOpen(id, tick))
                     {
                         // an open shell launches like a pad (x1.4)
-                        s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.ClamLaunch;
-                        s.Grounded = false;
-                        s.Coyote = 0;
-                        s.JumpStartRow = p.Row;
+                        PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.ClamLaunch, p.Row);
                     }
                     break;
                 case PlatformKind.DizzySpores:
@@ -2286,11 +2273,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.Dandelion:
                     {
                         // diagonal launch: x1.3 jump height, sideways in the direction of the arrow
-                        s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.DandelionLaunch;
-                        s.Vx = Cfg.DandelionVx * (p.Dir == 0 ? 1 : p.Dir);
-                        s.Grounded = false;
-                        s.Coyote = 0;
-                        s.JumpStartRow = p.Row;
+                        PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.DandelionLaunch, Cfg.DandelionVx * (p.Dir == 0 ? 1 : p.Dir), p.Row);
                         break;
                     }
             }
@@ -2385,11 +2368,7 @@ namespace FluffyClimbers.Simulation
                         Platform pp = Platforms[id];
                         if (SporePopClock(in pp, tick) == 0)
                         {
-                            s.Grounded = false;
-                            s.Vy = Cfg.SporePopVy;
-                            s.Vx = Cfg.SporePopVx * (pp.Dir == 0 ? 1 : pp.Dir);
-                            s.Coyote = 0;
-                            s.JumpStartRow = pp.Row;
+                            PlayerKick.Launch(ref s, Cfg.SporePopVy, Cfg.SporePopVx * (pp.Dir == 0 ? 1 : pp.Dir), pp.Row);
                             s.SporePops++;
                         }
                         break;
@@ -2533,24 +2512,14 @@ namespace FluffyClimbers.Simulation
         /// <summary>Pufferfish Pad: hops the player away from its centre. Never damages, never counts as a landing, never ends the run.</summary>
         private void HopFromPuffer(ref SimState s, in Platform p)
         {
-            s.Grounded = false;
-            s.Vx = s.X >= p.X ? Cfg.PufferHopVx : -Cfg.PufferHopVx;
-            s.Vy = Cfg.PufferHopVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
+            PlayerKick.Launch(ref s, Cfg.PufferHopVy, s.X >= p.X ? Cfg.PufferHopVx : -Cfg.PufferHopVx, p.Row);
             s.PufferHops++;
         }
 
         /// <summary>Mallet Smash: hops the player inward (away from the mallet end on side Platform.Dir). Never damages, never counts as a landing, never ends the run; invulnerable afterwards so nothing chains.</summary>
         private void HopFromMallet(ref SimState s, in Platform p)
         {
-            s.Grounded = false;
-            s.Vx = Cfg.MalletKnockVx * -MalletDirOf(in p);
-            s.Vy = Cfg.MalletKnockVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
-            s.BumpGuard = Cfg.MalletInvulnTicks;
-            if (s.Invuln < Cfg.MalletInvulnTicks) s.Invuln = Cfg.MalletInvulnTicks;
+            PlayerKick.Knock(ref s, Cfg.MalletKnockVy, Cfg.MalletKnockVx * -MalletDirOf(in p), p.Row, Cfg.MalletInvulnTicks);
             s.Bumps++;
         }
 
@@ -2558,24 +2527,14 @@ namespace FluffyClimbers.Simulation
         private void BumpFromLog(ref SimState s, in Platform p, int tick)
         {
             int toward = s.X < p.X ? 1 : (s.X > p.X ? -1 : (LogX(p.Id, tick) < p.X ? 1 : -1));
-            s.Grounded = false;
-            s.Vx = Cfg.LogBumpVx * toward;
-            s.Vy = Cfg.LogBumpVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
-            s.BumpGuard = Cfg.LogInvulnTicks;
-            if (s.Invuln < Cfg.LogInvulnTicks) s.Invuln = Cfg.LogInvulnTicks;
+            PlayerKick.Knock(ref s, Cfg.LogBumpVy, Cfg.LogBumpVx * toward, p.Row, Cfg.LogInvulnTicks);
             s.Bumps++;
         }
 
         /// <summary>Thorn Bush: hops the player away from the thorny half. Never damages, never counts as a landing, never ends the run.</summary>
         private void KnockFromThorns(ref SimState s, in Platform p)
         {
-            s.Grounded = false;
-            s.Vx = Cfg.ThornKnockVx * -p.Dir;
-            s.Vy = Cfg.ThornKnockVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
+            PlayerKick.Launch(ref s, Cfg.ThornKnockVy, Cfg.ThornKnockVx * -p.Dir, p.Row);
             s.ThornKnocks++;
         }
     }
