@@ -20,7 +20,6 @@ namespace FluffyClimbers.Simulation.Tests
                     foreach (Platform p in LevelBuilder.Build(cfg, s).Platforms)
                     {
                         if (p.Kind != PlatformKind.Moving) continue;
-                        if (ll.Spec.FixedChunks.Length > 0 && p.Amplitude == Fx.Zero) continue;   // authored chunk rows keep their own amplitude rule
                         seen++;
                         if (p.Amplitude < Fx.Half) bad.Add(ll.Id + " row " + p.Row + " amplitude " + p.Amplitude);
                         else if (p.X - p.Width / 2 - p.Amplitude < Fx.Zero - Fx.FromRatio(1, 100) || p.X + p.Width / 2 + p.Amplitude > cfg.ScreenWidth + Fx.FromRatio(1, 100)) bad.Add(ll.Id + " row " + p.Row + " leaves the walls");

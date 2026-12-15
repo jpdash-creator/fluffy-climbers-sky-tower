@@ -121,7 +121,7 @@ namespace FluffyClimbers.Simulation.Tests
             // Same level, goal replaced by "reach the target row as fast as possible" so the best-first bot returns the fastest line.
             LevelSpec f = new LevelSpec();
             f.Seed = spec.Seed; f.Difficulty = spec.Difficulty; f.LevelIndex = spec.LevelIndex; f.Class = spec.Class;
-            f.Signature = spec.Signature; f.Ramp = spec.Ramp; f.FixedChunks = spec.FixedChunks; f.Stars = spec.Stars;
+            f.Signature = spec.Signature; f.Ramp = spec.Ramp; f.Stars = spec.Stars;
             f.Rows = spec.RowsFor();
             f.Goal = new GoalSpec();
             f.Goal.Type = GoalType.Speedrun;

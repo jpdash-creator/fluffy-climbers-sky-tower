@@ -108,7 +108,7 @@ def special_type_of(lv):
     """The special level type of a level JSON object ("" = Regular Run): the rule field "special", or the type its goal stands for (Simulation SpecialLevels.TypeOf)."""
     if lv.get("special"):
         return lv["special"]
-    return {"noWallBounce": "noWallTouch", "comboGates": "comboGates", "skyHoops": "skyHoops", "rivalRace": "rivalRace", "comboChain": "comboClimb", "bossChase": "chase"}.get(lv["goal"]["type"], "")
+    return {"noWallBounce": "noWallTouch", "skyHoops": "skyHoops", "rivalRace": "rivalRace"}.get(lv["goal"]["type"], "")
 
 
 def expected_level_25(n, i):

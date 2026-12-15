@@ -76,7 +76,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         /// <summary>Static audit: hazards (gongs) legitimately swing near the walls, so the guarantee is that a hazard touch never kills: it only knocks back.
-        /// Every hazard in all 75 levels is a Gong, and a player standing in a gong at the wall is knocked back, alive, with the run not failed.</summary>
+        /// Every hazard in all 125 levels is a Gong, and a player standing in a gong at the wall is knocked back, alive, with the run not failed.</summary>
         [Fact]
         [Trait("Category", "CriticalUX")]
         public void AHazardTouchAtTheWallNeverKills()

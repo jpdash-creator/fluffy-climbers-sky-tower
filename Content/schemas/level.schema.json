@@ -16,7 +16,7 @@
       "required": ["type"],
       "additionalProperties": false,
       "properties": {
-        "type": {"type": "string", "enum": ["reachFloor", "collectCoins", "comboChain", "noWallBounce", "findHiddenGem", "speedrun", "surviveWave", "bossChase", "rivalRace", "comboGates", "skyHoops"]},
+        "type": {"type": "string", "enum": ["reachFloor", "collectCoins", "noWallBounce", "findHiddenGem", "speedrun", "surviveWave", "rivalRace", "skyHoops"]},
         "value": {"type": "integer", "minimum": 1},
         "count": {"type": "integer", "minimum": 1},
         "timeSec": {"type": "integer", "minimum": 1}
@@ -26,7 +26,6 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "fixedChunks": {"type": "array", "items": {"type": "string"}},
         "ramp": {"type": "boolean"},
         "rows": {"type": "integer", "minimum": 30}
       }

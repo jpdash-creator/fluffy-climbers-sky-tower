@@ -37,7 +37,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void NoStackAboveTheLimitInAll75Levels()
+        public void NoStackAboveTheLimitInAll125Levels()
         {
             string root = ContentLoader.FindRoot();
             if (root == null) return;
@@ -53,15 +53,14 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void NoStackAboveTheLimitInGeneratedTowers()
+        public void NoStackAboveTheLimitInBuiltPlainLevels()
         {
             SimConfig cfg = new SimConfig();
             for (int seed = 1; seed <= 40; seed++)
                 for (int dd = 0; dd <= 10; dd += 2)
                 {
-                    GeneratorParams p = new GeneratorParams();
-                    p.Seed = seed * 7919; p.Difficulty = Fx.FromRatio(dd, 10); p.Rows = 120;
-                    string v = FindViolation(LevelGenerator.Generate(cfg, p));
+                    LevelSpec p = T3.Plain(seed * 7919, dd * 100, 120);
+                    string v = FindViolation(LevelBuilder.Build(cfg, p).Platforms);
                     Assert.True(v == null, "seed " + p.Seed + " d " + dd + ": " + v);
                 }
         }

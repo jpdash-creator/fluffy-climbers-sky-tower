@@ -54,7 +54,6 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(150, l15.Goal.Value);
             Assert.AreEqual(4, l15.Class);
             Assert.IsFalse(l15.Ramp);
-            Assert.AreEqual(0, l15.FixedChunks.Length);
             Assert.AreEqual(SignatureKind.SwingingGongs, l15.Signature);
 
             var l1 = LevelSpecFactory.Build(repo, "lvl_001_01");

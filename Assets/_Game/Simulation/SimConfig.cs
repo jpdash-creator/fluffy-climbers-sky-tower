@@ -196,7 +196,6 @@ namespace FluffyClimbers.Simulation
         public int ComboLandingCoins = 5;
         /// <summary>Per extra floor of a multi-floor jump (floors gained beyond 1).</summary>
         public int ExtraFloorCoins = 0;
-        public Fx CoinRadius = Fx.FromRatio(9, 10);
         public Fx GemRadius = Fx.FromRatio(9, 10);
         public Fx StarRadius = Fx.FromRatio(10, 10);
         /// <summary>Gems paid per rarity tier (common, rare, epic, legendary) and the chance of each tier in percent (sums to 100).</summary>
@@ -808,16 +807,10 @@ namespace FluffyClimbers.Simulation
             return RampFloorLevel3Permille + (RampFloorLevel25Permille - RampFloorLevel3Permille) * (idx - 3) / (LevelsPerRegion - 3);
         }
 
-        // Campaign scroll ramp (BossChase, LevelSpec.Ramp): same step formula as the endless ramp, clamped.
+        // Campaign scroll ramp (LevelSpec.Ramp): same step formula as the endless ramp, clamped.
         public int CampaignRampCapPercent = 60;
 
         // Builder shaping
-        /// <summary>First authored chunk row and spacing (rows between chunks) when LevelSpec.FixedChunks is set.</summary>
-        public int ChunkStartRow = 10;
-        public int ChunkInterval = 14;
-        /// <summary>Authored moving platforms: half-amplitude (u) and period (ticks).</summary>
-        public Fx ChunkMovingAmplitude = Fx.FromInt(1);
-        public int ChunkMovingPeriod = 240;
         /// <summary>FindHiddenGem side platform width, u, and gem height above its surface, u.</summary>
         public Fx HiddenGemPlatformWidth = Fx.FromRatio(24, 10);
         public Fx HiddenGemHeight = Fx.One;

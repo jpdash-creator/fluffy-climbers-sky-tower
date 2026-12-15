@@ -6,17 +6,13 @@ namespace FluffyClimbers.Simulation
     {
         ReachFloor = 0,
         CollectCoins = 1,
-        /// <summary>REMOVED goal (Combo Climb, owner 2026-11-26): kept only so old data and replays decode; it plays as a plain reach-the-top level.</summary>
-        ComboChain = 2,
+        // 2 (ComboChain), 7 (BossChase) and 9 (ComboGates) are reserved: retired goals, the values stay unused.
         NoWallBounce = 3,
         FindHiddenGem = 4,
         Speedrun = 5,
         SurviveWave = 6,
-        BossChase = 7,
         /// <summary>Rival Race (Final Change 6): reach the top row before the baked ghost rival does (LevelSpec.GhostRowAtTick). A plain reach-the-top level otherwise.</summary>
         RivalRace = 8,
-        /// <summary>REMOVED goal (Combo Gates, owner 2026-11-26): kept only so old data, saves and replays decode; no gate or ladder is built and it plays as a plain reach-the-top level.</summary>
-        ComboGates = 9,
         /// <summary>Sky Hoops (Final Change 6): Value = rings needed, Count = rings in the level; the level height is the explicit Rows (overrides.rows). Cleared at the top with enough rings.</summary>
         SkyHoops = 10
     }
@@ -172,13 +168,10 @@ namespace FluffyClimbers.Simulation
             switch (id.ToLowerInvariant())
             {
                 case "collectcoins": return GoalType.CollectCoins;
-                case "combochain": return GoalType.ComboChain;
                 case "nowallbounce": return GoalType.NoWallBounce;
                 case "findhiddengem": return GoalType.FindHiddenGem;
                 case "speedrun": return GoalType.Speedrun;
                 case "survivewave": return GoalType.SurviveWave;
-                case "bosschase": return GoalType.BossChase;
-                case "combogates": return GoalType.ComboGates;
                 case "skyhoops": return GoalType.SkyHoops;
                 case "rivalrace": return GoalType.RivalRace;
                 default: return GoalType.ReachFloor;
@@ -189,9 +182,9 @@ namespace FluffyClimbers.Simulation
     public sealed class GoalSpec
     {
         public GoalType Type;
-        /// <summary>Target floor for ReachFloor, NoWallBounce, Speedrun, BossChase, RivalRace; floors per jump for ComboChain.</summary>
+        /// <summary>Target floor for ReachFloor, NoWallBounce, Speedrun, RivalRace.</summary>
         public int Value;
-        /// <summary>CollectCoins: coins to collect. ComboChain: how many such jumps.</summary>
+        /// <summary>CollectCoins: coins to collect. SkyHoops: rings in the level.</summary>
         public int Count;
         /// <summary>Speedrun: time limit in seconds.</summary>
         public int TimeSec;
@@ -385,11 +378,11 @@ namespace FluffyClimbers.Simulation
         public GoalSpec Goal = new GoalSpec();
         public StarSpec[] Stars = new StarSpec[0];
         public SignatureKind Signature;
-        /// <summary>Campaign scroll ramp (BossChase): scroll speed grows with the row, clamped to SimConfig.CampaignRampCapPercent.</summary>
+        /// <summary>Campaign scroll ramp: scroll speed grows with the row, clamped to SimConfig.CampaignRampCapPercent.</summary>
         public bool Ramp;
         /// <summary>
         /// Rule of a special level that is not a goal (owner Final Change 1, 2026-11-22; level JSON field "special"): NoPowerUps, OneLife or KeepMoving, None otherwise.
-        /// The goal-based special types (No Wall Touch, Combo Gates, Sky Hoops, and the retired Combo Climb and Chase) are NOT stored here; ask <see cref="SpecialLevels.TypeOf(LevelSpec)"/> for the type of a level.
+        /// The goal-based special types (No Wall Touch, Sky Hoops, Rival Race) are NOT stored here; ask <see cref="SpecialLevels.TypeOf(LevelSpec)"/> for the type of a level.
         /// The rule never changes the layout (the builder does not read it); the simulation enforces it (Sim.NoPowerUps / OneLife / KeepMoving).
         /// </summary>
         public SpecialLevelType Special;
@@ -412,8 +405,6 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public bool SprintRestRule;
         public bool SprintRest { get { return !Endless && (SprintRestRule || Special == SpecialLevelType.SprintRest); } }
-        /// <summary>Authored chunk ids (chunk_complex_a ...) spliced into the level, empty for none.</summary>
-        public string[] FixedChunks = new string[0];
         /// <summary>Explicit platform rows above the start; 0 = derive with RowsFor().</summary>
         public int Rows;
         /// <summary>Endless mode (EndlessTower): no goal, the Goal field is a never-reached placeholder. Campaign specs leave this false.</summary>
@@ -428,7 +419,7 @@ namespace FluffyClimbers.Simulation
         public bool IsTopLevel { get { return LevelIndex == LevelsInRegion; } }
 
         /// <summary>
-        /// Number of platform rows (top row index). Rule: an explicit Rows wins; ReachFloor, Speedrun and BossChase
+        /// Number of platform rows (top row index). Rule: an explicit Rows wins; ReachFloor and Speedrun
         /// use Goal.Value; every other goal uses 60 (DefaultRows). The result is never below 30 (MinRows).
         /// </summary>
         public int RowsFor()
@@ -440,7 +431,6 @@ namespace FluffyClimbers.Simulation
                 {
                     case GoalType.ReachFloor:
                     case GoalType.Speedrun:
-                    case GoalType.BossChase:
                     case GoalType.RivalRace:
                     case GoalType.NoWallBounce:
                     case GoalType.FindHiddenGem:   // Bug List 6 item 4: a hidden gem level has Goal.Value rows (the gem sits half way, the level ends on its row)
@@ -461,7 +451,6 @@ namespace FluffyClimbers.Simulation
             {
                 case GoalType.ReachFloor:
                 case GoalType.Speedrun:
-                case GoalType.BossChase:
                 case GoalType.RivalRace:
                 case GoalType.NoWallBounce:
                     return Goal.Value > 0 ? Goal.Value : RowsFor();

@@ -491,7 +491,7 @@ namespace FluffyClimbers.Simulation.Tests
                 double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
                 output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain) Assert.InRange(got, mean - 5, mean + 5);
+                Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 
@@ -598,7 +598,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void EveryAttemptSeedOfALevelHasTheSameNumberOfSpecialRows()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1().Where(l => l.Spec.FixedChunks.Length == 0))
+            foreach (LoadedLevel ll in Region1())
             {
                 HashSet<int> counts = new HashSet<int>();
                 for (int i = 0; i < 20; i++)
@@ -639,7 +639,7 @@ namespace FluffyClimbers.Simulation.Tests
                     else
                     {
                         Assert.True(s.EffectiveDifficulty(cfg) >= s.Difficulty);
-                        if (i > 0 && s.LevelIndex > 3 && ls[i - 1].Spec.Goal.Type != GoalType.ComboChain && ls[i - 1].Spec.LevelIndex != 5)   // level 5 was the combo level (its content d is calibrated on the old goal): level 6 is exempt, as before Bug List 4 item 10
+                        if (i > 0 && s.LevelIndex > 3 && ls[i - 1].Spec.LevelIndex != 5)   // level 5 was the combo level (its content d is calibrated on the old goal): level 6 is exempt, as before Bug List 4 item 10
                         {
                             // Bug List 8 item 3: the special-goal levels (5, 10, 15, 20) are calibrated on their SCORE (their goal changes what the probe measures), so next to one of them
                             // the content difficulty may dip by up to 0.03 (the score curve of doc 45 stays the rule); all other neighbours must rise strictly.
@@ -657,7 +657,7 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ bot proofs
 
         [Fact]
-        public void BotSolvesEveryRandomRegion1LayoutOfLevels1To15With10Seeds()
+        public void BotSolvesEveryRandomRegion1LayoutOfAllLevelsWith10Seeds()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Region1().ToList();

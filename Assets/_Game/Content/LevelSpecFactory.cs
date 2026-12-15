@@ -53,7 +53,6 @@ namespace FluffyClimbers.Content
             spec.Layout = ToLayout(level);
             if (level.Overrides != null)
             {
-                if (level.Overrides.FixedChunks != null) spec.FixedChunks = level.Overrides.FixedChunks.ToArray();
                 if (level.Overrides.Ramp.HasValue) spec.Ramp = level.Overrides.Ramp.Value;
                 if (level.Overrides.Rows.HasValue) spec.Rows = level.Overrides.Rows.Value;
             }

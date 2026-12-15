@@ -1,10 +1,8 @@
 namespace FluffyClimbers.Simulation
 {
     /// <summary>
-    /// The special level types. Final Change 1 (2026-11-22) introduced six, Final Change 6 (2026-11-25) retired Combo Climb and Chase and added five
-    /// (Combo Gates, Sky Hoops, Boss Rise, Sprint and Rest, Rival Race; Boss Rise is gone again); the owner then retired Combo Gates too (2026-11-26) and gave its levels to Sky Hoops: eight special levels per
-    /// region (after Boss Rise's removal), seven distinct types. Boss Rise was removed completely on 2026-11-26 (its ten levels became plain Regular Runs; value 9 stays unused). The values are stable (saves, analytics,
-    /// replays and the server may store them), so the retired types keep their numbers and stay decodable; no shipped level uses them.
+    /// The special level types: seven active types, eight special levels per region (Sky Hoops holds two). The values are stable (saves, analytics, replays and the server may store them).
+    /// RESERVED, never reused and no longer defined (refactor DEL-4): 3 Combo Climb, 4 Chase, 7 Combo Gates, 9 Boss Rise (all retired by the owner in November 2026; old replays of them no longer play).
     /// </summary>
     public enum SpecialLevelType
     {
@@ -14,19 +12,15 @@ namespace FluffyClimbers.Simulation
         NoWallTouch = 1,
         /// <summary>Rule: bought power-ups and the hero's own power are off (the simulation ignores every power-up input bit).</summary>
         NoPowerUps = 2,
-        /// <summary>REMOVED (Final Change 6, ladder removed entirely 2026-11-26): goal comboChain. No level uses it; only the id and the value stay so old data and replays still decode (a plain reach-the-top level).</summary>
-        ComboClimb = 3,
-        /// <summary>RETIRED (Final Change 6, replaced by Boss Rise): goal bossChase with the row ramp. No shipped level uses it; old data and replays still decode.</summary>
-        Chase = 4,
+        // 3 (Combo Climb) and 4 (Chase) are reserved: retired, the values stay unused.
         /// <summary>Rule: no revive (gems or ad) and no Safety Net; one fall ends the run. Every other power-up works.</summary>
         OneLife = 5,
         /// <summary>Rule: standing on the same platform for more than SimConfig.KeepMovingLimitTicks (3 s) ends the run.</summary>
         KeepMoving = 6,
-        /// <summary>REMOVED (owner 2026-11-26, replaced by Sky Hoops): goal comboGates. No ladder or gate is built any more and no shipped level uses it; only the id and the value stay so old data and replays still decode (it plays as a plain reach-the-top level).</summary>
-        ComboGates = 7,
+        // 7 (Combo Gates) is reserved: retired, replaced by Sky Hoops; the value stays unused.
         /// <summary>Goal skyHoops: 10 rings hang in mid-air along the natural arcs of 2+ floor jumps; the level is cleared at the top with at least 8 of the 10. Several levels per region.</summary>
         SkyHoops = 8,
-        // 9 was Boss Rise (REMOVED 2026-11-26, never shipped): the value stays unused, the others keep their numbers.
+        // 9 was Boss Rise (removed, never shipped): the value stays unused, the others keep their numbers.
         /// <summary>Rule field "special": sprint under a faster danger line between shelters, rest on a shelter (Sprint and Rest worker).</summary>
         SprintRest = 10,
         /// <summary>Goal rivalRace: race a baked rival ghost to the top (Rival Race worker; level JSON field ghostRowAtTick).</summary>
@@ -35,7 +29,7 @@ namespace FluffyClimbers.Simulation
 
     /// <summary>
     /// The ONE lookup for the special level types: UI (level popup, tile badge, HUD), rewards and the server all ask here instead of testing a level index.
-    /// Three active types are goals of the level JSON (noWallBounce, skyHoops, rivalRace; the retired comboGates, comboChain and bossChase still decode); four are rules carried by the optional level JSON field
+    /// Three active types are goals of the level JSON (noWallBounce, skyHoops, rivalRace); four are rules carried by the optional level JSON field
     /// "special" (noPowerUps, oneLife, keepMoving, sprintRest) on a plain reachFloor level. Pure functions, no state.
     /// </summary>
     public static class SpecialLevels
@@ -52,7 +46,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Level JSON ids of the "special" field (the rule types).</summary>
         public const string NoPowerUpsId = "noPowerUps", OneLifeId = "oneLife", KeepMovingId = "keepMoving", SprintRestId = "sprintRest";
 
-        /// <summary>All seven active types in the fixed display order (retired Combo Climb, Chase and Combo Gates are not listed).</summary>
+        /// <summary>All seven active types in the fixed display order.</summary>
         public static readonly SpecialLevelType[] All =
         {
             SpecialLevelType.NoWallTouch, SpecialLevelType.NoPowerUps, SpecialLevelType.OneLife, SpecialLevelType.KeepMoving,
@@ -65,11 +59,11 @@ namespace FluffyClimbers.Simulation
             SpecialLevelType.NoWallTouch, SpecialLevelType.NoPowerUps, SpecialLevelType.SkyHoops, SpecialLevelType.SprintRest, SpecialLevelType.OneLife, SpecialLevelType.KeepMoving
         };
 
-        /// <summary>True for the seven types a level can have today; false for None, the three retired types and the removed value 9.</summary>
+        /// <summary>True for the seven types a level can have today; false for None.</summary>
         public static bool IsActive(SpecialLevelType type)
         {
             for (int i = 0; i < All.Length; i++) if (All[i] == type) return true;
-            return false;   // None, the retired Combo Climb, Chase and Combo Gates and the removed value 9 (Boss Rise)
+            return false;   // None and every undefined (retired) value
         }
 
         /// <summary>Maps the level JSON field "special" to its rule type; null, empty or unknown gives None.</summary>
@@ -98,17 +92,14 @@ namespace FluffyClimbers.Simulation
             }
         }
 
-        /// <summary>The special type a goal alone stands for (No Wall Touch, Sky Hoops, Rival Race and the retired Combo Gates / Combo Climb / Chase); None for every other goal.</summary>
+        /// <summary>The special type a goal alone stands for (No Wall Touch, Sky Hoops, Rival Race); None for every other goal.</summary>
         public static SpecialLevelType FromGoal(GoalType goal)
         {
             switch (goal)
             {
                 case GoalType.NoWallBounce: return SpecialLevelType.NoWallTouch;
-                case GoalType.ComboGates: return SpecialLevelType.ComboGates;
                 case GoalType.SkyHoops: return SpecialLevelType.SkyHoops;
                 case GoalType.RivalRace: return SpecialLevelType.RivalRace;
-                case GoalType.ComboChain: return SpecialLevelType.ComboClimb;
-                case GoalType.BossChase: return SpecialLevelType.Chase;
                 default: return SpecialLevelType.None;
             }
         }
@@ -134,18 +125,15 @@ namespace FluffyClimbers.Simulation
             return rule != SpecialLevelType.None ? rule : FromGoal(GoalTypes.FromId(goalTypeId));
         }
 
-        /// <summary>Short name shown to the player ("No Wall Touch"); "Regular Run" for None. The retired types keep their names for old data.</summary>
+        /// <summary>Short name shown to the player ("No Wall Touch"); "Regular Run" for None. </summary>
         public static string Name(SpecialLevelType type)
         {
             switch (type)
             {
                 case SpecialLevelType.NoWallTouch: return "No Wall Touch";
                 case SpecialLevelType.NoPowerUps: return "No Power-ups";
-                case SpecialLevelType.ComboClimb: return "Combo Climb";
-                case SpecialLevelType.Chase: return "Chase";
                 case SpecialLevelType.OneLife: return "One Life";
                 case SpecialLevelType.KeepMoving: return "Keep Moving";
-                case SpecialLevelType.ComboGates: return "Combo Gates";
                 case SpecialLevelType.SkyHoops: return "Sky Hoops";
                 case SpecialLevelType.SprintRest: return "Sprint and Rest";
                 case SpecialLevelType.RivalRace: return "Rival Race";
@@ -160,11 +148,8 @@ namespace FluffyClimbers.Simulation
             {
                 case SpecialLevelType.NoWallTouch: return "Touching a wall ends the run.";
                 case SpecialLevelType.NoPowerUps: return "Power-ups and your hero's power are off.";
-                case SpecialLevelType.ComboClimb: return "";   // removed type: no rule text
-                case SpecialLevelType.Chase: return "The danger line speeds up every 25 floors.";
                 case SpecialLevelType.OneLife: return "No revive, no Safety Net: one fall ends the run.";
                 case SpecialLevelType.KeepMoving: return "Over 3 seconds on one platform ends the run.";
-                case SpecialLevelType.ComboGates: return "";   // removed type: no rule text
                 case SpecialLevelType.SkyHoops: return "Fly through 8 of the 10 rings, then reach the top.";
                 case SpecialLevelType.SprintRest: return "Sprint between shelters and rest on them.";
                 case SpecialLevelType.RivalRace: return "Reach the top before your rival does.";
@@ -182,11 +167,8 @@ namespace FluffyClimbers.Simulation
             {
                 case SpecialLevelType.NoWallTouch: return "W";
                 case SpecialLevelType.NoPowerUps: return "P";
-                case SpecialLevelType.ComboClimb: return "C";
-                case SpecialLevelType.Chase: return "!";
                 case SpecialLevelType.OneLife: return "1";
                 case SpecialLevelType.KeepMoving: return "M";
-                case SpecialLevelType.ComboGates: return "G";
                 case SpecialLevelType.SkyHoops: return "O";
                 case SpecialLevelType.SprintRest: return "S";
                 case SpecialLevelType.RivalRace: return "R";

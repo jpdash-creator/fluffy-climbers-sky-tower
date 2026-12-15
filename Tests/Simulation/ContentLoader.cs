@@ -153,13 +153,6 @@ namespace FluffyClimbers.Simulation.Tests
                         JsonElement ov;
                         if (lv.TryGetProperty("overrides", out ov))
                         {
-                            JsonElement chunks;
-                            if (ov.TryGetProperty("fixedChunks", out chunks))
-                            {
-                                List<string> ids = new List<string>();
-                                foreach (JsonElement c in chunks.EnumerateArray()) ids.Add(c.GetString());
-                                spec.FixedChunks = ids.ToArray();
-                            }
                             JsonElement ramp;
                             if (ov.TryGetProperty("ramp", out ramp)) spec.Ramp = ramp.GetBoolean();
                             JsonElement rows;

@@ -300,7 +300,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void EveryAttemptSeedOfALevelHasTheSameNumberOfSpecialRows()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1().Where(l => l.Spec.FixedChunks.Length == 0))
+            foreach (LoadedLevel ll in Region1())
             {
                 HashSet<int> counts = new HashSet<int>();
                 for (int i = 0; i < 12; i++)

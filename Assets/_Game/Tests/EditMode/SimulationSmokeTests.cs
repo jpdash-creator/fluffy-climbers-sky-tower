@@ -20,12 +20,12 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void GeneratorIsDeterministic()
+        public void BuilderIsDeterministic()
         {
             var cfg = new SimConfig();
-            var gp = new GeneratorParams { Seed = 4242, Difficulty = Fx.FromRatio(1, 2), Rows = 50 };
-            var a = LevelGenerator.Generate(cfg, gp);
-            var b = LevelGenerator.Generate(cfg, gp);
+            var spec = new LevelSpec { Seed = 4242, Difficulty = Fx.FromRatio(1, 2), Rows = 50 };
+            var a = LevelBuilder.Build(cfg, spec).Platforms;
+            var b = LevelBuilder.Build(cfg, spec).Platforms;
             Assert.AreEqual(a.Length, b.Length);
             for (int i = 0; i < a.Length; i++)
             {
@@ -39,9 +39,9 @@ namespace FluffyClimbers.Tests
         public void BotSolvesAMeadowSpringsStyleLevel()
         {
             var cfg = new SimConfig();
-            var gp = new GeneratorParams { Seed = 1, Difficulty = Fx.FromRatio(1, 20), Rows = 30 };
-            var plats = LevelGenerator.Generate(cfg, gp);
-            var sim = new Sim(cfg, plats, gp.Difficulty, false);
+            var spec = new LevelSpec { Seed = 1, Difficulty = Fx.FromRatio(1, 20), Rows = 30 };
+            var plats = LevelBuilder.Build(cfg, spec).Platforms;
+            var sim = new Sim(cfg, plats, spec.Difficulty, false);
             var r = new LevelBot(sim, 30, 20000).Solve();
             Assert.IsTrue(r.Solved, "best row " + r.BestRow);
         }

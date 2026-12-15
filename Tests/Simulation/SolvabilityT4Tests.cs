@@ -104,7 +104,7 @@ namespace FluffyClimbers.Simulation.Tests
         /// <summary>Goals that complete before the top row, so the run (and the coin count for star 2) ends earlier.</summary>
         internal static bool EndsBeforeTop(GoalType t)
         {
-            return t == GoalType.CollectCoins || t == GoalType.FindHiddenGem;   // a ComboChain (Combo Climb) level ends at the top row since Final Change 1 (2026-11-22)
+            return t == GoalType.CollectCoins || t == GoalType.FindHiddenGem;
         }
 
         private static string GoalText(GoalSpec g)
@@ -113,12 +113,10 @@ namespace FluffyClimbers.Simulation.Tests
             {
                 case GoalType.ReachFloor: return "reachFloor " + g.Value;
                 case GoalType.CollectCoins: return "collectCoins " + g.Count;
-                case GoalType.ComboChain: return "comboChain " + g.Value + "x" + g.Count;
                 case GoalType.NoWallBounce: return "noWallBounce " + g.Value;
                 case GoalType.FindHiddenGem: return "findHiddenGem";
                 case GoalType.Speedrun: return "speedrun " + g.Value + " in " + g.TimeSec + "s";
                 case GoalType.SurviveWave: return "surviveWave";
-                case GoalType.BossChase: return "bossChase " + g.Value;
                 default: return g.Type.ToString();
             }
         }
@@ -261,29 +259,13 @@ namespace FluffyClimbers.Simulation.Tests
                     seen[p.Row] = true;
                     if (p.Kind != PlatformKind.Normal) special++;
                 }
-                if (ll.Spec.Goal.Type != GoalType.ComboChain) Assert.True(special >= d.Rows * cfg.RampLowPercent[index] / 100 * 6 / 10, ll.Id + ": only " + special + " special rows");
+                Assert.True(special >= d.Rows * cfg.RampLowPercent[index] / 100 * 6 / 10, ll.Id + ": only " + special + " special rows");
                 // the gongs start at level 3 with half the density; with the Bug List 6 curve (level 3 d about 0.23) the base layout of lvl_005_03 happens to draw none, so presence is asserted from level 4
                 if (ll.Spec.Signature == SignatureKind.SwingingGongs && index >= 3) { if (index >= 4) Assert.True(d.Hazards.Length > 0, ll.Id); }
                 else Assert.Empty(d.Hazards);
-                Assert.Empty(ll.Spec.FixedChunks);
                 checkedLevels++;
             }
             Assert.Equal(125, checkedLevels);
-        }
-
-        [Fact]
-        public void ShippedChunkIdsAreAllInTheLibrary()
-        {
-            string root = ContentLoader.FindRoot();
-            if (root == null) return;
-            int chunked = 0;
-            foreach (LoadedLevel ll in ContentLoader.LoadRegions(root, 1, 5))
-                foreach (string id in ll.Spec.FixedChunks)
-                {
-                    Assert.NotNull(ChunkLibrary.Get(id));
-                    chunked++;
-                }
-            Assert.Equal(0, chunked); // doc 25: no authored chunks in the campaign any more (the library stays for tests)
         }
 
         [Fact]
@@ -299,7 +281,6 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.False(l15.Spec.Ramp);
             Assert.Equal(SignatureKind.SwingingGongs, l15.Spec.Signature);
             Assert.Equal(4, l15.Spec.Class);
-            Assert.Empty(l15.Spec.FixedChunks);
             LoadedLevel l9 = all.Find(x => x.Id == "lvl_001_09");
             Assert.Equal(GoalType.ReachFloor, l9.Spec.Goal.Type); // the timed goal was removed (owner, 2026-10-19)
             Assert.Equal(90, l9.Spec.Goal.Value);   // Bug List 8 item 3: levels 6 to 10 have 90 rows

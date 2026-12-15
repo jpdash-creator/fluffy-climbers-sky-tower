@@ -959,7 +959,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>
         /// Maximises the coins held at the moment the goal is met (the run ends there, owner decision 2026-10-19), without
         /// requiring the top row. This is the star-2 bound for goals that complete before the top (CollectCoins,
-        /// ComboChain, FindHiddenGem). Solved = a state meeting the goal was found; Coins = coins at that moment
+        /// FindHiddenGem). Solved = a state meeting the goal was found; Coins = coins at that moment
         /// (a lower bound of the true maximum).
         /// </summary>
         public BotResult MaxCoinsAtGoal(int beamWidth)

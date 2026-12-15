@@ -5,11 +5,11 @@ namespace FluffyClimbers.Gameplay
 {
     /// <summary>
     /// Painted icons of the Final Change 6 special level types (owner picks 2026-11-25, OpenArt batch 8; the region boss badges were removed 2026-11-26; Resources/Art/Ui, 256 px round badges).
-    /// Every lookup returns null when the file is missing, so the caller keeps its letter glyph or number (CUX-10). Since 2026-11-26 No Wall Touch, No Power-ups, One Life and Keep Moving have painted badges too (owner picks, icons2 sheet); the retired Combo Climb and Chase keep the letter.
+    /// Every lookup returns null when the file is missing, so the caller keeps its letter glyph or number (CUX-10). Since 2026-11-26 No Wall Touch, No Power-ups, One Life and Keep Moving have painted badges too (owner picks, icons2 sheet).
     /// </summary>
     public static class SpecialIcons
     {
-        /// <summary>Ui sprite name of the painted icon of a type (icon_special_combogates ...); null for the types that have none.</summary>
+        /// <summary>Ui sprite name of the painted icon of a type (icon_special_skyhoops ...); null for the types that have none.</summary>
         public static string KitName(SpecialLevelType type)
         {
             switch (type)
@@ -18,7 +18,6 @@ namespace FluffyClimbers.Gameplay
                 case SpecialLevelType.NoPowerUps: return "icon_special_nopowerups";
                 case SpecialLevelType.OneLife: return "icon_special_onelife";
                 case SpecialLevelType.KeepMoving: return "icon_special_keepmoving";
-                case SpecialLevelType.ComboGates: return "icon_special_combogates";
                 case SpecialLevelType.SkyHoops: return "icon_special_skyhoops";
                 case SpecialLevelType.SprintRest: return "icon_special_sprintrest";
                 case SpecialLevelType.RivalRace: return "icon_special_rivalrace";

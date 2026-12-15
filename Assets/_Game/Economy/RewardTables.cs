@@ -119,8 +119,9 @@ namespace FluffyClimbers.Economy
                 if (digit < 0 || digit > 9) return SpecialLevelType.None;
                 d = d * 10 + digit;
             }
-            // every defined type decodes (the retired Combo Climb and Chase too, so an old counter name never reads as "none of the types")
-            return d >= 1 && d <= (int)SpecialLevelType.RivalRace ? (SpecialLevelType)d : SpecialLevelType.None;
+            // only an active type decodes (a counter name of a retired type reads as None)
+            SpecialLevelType type = d >= 1 && d <= (int)SpecialLevelType.RivalRace ? (SpecialLevelType)d : SpecialLevelType.None;
+            return SpecialLevels.IsActive(type) ? type : SpecialLevelType.None;
         }
     }
 
@@ -217,11 +218,8 @@ namespace FluffyClimbers.Economy
             {
                 case SpecialLevelType.NoWallTouch: return "nowall";
                 case SpecialLevelType.NoPowerUps: return "nopowerups";
-                case SpecialLevelType.ComboClimb: return "combo";
-                case SpecialLevelType.Chase: return "chase";
                 case SpecialLevelType.OneLife: return "onelife";
                 case SpecialLevelType.KeepMoving: return "keepmoving";
-                case SpecialLevelType.ComboGates: return "combogates";
                 case SpecialLevelType.SkyHoops: return "skyhoops";
                 case SpecialLevelType.SprintRest: return "sprintrest";
                 case SpecialLevelType.RivalRace: return "rivalrace";

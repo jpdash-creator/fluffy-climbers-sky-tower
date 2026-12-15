@@ -35,7 +35,7 @@ namespace FluffyClimbers.Simulation.Tests
         static readonly object Gate = new object();
         static List<LoadedLevel> levels;
 
-        /// <summary>All 75 shipped levels, region 1 level 1 first.</summary>
+        /// <summary>All 125 shipped levels, region 1 level 1 first.</summary>
         public static List<LoadedLevel> Levels()
         {
             lock (Gate)

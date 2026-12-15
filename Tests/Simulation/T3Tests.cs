@@ -62,6 +62,14 @@ namespace FluffyClimbers.Simulation.Tests
             return s;
         }
 
+        /// <summary>A plain level built by the real <see cref="LevelBuilder"/> path (reach-the-top goal, no signature) with an explicit number of rows.</summary>
+        public static LevelSpec Plain(int seed, int dMilli, int rows)
+        {
+            LevelSpec s = Spec(seed, dMilli, 1, SignatureKind.None, GoalType.ReachFloor, rows);
+            s.Rows = rows;
+            return s;
+        }
+
         public static Platform OnRow(LevelData d, int row)
         {
             for (int i = 0; i < d.Platforms.Length; i++) if (d.Platforms[i].Row == row) return d.Platforms[i];
@@ -88,7 +96,6 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             LevelSpec spec = T3.Spec(4242, 700, 10, SignatureKind.SwingingGongs, GoalType.SurviveWave);
-            spec.FixedChunks = new string[] { "chunk_complex_a" };
             LevelData a = LevelBuilder.Build(cfg, spec);
             LevelData b = LevelBuilder.Build(cfg, spec);
             Assert.Equal(a.ComputeHash(), b.ComputeHash());
@@ -113,10 +120,9 @@ namespace FluffyClimbers.Simulation.Tests
             SimConfig cfg = new SimConfig();
             LevelSpec a = T3.Spec(12345, 400, 5, SignatureKind.BounceFlowers, GoalType.ReachFloor, 60);
             LevelSpec b = T3.Spec(777, 700, 10, SignatureKind.SwingingGongs, GoalType.SurviveWave);
-            b.FixedChunks = new string[] { "chunk_complex_a" };
             b.Class = 3;
             Assert.Equal(189187066092853471L, LevelBuilder.Build(cfg, a).ComputeHash());   // re-rolled 2026-12-04 (Quick Fixes 1: width-based dart, mirror leaf and jelly; was 2441409046969248843); re-rolled 2026-12-01 (Final Bug 5; was -1239917452830375877); re-rolled 2026-11-30 (narrow special widths of Final Bugs 4; was 2858691524904337284); re-rolled 2026-11-26 (Final Bugs 1: Pollen Puff removed from the region 1 plans; was 8661963450143395285); re-rolled 2026-11-26 (Clover Swap and Pollen Puff added to the region 1 plans; was 1056615307241436098); re-rolled 2026-11-26 (Glowworm Relay and Silk Snare Web deleted from the region 1 plans; was -4264933285507034215); re-rolled 2026-11-26 (Final Change 6 integration; was 4542318949224134653); re-rolled 2026-11-25 (Ladybug and Seesaw fixes; was -1274289823304530343); re-rolled 2026-11-13 (economy review: no gem pickups; was -3181476168520851783); re-rolled 2026-11-10: region 1 got the generics Crumble and Moving (was -7839884808577442138, re-rolled 2026-10-31 for doc 24)
-            Assert.Equal(6239608065678036228L, LevelBuilder.Build(cfg, b).ComputeHash());   // re-rolled 2026-12-01 (Final Bug 5; was 8350670435856050613); re-rolled 2026-11-30 (narrow special widths of Final Bugs 4; was -5875272777180945040); re-rolled 2026-11-17 (gem levels restored: 2 or 3 collectible gems; was -3729750187827399642); re-rolled 2026-11-16 (collectible gems on level 10: was 5136200250945043513); re-rolled 2026-11-13 (economy review: no gem pickups; was -9118401508389237609); re-rolled 2026-11-04: SwingingGongs (region 5) now draws from its 7 new kinds (Bug List 3 D5); was -5175047465905895765
+            Assert.Equal(6246088794558511033L, LevelBuilder.Build(cfg, b).ComputeHash());   // re-rolled 2026-12-12 (DEL-4: the authored chunk of this hand-built spec was removed; was 6239608065678036228); re-rolled 2026-12-01 (Final Bug 5; was 8350670435856050613); re-rolled 2026-11-30 (narrow special widths of Final Bugs 4; was -5875272777180945040); re-rolled 2026-11-17 (gem levels restored: 2 or 3 collectible gems; was -3729750187827399642); re-rolled 2026-11-16 (collectible gems on level 10: was 5136200250945043513); re-rolled 2026-11-13 (economy review: no gem pickups; was -9118401508389237609); re-rolled 2026-11-04: SwingingGongs (region 5) now draws from its 7 new kinds (Bug List 3 D5); was -5175047465905895765
         }
 
         [Fact]
@@ -125,7 +131,6 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(60, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.ReachFloor, 0).RowsFor());
             Assert.Equal(45, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.ReachFloor, 45).RowsFor());
             Assert.Equal(90, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.Speedrun, 90, 0, 45).RowsFor());
-            Assert.Equal(150, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.BossChase, 150).RowsFor());
             Assert.Equal(60, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.CollectCoins, 0, 15).RowsFor());
             Assert.Equal(40, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.NoWallBounce, 40).RowsFor());
             Assert.Equal(60, T3.Spec(1, 100, 1, SignatureKind.None, GoalType.SurviveWave).RowsFor());
@@ -611,7 +616,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void SimFromSpecUsesSpecRampAndDifficulty()
         {
             SimConfig cfg = new SimConfig();
-            LevelSpec spec = T3.Spec(1, 1000, 15, SignatureKind.None, GoalType.BossChase, 150);
+            LevelSpec spec = T3.Spec(1, 1000, 15, SignatureKind.None, GoalType.ReachFloor, 150);
             spec.Ramp = true;
             Sim sim = new Sim(cfg, LevelBuilder.Build(cfg, spec), spec);
             Assert.True(sim.CampaignRamp);
@@ -668,147 +673,13 @@ namespace FluffyClimbers.Simulation.Tests
         public void LegacyConstructorStillWorks()
         {
             SimConfig cfg = new SimConfig();
-            GeneratorParams gp = new GeneratorParams();
-            gp.Seed = 3; gp.Difficulty = Fx.FromRatio(3, 10); gp.Rows = 30;
-            Platform[] plats = LevelGenerator.Generate(cfg, gp);
-            Sim sim = new Sim(cfg, plats, gp.Difficulty, false);
+            LevelSpec spec = T3.Plain(3, 300, 30);
+            Platform[] plats = LevelBuilder.Build(cfg, spec).Platforms;
+            Sim sim = new Sim(cfg, plats, spec.Difficulty, false);
             Assert.Empty(sim.Pickups);
             Assert.Empty(sim.Hazards);
             BotResult r = new LevelBot(sim, 30, 5000).Solve();
             Assert.True(r.Solved);
-        }
-    }
-
-    public class ChunkTests
-    {
-        [Fact]
-        public void LibraryHasSixComplexAndSixGauntletChunks()
-        {
-            int complex = 0, gauntlet = 0;
-            for (int i = 0; i < ChunkLibrary.All.Length; i++)
-            {
-                if (ChunkLibrary.All[i].Class == 3) complex++;
-                if (ChunkLibrary.All[i].Class == 4) gauntlet++;
-            }
-            Assert.True(complex >= 6);
-            Assert.True(gauntlet >= 6);
-            Assert.NotNull(ChunkLibrary.Get("chunk_complex_a"));
-            Assert.NotNull(ChunkLibrary.Get("chunk_gauntlet_a"));
-            Assert.Null(ChunkLibrary.Get("chunk_nope"));
-            for (int i = 0; i < ChunkLibrary.All.Length; i++)
-                for (int j = i + 1; j < ChunkLibrary.All.Length; j++)
-                    Assert.NotEqual(ChunkLibrary.All[i].Id, ChunkLibrary.All[j].Id);
-        }
-
-        [Fact]
-        public void EveryChunkRespectsTheReachabilityRules()
-        {
-            SimConfig cfg = new SimConfig();
-            Fx maxGap = cfg.MaxJumpHeight() * 9 / 10;
-            foreach (Chunk c in ChunkLibrary.All)
-            {
-                for (int i = 0; i < c.Rows.Length; i++)
-                {
-                    ChunkRow r = c.Rows[i];
-                    Fx gap = Fx.FromRatio(r.GapHundredths, 100);
-                    Fx w = Fx.FromRatio(r.WidthTenths, 10);
-                    Assert.True(gap < maxGap, c.Id + " row " + i + " gap " + gap);
-                    Assert.InRange(r.XPermille, 0, 1000);
-                    Assert.True(w >= Fx.FromRatio(14, 10) && w <= Fx.FromInt(9));
-                    Fx x = Fx.FromRatio(r.XPermille, 1000) * cfg.ScreenWidth;
-                    Assert.True(x - w / 2 >= -Fx.FromRatio(1, 100), c.Id + " row " + i + " left edge");
-                    Assert.True(x + w / 2 <= cfg.ScreenWidth + Fx.FromRatio(1, 100), c.Id + " row " + i + " right edge");
-                    if (i == 0) continue;
-                    ChunkRow p = c.Rows[i - 1];
-                    Fx px = Fx.FromRatio(p.XPermille, 1000) * cfg.ScreenWidth;
-                    Fx pw = Fx.FromRatio(p.WidthTenths, 10);
-                    Fx dx = Fx.Abs(x - px);
-                    // moving platforms swing by the authored amplitude: keep the worst case inside the reach rule
-                    Fx swing = (r.Kind == PlatformKind.Moving ? cfg.ChunkMovingAmplitude : Fx.Zero) + (p.Kind == PlatformKind.Moving ? cfg.ChunkMovingAmplitude : Fx.Zero);
-                    Fx limit = cfg.MaxReachDx(gap) * 6 / 10 + (pw + w) / 2 + cfg.PlayerHalfWidth;
-                    Assert.True(dx - swing <= limit, c.Id + " row " + i + " dx " + dx + " limit " + limit);
-                    if (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap)
-                    {
-                        Assert.True(gap <= cfg.BounceNextGapMax, c.Id + " row " + i + " gap after a bounce platform");
-                        Assert.True(dx - (pw + w) / 2 <= cfg.BounceNextDxMax, c.Id + " row " + i + " dx after a bounce platform");
-                    }
-                }
-            }
-        }
-
-        [Fact]
-        public void BuilderSplicesChunksAtIntervalsAndAtTheEnd()
-        {
-            SimConfig cfg = new SimConfig();
-            LevelSpec spec = T3.Spec(6, 400, 5, SignatureKind.None, GoalType.ReachFloor, 80);   // seed 6: a generated row next to the chunk can look like a chunk row (width 3.0, gap 3.6) by chance
-            spec.FixedChunks = new string[] { "chunk_complex_c" }; // pillars: width 2.6, gap 3.6, six rows
-            LevelData d = LevelBuilder.Build(cfg, spec);
-            List<int> starts = new List<int>();
-            int run = 0;
-            for (int r = 1; r <= 80; r++)
-            {
-                Platform p = FirstOnRow(d, r);
-                Platform prev = FirstOnRow(d, r - 1);
-                bool authored = Fx.Abs(p.Width - T3.F(3.0)) < Fx.FromRatio(2, 100) && Fx.Abs((p.Y - prev.Y) - T3.F(3.6)) < Fx.FromRatio(2, 100);
-                if (authored) run++;
-                else { if (run >= 6) starts.Add(r - 1 - 5); run = 0; }   // a chunk is the last 6 rows of an authored-looking run
-            }
-            if (run >= 6) starts.Add(80 - 5);
-            Assert.True(starts.Count >= 3, "several chunks spliced: " + starts.Count);
-            Assert.Equal(cfg.ChunkStartRow, starts[0]);
-            Assert.True(starts.Contains(80 - 6 + 1), "one chunk ends the level");
-            for (int i = 1; i < starts.Count - 1; i++) Assert.Equal(cfg.ChunkInterval + 6, starts[i] - starts[i - 1]);
-        }
-
-        private static Platform FirstOnRow(LevelData d, int row)
-        {
-            for (int i = 0; i < d.Platforms.Length; i++) if (d.Platforms[i].Row == row) return d.Platforms[i];
-            throw new InvalidOperationException("row " + row);
-        }
-
-        [Fact]
-        public void ChunkEntryIsReachableFromThePreviousPlatform()
-        {
-            SimConfig cfg = new SimConfig();
-            foreach (Chunk c in ChunkLibrary.All)
-            {
-                for (int seed = 1; seed <= 6; seed++)
-                {
-                    LevelSpec spec = T3.Spec(seed * 11, c.Class == 4 ? 1000 : 600, c.Class == 4 ? 15 : 10, SignatureKind.None, GoalType.ReachFloor, 70);
-                    spec.FixedChunks = new string[] { c.Id };
-                    LevelData d = LevelBuilder.Build(cfg, spec);
-                    Fx maxGap = cfg.MaxJumpHeight() * 9 / 10;
-                    for (int r = 1; r <= 70; r++)
-                    {
-                        Platform a = FirstOnRow(d, r - 1), b = FirstOnRow(d, r);
-                        Assert.True(b.Y - a.Y <= maxGap + Fx.FromRatio(1, 100), c.Id + " gap at row " + r);
-                        Fx gap = b.Y - a.Y;
-                        Fx limit = cfg.MaxReachDx(gap) * 6 / 10 + (a.Width + b.Width) / 2 + cfg.PlayerHalfWidth;
-                        Fx swing = (a.Kind == PlatformKind.Moving ? a.Amplitude : Fx.Zero) + (b.Kind == PlatformKind.Moving ? b.Amplitude : Fx.Zero);
-                        Assert.True(Fx.Abs(b.X - a.X) - swing <= limit + Fx.FromRatio(1, 100), c.Id + " dx at row " + r);
-                    }
-                }
-            }
-        }
-
-        [Fact]
-        public void BotSolvesLevelsContainingEachChunk()
-        {
-            SimConfig cfg = new SimConfig();
-            List<string> failures = new List<string>();
-            foreach (Chunk c in ChunkLibrary.All)
-            {
-                for (int seed = 1; seed <= 3; seed++)
-                {
-                    LevelSpec spec = T3.Spec(seed * 313, c.Class == 4 ? 1000 : 700, c.Class == 4 ? 15 : 10, SignatureKind.None, GoalType.ReachFloor, 60);
-                    spec.FixedChunks = new string[] { c.Id };
-                    LevelData d = LevelBuilder.Build(cfg, spec);
-                    Sim sim = new Sim(cfg, d, spec);
-                    BotResult r = new LevelBot(sim, spec, d, 12000).Solve();
-                    if (!r.Solved) failures.Add(c.Id + " seed " + seed + " bestRow " + r.BestRow + " nodes " + r.Nodes);
-                }
-            }
-            Assert.Empty(failures);
         }
     }
 
@@ -828,7 +699,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void ReachFloorAndBossChase()
+        public void ReachFloor()
         {
             SimState s = State();
             LevelSpec reach = Spec(GoalType.ReachFloor, 30, 0, 0);
@@ -837,11 +708,6 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.False(GoalEvaluator.IsComplete(reach, s));
             s.Row = 30;
             Assert.True(GoalEvaluator.IsComplete(reach, s));
-            LevelSpec boss = Spec(GoalType.BossChase, 150, 0, 0);
-            s.Row = 149;
-            Assert.False(GoalEvaluator.IsComplete(boss, s));
-            s.Row = 150;
-            Assert.True(GoalEvaluator.IsComplete(boss, s));
         }
 
         [Fact]
@@ -961,12 +827,10 @@ namespace FluffyClimbers.Simulation.Tests
         public void IdMappings()
         {
             Assert.Equal(GoalType.CollectCoins, GoalTypes.FromId("collectCoins"));
-            Assert.Equal(GoalType.ComboChain, GoalTypes.FromId("comboChain"));
             Assert.Equal(GoalType.NoWallBounce, GoalTypes.FromId("noWallBounce"));
             Assert.Equal(GoalType.FindHiddenGem, GoalTypes.FromId("findHiddenGem"));
             Assert.Equal(GoalType.Speedrun, GoalTypes.FromId("speedrun"));
             Assert.Equal(GoalType.SurviveWave, GoalTypes.FromId("surviveWave"));
-            Assert.Equal(GoalType.BossChase, GoalTypes.FromId("bossChase"));
             Assert.Equal(GoalType.ReachFloor, GoalTypes.FromId("reachFloor"));
             Assert.Equal(StarSpec.KindCoins, StarSpec.KindFromId("coins"));
             Assert.Equal(StarSpec.KindNoRevive, StarSpec.KindFromId("noRevive"));
