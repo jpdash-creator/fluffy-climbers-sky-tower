@@ -35,17 +35,15 @@ namespace FluffyClimbers.Editor.Build
         {
             Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
             string versionName = BumpAndApplyVersion();
-            // Opt-in AltTester build (-altTester or BT_ALTTESTER=1, see AltTesterBuildHook): own file name, and it never replaces the clean fluffyclimbers.apk.
-            bool altTester = AltTesterBuildHook.Requested();
             // Opt-in emulator build (BT_X86=1): adds x86_64 so Android emulators run it natively; own file name, never the clean phone APK.
             bool x86 = Environment.GetEnvironmentVariable("BT_X86") == "1";
             // Opt-in production-like APK (BT_PROD=1): NOT a development build, so every test flag (SYSTEM_TEST, GAME_JUMP_TEST, admin tools, TestBridge) reads off.
-            bool prod = Environment.GetEnvironmentVariable("BT_PROD") == "1" && !altTester;
+            bool prod = Environment.GetEnvironmentVariable("BT_PROD") == "1";
             // Opt-in store capture build (BT_STORECAP=1): NOT a development build (no watermark or console), STORE_CAPTURE keeps System Test on so the autoplay capture works. Never ship it.
-            bool storeCap = Environment.GetEnvironmentVariable("BT_STORECAP") == "1" && !altTester;
+            bool storeCap = Environment.GetEnvironmentVariable("BT_STORECAP") == "1";
             string oldDefines = PlayerSettings.GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Android) ?? "";
             if (storeCap) { prod = true; PlayerSettings.SetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Android, oldDefines + ";STORE_CAPTURE"); }
-            string versionedPath = "E:/Unity/builds/fluffyclimbers_v" + versionName + (altTester ? "_alttester" : "") + (storeCap ? "_storecap" : "") + (x86 ? "_x86" : "") + ".apk";
+            string versionedPath = "E:/Unity/builds/fluffyclimbers_v" + versionName + (storeCap ? "_storecap" : "") + (x86 ? "_x86" : "") + ".apk";
             Debug.Log("[BUILD] version v" + versionName + (x86 ? " (emulator build, arm64 + x86_64)" : ""));
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = x86 ? (AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64) : AndroidArchitecture.ARM64;
@@ -66,13 +64,12 @@ namespace FluffyClimbers.Editor.Build
             BuildReport report;
             try
             {
-                if (altTester) AltTesterBuildHook.Begin(ref options);
                 report = BuildPipeline.BuildPlayer(options);
             }
-            finally { AltTesterBuildHook.End(); if (storeCap) PlayerSettings.SetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Android, oldDefines); }
+            finally { if (storeCap) PlayerSettings.SetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.Android, oldDefines); }
             Debug.Log("[BUILD] result " + report.summary.result + ", size " + (report.summary.totalSize / (1024 * 1024)) + " MB, errors " + report.summary.totalErrors);
             bool ok = report.summary.result == BuildResult.Succeeded;
-            if (ok && !x86 && !storeCap) File.Copy(versionedPath, altTester ? "E:/Unity/builds/fluffyclimbers_alttester.apk" : OutputPath, true);
+            if (ok && !x86 && !storeCap) File.Copy(versionedPath, OutputPath, true);
             AppendBuildLog(versionName, report, versionedPath);
             return ok;
         }

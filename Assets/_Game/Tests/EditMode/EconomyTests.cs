@@ -663,97 +663,24 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void AnOldSaveMovesAllStarsAndClearsToRelaxedAndKeepsItsRegions()
-        {
-            RegionDef r1 = repo.GetRegionByIndex(1), r2 = repo.GetRegionByIndex(2), r3 = repo.GetRegionByIndex(3);
-            string path = Path.Combine(tempDir, "save.json");
-            Directory.CreateDirectory(tempDir);
-            // the level entries exactly as a build before Final Change 1 wrote them: no per-setting arrays
-            File.WriteAllText(path, "{\"version\":3,\"crownFormula\":" + SaveData.CrownFormulaCurrent + ",\"coins\":120,\"gems\":7,\"levels\":{"
-                + "\"lvl_001_01\":{\"stars\":3,\"starMask\":7,\"bestScore\":50,\"clears\":4},"
-                + "\"lvl_001_02\":{\"stars\":2,\"starMask\":5,\"bestScore\":40,\"clears\":1},"
-                + "\"lvl_002_01\":{\"stars\":1,\"starMask\":1,\"bestScore\":30,\"clears\":2}},"
-                + "\"unlockedRegions\":[\"" + r2.Id + "\",\"" + r3.Id + "\"]}");
-
-            for (int pass = 0; pass < 3; pass++)   // pass 0: the old file; pass 1 and 2: the file this build wrote back (the migration is idempotent)
-            {
-                var svc = new ProgressService(repo, new FileSaveStore(path));
-                Assert.AreEqual(120, svc.Coins, "pass " + pass);
-                Assert.AreEqual(3, svc.StarsOf("lvl_001_01", Relaxed), "pass " + pass);
-                Assert.AreEqual(7, svc.StarMaskOf("lvl_001_01", Relaxed));
-                Assert.AreEqual(4, svc.GetProgress("lvl_001_01").ClearsIn(Relaxed));
-                Assert.AreEqual(2, svc.StarsOf("lvl_001_02", Relaxed));
-                Assert.AreEqual(5, svc.StarMaskOf("lvl_001_02", Relaxed));
-                Assert.AreEqual(1, svc.StarsOf("lvl_002_01", Relaxed));
-                Assert.AreEqual(2, svc.GetProgress("lvl_002_01").ClearsIn(Relaxed));
-                for (int m = Easy; m <= Insane; m++)
-                    foreach (string id in new[] { "lvl_001_01", "lvl_001_02", "lvl_002_01" })
-                    {
-                        Assert.AreEqual(0, svc.StarsOf(id, m), id + " mode " + m);
-                        Assert.IsFalse(svc.IsLevelCleared(id, m), id + " mode " + m);
-                        Assert.AreEqual(0, svc.GetProgress(id).ClearsIn(m), id + " mode " + m);
-                    }
-                Assert.IsTrue(svc.IsLevelCleared("lvl_001_01"));
-                Assert.IsTrue(svc.IsRegionUnlocked(r2), "regions already unlocked stay unlocked");
-                Assert.IsTrue(svc.IsRegionUnlocked(r3));
-                Assert.IsTrue(svc.CanEnterRegion(r3));
-                Assert.AreEqual(3, svc.HighestUnlockedRegionIndex());
-                Assert.AreEqual(6, svc.TotalStars());
-                Assert.AreEqual(5, svc.StarsInRegion(r1));
-                Assert.AreEqual(5, svc.StarsInRegion(r1, Relaxed));
-                Assert.AreEqual(0, svc.StarsInRegion(r1, Easy));
-                Assert.AreEqual(2, svc.LevelsClearedInRegion(r1, Relaxed));
-                Assert.AreEqual(0, svc.LevelsClearedInRegion(r1, Hard));
-                Assert.IsTrue(svc.IsLevelUnlocked(repo.GetLevel("lvl_001_03"), Relaxed), "the old path continues on Relaxed");
-                Assert.IsFalse(svc.IsLevelUnlocked(repo.GetLevel("lvl_001_02"), Easy), "the other four settings start empty");
-                Assert.IsTrue(svc.IsLevelUnlocked(repo.GetLevel("lvl_001_01"), Easy));
-                Assert.IsTrue(svc.IsLevelUnlocked(repo.GetLevel("lvl_003_01"), Insane));
-                Assert.AreEqual(1, svc.CurrentRegion().Index);
-                svc.AddCoins(0);   // any change writes the save back in the new shape
-            }
-            string json = File.ReadAllText(path).Replace(" ", "").Replace("\r", "").Replace("\n", "");   // the file is written indented
-            StringAssert.Contains("\"starMaskByMode\":[7,0,0,0,0]", json);
-            StringAssert.Contains("\"clearsByMode\":[4,0,0,0,0]", json);
-            StringAssert.Contains("\"version\":" + SaveData.CurrentVersion, json, "no save version bump");
-            Assert.AreEqual(3, SaveData.CurrentVersion);
-
-            // an old 3-star level: a Relaxed replay is the reduced one, the first clear on Easy pays in full but no gems again
-            var play = new ProgressService(repo, new FileSaveStore(path));
-            RewardResult relaxed = play.ApplyRun("lvl_001_01", WonIn(Relaxed, 7));
-            Assert.IsFalse(relaxed.FirstClear);
-            Assert.AreEqual(80, relaxed.PayoutCoins);
-            RewardResult easy = play.ApplyRun("lvl_001_01", WonIn(Easy, 7));
-            Assert.IsTrue(easy.FirstClear);
-            Assert.IsFalse(easy.FirstClearEver);
-            Assert.AreEqual(300, easy.PayoutCoins);
-            Assert.AreEqual(5, play.GetProgress("lvl_001_01").ClearsIn(Relaxed));
-            Assert.AreEqual(1, play.GetProgress("lvl_001_01").ClearsIn(Easy));
-            Assert.AreEqual(6, play.GetProgress("lvl_001_01").Clears, "the legacy field keeps the total");
-        }
-
-        [Test]
-        public void AnOldCloudSaveAndOldEntriesWithoutStarBitsCountAsRelaxedToo()
+        public void ALoadedSaveRepairsNullEntriesAndShortArraysAndKeepsEntriesWithoutClears()
         {
             var svc = NewService();
-            var old = new SaveData();
-            old.Levels["lvl_001_01"] = new LevelProgress { Stars = 2, StarMask = 3, Clears = 1 };
-            old.Levels["lvl_001_02"] = new LevelProgress { Stars = 2, Clears = 3 };   // a count without bits: the lowest bits
-            old.Levels["lvl_001_03"] = new LevelProgress { Stars = 1 };               // a star without a clear still means cleared
-            old.Levels["lvl_001_04"] = new LevelProgress { BestScore = 5 };           // an entry with nothing to move (for example only a record)
-            old.Levels["lvl_001_05"] = null;
-            svc.ReplaceData(old);
+            var data = new SaveData();
+            data.Levels["lvl_001_01"] = new LevelProgress { ModeStarMasks = new[] { 3 }, ModeClears = new[] { 2, 1 } };   // short arrays
+            data.Levels["lvl_001_04"] = new LevelProgress { BestScore = 5 };           // an entry with nothing per setting (for example only a record)
+            data.Levels["lvl_001_05"] = null;
+            svc.ReplaceData(data);
             Assert.AreEqual(2, svc.StarsOf("lvl_001_01", Relaxed));
             Assert.AreEqual(0, svc.StarsOf("lvl_001_01", Normal));
-            Assert.AreEqual(3, svc.StarMaskOf("lvl_001_02", Relaxed));
-            Assert.AreEqual(3, svc.GetProgress("lvl_001_02").ClearsIn(Relaxed));
-            Assert.IsTrue(svc.IsLevelCleared("lvl_001_03", Relaxed));
-            Assert.AreEqual(1, svc.GetProgress("lvl_001_03").ClearsIn(Relaxed));
+            Assert.AreEqual(2, svc.GetProgress("lvl_001_01").ClearsIn(Relaxed));
+            Assert.AreEqual(1, svc.GetProgress("lvl_001_01").ClearsIn(Easy));
+            Assert.AreEqual(TimeRecords.ModeCount, svc.GetProgress("lvl_001_01").ModeClears.Length, "repaired at load, not only read through");
             Assert.IsFalse(svc.IsLevelCleared("lvl_001_04"));
-            Assert.IsTrue(svc.GetProgress("lvl_001_04").IsLegacy(), "nothing to move: no arrays are made");
+            Assert.IsNull(svc.GetProgress("lvl_001_04").ModeStarMasks, "nothing per setting: no arrays are made");
             Assert.IsNull(svc.GetProgress("lvl_001_05"), "a null entry is dropped");
-            Assert.AreEqual(5, svc.TotalStars());
-            Assert.IsNotNull(svc.GetProgress("lvl_001_01").ModeStarMasks, "moved at load, not only read through");
-            Assert.AreEqual(3, SaveSync.Summarize(svc.Data).LevelsCleared, "levels cleared in any setting, each once");
+            Assert.AreEqual(2, svc.TotalStars());
+            Assert.AreEqual(1, SaveSync.Summarize(svc.Data).LevelsCleared, "levels cleared in any setting, each once");
         }
 
         [Test]

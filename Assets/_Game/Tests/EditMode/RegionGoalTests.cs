@@ -82,7 +82,7 @@ namespace FluffyClimbers.Tests
         {
             var d = new SaveData();
             RegionDef r1 = repo.GetRegionByIndex(1);
-            foreach (string id in r1.Levels) d.Levels[id] = new LevelProgress { Stars = 3, StarMask = 7, Clears = 1, BestScore = 100 };
+            foreach (string id in r1.Levels) d.Levels[id] = TestSave.Cleared(7, 0, 100);
             d.EndlessBest[Region1] = 650;
             d.Coins = 1234;
             d.Gems = 56;
@@ -207,7 +207,7 @@ namespace FluffyClimbers.Tests
         {
             var d = new SaveData();
             RegionDef r2 = repo.GetRegionByIndex(2);
-            for (int i = 0; i < 5; i++) d.Levels[r2.Levels[i]] = new LevelProgress { Stars = 3, StarMask = 7, Clears = 1 };   // progress in a region that is not unlocked
+            for (int i = 0; i < 5; i++) d.Levels[r2.Levels[i]] = TestSave.Cleared(7);   // progress in a region that is not unlocked
             store.Save(d);
             ProgressService svc = NewService();
             RegionGoal g = Goal(svc, "g2_2_clear_5");

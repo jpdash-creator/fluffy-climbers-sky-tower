@@ -35,7 +35,7 @@ namespace FluffyClimbers.Tests
         public void AnOldBestScoreIsNeverShownAsACrownInAnySetting()
         {
             var data = new SaveData();
-            data.Levels["lvl_001_01"] = new LevelProgress { Stars = 1, StarMask = 1, BestScore = 1000, Clears = 1 };
+            data.Levels["lvl_001_01"] = TestSave.Cleared(1, 0, 1000);
             var store = new MemorySaveStore();
             store.Save(data);
             var svc = new ProgressService(repo, store, 5);

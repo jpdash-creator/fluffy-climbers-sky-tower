@@ -35,7 +35,7 @@ namespace FluffyClimbers.Tests
         static SaveData Played(int levels, int gems, int coins, string lastPlayed = "2026-11-01T10:00:00.0000000Z")
         {
             var d = new SaveData { Gems = gems, Coins = coins, LastPlayedUtc = lastPlayed };
-            for (int i = 1; i <= levels; i++) d.Levels["lvl_001_" + i.ToString("D2")] = new LevelProgress { Stars = 1, StarMask = 1, Clears = 1, BestScore = 10 };
+            for (int i = 1; i <= levels; i++) d.Levels["lvl_001_" + i.ToString("D2")] = TestSave.Cleared(1, 0, 10);
             return d;
         }
 

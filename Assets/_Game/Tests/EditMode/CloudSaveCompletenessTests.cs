@@ -43,7 +43,7 @@ namespace FluffyClimbers.Tests
         static SaveData Linked(string lastPlayed, string lastSync)
         {
             var d = new SaveData { Gems = 10, Coins = 100, LastPlayedUtc = lastPlayed, LastCloudSyncUtc = lastSync, AccountMode = SaveSync.ModeGoogle, AccountId = "p1", LoginChosen = true };
-            d.Levels["lvl_001_01"] = new LevelProgress { Stars = 1, StarMask = 1, Clears = 1 };
+            d.Levels["lvl_001_01"] = TestSave.Cleared(1);
             return d;
         }
 
@@ -235,22 +235,6 @@ namespace FluffyClimbers.Tests
             p.ReplaceData(SaveSync.PrepareCloudForDevice(CloudOf(cloudData, T1), "p1"));
             Assert.AreSame(CharacterCatalog.Momo, CharacterCatalog.Selected);
             Assert.AreEqual(2, CharacterCatalog.SelectedCopy, "the cloud choice wins over this device's PlayerPrefs");
-        }
-
-        [Test]
-        public void AnOldSaveWithoutTheFieldTakesThePlayerPrefsValueOnce()
-        {
-            var data = new SaveData();
-            data.Copies["momo"] = 3;
-            Assert.IsNull(data.SelectedHero);
-            PlayerPrefs.SetString("settings.character", "momo");
-            PlayerPrefs.SetInt("settings.character.copy", 1);
-            ProgressService p = Session(data);
-            Assert.AreEqual(1, CharacterCatalog.SelectedCopy);
-            Assert.AreEqual("momo", p.Data.SelectedHero, "migrated into the save");
-            Assert.AreEqual(1, p.Data.SelectedCopy);
-            PlayerPrefs.SetInt("settings.character.copy", 2);   // the mirror no longer decides
-            Assert.AreEqual(1, CharacterCatalog.SelectedCopy);
         }
 
         [Test]

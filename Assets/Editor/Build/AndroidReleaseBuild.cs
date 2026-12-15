@@ -15,7 +15,7 @@ using Debug = UnityEngine.Debug;
 namespace FluffyClimbers.Editor.Build
 {
     /// <summary>
-    /// Google Play RELEASE build: a signed Android App Bundle (.aab), non-development, no AltTester, no test scenes.
+    /// Google Play RELEASE build: a signed Android App Bundle (.aab), non-development, no test scenes.
     /// Menu: Tools/Fluffy Climbers: Tower Jump/Build Release AAB.   Command line: -executeMethod FluffyClimbers.Editor.Build.AndroidReleaseBuild.BuildReleaseFromCommandLine
     /// (exit code 0 = ok, 1 = failed). Output: E:/Unity/builds/fluffyclimbers_v(M.m.b).aab plus the copy E:/Unity/builds/fluffyclimbers.aab.
     ///
@@ -187,10 +187,8 @@ namespace FluffyClimbers.Editor.Build
             try
             {
                 // ---- 1. checks that must pass BEFORE the build number is used up ----
-                if (AltTesterBuildHook.Requested())
-                    return Fail("AltTester was requested (-altTester or BT_ALTTESTER=1). A release build never contains AltTester. Unset it and run again.");
                 string defines = PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android) ?? "";
-                if (Regex.IsMatch(defines, @"(^|;)(" + AltTesterBuildHook.Symbol + @"|DEVELOPMENT_BUILD|STORE_CAPTURE)(;|$)"))
+                if (Regex.IsMatch(defines, @"(^|;)(DEVELOPMENT_BUILD|STORE_CAPTURE)(;|$)"))
                     return Fail("The Android scripting define symbols contain a test symbol (" + defines + "). Remove it in Player Settings first.");
                 if (!CheckScenes()) return false;
                 string lockdownProblem = LockdownProblem();   // no admin/dev/test tools, Google Play billing (owner 2026-11-17)
@@ -250,7 +248,7 @@ namespace FluffyClimbers.Editor.Build
                 DateTime buildStartUtc = DateTime.UtcNow.AddMinutes(-1);
                 if (!manifestOverride.Apply()) return false;   // leaderboard ON for the closed-testing AAB; restored in finally
                 BuildReport report;
-                try { report = BuildPipeline.BuildPlayer(options); }   // AltTesterBuildHook.Begin is never called, so its scene hook stays inactive
+                try { report = BuildPipeline.BuildPlayer(options); }
                 finally { manifestOverride.Restore(); }
 
                 // ---- 4. result, log row, post-build assertion ----

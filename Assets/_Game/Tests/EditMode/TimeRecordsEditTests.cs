@@ -218,11 +218,11 @@ namespace FluffyClimbers.Tests
         [Test]
         public void OldSavesWithoutTheNewFieldsLoadAndWork()
         {
-            const string oldJson = "{\"version\":3,\"coins\":50,\"gems\":2,\"levels\":{\"lvl_001_01\":{\"stars\":2,\"starMask\":3,\"bestScore\":900,\"clears\":4}},\"endlessBest\":{\"region_001_sunny_meadow\":120}}";
+            const string oldJson = "{\"version\":3,\"coins\":50,\"gems\":2,\"levels\":{\"lvl_001_01\":{\"stars\":2,\"starMask\":3,\"bestScore\":900,\"clears\":4,\"starsByMode\":[2,0,0,0,0],\"starMaskByMode\":[3,0,0,0,0],\"clearsByMode\":[4,0,0,0,0]}},\"endlessBest\":{\"region_001_sunny_meadow\":120}}";
             SaveData data = JsonConvert.DeserializeObject<SaveData>(oldJson);
             Assert.IsNull(data.Levels["lvl_001_01"].Records);
             var legacy = new ProgressService(repo, new FixedStore(data), 5);
-            Assert.AreEqual(4, legacy.GetProgress("lvl_001_01").ClearsIn(0), "an old save's clears are Relaxed clears (Final Change 1)");
+            Assert.AreEqual(4, legacy.GetProgress("lvl_001_01").ClearsIn(0), "the Relaxed clears are kept");
             Assert.IsFalse(legacy.BestPace("lvl_001_01", 0).IsValid);
             Assert.AreEqual(MedalLevel.None, legacy.Medal("lvl_001_01", 0));
             Assert.AreEqual(0, legacy.GoldMedalsInRegion(1));

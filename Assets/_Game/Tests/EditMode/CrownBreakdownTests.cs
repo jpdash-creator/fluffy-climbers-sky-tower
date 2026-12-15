@@ -87,8 +87,8 @@ namespace FluffyClimbers.Tests
         public void AnOldSaveShowsNoCrownFromItsModelessScoreNorFromItsAllTimeCrowns()
         {
             var data = new SaveData { CrownFormula = SaveData.CrownFormulaCurrent };   // already migrated: the all-time data below is kept
-            data.Levels["lvl_001_01"] = new LevelProgress { Stars = 1, StarMask = 1, BestScore = 1000, Clears = 1 };   // legacy: no crowns, no run
-            data.Levels["lvl_001_02"] = new LevelProgress { Stars = 1, StarMask = 1, BestScore = 1000, Clears = 1, Crowns = new[] { 0, 0, 0, 1400, 0 } };   // an all-time crown without a weekly entry
+            data.Levels["lvl_001_01"] = TestSave.Cleared(1, 0, 1000);   // no crowns, no run
+            data.Levels["lvl_001_02"] = TestSave.Cleared(1, 0, 1000, new[] { 0, 0, 0, 1400, 0 });   // an all-time crown without a weekly entry
             var store = new MemorySaveStore();
             store.Save(data);
             var svc = new ProgressService(repo, store, 5);
