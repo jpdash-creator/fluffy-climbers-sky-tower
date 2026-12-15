@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using static FluffyClimbers.Tests.UxHarness;
 
 namespace FluffyClimbers.Tests
 {
@@ -56,7 +57,7 @@ namespace FluffyClimbers.Tests
                     RegionDef r1 = GameSession.Repo.GetRegionByIndex(1);
                     var levels = GameSession.Repo.LevelsOf(r1.Id);
                     var holder = new RenderTexture[1];
-                    foreach (Aspect a in Aspects)
+                    foreach (UxAspect a in Aspects)
                     {
                         UiKit.SafeAreaNormalized = () => FullSafe;
                         for (int popup = 0; popup < 2; popup++)

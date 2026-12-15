@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using static FluffyClimbers.Tests.UxHarness;
 
 namespace FluffyClimbers.Tests
 {
@@ -114,7 +115,7 @@ namespace FluffyClimbers.Tests
                 var meta = Object.FindFirstObjectByType<MetaController>();
                 meta.ShowMenu();
                 var holder = new RenderTexture[1];
-                foreach (Aspect a in Aspects)
+                foreach (UxAspect a in Aspects)
                 {
                     // the aspect first: the popup sizes itself from the safe area the canvas has NOW (a popup built before the switch would be laid out for the wrong screen)
                     yield return ApplyAspect(a, holder);
@@ -149,7 +150,7 @@ namespace FluffyClimbers.Tests
             Report(problems);
         }
 
-        static void HelpCheckPage(string tag, HelpPopup help, int index, Aspect a, Rect safe, List<string> problems)
+        static void HelpCheckPage(string tag, HelpPopup help, int index, UxAspect a, Rect safe, List<string> problems)
         {
             Canvas canvas = help.Root.GetComponentInParent<Canvas>().rootCanvas;
             float cw = a.W / canvas.scaleFactor, ch = a.H / canvas.scaleFactor;
