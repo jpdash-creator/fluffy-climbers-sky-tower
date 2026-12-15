@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using FluffyClimbers.Monetization;
 using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
@@ -134,17 +135,29 @@ namespace FluffyClimbers.Economy
 
         public static SubscriptionCatalog BuiltIn()
         {
-            return new SubscriptionCatalog(new[]
+            return new SubscriptionCatalog(FromStore(new[]
             {
-                new SubscriptionDef { Id = Weekly, Order = 1, Name = "Weekly Starter", PriceUsd = 1.99, Days = 7, InstantGems = 100, DailyGems = 15, DailyCoins = 600,
+                new SubscriptionDef { Id = Weekly, Order = 1, DailyGems = 15, DailyCoins = 600,
                     PowerUpEveryClaims = 0, PowerUpCount = 1, PowerUpOnClaims = new[] { 4 } },
-                new SubscriptionDef { Id = WeeklyPlus, Order = 2, Name = "Weekly Plus", PriceUsd = 4.99, Days = 7, InstantGems = 250, DailyGems = 20, DailyCoins = 1000,
+                new SubscriptionDef { Id = WeeklyPlus, Order = 2, DailyGems = 20, DailyCoins = 1000,
                     PowerUpEveryClaims = 2, PowerUpCount = 1, Chests = new List<SubscriptionChestGrant> { Chest("iron", 1) }, Featured = true },
-                new SubscriptionDef { Id = Monthly, Order = 3, Name = "Monthly Standard", PriceUsd = 6.99, Days = 30, InstantGems = 200, DailyGems = 15, DailyCoins = 600,
+                new SubscriptionDef { Id = Monthly, Order = 3, DailyGems = 15, DailyCoins = 600,
                     PowerUpEveryClaims = 5, PowerUpCount = 1 },
-                new SubscriptionDef { Id = MonthlyPremium, Order = 4, Name = "Monthly Premium", PriceUsd = 14.99, Days = 30, InstantGems = 300, DailyGems = 20, DailyCoins = 1000,
+                new SubscriptionDef { Id = MonthlyPremium, Order = 4, DailyGems = 20, DailyCoins = 1000,
                     PowerUpEveryClaims = 5, PowerUpCount = 1, Chests = new List<SubscriptionChestGrant> { Chest("gold", 1, 16) }, Featured = true },
-            });
+            }));
+        }
+
+        /// <summary>The store product of a plan is the one source of its name, USD price, days and instant gems (ProductCatalog, whose ids never change); the plan keeps only what the store does not know (daily gifts, power-ups, chests).</summary>
+        static SubscriptionDef[] FromStore(SubscriptionDef[] plans)
+        {
+            foreach (SubscriptionDef d in plans)
+            {
+                ProductDef p = ProductCatalog.Get(ProductCatalog.ForSubscription(d.Id));
+                if (p == null) continue;
+                d.Name = p.DisplayName; d.PriceUsd = p.PriceUsd; d.Days = p.PeriodDays; d.InstantGems = p.Gems;
+            }
+            return plans;
         }
 
         static int[] Ints(JToken t)
