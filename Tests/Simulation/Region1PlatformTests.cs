@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,55 +19,6 @@ namespace FluffyClimbers.Simulation.Tests
         public Region1PlatformTests(ITestOutputHelper output) { this.output = output; }
 
         // ------------------------------------------------------------------ helpers
-
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-
-        private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int dir = 0, int phase = 0, int period = 0, int ampHundredths = 0)
-        {
-            Platform p = new Platform();
-            p.Id = id; p.Row = row; p.Kind = kind;
-            p.X = F(xHundredths); p.Y = F(yHundredths); p.Width = F(wHundredths);
-            p.Dir = dir; p.Phase = phase; p.Period = period; p.Amplitude = F(ampHundredths);
-            return p;
-        }
-
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-
-        private static Sim World(params Platform[] plats)
-        {
-            return new Sim(new SimConfig(), plats, Fx.Zero, false);
-        }
-
-        /// <summary>The player stands on platform <paramref name="id"/> at x (hundredths, 0 = centre), no scroll pressure yet.</summary>
-        private static SimState Stand(Sim sim, int id, int xHundredths = int.MinValue)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row;
-            s.X = xHundredths == int.MinValue ? sim.PlatformX(id, 0) : F(xHundredths);
-            s.Y = sim.PlatformY(id, 0);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            return s;
-        }
-
-        /// <summary>The player falls onto platform <paramref name="id"/> from above at x (hundredths).</summary>
-        private static SimState Drop(Sim sim, int id, int xHundredths, int heightHundredths = 300)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = 0; s.Grounded = false; s.Coyote = 0;
-            s.X = F(xHundredths); s.Y = sim.PlatformY(id, 0) + F(heightHundredths); s.Vy = -F(1, 100);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            s.JumpStartRow = 0;
-            return s;
-        }
-
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static void Steps(Sim sim, ref SimState s, int n, int input = 0)
-        {
-            for (int i = 0; i < n; i++) sim.Step(ref s, input);
-        }
 
         // ------------------------------------------------------------------ 1 Wind Petal
 
@@ -390,29 +342,11 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ determinism and the whole kit on a generated level
 
-        private static List<LoadedLevel> Region1()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 1, 1);
-        }
-
-        private static long StateHash(SimState s)
-        {
-            long h = 17;
-            unchecked
-            {
-                h = h * 31 + s.Tick; h = h * 31 + s.X.Raw; h = h * 31 + s.Y.Raw; h = h * 31 + s.Row; h = h * 31 + s.Score;
-                h = h * 31 + s.ThornKnocks; h = h * 31 + s.GroundId; h = h * 31 + s.TiltDir; h = h * 31 + s.LandTick;
-                if (s.CrumbleTick != null) foreach (int c in s.CrumbleTick) h = h * 31 + c;
-            }
-            return h;
-        }
-
         [Fact]
         public void TheKitIsDeterministic_SameLevelSameInputsSameState()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1().Where(l => l.Spec.LevelIndex >= 3))
+            foreach (LoadedLevel ll in Region(1).Where(l => l.Spec.LevelIndex >= 3))
             {
                 LevelSpec spec = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(3));
                 LevelData a = LevelBuilder.Build(cfg, spec), b = LevelBuilder.Build(cfg, spec);
@@ -469,7 +403,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             // The full ramp measurement for all regions is LevelStructureTests; here the region 1 specifics: the mix of kinds, hazard types left out of the tutorial.
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region1();
+            List<LoadedLevel> levels = Region(1);
             Assert.Equal(25, levels.Count);
             foreach (LoadedLevel ll in levels)
             {
@@ -501,7 +435,7 @@ namespace FluffyClimbers.Simulation.Tests
             SimConfig cfg = new SimConfig();
             List<string> bad = new List<string>();
             Dictionary<PlatformKind, int> seen = new Dictionary<PlatformKind, int>();
-            foreach (LoadedLevel ll in Region1().Where(l => l.Spec.LevelIndex >= 2))
+            foreach (LoadedLevel ll in Region(1).Where(l => l.Spec.LevelIndex >= 2))
             {
                 int idx = ll.Spec.LevelIndex;
                 for (int i = 0; i < 20; i++)
@@ -565,7 +499,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void KindMixIsEvenAndHazardTypesStayAQuarterOfTheSpecialRows()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1().Where(l => l.Spec.LevelIndex >= 3))
+            foreach (LoadedLevel ll in Region(1).Where(l => l.Spec.LevelIndex >= 3))
             {
                 int special = 0, hazard = 0, launch = 0, rows = 0;
                 const int Seeds = 10;
@@ -588,17 +522,11 @@ namespace FluffyClimbers.Simulation.Tests
             }
         }
 
-        private static Fx FirstYOfRow(LevelData d, int row)
-        {
-            foreach (Platform p in d.Platforms) if (p.Row == row) return p.Y;
-            return Fx.Zero;
-        }
-
         [Fact]
         public void EveryAttemptSeedOfALevelHasTheSameNumberOfSpecialRows()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
             {
                 HashSet<int> counts = new HashSet<int>();
                 for (int i = 0; i < 20; i++)
@@ -660,7 +588,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesEveryRandomRegion1LayoutOfAllLevelsWith10Seeds()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region1().ToList();
+            List<LoadedLevel> levels = Region(1).ToList();
             string[][] failures = new string[levels.Count][];
             Parallel.For(0, levels.Count, li =>
             {

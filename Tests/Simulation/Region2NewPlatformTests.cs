@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,32 +20,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int dir = 0, int phase = 0, int period = 0, int ampHundredths = 0)
-        {
-            Platform p = new Platform();
-            p.Id = id; p.Row = row; p.Kind = kind;
-            p.X = F(xHundredths); p.Y = F(yHundredths); p.Width = F(wHundredths);
-            p.Dir = dir; p.Phase = phase; p.Period = period; p.Amplitude = F(ampHundredths);
-            return p;
-        }
-
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-        private static Sim World(params Platform[] plats) { return new Sim(new SimConfig(), plats, Fx.Zero, false); }
-
-        private static SimState Stand(Sim sim, int id, int xHundredths = int.MinValue)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row;
-            s.X = xHundredths == int.MinValue ? sim.PlatformX(id, 0) : F(xHundredths);
-            s.Y = sim.PlatformY(id, 0);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            return s;
-        }
-
         /// <summary>An airborne player (at the given x and height above platform <paramref name="id"/>), rising or falling at <paramref name="vy"/>.</summary>
         private static SimState Air(Sim sim, int id, int xHundredths, int heightHundredths, int vyHundredths, int vxHundredths = 0)
         {
@@ -55,11 +30,6 @@ namespace FluffyClimbers.Simulation.Tests
             s.Row = sim.Platforms[id].Row; s.JumpStartRow = s.Row;
             s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
             return s;
-        }
-
-        private static void Steps(Sim sim, ref SimState s, int n, int input = 0)
-        {
-            for (int i = 0; i < n; i++) sim.Step(ref s, input);
         }
 
         private static readonly int[] PaintedWidthsTenths = { 15, 20, 30, 40, 60, 80 };
@@ -245,12 +215,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ generator
 
-        private static List<LoadedLevel> Region2()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 2, 2);
-        }
-
         [Fact]
         public void TheGeneratorPlacesBothKindsWithPaintedWidthsAndTheRulesHold()
         {
@@ -258,7 +222,7 @@ namespace FluffyClimbers.Simulation.Tests
             Dictionary<PlatformKind, int> seen = new Dictionary<PlatformKind, int>();
             Dictionary<PlatformKind, HashSet<int>> widths = new Dictionary<PlatformKind, HashSet<int>>();
             List<string> bad = new List<string>();
-            foreach (LoadedLevel ll in Region2())
+            foreach (LoadedLevel ll in Region(2))
             {
                 for (int i = 0; i < 20; i++)
                 {
@@ -297,7 +261,7 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void Level1HasNoAirFieldHazardAndEveryKindIsAnOptionFromLevel2()
         {
-            foreach (LoadedLevel ll in Region2().Where(l => l.Spec.LevelIndex <= 2 && l.Spec.Goal.Type != GoalType.NoWallBounce))
+            foreach (LoadedLevel ll in Region(2).Where(l => l.Spec.LevelIndex <= 2 && l.Spec.Goal.Type != GoalType.NoWallBounce))
             {
                 PlatformKind[] opts = SpecialPlatforms.Options(ll.Spec, PlatformKind.BounceCap);
                 if (ll.Spec.LevelIndex <= 1)
@@ -315,7 +279,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void TheLayoutIsDeterministic()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region2().Where(l => l.Spec.LevelIndex % 5 == 3))
+            foreach (LoadedLevel ll in Region(2).Where(l => l.Spec.LevelIndex % 5 == 3))
             {
                 LevelData a = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(7)));
                 LevelData b = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(7)));
@@ -334,7 +298,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesTheBaseLayoutOfEveryRegion2Level()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region2();
+            List<LoadedLevel> levels = Region(2);
             string[] failures = new string[levels.Count];
             Parallel.For(0, levels.Count, li =>
             {
@@ -350,7 +314,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesRandomRegion2LayoutsOfEveryLevelWith12Seeds()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region2();
+            List<LoadedLevel> levels = Region(2);
             string[][] failures = new string[levels.Count][];
             int[] withNew = new int[levels.Count];
             Parallel.For(0, levels.Count, li =>
