@@ -213,9 +213,7 @@ namespace FluffyClimbers.Content
         /// <summary>d_eff = d + offset * (1 - d) in Fx; base d rounded to 1/1000, offset to 1/10000 (same as the shipped-level solvability test).</summary>
         public static Fx EffectiveDifficulty(LevelDef level, RegionDef region)
         {
-            return LevelGenerator.EffectiveDifficulty(
-                Fx.FromRatio((int)Math.Round(level.Difficulty * 1000), 1000),
-                Fx.FromRatio((int)Math.Round(region.Rules.DifficultyOffset * 10000), 10000));
+            return LevelSpecFactory.EffectiveDifficulty(level, region);
         }
     }
 }

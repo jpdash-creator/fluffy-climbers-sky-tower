@@ -5,9 +5,9 @@ namespace FluffyClimbers.Content
 {
     /// <summary>
     /// Maps a content LevelDef (+ its RegionDef) to the Simulation's engine-agnostic LevelSpec.
-    /// Mirrors the dotnet test loader (Tests/Simulation/ContentLoader.cs); the golden level hashes pin both to the same result.
+    /// The dotnet tests link THIS file (Tests/Simulation/ContentLoader.cs deserializes the content JSON and calls Build), so the golden level hashes pin the real mapping.
     /// </summary>
-    public static class LevelSpecFactory
+    public static partial class LevelSpecFactory
     {
         public static int ClassFromName(string name)
         {
@@ -34,7 +34,7 @@ namespace FluffyClimbers.Content
 
             var spec = new LevelSpec();
             spec.Seed = level.Seed;
-            spec.Difficulty = ContentRepository.EffectiveDifficulty(level, region);
+            spec.Difficulty = EffectiveDifficulty(level, region);
             spec.LevelIndex = level.Index;
             spec.Class = ClassFromName(level.LevelClass);
             spec.Signature = SignatureKinds.FromModuleId(region.Rules.SignatureModule);
@@ -67,6 +67,14 @@ namespace FluffyClimbers.Content
             }
             if (level.GhostRowAtTick != null && level.GhostRowAtTick.Count > 0) spec.GhostRowAtTick = level.GhostRowAtTick.ToArray();   // Rival Race: the baked ghost path
             return spec;
+        }
+
+        /// <summary>d_eff = d + offset * (1 - d) in Fx; base d rounded to 1/1000, offset to 1/10000 (same as the shipped-level solvability test). ContentRepository.EffectiveDifficulty forwards here.</summary>
+        public static Fx EffectiveDifficulty(LevelDef level, RegionDef region)
+        {
+            return LevelGenerator.EffectiveDifficulty(
+                Fx.FromRatio((int)System.Math.Round(level.Difficulty * 1000), 1000),
+                Fx.FromRatio((int)System.Math.Round(region.Rules.DifficultyOffset * 10000), 10000));
         }
 
         /// <summary>The level's layout targets in integer form (null when the level has none). Bad values are a content error.</summary>
@@ -104,13 +112,6 @@ namespace FluffyClimbers.Content
             if (region == null) throw new ContentException("(null)", "RegionDef is null.");
             Fx offset = Fx.FromRatio((int)System.Math.Round(region.Rules.DifficultyOffset * 10000), 10000);
             return EndlessTower.MakeSpec(seed, offset, SignatureKinds.FromModuleId(region.Rules.SignatureModule), difficultyFloors, region.Levels.Count, timeAttack, region.CycleLayouts);
-        }
-
-        /// <summary>Convenience: spec for a level id using a loaded repository.</summary>
-        public static LevelSpec Build(ContentRepository repo, string levelId)
-        {
-            LevelDef level = repo.GetLevel(levelId);
-            return Build(level, repo.GetRegion(level.Region));
         }
     }
 }
