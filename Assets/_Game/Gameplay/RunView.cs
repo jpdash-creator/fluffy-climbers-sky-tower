@@ -893,6 +893,32 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The character this run draws (read by tests).</summary>
         public CharacterDef Character { get { return who; } }
 
+        /// <summary>The dust puff of the region art (null without art): landings and the Floss Glide trail.</summary>
+        Sprite DustPuffSprite()
+        {
+            return ArtCatalog.Pick(art != null ? art.DustPuff : null, 0);
+        }
+
+        /// <summary>The selected hero's parts as children of <paramref name="parent"/>, each on the canvas rectangle the rig gives it (hero and rival ghost share this). The first part sets the canvas size when <paramref name="measureBody"/>.</summary>
+        SpriteRenderer[] BuildParts(Transform parent, string namePrefix, bool measureBody, bool tinted, Color tint)
+        {
+            List<PartDraw> draws = PartsAssembler.Build(who, art);
+            var all = new SpriteRenderer[draws.Count];
+            for (int i = 0; i < draws.Count; i++)
+            {
+                PartDraw d = draws[i];
+                SpriteRenderer sr = NewSprite(namePrefix + d.Name, d.Sprite, i, parent);
+                if (measureBody && i == 0) bodySize = d.Sprite.bounds.size;
+                Vector3 pos, scale;
+                d.LocalTransform(bodySize, out pos, out scale);
+                sr.transform.localScale = scale;
+                sr.transform.localPosition = pos;
+                if (tinted) sr.color = tint;
+                all[i] = sr;
+            }
+            return all;
+        }
+
         /// <summary>
         /// The player is the selected character built from its parts (docs/18): the same <see cref="PartsAssembler"/> list the character screens draw, every part a
         /// child of the player transform placed on the canvas rectangle the rig gives it, so the run looks exactly like the character screen. The parts share one sorting group.
@@ -905,21 +931,7 @@ namespace FluffyClimbers.Gameplay
             player = go.transform;
             var group = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
             group.sortingOrder = 10;
-            List<PartDraw> draws = PartsAssembler.Build(who, art);
-            var all = new List<SpriteRenderer>(draws.Count);
-            for (int i = 0; i < draws.Count; i++)
-            {
-                PartDraw d = draws[i];
-                SpriteRenderer sr = NewSprite("Part" + d.Name, d.Sprite, i, player);
-                Vector2 size = d.Sprite.bounds.size;
-                if (i == 0) bodySize = size;
-                Vector3 pos, scale;
-                d.LocalTransform(bodySize, out pos, out scale);
-                sr.transform.localScale = scale;
-                sr.transform.localPosition = pos;
-                all.Add(sr);
-            }
-            partSr = all.ToArray();
+            partSr = BuildParts(player, "Part", true, false, default(Color));
             playerSr = partSr.Length > 0 ? partSr[0] : NewSprite("Momo", null, 10, player);
             float s = playerHeight / bodySize.y;
             player.localScale = partSr.Length > 0 ? new Vector3(s, s, 1f) : new Vector3(0.9f, playerHeight, 1f);
@@ -935,20 +947,7 @@ namespace FluffyClimbers.Gameplay
             rivalGhost = go.transform;
             var group = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
             group.sortingOrder = 9;   // just behind the hero (10)
-            List<PartDraw> draws = PartsAssembler.Build(who, art);
-            var all = new List<SpriteRenderer>(draws.Count);
-            for (int i = 0; i < draws.Count; i++)
-            {
-                PartDraw d = draws[i];
-                SpriteRenderer sr = NewSprite("GhostPart" + d.Name, d.Sprite, i, rivalGhost);
-                Vector3 pos, scale;
-                d.LocalTransform(bodySize, out pos, out scale);
-                sr.transform.localScale = scale;
-                sr.transform.localPosition = pos;
-                sr.color = RivalGhostColor;
-                all.Add(sr);
-            }
-            rivalParts = all.ToArray();
+            rivalParts = BuildParts(rivalGhost, "GhostPart", false, true, RivalGhostColor);
             float s = playerHeight / bodySize.y;
             SpriteFit.SetUniform(rivalGhost, s);   // uniform scale, never stretched
         }
@@ -1104,12 +1103,12 @@ namespace FluffyClimbers.Gameplay
             if (st.PwUsed > prevPwUsed)
             {
                 AudioManager.Play(Sfx.PowerUp);
-                Spawn(cx, cy, 2.4f, new Color(1f, 0.95f, 0.5f, 0.9f), 0.45f, 0.4f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 1));
+                Spawn(cx, cy, 2.4f, new Color(1f, 0.95f, 0.5f, 0.9f), 0.45f, 0.4f, PictureOf(PickupPicture.Sparkle, 1));
             }
             else if (st.ShieldSaves != prevShieldSaves)
             {
                 AudioManager.Play(Sfx.PowerUp);   // the shield took a hit or caught a fall
-                Spawn(cx, cy, 2.6f, new Color(0.6f, 0.95f, 0.95f, 0.9f), 0.5f, 0.3f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 0));
+                Spawn(cx, cy, 2.6f, new Color(0.6f, 0.95f, 0.95f, 0.9f), 0.5f, 0.3f, PictureOf(PickupPicture.Sparkle, 0));
             }
             else if ((prevPwMask & ~mask) != 0) AudioManager.Play(Sfx.PowerEnd);
             prevPwMask = mask;
@@ -1123,7 +1122,7 @@ namespace FluffyClimbers.Gameplay
             SimState st = session.State;
             bool shield = st.ShieldTicks > 0;   // the Glide draws NO cape and no ring on the hero (owner), only a small air swirl trail below while the slow-mo runs
             if (!reduced && session.Sim.GlideSlowed(in st) && st.Tick % 9 == 0)
-                Spawn(cx - (st.Vx.Raw >= 0 ? 0.35f : -0.35f), cy + 0.15f, 0.5f, new Color(0.85f, 0.95f, 1f, 0.35f), 0.4f, 0.2f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 2));   // subtle, small, low contrast, pooled; off with reduced motion   // the old ring is gone: Flight shows wings and Rocket a rocket pack
+                Spawn(cx - (st.Vx.Raw >= 0 ? 0.35f : -0.35f), cy + 0.15f, 0.5f, new Color(0.85f, 0.95f, 1f, 0.35f), 0.4f, 0.2f, PictureOf(PickupPicture.Sparkle, 2));   // subtle, small, low contrast, pooled; off with reduced motion   // the old ring is gone: Flight shows wings and Rocket a rocket pack
             if (fxShield.enabled != shield) fxShield.enabled = shield;
             if (shield)
             {
@@ -1220,10 +1219,10 @@ namespace FluffyClimbers.Gameplay
             SampleRivalGhost();
             DeriveAudio(grounded);
             DerivePowerFx();
-            if (grounded && !wasGrounded) { squash = 1f; Spawn(curX, curY + 0.1f, 0.9f, new Color(1f, 1f, 1f, 0.6f), 0.25f, 0.2f, ArtCatalog.Pick(art != null ? art.DustPuff : null, 0)); }
+            if (grounded && !wasGrounded) { squash = 1f; Spawn(curX, curY + 0.1f, 0.9f, new Color(1f, 1f, 1f, 0.6f), 0.25f, 0.2f, DustPuffSprite()); }
             wasGrounded = grounded;
             // Floss Glide (owner 2026-11-30): a pink fur trail while its slow fall lasts (pooled effects, none with reduced motion)
-            if (!grounded && session.State.GlideTicks > 0 && session.State.Tick % 4 == 0) Spawn(curX, curY + 0.4f, 0.55f, new Color(1f, 0.55f, 0.82f, 0.75f), 0.35f, 0.1f, ArtCatalog.Pick(art != null ? art.DustPuff : null, 0));
+            if (!grounded && session.State.GlideTicks > 0 && session.State.Tick % 4 == 0) Spawn(curX, curY + 0.4f, 0.55f, new Color(1f, 0.55f, 0.82f, 0.75f), 0.35f, 0.1f, DustPuffSprite());
             if (coinTaken) SpawnPickupEffects();
         }
 
