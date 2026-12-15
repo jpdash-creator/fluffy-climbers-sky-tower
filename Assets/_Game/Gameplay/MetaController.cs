@@ -610,13 +610,7 @@ namespace FluffyClimbers.Gameplay
             mapContent.pivot = new Vector2(0.5f, 1f);
             mapContent.offsetMin = mapContent.offsetMax = Vector2.zero;
             mapAspect = (float)meta.width / total;   // content height follows the viewport width (SizeMap), so the art is never stretched
-            var scroll = mapViewport.gameObject.AddComponent<ScrollRect>();
-            scroll.content = mapRoot;
-            scroll.viewport = mapViewport;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            var scroll = UiKit.ScrollList(mapViewport, mapRoot, sensitivity: 60f);
             mapScroll = scroll;
 
             float bottomPx = 0f;
@@ -1129,13 +1123,7 @@ namespace FluffyClimbers.Gameplay
             content.sizeDelta = new Vector2(0f, 1200f);
             var cg = content.gameObject.AddComponent<CanvasGroup>();
             cg.alpha = 0f;   // shown once the first layout pass has placed the nodes
-            var scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = vp;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            var scroll = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             levelPath = new LevelPathUi { Region = region, Levels = levels, Scroll = scroll, Content = content };
             BuildLevelNodes(levelPath);

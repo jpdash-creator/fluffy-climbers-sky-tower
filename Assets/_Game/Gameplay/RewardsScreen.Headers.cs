@@ -303,13 +303,7 @@ namespace FluffyClimbers.Gameplay
             row.sizeDelta = new Vector2(total * StripSlotW, 0f);
             stripRow = row;
 
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = true;
-            sr.vertical = false;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 20f;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 20f, horizontal: true);
             var snap = vp.gameObject.AddComponent<RegionStripSnap>();
             snap.Scroll = sr;
             snap.Content = content;

@@ -335,13 +335,7 @@ namespace FluffyClimbers.Gameplay
             // CUX-4: when 4 rows would make a card shorter than 48 dp (3:4, big text), the content grows past the viewport and the list scrolls instead.
             var fitter = vp.gameObject.AddComponent<RosterRowFitter>();
             fitter.Init(vp, content, layoutRows, VisibleRows, Mathf.Ceil(Mathf.Max(UiKit.MinTouchPx, MinTile)) + Gap + 1f);
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.content = content;
-            sr.viewport = vp;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 60f;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             // Only heroes the player really owns, one card per copy. A tap on a card chooses THAT copy (hero + copy index); the tick sits on that one card only.
             CharacterDef chosen = CharacterCatalog.Selected;

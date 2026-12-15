@@ -300,13 +300,7 @@ namespace FluffyClimbers.Gameplay
             float h = BuildContent(w);
             content.sizeDelta = new Vector2(w, h);
 
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.content = content;
-            sr.viewport = vp;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Clamped;
-            sr.scrollSensitivity = 60f;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 60f);
         }
 
         static float PortraitH(float w, float frac) { float pw = Mathf.Round(w * frac); return Mathf.Round(HeroSheetArt.NaturalHeight("portrait", pw, pw * 1.08f)); }

@@ -155,13 +155,7 @@ namespace FluffyClimbers.Gameplay
             content.sizeDelta = new Vector2(0f, y);
             Image catcher = vp.gameObject.AddComponent<Image>();   // a transparent surface so a drag anywhere in the viewport scrolls
             catcher.color = new Color(0f, 0f, 0f, 0f);
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Clamped;   // content that fits does not move
-            sr.scrollSensitivity = 40f;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 40f);
             ToyKit.FitPopupHeight(overlay, panel, panelH);
             BundlesScreen.AddHeroCardIcon(content, new Vector2(0.5f, 1f), new Vector2(0f, 0f), 140f);
             float cy = linesY;

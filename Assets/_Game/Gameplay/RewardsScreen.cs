@@ -246,13 +246,7 @@ namespace FluffyClimbers.Gameplay
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             ListContent = content;
 
-            var sr = viewport.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = viewport;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 40f;
+            var sr = UiKit.ScrollList(viewport, content, sensitivity: 40f);
 
             RewardCatalog defs = progress.RewardDefs;
             if (Tab == RewardTab.Main)

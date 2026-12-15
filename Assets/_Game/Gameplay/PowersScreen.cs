@@ -137,13 +137,7 @@ namespace FluffyClimbers.Gameplay
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(0.5f, 1f);
             content.anchoredPosition = Vector2.zero;
-            scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = vp;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            scroll = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             float cardH = CardHeight;
             int n = Cards.Count;

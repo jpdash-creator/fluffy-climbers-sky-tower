@@ -68,5 +68,27 @@ namespace FluffyClimbers.Gameplay
             bg.raycastTarget = false;
             return CoverFit(bg, sprite);
         }
+
+        /// <summary>Whether Reduced motion is on. The one place the scroll helpers ask; defaults to the game setting, a test or another game replaces it.</summary>
+        public static Func<bool> ReducedMotion = () => GameSettings.ReducedMotion;
+
+        /// <summary>
+        /// Makes <paramref name="viewport"/> a one-axis scroll list over <paramref name="content"/>. Reduced motion is handled HERE for every list (DEC-1): no bounce and no momentum.
+        /// Otherwise <paramref name="elastic"/> picks a bouncing edge (long lists) or a clamped one (content that may fit and then must not move).
+        /// Hooks: the viewport and content rects, the sensitivity (touch drag ignores it), the axis. Add a transparent Image to the viewport yourself when a drag anywhere must scroll.
+        /// </summary>
+        public static ScrollRect ScrollList(RectTransform viewport, RectTransform content, bool elastic = true, float sensitivity = 60f, bool horizontal = false)
+        {
+            bool reduced = ReducedMotion != null && ReducedMotion();
+            var sr = viewport.gameObject.AddComponent<ScrollRect>();
+            sr.viewport = viewport;
+            sr.content = content;
+            sr.horizontal = horizontal;
+            sr.vertical = !horizontal;
+            sr.movementType = elastic && !reduced ? ScrollRect.MovementType.Elastic : ScrollRect.MovementType.Clamped;
+            sr.inertia = !reduced;
+            sr.scrollSensitivity = sensitivity;
+            return sr;
+        }
     }
 }

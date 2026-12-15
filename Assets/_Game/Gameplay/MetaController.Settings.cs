@@ -191,13 +191,8 @@ namespace FluffyClimbers.Gameplay
             content.pivot = new Vector2(0.5f, 1f);
             content.anchoredPosition = Vector2.zero;
             if (!scrollable) return content;   // Settings: a fixed popup, never a ScrollRect
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = false;
-            sr.movementType = ScrollRect.MovementType.Clamped;
-            sr.scrollSensitivity = 60f;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 60f);
+            sr.vertical = false;   // enabled by PopupBodyEnd only when the content does not fit
             return content;
         }
 

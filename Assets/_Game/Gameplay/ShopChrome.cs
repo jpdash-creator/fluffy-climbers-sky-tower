@@ -365,13 +365,7 @@ namespace FluffyClimbers.Gameplay
                 inner.sizeDelta = new Vector2(0f, contentHeight);
                 result = inner;
             }
-            var scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = list;
-            scroll.viewport = vp;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            var scroll = UiKit.ScrollList(vp, list, sensitivity: 60f);
             return result;
         }
 

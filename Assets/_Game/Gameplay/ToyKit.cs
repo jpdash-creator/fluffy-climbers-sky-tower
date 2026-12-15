@@ -347,13 +347,7 @@ namespace FluffyClimbers.Gameplay
                 c.SetParent(content, false);
                 c.anchoredPosition += new Vector2(0f, top);
             }
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Clamped;   // content that fits does not move at all
-            sr.scrollSensitivity = 40f;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 40f);
             FitPopupHeight(overlay, panel, desired);
         }
 

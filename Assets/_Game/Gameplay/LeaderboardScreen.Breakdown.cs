@@ -156,11 +156,7 @@ namespace FluffyClimbers.Gameplay
             }
             pc.sizeDelta = new Vector2(0f, y);
             panel.sizeDelta = new Vector2(W, Mathf.Min(top + y + pad, Mathf.Max(400f, availH)));
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp; sr.content = pc;
-            sr.horizontal = false; sr.vertical = true;
-            sr.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            sr.inertia = !GameSettings.ReducedMotion;
+            var sr = UiKit.ScrollList(vp, pc, sensitivity: 1f);
         }
 
         // ---- pieces ----

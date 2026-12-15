@@ -482,11 +482,7 @@ namespace FluffyClimbers.Gameplay
 
             content.sizeDelta = new Vector2(0f, y);
             ToyKit.FitPopupHeight(overlay, panel, Mathf.Max(1100f, chipsY + y + buttonReserve));   // never taller than the safe area; the middle scrolls
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp; sr.content = content;
-            sr.horizontal = false; sr.vertical = true;
-            sr.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            sr.inertia = !GameSettings.ReducedMotion;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 1f);
             panel.gameObject.AddComponent<A11yLabel>().Text = SubscriptionCatalog.Describe(def);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
         }

@@ -453,12 +453,7 @@ namespace FluffyClimbers.Gameplay
             content.sizeDelta = new Vector2(0f, contentH);
             PrepareStrings();
 
-            scroll = viewport.gameObject.AddComponent<ScrollRect>();
-            scroll.viewport = viewport; scroll.content = content;
-            scroll.horizontal = false; scroll.vertical = true;
-            scroll.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            scroll.inertia = !GameSettings.ReducedMotion;
-            scroll.scrollSensitivity = 40f;
+            scroll = UiKit.ScrollList(viewport, content, sensitivity: 40f);
 
             // opening position: ALWAYS the top (Bug List 7); an earlier position of this board is kept across rebuilds of the same screen
             float y = 0f;
@@ -977,11 +972,7 @@ namespace FluffyClimbers.Gameplay
             pc.sizeDelta = new Vector2(0f, y);
             float panelH = Mathf.Min(top + y + pad, Mathf.Max(400f, availH));
             panel.sizeDelta = new Vector2(W, panelH);
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp; sr.content = pc;
-            sr.horizontal = false; sr.vertical = true;
-            sr.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            sr.inertia = !GameSettings.ReducedMotion;
+            var sr = UiKit.ScrollList(vp, pc, sensitivity: 1f);
         }
 
         static BoardRank MyRankFor(string id)

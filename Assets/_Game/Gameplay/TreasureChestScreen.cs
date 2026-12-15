@@ -529,12 +529,7 @@ namespace FluffyClimbers.Gameplay
                 vhit.color = new Color(0f, 0f, 0f, 0f);
                 RectTransform content = UiKit.Rect(vp, "Content");
                 UiKit.Anchor(content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(listW, heroes.Count * heroRowH));
-                var sr = vp.gameObject.AddComponent<ScrollRect>();
-                sr.content = content;
-                sr.viewport = vp;
-                sr.horizontal = false;
-                sr.vertical = true;
-                sr.movementType = ScrollRect.MovementType.Clamped;
+                var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 1f);
                 for (int i = 0; i < heroes.Count; i++)
                 {
                     RectTransform row = AddHeroRow(content, i, heroRowH, heroes[i], heroCount[heroes[i].Id]);

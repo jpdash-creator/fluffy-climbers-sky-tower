@@ -243,7 +243,7 @@ namespace FluffyClimbers.Gameplay
         {
             float real = UiText.WrappedHeight(t, width);
             // Pessimistic second estimate (glyph width 0.6 x font, line height 1.4 x font, per paragraph) in case the generator is not ready or is optimistic: take the larger.
-            float lineH = t.fontSize * 1.4f, perLine = Mathf.Max(1f, width / (t.fontSize * 0.6f));
+            float lineH = t.fontSize * UiText.WrapLineFactor, perLine = Mathf.Max(1f, width / (t.fontSize * 0.6f));
             int lines = 0;
             foreach (string para in (t.text ?? "").Split('\n')) lines += Mathf.Max(1, Mathf.CeilToInt(para.Length / perLine));
             return Mathf.Max(real, lines * lineH) + lineH * 0.5f;   // half a line of safety
