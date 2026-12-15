@@ -78,6 +78,7 @@ namespace FluffyClimbers.Simulation.Tests
                 LevelData d = EndlessTower.BuildFixed(cfg, SpecFor(r, 4242 + r), 600);
                 Fx[] rowMaxY = new Fx[d.Rows + 1];
                 bool[] seen = new bool[d.Rows + 1];
+                bool[] jellyRow = new bool[d.Rows + 1];   // SIM-15: a Moon Jelly Chain row sits at the stepped jelly gap (4.6 / 5.8 u), reached by the pad launch, as in the levels
                 for (int i = 0; i < d.Platforms.Length; i++)
                 {
                     Platform p = d.Platforms[i];
@@ -85,14 +86,15 @@ namespace FluffyClimbers.Simulation.Tests
                     if (i > 0) Assert.True(p.Y >= d.Platforms[i - 1].Y, "sorted by Y");
                     if (!seen[p.Row] || p.Y > rowMaxY[p.Row]) rowMaxY[p.Row] = p.Y;
                     seen[p.Row] = true;
+                    if (p.Kind == PlatformKind.MoonJellyChain) jellyRow[p.Row] = true;
                 }
                 for (int row = 1; row <= d.Rows; row++)
                 {
                     Assert.True(seen[row], "row " + row + " exists");
                     Fx gap = rowMaxY[row] - rowMaxY[row - 1];
                     Assert.True(gap > Fx.Zero, "rows rise");
-                    Assert.True(gap <= cfg.NormalGapMax, "gap " + (gap.Raw / 65536.0) + " at row " + row + " region " + (r + 1));
-                    Assert.True(gap < standingPeak);
+                    Assert.True(jellyRow[row] ? gap <= cfg.JellyGap2 : gap <= cfg.NormalGapMax, "gap " + (gap.Raw / 65536.0) + " at row " + row + " region " + (r + 1));
+                    Assert.True(jellyRow[row] || gap < standingPeak);
                 }
                 for (int i = 1; i < d.Hazards.Length; i++) Assert.True(d.Hazards[i].Y >= d.Hazards[i - 1].Y);
                 if (r == 4) Assert.True(d.Hazards.Length > 10, "region 5 has gongs");
@@ -185,7 +187,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(GoldenR3S12345, d.ComputeHash());
         }
 
-        private const long GoldenR3S12345 = -8702314985258375293L;   // re-rolled 2026-12-01 (Final Bug 5 level table and platform behaviour; was 3689481753696136152); re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
+        private const long GoldenR3S12345 = -8235305219664999396L;   // re-rolled 2026-12-16 (SIM-15: the tower follows the level rules, simulation version 13; was -8702314985258375293); re-rolled 2026-12-01 (Final Bug 5 level table and platform behaviour; was 3689481753696136152); re-rolled 2026-11-28 (per-level layout targets; was 2451175331482952123); re-rolled 2026-11-26 (Final Change 6 integration; was -1475834776432726591); re-rolled 2026-11-25 (Turtle Shuttle always moves; was -6597721552106057681)
     }
 }
 
