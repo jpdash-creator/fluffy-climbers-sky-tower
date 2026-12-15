@@ -168,7 +168,7 @@ namespace FluffyClimbers.Economy
         {
             if (shared != null) return shared;
             var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>(ResourcePath);
-            shared = asset != null ? FromJson(asset.text) : new BundleCatalog();
+            shared = FromJson(asset != null ? asset.text : "[]");   // missing file: an empty catalog
             return shared;
         }
     }
