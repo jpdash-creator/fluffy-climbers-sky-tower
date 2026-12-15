@@ -30,7 +30,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Anchor(hit.rectTransform, anchor, pivot, pos, new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
             var b = hit.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { AudioManager.Play(Sfx.Tap); if (onTap != null) onTap(); });
+            b.onClick.AddListener(() => { UiHooks.Play(Sfx.Tap); if (onTap != null) onTap(); });
             hit.gameObject.AddComponent<A11yLabel>().Text = a11y;
             Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, ink);
             ring.raycastTarget = false;

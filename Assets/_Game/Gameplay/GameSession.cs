@@ -217,7 +217,7 @@ namespace FluffyClimbers.Gameplay
         {
             if (Initialized) return;
             PerformanceSettings.Apply();
-            Theme.Warmup();
+            GameWarmup.Run();
             ApplyDifficulty();
             GameSettings.ApplyFlags();
             GameSettings.ApplyTextScale();

@@ -358,7 +358,7 @@ namespace FluffyClimbers.Gameplay
             var colors = btn.colors;
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             btn.colors = colors;
-            if (tapSound) btn.onClick.AddListener(() => AudioManager.Play(Sfx.Tap));
+            if (tapSound) btn.onClick.AddListener(() => UiHooks.Play(Sfx.Tap));
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             rt.gameObject.AddComponent<A11yLabel>().Text = string.IsNullOrEmpty(label) ? name : label;
             if (!string.IsNullOrEmpty(label))

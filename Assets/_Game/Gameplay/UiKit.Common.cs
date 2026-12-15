@@ -69,8 +69,8 @@ namespace FluffyClimbers.Gameplay
             return CoverFit(bg, sprite);
         }
 
-        /// <summary>Whether Reduced motion is on. The one place the scroll helpers ask; defaults to the game setting, a test or another game replaces it.</summary>
-        public static Func<bool> ReducedMotion = () => GameSettings.ReducedMotion;
+        /// <summary>Whether Reduced motion is on. The one place the scroll helpers ask. Null = off; the game installs its setting in CoreHooks.Install (docs: Core/README), a test or another game replaces it.</summary>
+        public static Func<bool> ReducedMotion;
 
         /// <summary>
         /// Makes <paramref name="viewport"/> a one-axis scroll list over <paramref name="content"/>. Reduced motion is handled HERE for every list (DEC-1): no bounce and no momentum.

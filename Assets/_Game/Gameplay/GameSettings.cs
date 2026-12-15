@@ -26,6 +26,9 @@ namespace FluffyClimbers.Gameplay
         const string HelpDefaultKey = "settings.help.defaulton";
         static bool helpDefault = true;
 
+        /// <summary>Any read of a setting connects the core UI hooks first (CoreHooks.Install is idempotent), so no path can build a screen without them.</summary>
+        static GameSettings() { CoreHooks.Install(); }
+
         /// <summary>True in a development build on a device (not in the editor tests): the testing toggles are offered and default to on.</summary>
         public static bool DevBuild
         {

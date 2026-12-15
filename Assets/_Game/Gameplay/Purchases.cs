@@ -28,7 +28,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The sound of every successful purchase (DEC-4).</summary>
         public static void PlaySuccess()
         {
-            AudioManager.Play(Sfx.PowerUp);
+            UiHooks.Play(Sfx.PowerUp);
         }
 
         /// <summary>A message pop-up: title, body and one OK button (<paramref name="okY"/> up from the bottom).</summary>

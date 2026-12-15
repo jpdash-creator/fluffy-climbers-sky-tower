@@ -35,6 +35,11 @@ namespace FluffyClimbers.Gameplay
             "Power-ups can save a run.",
         };
 
+        void Awake()
+        {
+            CoreHooks.Install();   // before any screen is built (the core UI needs the sound and Reduced motion hooks)
+        }
+
         void Start()
         {
             GameSession.EnsureInit();
@@ -43,7 +48,7 @@ namespace FluffyClimbers.Gameplay
             // With the J D Games intro on screen nothing of the loading screen is built (owner 2026-12-06): the warm-up runs unseen behind the solid intro background.
             if (intro == null) BuildLoadingUi(GameSession.Art);
 
-            steps.Add(Theme.Warmup);
+            steps.Add(GameWarmup.Run);
             steps.Add(() => { foreach (string n in new[] { "btn_green", "btn_yellow", "btn_blue", "btn_red", "panel_cream", "plate_pill", "plate_sky" }) ToyKit.Get(n); });
             steps.Add(() => { foreach (string n in new[] { "icon_shop", "icon_gear", "icon_heroes", "icon_daily", "icon_play", "icon_home", "icon_coin", "icon_gem", "icon_star", "icon_flame", "icon_chest", "icon_bolt", "icon_crown", "icon_tower", "icon_flag", "icon_speed", "shop_scene" }) ToyKit.Get(n); });
             steps.Add(() => ToyKit.ApplyTo(GameSession.Art));
