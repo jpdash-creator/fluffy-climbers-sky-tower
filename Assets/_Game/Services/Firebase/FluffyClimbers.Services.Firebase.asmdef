@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Services.Firebase",
   "rootNamespace": "FluffyClimbers.Leaderboard",
   "references": [
+    "FluffyCore.Services",
     "FluffyClimbers.Leaderboard",
     "FluffyClimbers.Services",
     "Google.Play.Games"

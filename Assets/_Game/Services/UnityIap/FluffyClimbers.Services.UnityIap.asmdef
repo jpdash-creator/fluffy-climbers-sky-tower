@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Services.UnityIap",
   "rootNamespace": "FluffyClimbers.Monetization",
   "references": [
+    "FluffyCore.Services",
     "FluffyClimbers.Services",
     "Unity.Purchasing",
     "Unity.Purchasing.Security",

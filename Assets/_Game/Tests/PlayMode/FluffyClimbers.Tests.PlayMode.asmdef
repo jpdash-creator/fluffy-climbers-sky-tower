@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Tests.PlayMode",
   "rootNamespace": "FluffyClimbers.Tests",
   "references": [
+    "FluffyCore.Services",
     "FluffyCore.Economy",
     "FluffyCore.Sim",
     "FluffyClimbers.Simulation",

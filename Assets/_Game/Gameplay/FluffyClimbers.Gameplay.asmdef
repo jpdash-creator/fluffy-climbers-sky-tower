@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Gameplay",
   "rootNamespace": "FluffyClimbers.Gameplay",
   "references": [
+    "FluffyCore.Services",
     "FluffyCore.Economy",
     "FluffyCore.Sim",
     "FluffyClimbers.Simulation",

@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Services.GooglePlay",
   "rootNamespace": "FluffyClimbers.Monetization",
   "references": [
+    "FluffyCore.Services",
     "FluffyClimbers.Services",
     "FluffyClimbers.Economy",
     "Google.Play.Games"

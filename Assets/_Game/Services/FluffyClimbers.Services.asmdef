@@ -1,7 +1,9 @@
 {
   "name": "FluffyClimbers.Services",
   "rootNamespace": "FluffyClimbers.Monetization",
-  "references": [],
+  "references": [
+    "FluffyCore.Services"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
