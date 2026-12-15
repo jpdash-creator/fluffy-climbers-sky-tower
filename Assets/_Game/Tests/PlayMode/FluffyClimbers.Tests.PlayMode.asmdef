@@ -3,6 +3,7 @@
   "rootNamespace": "FluffyClimbers.Tests",
   "references": [
     "FluffyCore.Services",
+    "FluffyCore.Ui",
     "FluffyCore.Economy",
     "FluffyCore.Sim",
     "FluffyClimbers.Simulation",
