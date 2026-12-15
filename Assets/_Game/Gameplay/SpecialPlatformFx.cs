@@ -35,8 +35,15 @@ namespace FluffyClimbers.Gameplay
         readonly SpriteFactory make;
         readonly bool reduced;
         readonly Stack<SpriteRenderer> pool = new Stack<SpriteRenderer>();
-        SpriteRenderer[] parts = new SpriteRenderer[0];   // painted Seesaw knob per platform (null for every other kind)
-        bool[] painted = new bool[0];   // platform i has painted art (RegionArt.KindPieces)
+        /// <summary>Everything this layer keeps per platform index (one struct instead of five parallel arrays, so Resize, ShiftDown and Release cannot drift apart).</summary>
+        struct FxSlot
+        {
+            public SpriteRenderer Part;                     // the platform's own extra sprite: painted Seesaw knob, stem, log or overlay (null for every other kind)
+            public SpriteRenderer CloudMid, CloudTop;       // the two more layers of a fog / mist cloud (it fills its whole zone)
+            public Sprite Alt;                              // second animation frame of the overlay (null = none)
+            public bool Painted;                            // platform has painted art (RegionArt.KindPieces)
+        }
+        FxSlot[] slots = new FxSlot[0];
         Sprite knob;                    // seesaw pivot knob sprite (own sprite: the leaf tilts, the knob stays) and its top distance below the surface, in baked pixels
         float knobTopDropPx;
         Sprite stem;                    // sprout lift stem sprite (painted, behind the platform) and its top distance below the surface, in baked pixels
@@ -47,8 +54,6 @@ namespace FluffyClimbers.Gameplay
         readonly Dictionary<string, Sprite> fc6 = new Dictionary<string, Sprite>();
         int fc6Region = -1;
         RegionArt regionArt;
-        Sprite[] alt = new Sprite[0];   // second animation frame of the overlay of platform i (null = none)
-        SpriteRenderer[] cloudMid = new SpriteRenderer[0], cloudTop = new SpriteRenderer[0];   // the two more layers of a fog / mist cloud (it fills its whole zone)
 
         public SpecialPlatformFx(SpriteFactory factory, bool reducedMotion)
         {
@@ -200,27 +205,15 @@ namespace FluffyClimbers.Gameplay
 
         public void Resize(int n)
         {
-            if (parts.Length < n) System.Array.Resize(ref parts, n);
-            if (cloudMid.Length < n) { System.Array.Resize(ref cloudMid, n); System.Array.Resize(ref cloudTop, n); }
-            if (painted.Length < n) System.Array.Resize(ref painted, n);
+            ViewSlots.Grow(ref slots, n);
         }
 
-        /// <summary>Endless re-base: platform ids moved down by k (the first k platforms left the window). Releases their parts and moves the per-platform slots down. No allocation.</summary>
+        /// <summary>Endless re-base: platform ids moved down by k (the first k platforms left the window). Releases their parts and moves the per-platform slots down (the second animation frame moves with its platform). No allocation.</summary>
         public void ShiftDown(int k)
         {
             if (k <= 0) return;
-            for (int i = 0; i < k && i < parts.Length; i++) Release(i);
-            if (k >= alt.Length) System.Array.Clear(alt, 0, alt.Length);
-            else { System.Array.Copy(alt, k, alt, 0, alt.Length - k); System.Array.Clear(alt, alt.Length - k, k); }   // the second animation frame moves with its platform
-            if (k >= parts.Length) return;   // everything was released (and the slots are empty)
-            System.Array.Copy(parts, k, parts, 0, parts.Length - k);
-            System.Array.Clear(parts, parts.Length - k, k);
-            System.Array.Copy(cloudMid, k, cloudMid, 0, cloudMid.Length - k);
-            System.Array.Clear(cloudMid, cloudMid.Length - k, k);
-            System.Array.Copy(cloudTop, k, cloudTop, 0, cloudTop.Length - k);
-            System.Array.Clear(cloudTop, cloudTop.Length - k, k);
-            System.Array.Copy(painted, k, painted, 0, painted.Length - k);
-            System.Array.Clear(painted, painted.Length - k, k);
+            for (int i = 0; i < k && i < slots.Length; i++) Release(i);
+            ViewSlots.ShiftDown(slots, k);
         }
 
         /// <param name="hasArt">True when RunView drew the painted piece of this platform (the squash of the Snap Daisy only applies to painted art).</param>
@@ -228,17 +221,16 @@ namespace FluffyClimbers.Gameplay
         {
             Resize(i + 1);
             Release(i);
-            painted[i] = hasArt;
+            slots[i].Painted = hasArt;
             // The only extra sprite: the painted Seesaw pivot knob (art, not a cue). Nothing else is drawn on top of a special platform.
             Sprite part = !hasArt ? null : (p.Kind == PlatformKind.Seesaw ? knob : (p.Kind == PlatformKind.SproutLift ? stem : null));
             if (p.Kind == PlatformKind.RollingLog) part = hasArt && logArt != null ? logArt : blank;   // the log is a moving object: a tinted block until its sprite exists
-            if (alt.Length < parts.Length) System.Array.Resize(ref alt, parts.Length);
-            alt[i] = null;
+            slots[i].Alt = null;
             if (part == null && hasArt)
             {
                 Sprite second;
                 part = OverlayFor(p, out second);
-                alt[i] = second;
+                slots[i].Alt = second;
             }
             if (part == null) return;
             SpriteRenderer sr = pool.Count > 0 ? pool.Pop() : make("fx" + p.Id, part, OverlayOrder);
@@ -249,16 +241,16 @@ namespace FluffyClimbers.Gameplay
             sr.enabled = true;
             sr.color = p.Kind == PlatformKind.RollingLog && !(hasArt && logArt != null) ? Tint(PlatformKind.RollingLog) * 0.8f : Color.white;
             sr.transform.rotation = Quaternion.identity;
-            parts[i] = sr;
+            slots[i].Part = sr;
             if (p.Kind == PlatformKind.FogPuffDrift || p.Kind == PlatformKind.IncenseMistBank)
             {
-                cloudMid[i] = Layer(p, part);
-                cloudTop[i] = Layer(p, part);
+                slots[i].CloudMid = Layer(p, part);
+                slots[i].CloudTop = Layer(p, part);
                 if (p.Kind == PlatformKind.FogPuffDrift)
                 {
                     Sprite m = Part("spore_cloud_" + (1 + (p.Id + 1) % 3)), t = Part("spore_cloud_" + (1 + (p.Id + 2) % 3));
-                    if (m != null) cloudMid[i].sprite = m;
-                    if (t != null) cloudTop[i].sprite = t;
+                    if (m != null) slots[i].CloudMid.sprite = m;
+                    if (t != null) slots[i].CloudTop.sprite = t;
                 }
             }
         }
@@ -276,12 +268,12 @@ namespace FluffyClimbers.Gameplay
             return sr;
         }
 
-        void Free(SpriteRenderer[] list, int i)
+        void Free(ref SpriteRenderer sr)
         {
-            if (i >= list.Length || list[i] == null) return;
-            list[i].gameObject.SetActive(false);
-            pool.Push(list[i]);
-            list[i] = null;
+            if (sr == null) return;
+            sr.gameObject.SetActive(false);
+            pool.Push(sr);
+            sr = null;
         }
 
         /// <summary>Air fields (spore clouds, jet, mist) are drawn behind the platforms so they never cover the next platform (CUX-3).</summary>
@@ -293,28 +285,22 @@ namespace FluffyClimbers.Gameplay
 
         public void Release(int i)
         {
-            if (i >= parts.Length) return;
-            if (parts[i] != null)
-            {
-                parts[i].gameObject.SetActive(false);
-                pool.Push(parts[i]);
-                parts[i] = null;
-            }
-            Free(cloudMid, i);
-            Free(cloudTop, i);
-            painted[i] = false;
-            if (i < alt.Length) alt[i] = null;
+            if (i >= slots.Length) return;
+            Free(ref slots[i].Part);
+            Free(ref slots[i].CloudMid);
+            Free(ref slots[i].CloudTop);
+            slots[i].Painted = false;
+            slots[i].Alt = null;
         }
 
         /// <summary>The second animation frame stored for platform i (null = none). Read by tests.</summary>
-        public Sprite AltFrameOf(int i) { return i >= 0 && i < alt.Length ? alt[i] : null; }
+        public Sprite AltFrameOf(int i) { return i >= 0 && i < slots.Length ? slots[i].Alt : null; }
 
         /// <summary>Test hook: stores a second animation frame for platform i.</summary>
         public void SetAltFrameForTest(int i, Sprite frame)
         {
             Resize(i + 1);
-            if (alt.Length < parts.Length) System.Array.Resize(ref alt, parts.Length);
-            alt[i] = frame;
+            slots[i].Alt = frame;
         }
 
         // ------------------------------------------------------------------ per frame
@@ -347,10 +333,10 @@ namespace FluffyClimbers.Gameplay
                 }
                 return;
             }
-            if (i >= parts.Length || parts[i] == null) return;
-            SpriteRenderer ov = parts[i];
+            if (i >= slots.Length || slots[i].Part == null) return;
+            SpriteRenderer ov = slots[i].Part;
             Sprite a1 = ov.sprite;
-            Sprite a2 = i < alt.Length ? alt[i] : null;
+            Sprite a2 = slots[i].Alt;
             Transform t = ov.transform;
             switch (p.Kind)
             {
@@ -417,8 +403,8 @@ namespace FluffyClimbers.Gameplay
                     {
                         Sprite f = (!reduced && a2 != null && (tick / 20) % 2 == 1) ? a2 : Part("incense_mist_a");
                         if (f == null) f = a1;
-                        if (cloudMid[i] != null) cloudMid[i].sprite = f;
-                        if (cloudTop[i] != null) cloudTop[i].sprite = f;
+                        if (slots[i].CloudMid != null) slots[i].CloudMid.sprite = f;
+                        if (slots[i].CloudTop != null) slots[i].CloudTop.sprite = f;
                         PlaceCloud(i, ov, f, sim.Cfg.MistHalfWidth.F() * 2f, sim.Cfg.MistHeight.F(), sim.MistX(p.Id, tick).F(), y);   // the cloud drifts with the Sim zone
                         break;
                     }
@@ -441,8 +427,8 @@ namespace FluffyClimbers.Gameplay
         void PlaceCloud(int i, SpriteRenderer low, Sprite sprite, float width, float height, float x, float y)
         {
             PlaceLayer(low, sprite, width, x, y, height, 0f);
-            if (i < cloudMid.Length && cloudMid[i] != null) PlaceLayer(cloudMid[i], cloudMid[i].sprite, width, x, y, height, 0.5f);
-            if (i < cloudTop.Length && cloudTop[i] != null) PlaceLayer(cloudTop[i], cloudTop[i].sprite, width, x, y, height, 1f);
+            if (i < slots.Length && slots[i].CloudMid != null) PlaceLayer(slots[i].CloudMid, slots[i].CloudMid.sprite, width, x, y, height, 0.5f);
+            if (i < slots.Length && slots[i].CloudTop != null) PlaceLayer(slots[i].CloudTop, slots[i].CloudTop.sprite, width, x, y, height, 1f);
         }
 
         static void PlaceLayer(SpriteRenderer sr, Sprite sprite, float width, float x, float y, float height, float at)
@@ -482,7 +468,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         public void Update(int i, Platform p, Sim sim, in SimState s, int tick, float x, float y, SpriteRenderer baseSr)
         {
-            if (i >= painted.Length) return;
+            if (i >= slots.Length) return;
             float w = p.Width.F();
             UpdateOverlay(i, p, sim, in s, tick, x, y, baseSr);
             switch (p.Kind)
@@ -492,7 +478,7 @@ namespace FluffyClimbers.Gameplay
                         int[] ct = s.CrumbleTick;
                         int phase = sim.SnapPhase(p.Id, tick, ct);
                         if (baseSr != null) { Color c = baseSr.color; c.a = phase == 2 ? 0.25f : 1f; baseSr.color = c; }   // shut: you fall through
-                        if (painted[i] && baseSr != null)
+                        if (slots[i].Painted && baseSr != null)
                         {
                             // Squash (a deliberate animation, not a stretched image: the bake itself is uniform): flat while counting until 70 percent, then down to 0.45
                             // by the close, flat (0.3) and dim while shut, and a springy rebound (ease out back) around the reopen. Reduced motion: no squash, the dim only.
@@ -518,7 +504,7 @@ namespace FluffyClimbers.Gameplay
                     }
                 case PlatformKind.Ladybug:
                     {
-                        if (painted[i] && baseSr != null)
+                        if (slots[i].Painted && baseSr != null)
                         {
                             float x1 = sim.PlatformX(p.Id, tick + 1, s.CrumbleTick).F();
                             float face = x1 > x + 0.0001f ? 1f : (x1 < x - 0.0001f ? -1f : 1f);
@@ -528,7 +514,7 @@ namespace FluffyClimbers.Gameplay
                     }
                 case PlatformKind.TurtleShuttle:
                     {
-                        if (painted[i] && baseSr != null)
+                        if (slots[i].Painted && baseSr != null)
                         {
                             // The painted turtle looks RIGHT: it faces the way of its next glide (right from the end of the left pause to the end of the right glide, then left),
                             // so it never swims backwards. The art is mirrored about the shell centre; the position itself comes from the Sim (TurtleOffset).
@@ -543,17 +529,17 @@ namespace FluffyClimbers.Gameplay
                 case PlatformKind.MalletSmash:
                     {
                         // The painted art looks toward +1: it mirrors to Platform.Dir (the belt tread and the pinwheel swirl lines point the way the platform pushes). The loop frames come from RunView.PoseOf; the pinwheel wheel turns in UpdateOverlay.
-                        if (painted[i] && baseSr != null) baseSr.flipX = p.Dir < 0;
+                        if (slots[i].Painted && baseSr != null) baseSr.flipX = p.Dir < 0;
                         break;
                     }
                 case PlatformKind.RollingLog:
                     {
                         // The log rolls along the track (position from the Sim, LogX); its sprite sits on the walking surface at the scale of the track piece.
-                        SpriteRenderer lg = parts[i];
+                        SpriteRenderer lg = slots[i].Part;
                         if (lg == null) break;
                         float lx = sim.LogX(p.Id, tick).F();
                         Transform lt = lg.transform;
-                        if (painted[i] && logArt != null)
+                        if (slots[i].Painted && logArt != null)
                         {
                             float ks = (baseSr != null ? baseSr.transform.localScale.x : 1f) * sim.Cfg.LogWidth.F() / 1.2f;   // the log is a quarter bigger (uniform scale)
                             float lh = logArt.rect.height / logArt.pixelsPerUnit * ks;
@@ -571,7 +557,7 @@ namespace FluffyClimbers.Gameplay
                     }
                 case PlatformKind.SproutLift:
                     {
-                        SpriteRenderer st = parts[i];
+                        SpriteRenderer st = slots[i].Part;
                         if (st != null && stem != null)
                         {
                             // The painted stem hangs under the cap (own sprite, same uniform scale as the cap) and rises with it.
@@ -589,7 +575,7 @@ namespace FluffyClimbers.Gameplay
                         int tilt = sim.SeesawTilt(s, p.Id);
                         float angle = SeesawAngle(sim, in s, p.Id, tick, reduced);
                         if (baseSr != null) baseSr.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-                        SpriteRenderer kn = parts[i];
+                        SpriteRenderer kn = slots[i].Part;
                         if (kn != null && knob != null)
                         {
                             // The painted leaf tilts, the painted knob (own sprite, uniform scale of the leaf) stays under its middle.

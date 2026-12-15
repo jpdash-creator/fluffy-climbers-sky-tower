@@ -31,11 +31,7 @@ namespace FluffyClimbers.Gameplay
         Transform player;
         SpriteRenderer playerSr;
         float playerHeight = 1.5f;
-        SpriteRenderer[] platformSr;
-        Transform[] platformTf;
-        float[] platformBaseScaleX;
-        int[] platformPose;   // Spore Pop painted pose in use (-1 calm, 1 swollen, 2 flat; 0 = not a painted spore pop)
-        float[] platformOffX, platformOffY;   // sprite offset that puts the island's walking surface on the platform line
+        PlatformViewSlot[] slots;   // per platform index: renderer, transform, base scale, painted pose in use (-1 calm, 1 swollen, 2 flat; 0 = not posed), sprite offset onto the walking line, attached roof
         SpriteRenderer[] pickupSr;
         bool[] pickupSeen;
         Transform[] hazardTf;
@@ -609,24 +605,7 @@ namespace FluffyClimbers.Gameplay
         void ResizePlatformArrays(int n)
         {
             if (specialFx != null) specialFx.Resize(n);
-            if (platformSr == null)
-            {
-                platformSr = new SpriteRenderer[n];
-                platformTf = new Transform[n];
-                platformBaseScaleX = new float[n];
-                platformPose = new int[n];
-                platformOffX = new float[n];
-                platformOffY = new float[n];
-                shelterRoofSr = new SpriteRenderer[n];
-                return;
-            }
-            System.Array.Resize(ref platformSr, n);
-            System.Array.Resize(ref platformTf, n);
-            System.Array.Resize(ref platformBaseScaleX, n);
-            System.Array.Resize(ref platformPose, n);
-            System.Array.Resize(ref platformOffX, n);
-            System.Array.Resize(ref platformOffY, n);
-            System.Array.Resize(ref shelterRoofSr, n);
+            ViewSlots.Resize(ref slots, n);
         }
 
         bool wideView;   // Wide Platforms running: every platform view is built x1.2 wide (the Sim lands them x1.2 wide)
@@ -642,7 +621,7 @@ namespace FluffyClimbers.Gameplay
             Platform[] plats = session.Data.Platforms;
             for (int i = actLo; i < actHi && i < plats.Length; i++)
             {
-                if (platformSr[i] != null) SetupPlatform(i, plats[i], platformSr[i]);
+                if (slots[i].Sr != null) SetupPlatform(i, plats[i], slots[i].Sr);
             }
         }
 
@@ -660,7 +639,7 @@ namespace FluffyClimbers.Gameplay
             }
             float baseWidth = p.Width.F();
             float width = baseWidth * WideScale;   // Wide Platforms: the Sim lands the platform x1.2 wide; only the code-drawn slab and bar are drawn exactly that wide
-            platformOffX[i] = 0f;
+            slots[i].OffX = 0f;
             // Wide Platforms (owner Bug List 7): only the WIDTH grows. The scale s is always the one of the NORMAL width piece (so thickness, caps and features keep their size) and the sprite
             // is swapped for the NEXT WIDER painted piece (nearest painted width at or above width x 1.2). Nothing is stretched (CUX-9): same uniform scale, a real wider piece.
             int piece = PieceIndex(p, baseWidth);
@@ -686,8 +665,8 @@ namespace FluffyClimbers.Gameplay
                 sr.sprite = sp;
                 sr.drawMode = SpriteDrawMode.Simple;
                 sr.transform.localScale = new Vector3(s, s, 1f);
-                platformBaseScaleX[i] = s;
-                platformOffY[i] = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
+                slots[i].BaseScaleX = s;
+                slots[i].OffY = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
             }
             else if (wp >= 0)
             {
@@ -700,8 +679,8 @@ namespace FluffyClimbers.Gameplay
                 sr.sprite = sp;
                 sr.drawMode = SpriteDrawMode.Simple;
                 sr.transform.localScale = new Vector3(s, s, 1f);
-                platformBaseScaleX[i] = s;
-                platformOffY[i] = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
+                slots[i].BaseScaleX = s;
+                slots[i].OffY = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
             }
             else if (piece >= 0)
             {
@@ -716,8 +695,8 @@ namespace FluffyClimbers.Gameplay
                 sr.drawMode = SpriteDrawMode.Sliced;
                 sr.size = new Vector2((baseWidth * WideScale / s) * (m.W / (m.BodyRight - m.BodyLeft)), m.H / ppu);
                 sr.transform.localScale = new Vector3(s, s, 1f);
-                platformBaseScaleX[i] = s;
-                platformOffY[i] = -(m.H * 0.5f - m.SurfaceY) / ppu * s;   // the sprite centre sits (H/2 - surface) below the walking line
+                slots[i].BaseScaleX = s;
+                slots[i].OffY = -(m.H * 0.5f - m.SurfaceY) / ppu * s;   // the sprite centre sits (H/2 - surface) below the walking line
             }
             else if (region != null && region.PlatSide.a > 0f)
             {
@@ -729,26 +708,26 @@ namespace FluffyClimbers.Gameplay
                 sr.drawMode = SpriteDrawMode.Sliced;
                 sr.size = new Vector2(width + 0.3f, 0.6f);
                 sr.transform.localScale = Vector3.one;
-                platformBaseScaleX[i] = 1f;
-                platformOffY[i] = -0.3f;
+                slots[i].BaseScaleX = 1f;
+                slots[i].OffY = -0.3f;
             }
             else
             {
                 sr.transform.localScale = new Vector3(width, 0.4f, 1f);   // fallback bar
-                platformBaseScaleX[i] = width;
-                platformOffY[i] = -0.2f;
+                slots[i].BaseScaleX = width;
+                slots[i].OffY = -0.2f;
             }
             sr.color = kp >= 0 ? Color.white : PlatformTint(p.Kind);   // painted art keeps its own colours; the tint is only the placeholder
             bool shelter = session.Sim.IsShelter(p.Id);
             if (shelter && !AttachShelterRoof(i, p)) sr.color = ShelterTint;   // Sprint and Rest shelter (owner Final Change 6): the painted roof of the region stands on it; without the art the platform is a mint tint (the 8 u width and the HUD cue tell it too)
-            else if (!shelter && shelterRoofSr != null && i < shelterRoofSr.Length && shelterRoofSr[i] != null) shelterRoofSr[i].gameObject.SetActive(false);
+            else if (!shelter && slots[i].Attached != null) slots[i].Attached.gameObject.SetActive(false);
             sr.flipX = false;                                          // a pooled ladybug view may still be mirrored
             sr.transform.rotation = Quaternion.identity;   // a pooled seesaw view may still be tilted
             // Clover Swap pair: the members pass through each other, the right one is drawn in front (reset for a pooled renderer)
             sr.sortingOrder = p.Kind == PlatformKind.CloverSwap && p.Mode != Movers.Circle && p.Phase == 1 ? 1 : 0;
-            platformSr[i] = sr;
-            platformTf[i] = sr.transform;
-            platformPose[i] = kp >= 0 && PosedKind(p.Kind) ? -1 : 0;
+            slots[i].Sr = sr;
+            slots[i].Tf = sr.transform;
+            slots[i].Pose = kp >= 0 && PosedKind(p.Kind) ? -1 : 0;
             if (SpecialPlatformFx.Handles(p.Kind))
             {
                 if (region != null) { specialFx.SetRegion(region); specialFx.SetKnob(region.SeesawKnob, region.SeesawKnobTopDropPx); specialFx.SetStem(region.SproutStem, region.SproutStemTopDropPx); specialFx.SetLog(region.RollingLog, white); }
@@ -761,7 +740,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Swaps the painted piece of a posed platform to another pose (same width, same uniform scale rule as SetupPlatform); keeps the current one when the pose has no piece.</summary>
         void SwapPosePiece(int i, Platform p, SpriteRenderer sr, int pose)
         {
-            platformPose[i] = pose;
+            slots[i].Pose = pose;
             if (region == null) return;
             float poseWidth = PoseWidth(p, pose);
             int kp = region.KindPieceIndex(p.Kind, pose, poseWidth);   // posed pieces are animation frames, not widths: Wide Platforms keeps their normal painted frame (no stretch, no scale)
@@ -771,18 +750,14 @@ namespace FluffyClimbers.Gameplay
             float sc = poseWidth / ((kpc.Metric.BodyRight - kpc.Metric.BodyLeft) / ppu);
             sr.sprite = kpc.Sprite;
             sr.transform.localScale = new Vector3(sc, sc, 1f);
-            platformBaseScaleX[i] = sc;
-            platformOffY[i] = -(kpc.Metric.H * 0.5f - kpc.Metric.SurfaceY) / ppu * sc;
+            slots[i].BaseScaleX = sc;
+            slots[i].OffY = -(kpc.Metric.H * 0.5f - kpc.Metric.SurfaceY) / ppu * sc;
         }
 
         void ReleasePlatform(int i)
         {
-            if (platformSr[i] == null) return;
-            platformSr[i].gameObject.SetActive(false);
-            platPool.Push(platformSr[i]);
-            platformSr[i] = null;
-            platformTf[i] = null;
-            if (shelterRoofSr != null && i < shelterRoofSr.Length && shelterRoofSr[i] != null) shelterRoofSr[i].gameObject.SetActive(false);
+            if (!slots[i].Release(platPool)) return;
+            if (slots[i].Attached != null) slots[i].Attached.gameObject.SetActive(false);
             specialFx.Release(i);
         }
 
@@ -809,15 +784,6 @@ namespace FluffyClimbers.Gameplay
             return lo;
         }
 
-        /// <summary>Moves the contents of a view array down by k slots (the first k are dropped) and clears the tail. In place, no allocation.</summary>
-        static void ShiftDown<T>(T[] a, int k)
-        {
-            if (a == null || k <= 0) return;
-            if (k >= a.Length) { System.Array.Clear(a, 0, a.Length); return; }
-            System.Array.Copy(a, k, a, 0, a.Length - k);
-            System.Array.Clear(a, a.Length - k, k);
-        }
-
         /// <summary>
         /// Endless re-base, called at the start of OnTick and Render (a single integer compare when nothing happened). When the world was re-based the Sim lowered all heights
         /// by one amount and renumbered platforms and gongs: this lowers every height the view stored by the same amount in the same frame (previous / current player and kill
@@ -832,16 +798,10 @@ namespace FluffyClimbers.Gameplay
             double newOrigin = session.OriginYRaw / 65536.0;
             float d = (float)(newOrigin - originY);
 
-            if (dropP > 0 && platformSr != null)
+            if (dropP > 0 && slots != null)
             {
-                for (int i = 0; i < dropP && i < platformSr.Length; i++) ReleasePlatform(i);   // (already below the window in practice)
-                ShiftDown(platformSr, dropP);
-                ShiftDown(platformTf, dropP);
-                ShiftDown(platformBaseScaleX, dropP);
-                ShiftDown(platformPose, dropP);
-                ShiftDown(platformOffX, dropP);
-                ShiftDown(platformOffY, dropP);
-                ShiftDown(shelterRoofSr, dropP);
+                for (int i = 0; i < dropP && i < slots.Length; i++) ReleasePlatform(i);   // (already below the window in practice)
+                ViewSlots.ShiftDown(slots, dropP);
                 specialFx.ShiftDown(dropP);
                 actLo = actLo > dropP ? actLo - dropP : 0;
                 actHi = actHi > dropP ? actHi - dropP : 0;
@@ -849,8 +809,8 @@ namespace FluffyClimbers.Gameplay
             if (dropH > 0 && hazardSr != null)
             {
                 for (int i = 0; i < dropH && i < hazardSr.Length; i++) ReleaseHazard(i);
-                ShiftDown(hazardSr, dropH);
-                ShiftDown(hazardTf, dropH);
+                ViewSlots.ShiftDown(hazardSr, dropH);
+                ViewSlots.ShiftDown(hazardTf, dropH);
                 hazLo = hazLo > dropH ? hazLo - dropH : 0;
                 hazHi = hazHi > dropH ? hazHi - dropH : 0;
             }
@@ -896,7 +856,7 @@ namespace FluffyClimbers.Gameplay
             int hi = FirstPlatformAtOrAbove(plats, top);
             for (int i = actLo; i < actHi && i < plats.Length; i++) if (i < lo || i >= hi) ReleasePlatform(i);
             for (int i = lo; i < hi; i++)
-                if (platformSr[i] == null) SetupPlatform(i, plats[i], platPool.Count > 0 ? platPool.Pop() : null);
+                if (slots[i].Sr == null) SetupPlatform(i, plats[i], platPool.Count > 0 ? platPool.Pop() : null);
             actLo = lo;
             actHi = hi;
 
@@ -1592,7 +1552,7 @@ namespace FluffyClimbers.Gameplay
             Platform[] plats = session.Data.Platforms;
             for (int i = actLo; i < actHi; i++)
             {
-                if (platformSr[i] == null) continue;
+                if (slots[i].Sr == null) continue;
                 Platform p = plats[i];
                 float x = p.Kind == PlatformKind.Moving ? session.Sim.PlatformX(p.Id, tick).F() : p.X.F();
                 float y = p.Y.F();
@@ -1602,22 +1562,22 @@ namespace FluffyClimbers.Gameplay
                     x = session.Sim.PlatformX(p.Id, tick, s.CrumbleTick).F();
                     y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F();
                 }
-                var sr = platformSr[i];
-                if (platformPose[i] != 0)
+                var sr = slots[i].Sr;
+                if (slots[i].Pose != 0)
                 {
                     // Painted poses chosen by the Sim state: Spore Pop calm / swollen / flat, Clam Shell Pad open / shut, Pufferfish Pad calm / swelling / puffed
                     int pose = PoseOf(p, tick, in s);
-                    if (pose != platformPose[i]) SwapPosePiece(i, p, sr, pose);
+                    if (pose != slots[i].Pose) SwapPosePiece(i, p, sr, pose);
                 }
-                if ((p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.MeltingScoop || p.Kind == PlatformKind.PrayerScrollRunner) && platformPose[i] == 0)   // Melting Scoop (Final Change 6): the placeholder melts with the Sim width until its three baked poses exist
+                if ((p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.MeltingScoop || p.Kind == PlatformKind.PrayerScrollRunner) && slots[i].Pose == 0)   // Melting Scoop (Final Change 6): the placeholder melts with the Sim width until its three baked poses exist
                 {
                     // No painted pieces yet: the tinted normal platform breathes with the Sim width (a placeholder animation; the painted poses replace it)
-                    Vector3 ts = platformTf[i].localScale;
+                    Vector3 ts = slots[i].Tf.localScale;
                     float baseW = Mathf.Max(0.1f, p.Width.F());
-                    platformTf[i].localScale = new Vector3(platformBaseScaleX[i] * session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() / baseW, ts.y, ts.z);
+                    slots[i].Tf.localScale = new Vector3(slots[i].BaseScaleX * session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() / baseW, ts.y, ts.z);
                 }
-                platformTf[i].position = new Vector3(x + platformOffX[i], y + platformOffY[i], 0f);
-                if (shelterRoofSr[i] != null) shelterRoofSr[i].transform.position = new Vector3(x, y + shelterRoofLift, 0f);   // the roof follows its shelter (poles on the walking line)
+                slots[i].Tf.position = new Vector3(x + slots[i].OffX, y + slots[i].OffY, 0f);
+                if (slots[i].Attached != null) slots[i].Attached.transform.position = new Vector3(x, y + shelterRoofLift, 0f);   // the roof follows its shelter (poles on the walking line)
                 if (SpecialPlatformFx.Handles(p.Kind)) specialFx.Update(i, p, session.Sim, in s, tick, x, y, sr);
                 if (p.Kind == PlatformKind.Vanishing || p.Kind == PlatformKind.Crumble)
                 {
@@ -1727,7 +1687,6 @@ namespace FluffyClimbers.Gameplay
         /// (8 u) but never taller than <see cref="ShelterRoofMaxHeight"/> (the tall pagoda is scaled down as a whole), centred on the platform, its pole bottoms on the walking line (sunk <see cref="ShelterRoofSink"/>).</summary>
         public const string ShelterRoofName = "ShelterRoof";
         public const float ShelterRoofMaxHeight = 5f, ShelterRoofSink = 0.05f;
-        SpriteRenderer[] shelterRoofSr;
         Sprite shelterRoofSprite;
         bool shelterRoofLoaded;
         float shelterRoofLift, shelterRoofScale;
@@ -1746,13 +1705,13 @@ namespace FluffyClimbers.Gameplay
                     shelterRoofLift = b.y * shelterRoofScale * 0.5f - ShelterRoofSink;
                 }
             }
-            if (shelterRoofSprite == null || shelterRoofSr == null || i >= shelterRoofSr.Length) return false;
-            SpriteRenderer rr = shelterRoofSr[i];
+            if (shelterRoofSprite == null || slots == null || i >= slots.Length) return false;
+            SpriteRenderer rr = slots[i].Attached;
             if (rr == null)
             {
                 rr = NewSprite(ShelterRoofName + i, shelterRoofSprite, -1);
                 rr.transform.localScale = new Vector3(shelterRoofScale, shelterRoofScale, 1f);
-                shelterRoofSr[i] = rr;
+                slots[i].Attached = rr;
             }
             rr.gameObject.SetActive(true);
             rr.transform.position = new Vector3(p.X.F(), p.Y.F() + shelterRoofLift, 0f);
