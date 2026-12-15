@@ -34,6 +34,7 @@ namespace FluffyClimbers.Gameplay
         PlatformViewSlot[] slots;   // per platform index: renderer, transform, base scale, painted pose in use (-1 calm, 1 swollen, 2 flat; 0 = not posed), sprite offset onto the walking line, attached roof
         SpriteRenderer[] pickupSr;
         bool[] pickupSeen;
+        PickupStyle[] pickupStyle;   // drawn size, picture, tint, sound and collect effect of every pickup, from the style table (PickupStyles.Of), built once
         Transform[] hazardTf;
         SpriteRenderer[] hazardSr;
         SpriteRenderer backdrop, backdropVeil;   // the one still picture of this attempt and the calm veil over it
@@ -820,33 +821,27 @@ namespace FluffyClimbers.Gameplay
             hazHi = hhi;
         }
 
-        /// <summary>Drawn size in world units (the Simulation radius is only the collection zone). Rarer gems are drawn bigger.</summary>
-        static float VisualDiameter(Pickup pk)
-        {
-            switch (pk.Kind)
-            {
-                case PickupKind.Star: return 1.0f;
-                case PickupKind.Gem: return pk.Tag == SimConfig.DoubleGemTag ? 1.3f : 0.75f + 0.1f * Mathf.Clamp(pk.Tag, 0, 3);   // a double gem (worth 2) is drawn clearly bigger: size, not only colour (CUX-6)
-                case PickupKind.HiddenGem: return pk.Tag == 1 ? 1.35f : 1.1f;
-                case PickupKind.Ring: return RingDiameter;   // Sky Hoops ring (Final Change 6): drawn big, about the size of its 1.1 u collection radius
-                default: return 0.7f;
-            }
-        }
-
         /// <summary>Draw height of a pickup: always its Sim position (the builder keeps pickups in clear air), so what you touch is what you collect.</summary>
         float PickupVisualY(Pickup pk)
         {
             return pk.Y.F();
         }
 
-        static readonly Color[] RarityTint =
+        /// <summary>The sprite of a pickup picture family for this region's art (null without art). Used for the drawn pickup and its collect effect.</summary>
+        Sprite PictureOf(PickupPicture picture, int index)
         {
-            Color.white, new Color(0.65f, 0.9f, 1f), new Color(0.9f, 0.6f, 1f), new Color(1f, 0.85f, 0.3f)
-        };
+            if (art == null) return null;
+            switch (picture)
+            {
+                case PickupPicture.Star: return art.StarFilled;
+                case PickupPicture.Gem: return ArtCatalog.Pick(art.GemSizes, index);
+                default: return ArtCatalog.Pick(art.Sparkles, index);
+            }
+        }
 
         // ---- Sky Hoops ring art (owner Final Change 6, batch 7: Art/Fc6/rings). One uniform scale for every frame (ring_idle is RingDiameter u wide). Idle and pulse swap slowly, a collected ring plays burst 1-3 then hides,
         // a ring the danger line left behind turns into ring_spent. Reduced motion: no pulse and no burst, a collected ring just becomes the spent ring. Missing art: the tinted star placeholder.
-        public const float RingDiameter = 2.2f, RingBurstFrameSeconds = 0.12f;
+        public const float RingDiameter = PickupStyles.RingDiameter, RingBurstFrameSeconds = 0.12f;
         public const int RingPulseTicks = 48;
         Sprite ringIdle, ringPulse, ringSpent;
         Sprite[] ringBurst;
@@ -911,17 +906,15 @@ namespace FluffyClimbers.Gameplay
             LoadRingArt(picks.Length);
             pickupSr = new SpriteRenderer[picks.Length];
             pickupSeen = new bool[picks.Length];
+            pickupStyle = new PickupStyle[picks.Length];
             for (int i = 0; i < picks.Length; i++)
             {
                 Pickup pk = picks[i];
-                Sprite sprite = null;
-                if (art != null)
-                {
-                    if (pk.Kind == PickupKind.Star || pk.Kind == PickupKind.Ring) sprite = art.StarFilled;
-                    else sprite = ArtCatalog.Pick(art.GemSizes, pk.Kind == PickupKind.HiddenGem ? 2 : Mathf.Min(pk.Tag, 2));   // Tag 4 (double) uses the biggest gem
-                }
+                PickupStyle style = PickupStyles.Of(in pk);
+                pickupStyle[i] = style;
+                Sprite sprite = PictureOf(style.Picture, style.PictureIndex);   // Tag 4 (double) uses the biggest gem
                 var sr = NewSprite("pick" + pk.Id, sprite, 5);
-                float diameter = VisualDiameter(pk);
+                float diameter = style.Diameter;
                 if (sprite != null) SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(sprite, diameter));
                 else SpriteFit.SetUniform(sr.transform, diameter);
                 if (pk.Kind == PickupKind.Ring && ringIdle != null)
@@ -930,9 +923,7 @@ namespace FluffyClimbers.Gameplay
                     sr.color = ringTint;
                     SpriteFit.SetUniform(sr.transform, ringScale);
                 }
-                else if (pk.Kind == PickupKind.Ring) sr.color = new Color(0.35f, 0.9f, 1f, 0.9f);
-                else if (pk.Kind == PickupKind.HiddenGem) sr.color = new Color(1f, 0.6f, 1f, 1f);
-                else if (pk.Kind == PickupKind.Gem) sr.color = pk.Tag == SimConfig.DoubleGemTag ? new Color(1f, 0.95f, 0.55f, 1f) : RarityTint[Mathf.Clamp(pk.Tag, 0, 3)];
+                else if (style.HasTint) sr.color = style.Tint;
                 sr.transform.position = new Vector3(pk.X.F(), PickupVisualY(pk), 0f);
                 pickupSr[i] = sr;
             }
@@ -1370,21 +1361,12 @@ namespace FluffyClimbers.Gameplay
                 pickupSeen[i] = true;
                 Pickup pk = picks[i];
                 float x = pk.X.F(), y = pk.Y.F();
-                AudioManager.Play(pk.Kind == PickupKind.Star || pk.Kind == PickupKind.Ring ? Sfx.Star : (pk.Kind == PickupKind.Gem || pk.Kind == PickupKind.HiddenGem) ? Sfx.Gem : Sfx.Coin);
-                if (pk.Kind == PickupKind.Gem || pk.Kind == PickupKind.HiddenGem)
-                {
-                    Sprite gem = art != null ? ArtCatalog.Pick(art.GemSizes, pk.Kind == PickupKind.HiddenGem ? 2 : Mathf.Min(pk.Tag, 2)) : null;
-                    Color tint = pk.Kind == PickupKind.HiddenGem ? new Color(1f, 0.6f, 1f, 1f) : RarityTint[Mathf.Clamp(pk.Tag, 0, 3)];
-                    SpawnBehindHero(x, y, 0.9f, tint, 0.45f, 1.1f, gem);
-                }
-                else if (pk.Kind == PickupKind.Ring)
-                {
-                    if (ringIdle == null) Spawn(x, y, 2.4f, new Color(0.35f, 0.9f, 1f, 1f), 0.45f, 0.6f, art != null ? art.StarFilled : null);   // the painted ring plays its own burst frames instead
-                }
-                else if (pk.Kind == PickupKind.Star)
-                    SpawnBehindHero(x, y, 1.1f, Color.white, 0.5f, 0.9f, art != null ? art.StarFilled : null);
-                else
-                    SpawnBehindHero(x, y, 0.7f, new Color(1f, 0.9f, 0.3f, 1f), 0.3f, 0.8f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 0));
+                PickupStyle style = pickupStyle[i];
+                AudioManager.Play(style.Sound);
+                if (style.FxOnlyWithoutPaintedArt && ringIdle != null) continue;   // the painted ring plays its own burst frames instead
+                Sprite fxSprite = PictureOf(style.FxPicture, style.FxPictureIndex);
+                if (style.FxBehindHero) SpawnBehindHero(x, y, style.FxSize, style.FxTint, style.FxLife, style.FxRise, fxSprite);
+                else Spawn(x, y, style.FxSize, style.FxTint, style.FxLife, style.FxRise, fxSprite);
             }
         }
 
@@ -1532,7 +1514,7 @@ namespace FluffyClimbers.Gameplay
                 if (s.PickupTaken != null && s.PickupTaken[i]) { if (sr.enabled) sr.enabled = false; continue; }
                 if (picks[i].Kind == PickupKind.Star)
                 {
-                    float d0 = VisualDiameter(picks[i]);
+                    float d0 = pickupStyle[i].Diameter;
                     SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(sr.sprite, d0) * pulse);
                 }
             }
