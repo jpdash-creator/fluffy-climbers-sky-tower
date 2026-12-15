@@ -44,12 +44,8 @@ namespace FluffyClimbers.Monetization
         {
             if (loaded) return;
             loaded = true;
-            try
-            {
-                TextAsset t = Resources.Load<TextAsset>(ResourcePath);
-                if (t != null) projectId = ParseProjectId(t.text);
-            }
-            catch (System.Exception e) { Debug.LogWarning("[PlayGames] play_games_config.json unreadable: " + e.Message); }
+            string text = ConfigFile.ReadText(ResourcePath, "PlayGames");
+            if (text != null) projectId = ParseProjectId(text);
         }
 
         public static string ProjectId { get { Load(); return projectId; } }

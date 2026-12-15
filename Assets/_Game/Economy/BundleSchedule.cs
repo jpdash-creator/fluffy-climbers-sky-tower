@@ -39,15 +39,11 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>Calendar day as a running number (days since 1970-01-01) of a local time.</summary>
-        public static int DayNumber(DateTime local) { return (int)(local.Date - new DateTime(1970, 1, 1)).TotalDays; }
+        public static int DayNumber(DateTime local) { return DayKeys.Number(local); }
 
         static ulong Mix(int seed, int day, ulong salt)
         {
-            ulong z = (((ulong)(uint)seed << 32) | (uint)day) ^ salt;
-            z += 0x9E3779B97F4A7C15UL;
-            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-            return z ^ (z >> 31);
+            return SplitMix64.Mix((((ulong)(uint)seed << 32) | (uint)day) ^ salt);
         }
 
         /// <summary>Local start of that day's offer.</summary>

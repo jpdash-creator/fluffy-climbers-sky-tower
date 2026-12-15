@@ -46,12 +46,8 @@ namespace FluffyClimbers.Monetization
         {
             if (loaded) return;
             loaded = true;
-            try
-            {
-                TextAsset t = Resources.Load<TextAsset>(ResourcePath);
-                if (t != null) key = ParseKey(t.text);
-            }
-            catch (Exception e) { Debug.LogWarning("[IAP] iap_config.json unreadable: " + e.Message); }
+            string text = ConfigFile.ReadText(ResourcePath, "IAP");
+            if (text != null) key = ParseKey(text);
         }
 
         public static string PlayLicenseKey { get { Load(); return key; } }

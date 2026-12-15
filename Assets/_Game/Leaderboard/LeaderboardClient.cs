@@ -65,19 +65,7 @@ namespace FluffyClimbers.Leaderboard
 
         void Call(string method, string url, string body, Action<HttpReply> done)
         {
-            auth.GetIdToken(false, token =>
-            {
-                if (string.IsNullOrEmpty(token)) { done(new HttpReply { NoToken = true }); return; }
-                net.Send(method, url, token, body, r =>
-                {
-                    if (r.NetworkError || r.Status != 401) { done(r); return; }
-                    auth.GetIdToken(true, fresh =>
-                    {
-                        if (string.IsNullOrEmpty(fresh)) { done(r); return; }
-                        net.Send(method, url, fresh, body, done);
-                    });
-                });
-            });
+            AuthorizedCall.Send(auth, net, method, url, body, done);
         }
 
         /// <summary>POST /start-run: the seed ticket of the run that is about to begin. null on any failure (the run is then played with a local seed and never uploaded).</summary>

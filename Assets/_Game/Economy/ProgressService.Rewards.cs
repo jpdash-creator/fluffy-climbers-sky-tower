@@ -107,7 +107,7 @@ namespace FluffyClimbers.Economy
 
         // ---- period keys ----
 
-        static string DayKeyOf(DateTime t) { return t.ToString("yyyyMMdd", CultureInfo.InvariantCulture); }
+        static string DayKeyOf(DateTime t) { return DayKeys.Key(t); }
 
         /// <summary>Days since Monday: 0 = Monday ... 6 = Sunday.</summary>
         static int DaysSinceMonday(DateTime t) { return ((int)t.DayOfWeek + 6) % 7; }
@@ -631,10 +631,16 @@ namespace FluffyClimbers.Economy
         /// </summary>
         public RewardClaimOutcome ClaimAll(RewardTab tab)
         {
-            var outcome = new RewardClaimOutcome { Result = RewardClaimResult.NotReady };
             RolloverRewards();
+            return ClaimReady(tab, ClaimableEntries(tab));
+        }
+
+        /// <summary>The one claim-all step (a whole tab or one region's goals): collects the entries that are ready first, pays them all, saves once. NotReady and no change when none was ready. The caller rolled the periods over.</summary>
+        RewardClaimOutcome ClaimReady(RewardTab tab, IEnumerable<RewardEntry> entries)
+        {
+            var outcome = new RewardClaimOutcome { Result = RewardClaimResult.NotReady };
             var ready = new List<RewardEntry>();
-            foreach (RewardEntry e in ClaimableEntries(tab)) if (IsRewardReady(tab, e)) ready.Add(e);
+            foreach (RewardEntry e in entries) if (IsRewardReady(tab, e)) ready.Add(e);
             if (ready.Count == 0) return outcome;
             foreach (RewardEntry e in ready) PayReward(tab, e, outcome);
             outcome.Result = RewardClaimResult.Ok;

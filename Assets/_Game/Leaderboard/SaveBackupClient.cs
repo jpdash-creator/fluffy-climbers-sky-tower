@@ -37,19 +37,7 @@ namespace FluffyClimbers.Leaderboard
 
         void Call(string method, string body, Action<HttpReply> done)
         {
-            auth.GetIdToken(false, token =>
-            {
-                if (string.IsNullOrEmpty(token)) { done(new HttpReply { NoToken = true }); return; }
-                net.Send(method, Url, token, body, r =>
-                {
-                    if (r.NetworkError || r.Status != 401) { done(r); return; }
-                    auth.GetIdToken(true, fresh =>
-                    {
-                        if (string.IsNullOrEmpty(fresh)) { done(r); return; }
-                        net.Send(method, Url, fresh, body, done);
-                    });
-                });
-            });
+            AuthorizedCall.Send(auth, net, method, Url, body, done);
         }
 
         static BackupOutcome OutcomeOf(HttpReply r) { return SaveBackupRules.Classify(r.Status, r.NetworkError, r.NoToken); }

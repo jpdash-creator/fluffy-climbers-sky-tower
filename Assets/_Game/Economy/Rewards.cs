@@ -266,7 +266,7 @@ namespace FluffyClimbers.Economy
         /// <summary>UTC day key of a moment, "yyyyMMdd".</summary>
         public static string DayKey(DateTime utc)
         {
-            return utc.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
+            return DayKeys.Key(utc);
         }
     }
 }

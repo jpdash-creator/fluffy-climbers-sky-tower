@@ -108,17 +108,6 @@ namespace FluffyClimbers.Economy
             return TierRules.PowerCombos[p[0].Tier][ComboIndex(heroId, variant)];
         }
 
-        static ulong Mix(ulong z)
-        {
-            unchecked
-            {
-                z += 0x9E3779B97F4A7C15UL;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return z ^ (z >> 31);
-            }
-        }
-
         /// <summary>
         /// THE roll: the variant index of a hero for an account. Pure and repeatable: variant = f(accountSeed, heroId, counter), splitmix64 over the seed, the FNV hash of the hero id and the counter.
         /// Uniform over the pool (0 .. <see cref="PoolSize"/> - 1), so the stats and the power(s) are drawn together and independently. 0 for a hero that is not rolled.
@@ -129,8 +118,8 @@ namespace FluffyClimbers.Economy
             if (size <= 1) return 0;
             unchecked
             {
-                ulong x = Mix(((ulong)(uint)accountSeed << 32) ^ (ulong)(uint)HeroIndex.Hash(heroId) ^ 0x48524F4C4C53UL);
-                x = Mix(x ^ ((ulong)(uint)counter * 0xD6E8FEB86659FD93UL));
+                ulong x = SplitMix64.Mix(((ulong)(uint)accountSeed << 32) ^ (ulong)(uint)HeroIndex.Hash(heroId) ^ 0x48524F4C4C53UL);
+                x = SplitMix64.Mix(x ^ ((ulong)(uint)counter * 0xD6E8FEB86659FD93UL));
                 return (int)(x % (ulong)size);
             }
         }

@@ -65,18 +65,7 @@ namespace FluffyClimbers.Economy
         /// <summary>The roll of buy number <paramref name="counter"/> of this rarity for an account seed. Pure and repeatable.</summary>
         public static ulong Roll(int seed, int counter, CharacterRarity rarity)
         {
-            return Mix(((ulong)(uint)seed << 32) ^ (ulong)(uint)counter ^ 0x4E40B0CA4DUL ^ ((ulong)(int)rarity * 0x9E37UL));
-        }
-
-        static ulong Mix(ulong z)
-        {
-            unchecked
-            {
-                z += 0x9E3779B97F4A7C15UL;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return z ^ (z >> 31);
-            }
+            return SplitMix64.Mix(((ulong)(uint)seed << 32) ^ (ulong)(uint)counter ^ 0x4E40B0CA4DUL ^ ((ulong)(int)rarity * 0x9E37UL));
         }
 
         /// <summary>
