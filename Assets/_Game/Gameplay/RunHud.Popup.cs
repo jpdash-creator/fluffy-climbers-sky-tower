@@ -137,32 +137,23 @@ namespace FluffyClimbers.Gameplay
 
         const float StatIcon = 56f, StatLeft = 8f, StatTextLeft = 68f, StatRight = 14f;
 
-        /// <summary>A stat pill (icon and number) of the pop-up: ONE line that shrinks to stay inside the pill at 130 percent text; the pill carries a spoken label.</summary>
+        /// <summary>Look of a stat pill of the pop-up: one centred line that shrinks to stay inside the pill at 130 percent text.</summary>
+        static HudPillStyle StatStyle(float width)
+        {
+            return new HudPillStyle
+            {
+                Radius = 24f, IconSize = StatIcon, IconInset = StatLeft, IconKeepAspect = true, TextStart = StatTextLeft, TextEnd = StatRight,
+                Align = HudPillAlign.Center, FontSize = 46, Shrink = true, Layout = HudPillLayout.Fixed, Width = width, Height = 96f,
+            };
+        }
+
+        /// <summary>A stat pill (icon and number) of the pop-up; the pill carries a spoken label.</summary>
         static Text StatPill(RectTransform row, string name, string a11y, Sprite icon, string value, Color color, float width)
         {
-            Image pill = Theme.GlassPanel(row, "Pill", 24f);
-            var le = pill.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = le.minWidth = width;
-            le.preferredHeight = 96f;
-            le.flexibleWidth = 0f;
-            Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
-            ic.preserveAspect = true;
-            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            ic.rectTransform.pivot = new Vector2(0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2(StatLeft, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(StatIcon, StatIcon);
-            Text t = UiKit.AddText(pill.transform, name, value, 46, color, TextAnchor.MiddleCenter, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(StatTextLeft, 0f);
-            trt.offsetMax = new Vector2(-StatRight, 0f);
-            int min = Mathf.CeilToInt(UiKit.MinBodyTextPx);
-            float room = width - StatTextLeft - StatRight;
-            while (t.fontSize > min && t.preferredWidth > room) t.fontSize--;
-            pill.gameObject.AddComponent<A11yLabel>().Text = a11y;
-            return t;
+            HudPillStyle st = StatStyle(width);
+            HudPillParts p = HudPill.Build(row, "Pill", name, icon, Color.white, color, st, false, a11y);
+            HudPill.SetValue(p, st, value);
+            return p.Value;
         }
 
         /// <summary>The coins a level run would pay if it were cleared now (a failed run pays nothing).</summary>

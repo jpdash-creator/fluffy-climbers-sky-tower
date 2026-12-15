@@ -135,24 +135,16 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
-        /// <summary>A dark pill with an icon at the left and a number after it, placed with <see cref="P"/>. Returns the number text.</summary>
-        Text Pill(RectTransform root, string name, Sprite icon, Vector2 anchor, Vector2 pos, Vector2 size, Color number, bool inLayoutRow = false)
+        /// <summary>Look of the three top-row pills (floor, goal, gems): icon at the start edge, the number right-aligned (a layout row shares the width).</summary>
+        static HudPillStyle BarStyle(float h)
         {
-            Image pill = Theme.GlassPanel(root, name, size.y * 0.25f);
-            if (!inLayoutRow) P(pill.rectTransform, anchor, pos, size);
-            Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
-            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.pivot = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2((mirror ? -1f : 1f) * size.y * 0.2f, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(size.y * 0.72f, size.y * 0.72f);
-            Text t = UiKit.AddText(pill.transform, "Value", "", 46, number, mirror ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(mirror ? size.y * 0.25f : size.y * 0.95f, 0f);
-            trt.offsetMax = new Vector2(mirror ? -size.y * 0.95f : -size.y * 0.25f, 0f);
-            return t;
+            return new HudPillStyle { Radius = h * 0.25f, IconSize = h * 0.72f, IconInset = h * 0.2f, TextStart = h * 0.95f, TextEnd = h * 0.25f, Align = HudPillAlign.End, FontSize = 46, Layout = HudPillLayout.None };
+        }
+
+        /// <summary>A dark pill with an icon at the start edge and a number after it, a child of the top pill row. Returns the number text.</summary>
+        Text Pill(RectTransform row, string name, Sprite icon, float h, Color number)
+        {
+            return HudPill.Build(row, name, "Value", icon, Color.white, number, BarStyle(h), mirror).Value;
         }
 
         /// <summary>The run this HUD was built for (the pause pop-up reads it).</summary>
@@ -216,10 +208,10 @@ namespace FluffyClimbers.Gameplay
             hl.childControlWidth = hl.childControlHeight = true;
             hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             hl.reverseArrangement = mirror;
-            floorText = Pill(pillRow, "FloorPill", ToyKit.Get("icon_tower"), Vector2.zero, Vector2.zero, new Vector2(0f, rowH), Color.white, true);
-            goalText = Pill(pillRow, "GoalPill", ToyKit.Get("icon_flag"), Vector2.zero, Vector2.zero, new Vector2(0f, rowH), new Color(1f, 0.95f, 0.6f), true);
+            floorText = Pill(pillRow, "FloorPill", ToyKit.Get("icon_tower"), rowH, Color.white);
+            goalText = Pill(pillRow, "GoalPill", ToyKit.Get("icon_flag"), rowH, new Color(1f, 0.95f, 0.6f));
             UiKit.SetText(goalText, endless ? bestBefore.ToString() : session.Spec.TargetRow().ToString());
-            Text gems = Pill(pillRow, "GemPill", art != null ? art.GemIcon : null, Vector2.zero, Vector2.zero, new Vector2(0f, rowH), new Color(0.75f, 0.92f, 1f), true);
+            Text gems = Pill(pillRow, "GemPill", art != null ? art.GemIcon : null, rowH, new Color(0.75f, 0.92f, 1f));
             gemText = gems;
             if (endless) { gems.transform.parent.gameObject.SetActive(false); }   // endless has no gems or stars to collect
             Button pause = ToyKit.GlyphButton(root, "Pause", "Pause", 2, Glyphs.Pause, new Vector2(pauseS, pauseS), () => { if (OnPause != null) OnPause(); });

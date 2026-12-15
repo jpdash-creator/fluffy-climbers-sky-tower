@@ -35,30 +35,21 @@ namespace FluffyClimbers.Gameplay
         public const float TimerIconShare = 0.78f;
         public const string PaceUnit = "/s";
 
-        /// <summary>A glass pill with a small icon at the left and a right-aligned value; <paramref name="flex"/> is its share of a layout row (ignored when it is placed by hand).</summary>
+        /// <summary>Look of a pill of the timer row: small icon at the start edge, value right-aligned; <paramref name="flex"/> is its share of the layout row (ignored when it is placed by hand).</summary>
+        static HudPillStyle TimedStyle(float h, float flex, float iconShare)
+        {
+            return new HudPillStyle
+            {
+                Radius = h * 0.25f, IconSize = h * iconShare, IconInset = h * 0.12f, TextStart = h * Mathf.Max(0.8f, iconShare + 0.18f), TextEnd = 16f,
+                Align = HudPillAlign.End, FontSize = 46, Layout = HudPillLayout.Flex, Flex = flex, Height = h,
+            };
+        }
+
         Text TimedPill(Transform parent, string name, Sprite icon, float flex, Color color, float h, out Image iconImage, float iconShare = 0.55f)
         {
-            Image pill = Theme.GlassPanel(parent, name, h * 0.25f);
-            var le = pill.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = 0f;
-            le.minWidth = 0f;
-            le.flexibleWidth = flex;
-            le.minHeight = h;
-            Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
-            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.pivot = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2((mirror ? -1f : 1f) * h * 0.12f, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(h * iconShare, h * iconShare);
-            float textInset = h * Mathf.Max(0.8f, iconShare + 0.18f);
-            iconImage = ic;
-            Text t = UiKit.AddText(pill.transform, "Value", "", 46, color, mirror ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(mirror ? 16f : textInset, 0f);
-            trt.offsetMax = new Vector2(mirror ? -textInset : -16f, 0f);
-            return t;
+            HudPillParts p = HudPill.Build(parent, name, "Value", icon, Color.white, color, TimedStyle(h, flex, iconShare), mirror);
+            iconImage = p.Icon;
+            return p.Value;
         }
 
         static void SetGraphics(Graphic[] g, bool on)
