@@ -23,14 +23,14 @@ def load_bundles():
 
 
 def card_table_from_csharp():
-    """Re-derived here from the C# source so the two tables cannot drift apart."""
-    with open(os.path.join(ROOT, "Assets", "_Game", "Economy", "BundleCards.cs"), encoding="utf-8") as f:
-        src = f.read()
-    weights = [int(x) for x in re.search(r"Weights = \{([^}]*)\}", src).group(1).split(",")]
-    with open(os.path.join(ROOT, "Assets", "_Game", "Economy", "HeroPurchase.cs"), encoding="utf-8") as f:
-        shop = f.read()
-    # BundleCards.TierGems is derived from the shop gem table (its first three tiers)
-    gems = [int(x) for x in re.search(r"GemPrices = \{([^}]*)\}", shop).group(1).split(",")][:3]
+    """The card weights and gem values the game uses (ECO-2c: they are Content/economy/bundle_cards.json and hero_prices.json, not C# source any more).
+    Name kept for the callers; BundleCards.TierGems is derived from the shop gem table (its first tiers)."""
+    with open(os.path.join(ROOT, "Content", "economy", "bundle_cards.json"), encoding="utf-8") as f:
+        cards = json.load(f)["tiers"]
+    with open(os.path.join(ROOT, "Content", "economy", "hero_prices.json"), encoding="utf-8") as f:
+        shop = {t["rarity"]: t["gems"] for t in json.load(f)["tiers"]}
+    weights = [t["weight"] for t in cards]
+    gems = [shop[t["rarity"]] for t in cards]
     return weights, gems
 
 

@@ -144,6 +144,74 @@ SPEEDRUN_VALUE = 120
 SPEEDRUN_TIME_MIN, SPEEDRUN_TIME_MAX = 60, 120
 
 
+def validate_economy_tables(errors):
+    """Schema and sum rules of the economy tables the game reads at run time (ECO-2: Content/economy/*.json is the source), and the check that the Resources copies are identical."""
+    names = ("powerup", "subscription", "reward_entry", "region_goal", "hero_prices", "bundle_cards", "chests")
+    sc = {n: load("schemas/%s.schema.json" % n) for n in names}
+
+    def ids_unique(rows, key, what):
+        seen = [r[key] for r in rows if isinstance(r, dict) and key in r]
+        if len(seen) != len(set(seen)):
+            errors.append("%s: duplicate %s" % (what, key))
+
+    powerups = load("economy/powerups.json")
+    for r in powerups:
+        check_schema(r, sc["powerup"], "economy/powerups.json:" + str(r.get("id")), errors)
+    ids_unique(powerups, "id", "economy/powerups.json")
+    ids_unique(powerups, "order", "economy/powerups.json")
+    for r in powerups:
+        if r.get("implemented") and r["price"]["gems"] * 20 != r["price"]["coins"]:
+            errors.append("economy/powerups.json:%s: gem price must be coins / 20" % r["id"])
+
+    subs = load("economy/subscriptions.json")
+    for r in subs:
+        check_schema(r, sc["subscription"], "economy/subscriptions.json:" + str(r.get("id")), errors)
+    ids_unique(subs, "id", "economy/subscriptions.json")
+    ids_unique(subs, "order", "economy/subscriptions.json")
+
+    rewards = load("economy/rewards.json")
+    for key in ("dailyActions", "dailyMilestones", "weekly"):
+        for r in rewards.get(key, []):
+            check_schema(r, sc["reward_entry"], "economy/rewards.json:%s:%s" % (key, r.get("id")), errors)
+        ids_unique(rewards.get(key, []), "id", "economy/rewards.json:" + key)
+    if len(rewards.get("dailyActions", [])) != 30 or sum(r.get("points", 0) for r in rewards.get("dailyActions", [])) != 500:
+        errors.append("economy/rewards.json: daily must be 30 tasks worth 500 points")
+    if len(rewards.get("weekly", [])) != 40:
+        errors.append("economy/rewards.json: weekly must have 40 tasks")
+    if [r["target"] for r in rewards.get("dailyMilestones", [])] != [100, 200, 300, 400, 500]:
+        errors.append("economy/rewards.json: daily gifts must be at 100, 200, 300, 400, 500 points")
+
+    goals = load("economy/region_goals.json").get("goals", [])
+    for g in goals:
+        check_schema(g, sc["region_goal"], "economy/region_goals.json:" + str(g.get("token")), errors)
+    ids_unique(goals, "token", "economy/region_goals.json")
+    if len(goals) != 75:
+        errors.append("economy/region_goals.json: 75 goals expected, found %d" % len(goals))
+    totals = tuple(sum(g.get(k, 0) for g in goals) for k in ("coins", "gems", "powerups", "herocards"))
+    if totals != (50000, 500, 15, 10):
+        errors.append("economy/region_goals.json: region 1 must pay 50,000 coins, 500 gems, 15 power-ups, 10 hero cards, found %s" % (totals,))
+
+    prices = load("economy/hero_prices.json")
+    check_schema(prices, sc["hero_prices"], "economy/hero_prices.json", errors)
+    for t in prices.get("tiers", []):
+        if isinstance(t, dict) and t.get("coins", 0) != t.get("gems", 0) * 20:
+            errors.append("economy/hero_prices.json:%s: coin price must be 20 x the gem price" % t.get("rarity"))
+
+    cards = load("economy/bundle_cards.json")
+    check_schema(cards, sc["bundle_cards"], "economy/bundle_cards.json", errors)
+    if sum(t.get("weight", 0) for t in cards.get("tiers", []) if isinstance(t, dict)) != 100:
+        errors.append("economy/bundle_cards.json: weights must add up to 100")
+
+    chests = load("economy/chests.json")
+    check_schema(chests, sc["chests"], "economy/chests.json", errors)
+    for c in chests.get("chests", []):
+        if isinstance(c, dict) and sum(t.get("weight", 0) for t in c.get("tiers", []) if isinstance(t, dict)) != 100:
+            errors.append("economy/chests.json:%s: tier weights must add up to 100" % c.get("kind"))
+
+    import sync_economy
+    errors.extend(sync_economy.problems())
+
+
 def validate():
     errors = []
     schemas = {name: load("schemas/%s.schema.json" % name)
@@ -340,6 +408,8 @@ def validate():
     ids = [x["id"] for x in items]
     if len(ids) != len(set(ids)):
         errors.append("duplicate item id")
+
+    validate_economy_tables(errors)
 
     return errors, len(regions), len(levels)
 

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SubscriptionDef",
+  "description": "One subscription plan (Content/economy/subscriptions.json, read by Economy/SubscriptionCatalog.cs). The id is permanent and is the suffix of the store product id. Name, priceUsd, days and instantGems must equal the store product (Services/Payments/ProductCatalog.cs).",
+  "type": "object",
+  "required": ["id", "order", "name", "priceUsd", "days", "instantGems", "daily", "powerUpEveryClaims", "powerUpCount", "powerUpOnClaims", "chests", "featured"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "enum": ["weekly", "weekly_plus", "monthly", "monthly_premium"]},
+    "order": {"type": "integer", "minimum": 1},
+    "name": {"type": "string", "minLength": 3},
+    "priceUsd": {"type": "number", "minimum": 0.99},
+    "days": {"type": "integer", "minimum": 1, "maximum": 31},
+    "instantGems": {"type": "integer", "minimum": 0},
+    "daily": {
+      "type": "object",
+      "required": ["gems", "coins"],
+      "additionalProperties": false,
+      "properties": {"gems": {"type": "integer", "minimum": 0}, "coins": {"type": "integer", "minimum": 0}}
+    },
+    "powerUpEveryClaims": {"type": "integer", "minimum": 0},
+    "powerUpCount": {"type": "integer", "minimum": 0},
+    "powerUpOnClaims": {"type": "array", "items": {"type": "integer", "minimum": 1, "maximum": 31}},
+    "chests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "claims"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"type": "string", "enum": ["iron", "gold"]},
+          "claims": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1, "maximum": 31}}
+        }
+      }
+    },
+    "featured": {"type": "boolean"}
+  }
+}

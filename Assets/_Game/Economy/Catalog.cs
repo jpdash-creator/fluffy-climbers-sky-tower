@@ -187,4 +187,55 @@ namespace FluffyClimbers.Economy
 #endif
         }
     }
+
+    /// <summary>
+    /// GENERIC CORE: small readers for the "one JSON object of tuning numbers" files (a table of prices, odds, ranges) that are not lists of items. Every reader names the file and the key in its
+    /// <see cref="CatalogException"/>, so a broken or hand-edited file fails with a sentence instead of a null reference. Strict: these numbers drive money, so a bad file must not load half way.
+    /// </summary>
+    public static class ContentTable
+    {
+        /// <summary>The root object of the content file <paramref name="name"/> (see <see cref="ContentTexts"/>).</summary>
+        public static JObject Load(string name)
+        {
+            try
+            {
+                var root = JToken.Parse(ContentTexts.Get(name)) as JObject;
+                if (root == null) throw new CatalogException(name, "the file is not a JSON object");
+                return root;
+            }
+            catch (JsonException e) { throw new CatalogException(name, "invalid JSON: " + e.Message, e); }
+        }
+
+        /// <summary>The array under <paramref name="key"/> of <paramref name="obj"/>; throws when it is missing or has fewer than <paramref name="minItems"/> entries.</summary>
+        public static JArray Array(string name, JToken obj, string key, int minItems = 1)
+        {
+            var arr = obj[key] as JArray;
+            if (arr == null || arr.Count < minItems) throw new CatalogException(name, "'" + key + "' must be an array with at least " + minItems + " entries");
+            return arr;
+        }
+
+        /// <summary>A required whole number under <paramref name="key"/>.</summary>
+        public static int Int(string name, JToken obj, string key)
+        {
+            JToken t = obj[key];
+            if (t == null || t.Type != JTokenType.Integer) throw new CatalogException(name, "'" + key + "' must be a whole number");
+            return (int)t;
+        }
+
+        /// <summary>A required decimal number under <paramref name="key"/>.</summary>
+        public static double Number(string name, JToken obj, string key)
+        {
+            JToken t = obj[key];
+            if (t == null || (t.Type != JTokenType.Integer && t.Type != JTokenType.Float)) throw new CatalogException(name, "'" + key + "' must be a number");
+            return (double)t;
+        }
+
+        /// <summary>A required enum value written as its name (any case) under <paramref name="key"/>.</summary>
+        public static TEnum Enum<TEnum>(string name, JToken obj, string key) where TEnum : struct
+        {
+            TEnum value;
+            if (!System.Enum.TryParse((string)obj[key], true, out value)) throw new CatalogException(name, "'" + key + "' is not a " + typeof(TEnum).Name);
+            return value;
+        }
+    }
 }

@@ -13,8 +13,8 @@ namespace FluffyClimbers.Economy
 
     /// <summary>
     /// The reward tables (owner Final Change 1, 2026-11-22; docs/26 section 4, docs/39). The Main tab is a list of GOALS per region built from <see cref="RegionGoalTable"/>;
-    /// Daily and Weekly come from <see cref="RewardTables"/> (the one place to retune them). Content/economy/rewards.json is the editable copy of the Daily and Weekly tables
-    /// (parsed by FromJson); a unit test keeps it identical to the built-in copy. Region goals are code-only: they are generated from the table, region by region.
+    /// Daily and Weekly come from <see cref="RewardTables"/> (the one place to retune them). Content/economy/rewards.json is the source of the Daily and Weekly tables
+    /// (RewardTables reads it; FromJson parses any text of the same format). Region goals are code-only: they are generated from the table, region by region.
     /// Hero cards in a reward are always Common (owner Final Bugs 3, 2026-11-28).
     /// </summary>
     public sealed class RewardCatalog
@@ -101,15 +101,7 @@ namespace FluffyClimbers.Economy
         {
             JArray arr = root[key] as JArray;
             if (arr == null) return;
-            foreach (JToken t in arr)
-            {
-                into.Add(new RewardEntry
-                {
-                    Id = (string)t["id"], Title = (string)t["title"], Stat = (string)t["stat"], Target = (int?)t["target"] ?? 0,
-                    Points = (int?)t["points"] ?? 0, Gems = (int?)t["gems"] ?? 0, Coins = (int?)t["coins"] ?? 0, PowerUps = (int?)t["powerups"] ?? 0, HeroCards = (int?)t["herocards"] ?? 0,
-                    Group = RewardGroups.FromId((string)t["group"])
-                });
-            }
+            foreach (JToken t in arr) into.Add(RewardTables.ParseEntry(t));
         }
 
         /// <summary>Finds an entry of the tab's tables by id (null when unknown). The Main tab finds region goals.</summary>

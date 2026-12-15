@@ -1,14 +1,12 @@
 using System.Collections.Generic;
 using System.Globalization;
 using FluffyClimbers.Content;
-using FluffyClimbers.Monetization;
 
 namespace FluffyClimbers.Economy
 {
     /// <summary>
     /// The shop's gem and coin packs (docs/14-shop-requirements.md). Loaded from the content manifest (Content/economy/gem_packs.json and
-    /// coin_packs.json); a manifest built before the shop existed falls back to the built-in copy of the owner's tables below,
-    /// which a unit test keeps identical to the JSON files.
+    /// coin_packs.json); a manifest built before the shop existed falls back to the Resources copy of the same files (ECO-2c).
     /// </summary>
     public sealed class ShopCatalog
     {
@@ -40,38 +38,26 @@ namespace FluffyClimbers.Economy
         /// <summary>The once-only first-purchase double applies to packs of up to this many gems (docs/22 4.1: packs 50 to 1,000).</summary>
         public const int FirstPurchaseMaxGems = 1000;
 
-        // Owner table, docs/22 4.1: the gems and the USD list and launch-promo prices are the store's own table (ProductCatalog.GemPacks, written once); only the INR list price and the badge live here, in the same order.
-        static readonly int[] GemInr = { 75, 142, 237, 569, 1044, 1994, 4749, 8549, 11399 };
-        static readonly string[] GemBadges = { "", "popular", "", "", "best_value", "", "", "", "" };
+        public const string GemPacksContent = "economy/gem_packs", CoinPacksContent = "economy/coin_packs";
 
-        // Owner table, docs/22 4.2: coins, price in gems at list, price in gems with the promo (placeholder while the promo is off).
-        static readonly int[][] CoinRows =
-        {
-            new[] { 1000, 50, 25 }, new[] { 2000, 100, 50 }, new[] { 5000, 250, 125 }, new[] { 10000, 500, 250 },
-            new[] { 20000, 900, 450 }, new[] { 50000, 2200, 1100 }, new[] { 100000, 4000, 2000 },
-        };
+        // The owner tables (docs/22 4.1 gem packs, 4.2 coin packs) are Content/economy/gem_packs.json and coin_packs.json (ECO-2c: the C# copies are gone). The repository's manifest holds the same files;
+        // the Resources copy is the fallback of a manifest built before the shop existed. ProductCatalog.GemPacks (the store's own table) must carry the same gems and USD prices (ShopEconomyTests).
 
+        static string GemPackError(GemPackDef g) { return g.Gems <= 0 || g.UsdList <= 0.0 || g.UsdPromo <= 0.0 || g.InrList <= 0 ? "pack numbers must be positive" : null; }
+        static string CoinPackError(CoinPackDef c) { return c.Coins <= 0 || c.GemsList <= 0 || c.GemsPromo <= 0 ? "pack numbers must be positive" : null; }
+
+        /// <summary>The gem packs of the content file, fresh objects on every call.</summary>
         public static List<GemPackDef> BuiltInGemPacks()
         {
-            var list = new List<GemPackDef>(ProductCatalog.GemPacks.Count);
-            for (int i = 0; i < ProductCatalog.GemPacks.Count; i++)
-            {
-                GemPackPrice p = ProductCatalog.GemPacks[i];
-                list.Add(new GemPackDef
-                {
-                    Id = "gempack_" + p.Gems, Gems = p.Gems, UsdList = p.Usd, UsdPromo = p.PromoUsd, InrList = GemInr[i],
-                    FirstPurchaseDouble = p.Gems <= FirstPurchaseMaxGems, Sku = p.Id, Badge = GemBadges[i]
-                });
-            }
-            return list;
+            Catalog<GemPackDef> c = Catalog<GemPackDef>.FromJson(GemPacksContent, ContentTexts.Get(GemPacksContent), t => t.ToObject<GemPackDef>(), g => g.Id, g => g.Gems, GemPackError);
+            return new List<GemPackDef>(c.All);
         }
 
+        /// <summary>The coin packs of the content file, fresh objects on every call.</summary>
         public static List<CoinPackDef> BuiltInCoinPacks()
         {
-            var list = new List<CoinPackDef>(CoinRows.Length);
-            foreach (int[] r in CoinRows)
-                list.Add(new CoinPackDef { Id = "coinpack_" + r[0], Coins = r[0], GemsList = r[1], GemsPromo = r[2] });
-            return list;
+            Catalog<CoinPackDef> c = Catalog<CoinPackDef>.FromJson(CoinPacksContent, ContentTexts.Get(CoinPacksContent), t => t.ToObject<CoinPackDef>(), p => p.Id, p => p.Coins, CoinPackError);
+            return new List<CoinPackDef>(c.All);
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
 {
@@ -17,29 +18,81 @@ namespace FluffyClimbers.Economy
     /// </summary>
     public static partial class ChestRolls
     {
-        public const int IronPowerUps = 1, GoldenPowerUps = 3;
+        public const string ContentName = "economy/chests";
+
+        sealed class ChestRow
+        {
+            public int PowerUps, MinCoins, MaxCoins, Price, PriceTen;
+            public CharacterRarity[] Tiers;
+            public int[] Weights;
+        }
+
+        sealed class ChestTable
+        {
+            public ChestRow Iron, Golden;
+            public double WorthMin, WorthMax;
+        }
+
+        static ChestRow LoadRow(JToken t)
+        {
+            JArray tiers = ContentTable.Array(ContentName, t, "tiers", 1);
+            var r = new ChestRow
+            {
+                PowerUps = ContentTable.Int(ContentName, t, "powerUps"), MinCoins = ContentTable.Int(ContentName, t, "minCoins"), MaxCoins = ContentTable.Int(ContentName, t, "maxCoins"),
+                Price = ContentTable.Int(ContentName, t, "price"), PriceTen = ContentTable.Int(ContentName, t, "priceTen"),
+                Tiers = new CharacterRarity[tiers.Count], Weights = new int[tiers.Count]
+            };
+            int sum = 0;
+            for (int i = 0; i < tiers.Count; i++)
+            {
+                r.Tiers[i] = ContentTable.Enum<CharacterRarity>(ContentName, tiers[i], "rarity");
+                r.Weights[i] = ContentTable.Int(ContentName, tiers[i], "weight");
+                sum += r.Weights[i];
+            }
+            if (sum != 100 || r.MinCoins > r.MaxCoins || r.Price <= 0 || r.PriceTen <= 0) throw new CatalogException(ContentName, "a chest row is not valid (weights add up to " + sum + ")");
+            return r;
+        }
+
+        static ChestTable LoadTable()
+        {
+            JObject root = ContentTable.Load(ContentName);
+            var table = new ChestTable { WorthMin = ContentTable.Number(ContentName, root, "worthMin"), WorthMax = ContentTable.Number(ContentName, root, "worthMax") };
+            foreach (JToken c in ContentTable.Array(ContentName, root, "chests", 2))
+            {
+                ChestKind kind = (string)c["kind"] == "gold" ? ChestKind.Golden : ChestKind.Iron;
+                if ((string)c["kind"] != "gold" && (string)c["kind"] != "iron") throw new CatalogException(ContentName, "kind must be iron or gold");
+                if (kind == ChestKind.Iron) table.Iron = LoadRow(c); else table.Golden = LoadRow(c);
+            }
+            if (table.Iron == null || table.Golden == null) throw new CatalogException(ContentName, "both chests (iron and gold) are required");
+            return table;
+        }
+
+        static readonly ChestTable table = LoadTable();
+
+        // All numbers below come from Content/economy/chests.json (ECO-2c). They are static readonly (not const) because they are read at start-up.
+        public static readonly int IronPowerUps = table.Iron.PowerUps, GoldenPowerUps = table.Golden.PowerUps;
         /// <summary>Coin ranges and power-up counts are unchanged since Bug List 5 F3. With the Final Change 1 prices (2026-11-22) the worth is about x3.7 (Iron) and x5.5 (Gold).</summary>
-        public const int IronMinCoins = 800, IronMaxCoins = 1200, GoldenMinCoins = 3000, GoldenMaxCoins = 4200;
+        public static readonly int IronMinCoins = table.Iron.MinCoins, IronMaxCoins = table.Iron.MaxCoins, GoldenMinCoins = table.Golden.MinCoins, GoldenMaxCoins = table.Golden.MaxCoins;
         /// <summary>Gem prices (owner Final Change 1, 2026-11-22: Iron 400, Gold 1,500; before 100 and 300). Open 10 = ten times the single price, no discount.</summary>
-        public const int IronPrice = 400, IronPriceTen = 4000, GoldenPrice = 1500, GoldenPriceTen = 15000;
+        public static readonly int IronPrice = table.Iron.Price, IronPriceTen = table.Iron.PriceTen, GoldenPrice = table.Golden.Price, GoldenPriceTen = table.Golden.PriceTen;
         /// <summary>The shop rate used in every worth number: 20 coins are worth 1 gem (same as bundles).</summary>
         public const int CoinsPerGem = 20;
         /// <summary>The worth must stay inside this band (was 1.5 to 2.5; raised by the owner 2026-11-13 with the richer odds and the new hero card prices).</summary>
-        public const double WorthMin = 2.0, WorthMax = 6.0;
+        public static readonly double WorthMin = table.WorthMin, WorthMax = table.WorthMax;
 
         /// <summary>Tiers of the hero card, lowest first. Iron: Common, Uncommon, Rare. Gold: Rare, Epic (shown as "Elite"), Legendary.</summary>
-        public static readonly CharacterRarity[] IronTiers = { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare };
-        public static readonly CharacterRarity[] GoldenTiers = { CharacterRarity.Rare, CharacterRarity.Epic, CharacterRarity.Legendary };
+        public static readonly CharacterRarity[] IronTiers = table.Iron.Tiers;
+        public static readonly CharacterRarity[] GoldenTiers = table.Golden.Tiers;
         /// <summary>Draw weights per tier (they add up to 100, so they are also the percentages).</summary>
-        public static readonly int[] IronWeights = { 50, 30, 20 };
-        public static readonly int[] GoldenWeights = { 60, 30, 10 };
+        public static readonly int[] IronWeights = table.Iron.Weights;
+        public static readonly int[] GoldenWeights = table.Golden.Weights;
 
         /// <summary>
         /// THE ONE TABLE for the gem value of a hero card in a worth number = its Heroes shop gem price (<see cref="HeroPurchase.GemPrices"/>, owner Final Bugs 3, 2026-11-28; the same values as before): Common 400,
         /// Uncommon 1,200, Rare 3,600, Elite 10,000, Legendary 25,000 gems. Common, Uncommon, Rare are also <see cref="BundleCards.TierGems"/>, so chests and bundles value a card identically.
         /// The Common value is kept as a constant too; a test keeps it equal to the shop price.
         /// </summary>
-        public const int CommonCardGems = 400;   // a const cannot read the shop array; ChestTests and ChestCardTests keep it equal to HeroPurchase.GemPrices[0]
+        public static readonly int CommonCardGems = HeroPurchase.GemPrice(CharacterRarity.Common);   // = the shop price of a Common card (400)
 
         public static CharacterRarity[] Tiers(ChestKind kind) { return kind == ChestKind.Iron ? IronTiers : GoldenTiers; }
         public static int[] Weights(ChestKind kind) { return kind == ChestKind.Iron ? IronWeights : GoldenWeights; }
