@@ -122,12 +122,7 @@ namespace FluffyClimbers.Economy
             RecordResult res = RecordRules.ApplyLevel(rec, run, MedalTargets.Lookup(level.Id, run.Mode));
             if (res.Counted)
             {
-                if (p.Records == null || p.Records.Length != TimeRecords.ModeCount)
-                {
-                    var fresh = new ModeRecord[TimeRecords.ModeCount];
-                    if (p.Records != null) Array.Copy(p.Records, fresh, Math.Min(p.Records.Length, fresh.Length));
-                    p.Records = fresh;
-                }
+                if (p.Records == null || p.Records.Length != TimeRecords.ModeCount) p.Records = PerSetting.Resize(p.Records, TimeRecords.ModeCount);
                 p.Records[run.Mode] = rec;
                 Data.Levels[level.Id] = p;
                 TrackTimedLevel(level.Id, res, run.Mode);
@@ -138,7 +133,7 @@ namespace FluffyClimbers.Economy
         RecordResult RecordEndless(RunRecord run)
         {
             RegionDef region = repo.GetRegion(run.RegionId);
-            EndlessModeRecord[] arr = ModeArray(Data.EndlessRecords, region.Id);
+            EndlessModeRecord[] arr = PerSetting.OfKey(Data.EndlessRecords, region.Id);
             EndlessModeRecord rec = arr[run.Mode] ?? new EndlessModeRecord();
             RecordResult res = RecordRules.ApplyEndless(rec, run);
             if (res.Counted)
@@ -160,7 +155,7 @@ namespace FluffyClimbers.Economy
         RecordResult RecordTimeAttack(RunRecord run)
         {
             RegionDef region = repo.GetRegion(run.RegionId);
-            TimeAttackRecord[] arr = ModeArray(Data.TimeAttackRecords, region.Id);
+            TimeAttackRecord[] arr = PerSetting.OfKey(Data.TimeAttackRecords, region.Id);
             TimeAttackRecord rec = arr[run.Mode] ?? new TimeAttackRecord();
             RecordResult res = RecordRules.ApplyTimeAttack(rec, run);
             if (res.Counted)
@@ -195,17 +190,6 @@ namespace FluffyClimbers.Economy
             recorded = RecordRun(run);
             if (RecordEndlessCrown(run)) Commit();   // owner 2026-11-13: the best endless crown (with its floors and combo) for the Endless pop-up
             return er;
-        }
-
-        /// <summary>The per-mode array of a region in a dictionary, created (and stored) when missing or of the wrong length.</summary>
-        static T[] ModeArray<T>(Dictionary<string, T[]> map, string regionId) where T : class
-        {
-            T[] arr;
-            if (map.TryGetValue(regionId, out arr) && arr != null && arr.Length == TimeRecords.ModeCount) return arr;
-            var fresh = new T[TimeRecords.ModeCount];
-            if (arr != null) Array.Copy(arr, fresh, Math.Min(arr.Length, fresh.Length));
-            map[regionId] = fresh;
-            return fresh;
         }
 
         // ---- endless and Time Attack queries (T3 builds the screens on these) ----

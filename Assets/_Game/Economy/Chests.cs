@@ -166,12 +166,12 @@ namespace FluffyClimbers.Economy
             contents = null;
             int price = ChestRolls.Price(kind, opens);
             if (price <= 0) return ChestOpenResult.Invalid;
-            if (Data.Gems < price) return ChestOpenResult.NotEnoughGems;
+            if (!CanAfford(PowerUpCurrency.Gems, price)) return ChestOpenResult.NotEnoughGems;
             var types = new List<PowerUpDef>(PowerUpDefs.Implemented);
             if (types.Count == 0) return ChestOpenResult.Invalid;
             BundleSaveData b = BundleState;
             EnsureBundleSeed(b);
-            Data.Gems -= price;
+            Debit(PowerUpCurrency.Gems, price);
             contents = new List<ChestContents>(opens);
             var grant = new Grant { Bought = true };   // a chest opened for gems is a shop purchase: its content stays through Reset progress
             for (int i = 0; i < opens; i++)

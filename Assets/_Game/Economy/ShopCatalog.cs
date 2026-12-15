@@ -40,19 +40,9 @@ namespace FluffyClimbers.Economy
         /// <summary>The once-only first-purchase double applies to packs of up to this many gems (docs/22 4.1: packs 50 to 1,000).</summary>
         public const int FirstPurchaseMaxGems = 1000;
 
-        // Owner tables, docs/22 4.1: gems, list price (USD), launch promo price (USD, placeholder while the promo is off), list price (INR), badge.
-        static readonly object[][] GemRows =
-        {
-            new object[] { 50, 0.79, 0.49, 75, "" },
-            new object[] { 100, 1.49, 0.79, 142, "popular" },
-            new object[] { 200, 2.49, 1.29, 237, "" },
-            new object[] { 500, 5.99, 2.99, 569, "" },
-            new object[] { 1000, 10.99, 5.49, 1044, "best_value" },
-            new object[] { 2000, 20.99, 10.49, 1994, "" },
-            new object[] { 5000, 49.99, 24.99, 4749, "" },
-            new object[] { 10000, 89.99, 44.99, 8549, "" },
-            new object[] { 15000, 119.99, 59.99, 11399, "" },
-        };
+        // Owner table, docs/22 4.1: the gems and the USD list and launch-promo prices are the store's own table (ProductCatalog.GemPacks, written once); only the INR list price and the badge live here, in the same order.
+        static readonly int[] GemInr = { 75, 142, 237, 569, 1044, 1994, 4749, 8549, 11399 };
+        static readonly string[] GemBadges = { "", "popular", "", "", "best_value", "", "", "", "" };
 
         // Owner table, docs/22 4.2: coins, price in gems at list, price in gems with the promo (placeholder while the promo is off).
         static readonly int[][] CoinRows =
@@ -63,14 +53,14 @@ namespace FluffyClimbers.Economy
 
         public static List<GemPackDef> BuiltInGemPacks()
         {
-            var list = new List<GemPackDef>(GemRows.Length);
-            foreach (object[] r in GemRows)
+            var list = new List<GemPackDef>(ProductCatalog.GemPacks.Count);
+            for (int i = 0; i < ProductCatalog.GemPacks.Count; i++)
             {
-                int gems = (int)r[0];
+                GemPackPrice p = ProductCatalog.GemPacks[i];
                 list.Add(new GemPackDef
                 {
-                    Id = "gempack_" + gems, Gems = gems, UsdList = (double)r[1], UsdPromo = (double)r[2], InrList = (int)r[3],
-                    FirstPurchaseDouble = gems <= FirstPurchaseMaxGems, Sku = ProductCatalog.Prefix + "gems.pack_" + gems, Badge = (string)r[4]
+                    Id = "gempack_" + p.Gems, Gems = p.Gems, UsdList = p.Usd, UsdPromo = p.PromoUsd, InrList = GemInr[i],
+                    FirstPurchaseDouble = p.Gems <= FirstPurchaseMaxGems, Sku = p.Id, Badge = GemBadges[i]
                 });
             }
             return list;

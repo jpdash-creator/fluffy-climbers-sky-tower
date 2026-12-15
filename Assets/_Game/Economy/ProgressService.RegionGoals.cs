@@ -243,15 +243,8 @@ namespace FluffyClimbers.Economy
         /// <summary>Claims every ready goal of one region in one step (atomic, one save). Result is NotReady when nothing was ready.</summary>
         public RewardClaimOutcome ClaimAllRegion(int region)
         {
-            var outcome = new RewardClaimOutcome { Result = RewardClaimResult.NotReady };
             RolloverRewards();
-            var ready = new List<RegionGoal>();
-            foreach (RegionGoal g in RegionGoals(region)) if (IsRegionGoalReady(g)) ready.Add(g);
-            if (ready.Count == 0) return outcome;
-            foreach (RegionGoal g in ready) PayReward(RewardTab.Main, g, outcome);
-            outcome.Result = RewardClaimResult.Ok;
-            FinishClaim(outcome);
-            return outcome;
+            return ClaimReady(RewardTab.Main, RegionGoals(region));
         }
 
         // ---- recording from endless runs ----

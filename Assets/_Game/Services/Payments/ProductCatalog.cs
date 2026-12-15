@@ -41,6 +41,16 @@ namespace FluffyClimbers.Monetization
         public string PromoId { get { return PromoPriceUsd > 0.0 ? Id + "_launch" : null; } }
     }
 
+    /// <summary>One gem pack of the store: permanent store id, gems, list and launch-promo USD price.</summary>
+    public sealed class GemPackPrice
+    {
+        public readonly string Id;
+        public readonly int Gems;
+        public readonly double Usd;
+        public readonly double PromoUsd;
+        public GemPackPrice(string id, int gems, double usd, double promoUsd) { Id = id; Gems = gems; Usd = usd; PromoUsd = promoUsd; }
+    }
+
     /// <summary>
     /// THE central list of every real-money product (docs/33-ids-ads-payments.md). Id format:
     /// com.jdlabs.fluffyclimbers.CATEGORY.NAME in lowercase letters, digits and underscores (valid for Google Play and App Store).
@@ -70,23 +80,35 @@ namespace FluffyClimbers.Monetization
         /// <summary>Planned (doc 22 point 7: $0.99 = 100 gems + 2,000 coins). Not live: do not create it in the store yet.</summary>
         public const string StarterPack = Prefix + "bundle.starter";
 
-        static ProductDef Gem(string id, int gems, double usd, double promo)
+        /// <summary>
+        /// THE ONE TABLE of the gem packs sold for money (store id, gems, list price and launch-promo price in USD, owner docs/22 4.1). The shop catalog (<c>ShopCatalog.BuiltInGemPacks</c>) and the
+        /// gem product rows below are both built from it, so a price is written once. The ids are permanent: the constants above are the ids, never computed.
+        /// </summary>
+        public static readonly IReadOnlyList<GemPackPrice> GemPacks = new GemPackPrice[]
         {
-            return new ProductDef(id, ProductKind.Consumable, gems.ToString("N0", CultureInfo.InvariantCulture) + " Gems", usd, promo, gems, 0, 0, true,
-                gems.ToString(CultureInfo.InvariantCulture) + " gems");
+            new GemPackPrice(Gems50, 50, 0.79, 0.49),
+            new GemPackPrice(Gems100, 100, 1.49, 0.79),
+            new GemPackPrice(Gems200, 200, 2.49, 1.29),
+            new GemPackPrice(Gems500, 500, 5.99, 2.99),
+            new GemPackPrice(Gems1000, 1000, 10.99, 5.49),
+            new GemPackPrice(Gems2000, 2000, 20.99, 10.49),
+            new GemPackPrice(Gems5000, 5000, 49.99, 24.99),
+            new GemPackPrice(Gems10000, 10000, 89.99, 44.99),
+            new GemPackPrice(Gems15000, 15000, 119.99, 59.99),
+        };
+
+        static ProductDef Gem(GemPackPrice p)
+        {
+            return new ProductDef(p.Id, ProductKind.Consumable, p.Gems.ToString("N0", CultureInfo.InvariantCulture) + " Gems", p.Usd, p.PromoUsd, p.Gems, 0, 0, true,
+                p.Gems.ToString(CultureInfo.InvariantCulture) + " gems");
         }
 
-        public static readonly IReadOnlyList<ProductDef> All = new ProductDef[]
+        static IReadOnlyList<ProductDef> BuildAll()
         {
-            Gem(Gems50, 50, 0.79, 0.49),
-            Gem(Gems100, 100, 1.49, 0.79),
-            Gem(Gems200, 200, 2.49, 1.29),
-            Gem(Gems500, 500, 5.99, 2.99),
-            Gem(Gems1000, 1000, 10.99, 5.49),
-            Gem(Gems2000, 2000, 20.99, 10.49),
-            Gem(Gems5000, 5000, 49.99, 24.99),
-            Gem(Gems10000, 10000, 89.99, 44.99),
-            Gem(Gems15000, 15000, 119.99, 59.99),
+            var list = new List<ProductDef>();
+            foreach (GemPackPrice p in GemPacks) list.Add(Gem(p));
+            list.AddRange(new ProductDef[]
+            {
             // subscription list prices of Final Change 1 (owner 2026-11-22; before 1.49 / 2.99 / 4.99 / 9.99). The ids are unchanged; the real prices are set in the Play Console.
             new ProductDef(SubWeekly, ProductKind.Subscription, "Weekly Starter", 1.99, 0.0, 100, 0, 7, true,
                 "100 gems now, then each day 15 gems + 600 coins for 7 days, a power-up on claim 4"),
@@ -100,7 +122,11 @@ namespace FluffyClimbers.Monetization
                 "No more ads: no interstitials, and every ad reward is given at once (one-time purchase)"),
             new ProductDef(StarterPack, ProductKind.Consumable, "Starter Pack", 0.99, 0.0, 100, 2000, 0, false,
                 "100 gems + 2,000 coins (planned, once per account)"),
-        };
+            });
+            return list;
+        }
+
+        public static readonly IReadOnlyList<ProductDef> All = BuildAll();
 
         public static ProductDef Get(string id)
         {

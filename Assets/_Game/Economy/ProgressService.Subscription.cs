@@ -135,7 +135,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Calendar day key of the player's LOCAL day at the given UTC moment, "yyyyMMdd".</summary>
         public string LocalDayKey(DateTime nowUtc)
         {
-            return LocalTime(nowUtc).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            return DayKeys.Key(LocalTime(nowUtc));
         }
 
         DateTime LocalTime(DateTime nowUtc)

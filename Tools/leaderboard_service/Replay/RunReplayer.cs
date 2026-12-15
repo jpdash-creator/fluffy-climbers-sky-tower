@@ -113,12 +113,7 @@ namespace FluffyClimbers.LeaderboardService
         /// </summary>
         public static SimConfig ConfigFor(int mode)
         {
-            SimConfig cfg = new SimConfig();
-            cfg.ScrollStepPercent = SimConfig.DifficultyStepPercent[mode];
-            cfg.GemSpotPermille = SimConfig.DifficultyGemPermille[mode];
-            cfg.ScrollStepCapPercent = SimConfig.TopSpeedUpPercent(mode);
-            cfg.RivalPacePercent = RivalRace.PaceForMode(mode);   // Rival Race levels: the ghost's pace of the setting (GameSession.ApplyDifficulty)
-            return cfg;
+            return RunSetup.ConfigFor(mode);   // the same function GameSession.ApplyDifficulty calls
         }
 
         public ReplayResult Replay(RunSubmission s, Limits lim)
@@ -258,10 +253,9 @@ namespace FluffyClimbers.LeaderboardService
         /// </summary>
         static PowerUp[] ApplyHeroIn(CharacterSpec hero, CharacterStats stats, int playRegion, SimConfig cfg, int seed)
         {
-            HeroRegionPenalty.StatsIn(hero, stats, playRegion).ApplyTo(cfg);
-            if (!HeroRegionPenalty.IsPenalised(hero, playRegion)) return hero.Powers;
+            RunSetup.ApplyHero(cfg, hero, stats, playRegion);   // the same functions GameSession.BuildRunCfg and RunSession.ApplyHeroPowers call
             int disabled;
-            return HeroRegionPenalty.FilterPowers(hero.Powers, hero.Rarity, seed, hero.Id, out disabled);
+            return RunSetup.PowersIn(hero, playRegion, seed, out disabled);
         }
 
         /// <summary>Mirror of RunSession.TakePowerUnits seen from the record: every power bit in the stream was an ACCEPTED activation; a free hero use (ready cooldown, power in the hero's list) is not a bought unit, everything else is.</summary>

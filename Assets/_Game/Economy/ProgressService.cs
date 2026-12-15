@@ -97,20 +97,31 @@ namespace FluffyClimbers.Economy
             Commit();
         }
 
-        public bool TrySpendCoins(int amount)
+        public bool TrySpendCoins(int amount) { return TrySpend(PowerUpCurrency.Coins, amount); }
+
+        public bool TrySpendGems(int amount) { return TrySpend(PowerUpCurrency.Gems, amount); }
+
+        // ---- the ONE price and spend step (audit ECO-6): every purchase asks CanAfford, then Debit, then saves once itself ----
+
+        /// <summary>True when the wallet of this currency (coins or gems) holds at least <paramref name="price"/>.</summary>
+        public bool CanAfford(PowerUpCurrency currency, int price)
         {
-            if (amount < 0) throw new ArgumentOutOfRangeException("amount");
-            if (Data.Coins < amount) return false;
-            Data.Coins -= amount;
-            Commit();
-            return true;
+            return (currency == PowerUpCurrency.Coins ? Data.Coins : Data.Gems) >= price;
         }
 
-        public bool TrySpendGems(int amount)
+        /// <summary>Takes <paramref name="price"/> out of the wallet of this currency WITHOUT saving: the caller checked <see cref="CanAfford"/> and commits once together with what was bought.</summary>
+        void Debit(PowerUpCurrency currency, int price)
+        {
+            if (currency == PowerUpCurrency.Coins) Data.Coins -= price;
+            else Data.Gems -= price;
+        }
+
+        /// <summary>Check, debit and save in one go. False (nothing changed) when the wallet is short.</summary>
+        bool TrySpend(PowerUpCurrency currency, int amount)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException("amount");
-            if (Data.Gems < amount) return false;
-            Data.Gems -= amount;
+            if (!CanAfford(currency, amount)) return false;
+            Debit(currency, amount);
             Commit();
             return true;
         }
@@ -153,8 +164,8 @@ namespace FluffyClimbers.Economy
             if (pack == null || pack.Coins <= 0) return ShopResult.Invalid;
             int price = CoinPackPrice(pack);
             if (price <= 0) return ShopResult.Invalid;
-            if (Data.Gems < price) return ShopResult.NotEnoughGems;
-            Data.Gems -= price;
+            if (!CanAfford(PowerUpCurrency.Gems, price)) return ShopResult.NotEnoughGems;
+            Debit(PowerUpCurrency.Gems, price);
             Data.Coins = SaturatingAdd(Data.Coins, pack.Coins);
             LedgerAddCoins(pack.Coins);   // a shop purchase: Reset progress keeps it
             Commit();
@@ -250,16 +261,8 @@ namespace FluffyClimbers.Economy
             int price = PowerUpCatalog.PriceFor(def, currency, quantity);
             if (price <= 0) return PowerUpBuyResult.Invalid;
             int have = PowerUpCount(id);
-            if (currency == PowerUpCurrency.Coins)
-            {
-                if (Data.Coins < price) return PowerUpBuyResult.NotEnoughCoins;
-                Data.Coins -= price;
-            }
-            else
-            {
-                if (Data.Gems < price) return PowerUpBuyResult.NotEnoughGems;
-                Data.Gems -= price;
-            }
+            if (!CanAfford(currency, price)) return currency == PowerUpCurrency.Coins ? PowerUpBuyResult.NotEnoughCoins : PowerUpBuyResult.NotEnoughGems;
+            Debit(currency, price);
             Data.Inventory.Powerups[id] = (int)Math.Min((long)have + quantity, int.MaxValue);   // saturating: no stock cap
             LedgerAddPowerUp(id, quantity);   // a shop purchase: Reset progress keeps it
             Commit();
@@ -343,8 +346,8 @@ namespace FluffyClimbers.Economy
             if (!IsRegionPlayable(region)) return SkipResult.NotPlayable;
             if (region.Index != HighestUnlockedRegionIndex() + 1) return SkipResult.NotNextRegion;
             int price = GemSkipPrice(region);
-            if (Data.Gems < price) return SkipResult.NotEnoughGems;
-            Data.Gems -= price;
+            if (!CanAfford(PowerUpCurrency.Gems, price)) return SkipResult.NotEnoughGems;
+            Debit(PowerUpCurrency.Gems, price);
             Data.UnlockedRegions.Add(region.Id);
             Commit();
             return SkipResult.Ok;
@@ -524,22 +527,12 @@ namespace FluffyClimbers.Economy
         {
             mode = TimeRecords.ClampMode(mode);
             int crown = CrownScore.FromScore(baseScore, mode);
-            if (p.Crowns == null || p.Crowns.Length < TimeRecords.ModeCount)
-            {
-                int[] c = new int[TimeRecords.ModeCount];
-                if (p.Crowns != null) Array.Copy(p.Crowns, c, p.Crowns.Length);
-                p.Crowns = c;
-            }
+            p.Crowns = PerSetting.Grow(p.Crowns, TimeRecords.ModeCount);
             if (crown > p.Crowns[mode])
             {
                 p.Crowns[mode] = crown;
                 // the run behind the crown, for the calculation pop-up
-                if (p.CrownRuns == null || p.CrownRuns.Length < TimeRecords.ModeCount)
-                {
-                    var r = new CrownRun[TimeRecords.ModeCount];
-                    if (p.CrownRuns != null) Array.Copy(p.CrownRuns, r, p.CrownRuns.Length);
-                    p.CrownRuns = r;
-                }
+                p.CrownRuns = PerSetting.Grow(p.CrownRuns, TimeRecords.ModeCount);
                 p.CrownRuns[mode] = new CrownRun { Floors = floors < 0 ? 0 : floors, BestCombo = bestCombo < 0 ? 0 : bestCombo, BaseScore = baseScore, Chains = CrownRun.CopyChains(chains) };
             }
         }
@@ -587,14 +580,7 @@ namespace FluffyClimbers.Economy
             EnsureEndlessFields();
             int mode = TimeRecords.ClampMode(run.Mode);
             bool changed = false;
-            CrownRun[] arr;
-            if (!Data.EndlessCrowns.TryGetValue(run.RegionId, out arr) || arr == null || arr.Length != TimeRecords.ModeCount)
-            {
-                var fresh = new CrownRun[TimeRecords.ModeCount];
-                if (arr != null) Array.Copy(arr, fresh, Math.Min(arr.Length, fresh.Length));
-                arr = fresh;
-                Data.EndlessCrowns[run.RegionId] = arr;
-            }
+            CrownRun[] arr = PerSetting.OfKey(Data.EndlessCrowns, run.RegionId);
             int before = arr[mode] != null && arr[mode].BaseScore > 0 ? CrownScore.FromScore(arr[mode].BaseScore, mode) : 0;
             if (CrownScore.FromScore(run.Score, mode) > before)
             {

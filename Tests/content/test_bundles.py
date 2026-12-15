@@ -27,7 +27,10 @@ def card_table_from_csharp():
     with open(os.path.join(ROOT, "Assets", "_Game", "Economy", "BundleCards.cs"), encoding="utf-8") as f:
         src = f.read()
     weights = [int(x) for x in re.search(r"Weights = \{([^}]*)\}", src).group(1).split(",")]
-    gems = [int(x) for x in re.search(r"TierGems = \{([^}]*)\}", src).group(1).split(",")]
+    with open(os.path.join(ROOT, "Assets", "_Game", "Economy", "HeroPurchase.cs"), encoding="utf-8") as f:
+        shop = f.read()
+    # BundleCards.TierGems is derived from the shop gem table (its first three tiers)
+    gems = [int(x) for x in re.search(r"GemPrices = \{([^}]*)\}", shop).group(1).split(",")][:3]
     return weights, gems
 
 

@@ -85,24 +85,8 @@ namespace FluffyClimbers.Economy
             else { if (w.TimeAttackTop == null) w.TimeAttackTop = new System.Collections.Generic.Dictionary<string, CrownRun[][]>(); if (w.TimeAttack == null) w.TimeAttack = new System.Collections.Generic.Dictionary<string, CrownRun[]>(); }
             var top = kind == WeekKind.Endless ? w.EndlessTop : w.TimeAttackTop;
             var best = kind == WeekKind.Endless ? w.Endless : w.TimeAttack;
-            CrownRun[][] perMode;
-            if (!top.TryGetValue(id, out perMode) || perMode == null || perMode.Length != TimeRecords.ModeCount)
-            {
-                var fresh = new CrownRun[TimeRecords.ModeCount][];
-                if (perMode != null) Array.Copy(perMode, fresh, Math.Min(perMode.Length, fresh.Length));
-                perMode = fresh;
-                top[id] = perMode;
-            }
-            perMode[mode] = runs.Count == 0 ? null : runs.ToArray();
-            CrownRun[] arr;
-            if (!best.TryGetValue(id, out arr) || arr == null || arr.Length != TimeRecords.ModeCount)
-            {
-                var fresh = new CrownRun[TimeRecords.ModeCount];
-                if (arr != null) Array.Copy(arr, fresh, Math.Min(arr.Length, fresh.Length));
-                arr = fresh;
-                best[id] = arr;
-            }
-            arr[mode] = runs.Count == 0 ? null : runs[0];
+            PerSetting.OfKey(top, id)[mode] = runs.Count == 0 ? null : runs.ToArray();
+            PerSetting.OfKey(best, id)[mode] = runs.Count == 0 ? null : runs[0];
         }
 
         static int SumCrowns(System.Collections.Generic.List<CrownRun> runs, int mode)
@@ -149,23 +133,13 @@ namespace FluffyClimbers.Economy
             if (kind != WeekKind.Level)
             {
                 System.Collections.Generic.List<CrownRun> runs = TopRunsOf(w, kind, id, mode);   // a store from before the top-3 rule is a list of one
-                if (runKey != 0)
-                    foreach (CrownRun have in runs) if (have.Key == runKey && have.BaseScore == baseScore) return changed;   // the same run is never listed twice
-                if (runs.Count >= WeekTopRuns && baseScore <= runs[runs.Count - 1].BaseScore) return changed;   // a fourth run that does not beat the lowest of the three
+                if (TopRunList.Check(runs, WeekTopRuns, baseScore, r => r.BaseScore, r => runKey != 0 && r.Key == runKey && r.BaseScore == baseScore) != TopRunVerdict.Add) return changed;   // the same run is never listed twice; a fourth run must beat the lowest of the three
                 runs.Add(new CrownRun { Floors = floors < 0 ? 0 : floors, BestCombo = bestCombo < 0 ? 0 : bestCombo, BaseScore = baseScore, Chains = CrownRun.CopyChains(chains), At = NextBreakdownStamp(w), Key = runKey });
                 StoreTopRuns(w, kind, id, mode, runs);   // sorts best first and drops the fourth
                 BreakdownRevision++;
                 return true;
             }
-            var map = w.Levels;
-            CrownRun[] arr;
-            if (!map.TryGetValue(id, out arr) || arr == null || arr.Length != TimeRecords.ModeCount)
-            {
-                var fresh = new CrownRun[TimeRecords.ModeCount];
-                if (arr != null) Array.Copy(arr, fresh, Math.Min(arr.Length, fresh.Length));
-                arr = fresh;
-                map[id] = arr;
-            }
+            CrownRun[] arr = PerSetting.OfKey(w.Levels, id);
             int before = arr[mode] != null && arr[mode].BaseScore > 0 ? CrownScore.FromScore(arr[mode].BaseScore, mode) : 0;
             if (CrownScore.FromScore(baseScore, mode) <= before) return changed;
             arr[mode] = new CrownRun { Floors = floors < 0 ? 0 : floors, BestCombo = bestCombo < 0 ? 0 : bestCombo, BaseScore = baseScore, Chains = CrownRun.CopyChains(chains), At = NextBreakdownStamp(w) };

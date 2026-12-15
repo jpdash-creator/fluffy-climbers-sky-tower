@@ -47,11 +47,8 @@ namespace FluffyClimbers.Monetization
         {
             if (loaded) return;
             loaded = true;
-            try
-            {
-                TextAsset t = Resources.Load<TextAsset>(ResourcePath);
-                if (t != null) data = JsonUtility.FromJson<Data>(t.text);
-            }
+            string text = ConfigFile.ReadText(ResourcePath, "Ads");
+            try { if (text != null) data = JsonUtility.FromJson<Data>(text); }
             catch (System.Exception e) { Debug.LogWarning("[Ads] ads_config.json unreadable: " + e.Message); }
             if (data == null) data = new Data();
             if (data.rewardedAdUnitIds == null) data.rewardedAdUnitIds = new Units();

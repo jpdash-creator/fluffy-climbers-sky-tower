@@ -394,7 +394,7 @@ namespace FluffyClimbers.Gameplay
             if (HeroAwayFromHome)
             {
                 int disabled;
-                powers = HeroRegionPenalty.FilterPowers(hero.Powers, hero.Rarity, PenaltySeed, hero.Id, out disabled);
+                powers = RunSetup.PowersIn(hero, Region.Index, PenaltySeed, out disabled);
                 if (disabled >= 0 && disabled < hero.Powers.Length) HeroDisabledPower = hero.Powers[disabled];
                 HeroPowersOffAway = powers.Length < hero.Powers.Length;
                 if (powers.Length == 0) return;

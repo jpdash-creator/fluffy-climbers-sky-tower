@@ -11,7 +11,7 @@ namespace FluffyClimbers.Economy
     {
         public const int MinLevelsWon = 5, MinPlaySeconds = 15 * 60, MaxAsks = 3, DaysBetweenAsks = 30;
 
-        public static int DayNumber(DateTime utc) { return (int)(utc.Date - new DateTime(1970, 1, 1)).TotalDays; }
+        public static int DayNumber(DateTime utc) { return DayKeys.Number(utc); }
 
         public static bool Due(int levelsWon, int playSeconds, int today, int firstDay, int asks, int lastAskDay)
         {
