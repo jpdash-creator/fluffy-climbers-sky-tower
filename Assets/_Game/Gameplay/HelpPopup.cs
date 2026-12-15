@@ -321,7 +321,7 @@ namespace FluffyClimbers.Gameplay
                 trt.anchorMin = trt.anchorMax = new Vector2(0f, 0.5f);
                 trt.pivot = new Vector2(0f, 0.5f);
                 // measured a hair narrower than the real box so it can never wrap into more lines than were allowed for, plus a slack of a third of a line for rounding
-                float th = UiText.WrappedHeight(t, textW - 8f) + Mathf.Ceil(t.fontSize * 0.3f);
+                float th = Mathf.Ceil(Measure(t, textW - 8f)) + Mathf.Ceil(t.fontSize * 0.3f);
                 float rowH = Mathf.Max(IconSize + 2f * RowPad, th + 2f * RowPad);
                 trt.sizeDelta = new Vector2(textW, th);
                 trt.anchoredPosition = new Vector2(textX, 0f);
@@ -345,6 +345,13 @@ namespace FluffyClimbers.Gameplay
                 if (!int.TryParse(row.name.Substring(RowName.Length), out r)) continue;
                 row.anchoredPosition = new Vector2(row.anchoredPosition.x, row.anchoredPosition.y - r * extraGap);
             }
+        }
+
+        /// <summary>The height the text needs at the given width, measured with its real font and size (the Help rows were tuned against this exact measure, so they keep it rather than <see cref="UiText.WrappedHeight(Text,float)"/>).</summary>
+        static float Measure(Text t, float width)
+        {
+            TextGenerationSettings s = t.GetGenerationSettings(new Vector2(width, 0f));
+            return t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, s) / Mathf.Max(0.01f, t.pixelsPerUnit);
         }
 
         static void AddIcon(RectTransform row, string spec)

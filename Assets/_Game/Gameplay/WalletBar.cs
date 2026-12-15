@@ -25,8 +25,8 @@ namespace FluffyClimbers.Gameplay
         public static RectTransform AddRow(Transform parent, string name, float top, float height)
         {
             RectTransform row = UiKit.Rect(parent, name);
+            row.pivot = new Vector2(0.5f, 1f);   // the pivot first: the offsets below are then measured from the top edge (setting it afterwards shifts the row by half its height)
             UiKit.Anchors(row, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(Left, -(top + height)), new Vector2(-Right, -top));
-            row.pivot = new Vector2(0.5f, 1f);
             var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             hl.spacing = 10f;
             hl.childControlWidth = hl.childControlHeight = true;
