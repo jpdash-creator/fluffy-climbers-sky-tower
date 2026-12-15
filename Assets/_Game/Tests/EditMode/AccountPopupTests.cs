@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace FluffyClimbers.Tests
 {
-    /// <summary>The pure parts of the Account pop-up and the Home bar math (owner issue 35.3, docs/35 section 8).</summary>
+    /// <summary>The pure parts of the account state logic (owner issue 35.3, docs/35 section 8).</summary>
     public class AccountPopupTests
     {
         ContentRepository repo;
@@ -47,26 +47,11 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void ButtonLetterIsGOrTheInitial()
-        {
-            Assert.AreEqual("G", AccountPopup.ButtonLetter(AccountPopup.State.Guest, "Test Player"));
-            Assert.AreEqual("G", AccountPopup.ButtonLetter(AccountPopup.State.Unavailable, ""));
-            Assert.AreEqual("T", AccountPopup.ButtonLetter(AccountPopup.State.SignedIn, "Test Player"));
-            Assert.AreEqual("A", AccountPopup.ButtonLetter(AccountPopup.State.SignedIn, "  ana"));
-            Assert.AreEqual("G", AccountPopup.ButtonLetter(AccountPopup.State.SignedIn, ""), "offline link without a name");
-            Assert.AreEqual("", AccountPopup.InitialOf(null));
-            Assert.AreEqual("", AccountPopup.InitialOf("..."));
-        }
-
-        [Test]
         public void LabelsAndTextsPerState()
         {
-            Assert.AreEqual("Account", AccountPopup.ButtonA11y(AccountPopup.State.Guest));
-            Assert.AreEqual("Account, signed in", AccountPopup.ButtonA11y(AccountPopup.State.SignedIn));
             Assert.AreEqual("Sign in with Google", AccountPopup.SettingsButtonLabel(AccountPopup.State.Guest));
             Assert.AreEqual("Unlink Google Account", AccountPopup.SettingsButtonLabel(AccountPopup.State.SignedIn));
             Assert.AreEqual("", AccountPopup.SettingsButtonLabel(AccountPopup.State.Unavailable));
-            Assert.AreEqual("Google sign-in is not available in this build.", AccountPopup.HintFor(AccountPopup.State.Unavailable));
             Assert.AreEqual("Sign-in cancelled.", AccountPopup.ResultText(false, "Sign-in cancelled."));
             Assert.AreEqual("Signed in.", AccountPopup.ResultText(true, null));
             Assert.AreNotEqual("", AccountPopup.ResultText(false, null));

@@ -28,7 +28,7 @@ namespace FluffyClimbers.Gameplay
         }
 
         // Cards: the top row (info + name + worth) is 48 dp or the name line, the right column holds two chip rows above the open buttons. At 130 percent the page scrolls.
-        const float CardBaseH = 470f, RowGap = 14f;
+        const float CardBaseH = 470f;
         const float BuyBottom = 14f, TextTop = 14f;
         const float ChipH = 72f, ChipGap = 8f, WorthW = 330f;
         static float TextK { get { return Mathf.Max(1f, UiKit.TextScale) - 1f; } }
@@ -180,15 +180,6 @@ namespace FluffyClimbers.Gameplay
         }
 
         // ---------------- build ----------------
-
-        /// <summary>Builds the two chest cards into the shop's content rect (scrolls when the screen is short or the text is large).</summary>
-        public void BuildPage(RectTransform content)
-        {
-            cardH = CardBaseH + TextK * 700f;
-            RectTransform list = ShopChrome.ScrollArea(content, 2f * cardH + RowGap);
-            BuildChestCard(list, ChestKind.Iron, 0f, false);
-            BuildChestCard(list, ChestKind.Golden, cardH + RowGap, false);
-        }
 
         /// <summary>
         /// The two chest cards as LAYOUT children of <paramref name="section"/> (the "Chests" section of the VIP page: a vertical layout group under the
