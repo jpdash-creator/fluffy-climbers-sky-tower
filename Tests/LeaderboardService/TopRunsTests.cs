@@ -7,6 +7,8 @@ using FluffyClimbers.Gameplay;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
+using Rig = FluffyClimbers.LeaderboardService.Tests.ServerRig;
+
 namespace FluffyClimbers.LeaderboardService.Tests
 {
     /// <summary>
@@ -17,22 +19,6 @@ namespace FluffyClimbers.LeaderboardService.Tests
     public class TopRunsTests
     {
         const string Meadow = "region_001_meadow_springs", Grove = "region_002_mushroom_grove";
-
-        sealed class Rig
-        {
-            public InMemoryStore Store = new InMemoryStore();
-            public DateTime Now = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);   // a Thursday, week 2026-11-09
-            public LeaderboardApi Api;
-            public Rig()
-            {
-                Store.LimitsValue.MinSubmitIntervalMs = 0;
-                Api = new LeaderboardApi(Store, Harness.Repo, () => Now, "test-salt");
-            }
-            public string Week { get { return WeekMath.WeekKey(Now); } }
-            public string TicketFor(string uid, RunSubmission s) { return Api.Tickets.Issue(uid, s.Kind, s.Kind == Kinds.Level ? s.LevelId : s.RegionId, s.Mode, s.Seed, 120); }
-            /// <summary>Submit with a fresh valid ticket.</summary>
-            public Task<ApiResult> Send(string uid, RunSubmission s) { s.Ticket = TicketFor(uid, s); return Api.SubmitRunAsync(uid, s); }
-        }
 
         static JObject Body(ApiResult r) { return JObject.FromObject(r.Body); }
 

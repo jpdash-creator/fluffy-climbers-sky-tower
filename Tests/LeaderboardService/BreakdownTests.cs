@@ -7,6 +7,8 @@ using FluffyClimbers.Gameplay;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
+using Rig = FluffyClimbers.LeaderboardService.Tests.ServerRig;
+
 namespace FluffyClimbers.LeaderboardService.Tests
 {
     /// <summary>
@@ -16,39 +18,6 @@ namespace FluffyClimbers.LeaderboardService.Tests
     public class BreakdownTests
     {
         static JObject Body(ApiResult r) { return JObject.FromObject(r.Body); }
-
-        sealed class Rig
-        {
-            public InMemoryStore Store = new InMemoryStore();
-            public DateTime Now = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);   // Thursday, week 2026-11-09
-            public LeaderboardApi Api;
-            public Rig()
-            {
-                Store.LimitsValue.MinSubmitIntervalMs = 0;
-                Api = new LeaderboardApi(Store, Harness.Repo, () => Now, "test-salt");
-            }
-            public string Week { get { return WeekMath.WeekKey(Now); } }
-            public long Unix(DateTime t) { return new DateTimeOffset(DateTime.SpecifyKind(t, DateTimeKind.Utc)).ToUnixTimeSeconds(); }
-
-            public async Task<ApiResult> Play(string uid, string level, int seed)
-            {
-                RunSession s = Harness.NewLevelSession(level, 2, seed);
-                Harness.Play(s, Harness.BotTrace(s, s.State));
-                RunSubmission sub = Harness.Upload(s, Kinds.Level, seed);
-                sub.Ticket = Api.Tickets.Issue(uid, sub.Kind, sub.LevelId, sub.Mode, sub.Seed, 120);
-                return await Api.SubmitRunAsync(uid, sub);
-            }
-
-            public static LeaderboardApi.BreakdownSlotIn Slot(string id, int floors, int score, long at, int[] chains = null, long crown = 0)
-            {
-                return new LeaderboardApi.BreakdownSlotIn { Id = id, Floors = floors, Score = score, At = at, Chains = chains, Crown = crown };
-            }
-
-            public Task<ApiResult> Sync(string uid, params LeaderboardApi.BreakdownSlotIn[] slots)
-            {
-                return Api.SyncBreakdownAsync(uid, new LeaderboardApi.BreakdownRequest { WeekKey = Week, Slots = slots.ToList() });
-            }
-        }
 
         static JToken Find(ApiResult r, string id) { return ((JArray)Body(r)["slots"]).FirstOrDefault(x => (string)x["id"] == id); }
 

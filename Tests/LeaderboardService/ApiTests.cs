@@ -6,32 +6,13 @@ using FluffyClimbers.Gameplay;
 using FluffyClimbers.Simulation;
 using Xunit;
 
+using Rig = FluffyClimbers.LeaderboardService.Tests.ServerRig;
+
 namespace FluffyClimbers.LeaderboardService.Tests
 {
     /// <summary>Slot rules, weekly totals, boards, prizes and claims, through the same API the HTTP layer calls (in-memory store, fake clock).</summary>
     public class ApiTests
     {
-        sealed class Rig
-        {
-            public InMemoryStore Store = new InMemoryStore();
-            public DateTime Now = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);   // a Thursday, week 2026-11-09
-            public LeaderboardApi Api;
-            public Rig()
-            {
-                Store.LimitsValue.MinSubmitIntervalMs = 0;
-                Api = new LeaderboardApi(Store, Harness.Repo, () => Now, "test-salt");
-            }
-            public string Week { get { return WeekMath.WeekKey(Now); } }
-
-            public static string Target(RunSubmission s) { return s.Kind == Kinds.Level ? s.LevelId : s.RegionId; }
-
-            /// <summary>The ticket /start-run would have issued for this upload (the test chose the seed itself).</summary>
-            public string TicketFor(string uid, RunSubmission s, int minutes = 120) { return Api.Tickets.Issue(uid, s.Kind, Target(s), s.Mode, s.Seed, minutes); }
-
-            /// <summary>Submit with a fresh valid ticket.</summary>
-            public Task<ApiResult> Send(string uid, RunSubmission s) { s.Ticket = TicketFor(uid, s); return Api.SubmitRunAsync(uid, s); }
-        }
-
         static dynamic Body(ApiResult r) { return Newtonsoft.Json.Linq.JObject.FromObject(r.Body); }
 
         static RunSubmission BotRun(string level, int mode, int seed, int fractionOfTrace = 0)
