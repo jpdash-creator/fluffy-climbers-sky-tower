@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
+using FluffyClimbers.Economy;
 using Google.Cloud.Firestore;
 using Newtonsoft.Json.Linq;
 
@@ -90,10 +91,10 @@ namespace FluffyClimbers.LeaderboardService
     public sealed class SaveBackupApi
     {
         /// <summary>Largest stored gzip: 900,000 bytes (a Firestore document is at most 1 MiB including its other fields).</summary>
-        public const int MaxGzBytes = 900000;
+        public const int MaxGzBytes = SaveBackupFormat.MaxGzBytes;
         /// <summary>Largest unpacked save (zip-bomb guard).</summary>
-        public const int MaxJsonBytes = 16 * 1024 * 1024;
-        public const int CurrentFormat = 1;
+        public const int MaxJsonBytes = SaveBackupFormat.MaxJsonBytes;
+        public const int CurrentFormat = SaveBackupFormat.Format;
         public const int RetentionDays = 730;
         /// <summary>Request body limit the route needs: 900,000 bytes as base64 plus the small fields.</summary>
         public const int MaxRequestBytes = 1300000;
@@ -130,28 +131,18 @@ namespace FluffyClimbers.LeaderboardService
 
         public static string HexSha256(byte[] bytes)
         {
-            using (var h = SHA256.Create()) return Convert.ToHexString(h.ComputeHash(bytes)).ToLowerInvariant();
+            return SaveBackupFormat.Sha256Hex(bytes);
         }
 
         /// <summary>The unpacked JSON text when the bytes are a gzip of a save envelope ({"format":..,"data":{..}}) within <see cref="MaxJsonBytes"/>; null otherwise.</summary>
         public static JObject TryReadEnvelope(byte[] gz)
         {
+            byte[] json = SaveBackupFormat.Gunzip(gz);   // the same unpacking and size guard as the game
+            if (json == null) return null;
             try
             {
-                using (var src = new MemoryStream(gz))
-                using (var z = new GZipStream(src, CompressionMode.Decompress))
-                using (var dst = new MemoryStream())
-                {
-                    var buf = new byte[16384];
-                    int n;
-                    while ((n = z.Read(buf, 0, buf.Length)) > 0)
-                    {
-                        if (dst.Length + n > MaxJsonBytes) return null;
-                        dst.Write(buf, 0, n);
-                    }
-                    JObject o = JObject.Parse(System.Text.Encoding.UTF8.GetString(dst.ToArray()));
-                    return o["data"] is JObject ? o : null;
-                }
+                JObject o = JObject.Parse(System.Text.Encoding.UTF8.GetString(json));
+                return o["data"] is JObject ? o : null;
             }
             catch (Exception) { return null; }
         }

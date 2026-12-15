@@ -52,15 +52,11 @@ namespace FluffyClimbers.Gameplay
         /// <summary>
         /// Copies the player's Gameplay setting into the simulation config: the scroll step in percent of the start speed (10/20/30/40/50; owner Final Change 1, 2026-11-22),
         /// its top value and the gem chance. The step interval (30 s) and the step count (8) are the SimConfig defaults (DefaultScrollStepSeconds, DefaultScrollStepMaxSteps).
-        /// The leaderboard service mirrors these lines (RunReplayer.ConfigFor; a test compares the source text).
+        /// The leaderboard service calls the same function (RunSetup.ConfigFor; a test checks this call).
         /// </summary>
         public static void ApplyDifficulty()
         {
-            int d = GameSettings.Difficulty;
-            Cfg.ScrollStepPercent = GameSettings.DifficultyStepPercent[d];
-            Cfg.GemSpotPermille = GameSettings.DifficultyGemPermille[d];
-            Cfg.RivalPacePercent = RivalRace.PaceForMode(d);   // Rival Race levels: the ghost's pace of the setting (65/75/85/90/95)
-            Cfg.ScrollStepCapPercent = SimConfig.TopSpeedUpPercent(d);   // the top speed-up of a setting is step x 8 (80/160/240/320/400 percent), no global percent cap
+            RunSetup.ApplyDifficulty(Cfg, GameSettings.Difficulty);   // shared with the server replay (Economy/RunSetup.cs)
         }
 
         /// <summary>The config a run uses: a copy of the shared <see cref="Cfg"/> with the chosen character's stats applied (docs/44).</summary>
@@ -77,8 +73,7 @@ namespace FluffyClimbers.Gameplay
             // docs/44 section 11 (one roll per copy, owner 2026-11-17): the stats of the CHOSEN copy of a tier hero (Common heroes and the default are fixed)
             CharacterStats stats = info == null ? null : (Progress != null ? Progress.StatsOf(info, CharacterCatalog.SelectedCopy) : info.Stats);
             stats = stats ?? CharacterStats.Default;
-            if (playRegion > 0) stats = HeroRegionPenalty.StatsIn(info, stats, playRegion);
-            stats.ApplyTo(run);
+            RunSetup.ApplyHero(run, info, stats, playRegion);
             return run;
         }
 

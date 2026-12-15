@@ -26,6 +26,7 @@
     <Compile Include="../../Assets/_Game/Economy/BundleCards.cs" />
     <Compile Include="../../Assets/_Game/Economy/WeightedDraw.cs" />
     <Compile Include="../../Assets/_Game/Economy/SplitMix64.cs" />
+    <Compile Include="../../Assets/_Game/Economy/PerSetting.cs" />
     <Compile Include="../../Assets/_Game/Economy/DayKeys.cs" />
     <Compile Include="../../Assets/_Game/Economy/BundleSchedule.cs" />
     <Compile Include="../../Assets/_Game/Economy/NotificationPlanner.cs" />

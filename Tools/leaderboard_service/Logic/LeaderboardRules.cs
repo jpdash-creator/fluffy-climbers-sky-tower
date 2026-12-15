@@ -1,25 +1,26 @@
 using System;
+using FluffyClimbers.Economy;
 
 namespace FluffyClimbers.LeaderboardService
 {
     /// <summary>The three weekly boards. All of them measure crowns.</summary>
     public static class Boards
     {
-        public const string Overall = "overall", Levels = "levels", Endless = "endless";
-        public static readonly string[] All = { Overall, Levels, Endless };
-        public static bool IsValid(string b) { return b == Overall || b == Levels || b == Endless; }
+        public const string Overall = LeaderboardContract.BoardOverall, Levels = LeaderboardContract.BoardLevels, Endless = LeaderboardContract.BoardEndless;
+        public static readonly string[] All = LeaderboardContract.BoardIds;
+        public static bool IsValid(string b) { return LeaderboardContract.IsBoard(b); }
     }
 
     /// <summary>Run kinds as the client sends them.</summary>
     public static class Kinds
     {
-        public const string Level = "level", Endless = "endless", TimeAttack = "timeattack";
+        public const string Level = LeaderboardContract.KindLevel, Endless = LeaderboardContract.KindEndless, TimeAttack = LeaderboardContract.KindTimeAttack;
     }
 
     /// <summary>All limits and switches, loaded from Firestore config/leaderboard (falling back to config.default.json, then to these values). Nothing here is hardcoded in the Firestore rules.</summary>
     public sealed class Limits
     {
-        public int[] SimVersions = { 12 };   // 12 = Quick Fixes 3 (2026-12-10): pagoda ridge, dragonfly dart, mirror leaf from 3 u; 11 = Quick Fixes 2 (2026-12-06): 2 u wind petal, thorn bush, sandcastle step, jelly wobble; dizzy spores, spore pop, pinwheel gust from 3 u; 10 = Quick Fixes 1 (2026-12-04): calmer narrow dart, mirror leaf and jelly; 9 = Final Bug 6 (2026-12-02): one special per row, standing wave / raft / kelp / flick, smaller fog and mist; 8 = Final Bug 5 (2026-12-01): new level table and platform behaviour; 7 = revives in every mode and after a lost goal (owner 2026-11-30, Revival); 6 = hero rules (new stat ranges, penalty 7/5/10/10) and level layouts of 2026-11-28: runs of 4 and 5 cannot be replayed on the new data; 5 = Region 3 funnel removed (2026-11-27, owner Final Bugs 2: the Undertow Pad is a plain platform); 4 = Final Changes 5 + 6 (2026-11-25): 19 new platforms, nine special level types, Moving platform fix, Rival Race; 3 = owner Final Change 2 (2026-11-23): hero bands, per-copy powers, region penalty (2 = Final Change 1: speed steps every 30 s, bonus 0/5/10/15/25); older clients are told to update
+        public int[] SimVersions = { LeaderboardContract.SimVersion };   // history of the numbers: LeaderboardContract.SimVersion. 12 = Quick Fixes 3 (2026-12-10): pagoda ridge, dragonfly dart, mirror leaf from 3 u; 11 = Quick Fixes 2 (2026-12-06): 2 u wind petal, thorn bush, sandcastle step, jelly wobble; dizzy spores, spore pop, pinwheel gust from 3 u; 10 = Quick Fixes 1 (2026-12-04): calmer narrow dart, mirror leaf and jelly; 9 = Final Bug 6 (2026-12-02): one special per row, standing wave / raft / kelp / flick, smaller fog and mist; 8 = Final Bug 5 (2026-12-01): new level table and platform behaviour; 7 = revives in every mode and after a lost goal (owner 2026-11-30, Revival); 6 = hero rules (new stat ranges, penalty 7/5/10/10) and level layouts of 2026-11-28: runs of 4 and 5 cannot be replayed on the new data; 5 = Region 3 funnel removed (2026-11-27, owner Final Bugs 2: the Undertow Pad is a plain platform); 4 = Final Changes 5 + 6 (2026-11-25): 19 new platforms, nine special level types, Moving platform fix, Rival Race; 3 = owner Final Change 2 (2026-11-23): hero bands, per-copy powers, region penalty (2 = Final Change 1: speed steps every 30 s, bonus 0/5/10/15/25); older clients are told to update
         public int MaxRegion = 5;
         public long OverallEntryLimit = 250000, LevelsEntryLimit = 100000, EndlessEntryLimit = 150000;
         public int TopThreeFactorPercent = 150;
@@ -59,16 +60,13 @@ namespace FluffyClimbers.LeaderboardService
         /// <summary>Monday 00:00 UTC of the week containing <paramref name="utcNow"/>, as a UTC instant.</summary>
         public static DateTime WeekStartUtc(DateTime utcNow)
         {
-            DateTime shifted = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc) + WeekOffset;
-            int back = ((int)shifted.DayOfWeek + 6) % 7;   // Monday = 0
-            DateTime mondayLocal = shifted.Date.AddDays(-back);
-            return DateTime.SpecifyKind(mondayLocal - WeekOffset, DateTimeKind.Utc);
+            long unix = WeekKeys.StartOfWeekUnix(WeekKeys.ToUnix(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc)));   // the one week rule, shared with the game
+            return DateTime.SpecifyKind(new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(unix), DateTimeKind.Utc);
         }
 
         public static string WeekKey(DateTime utcNow)
         {
-            DateTime start = WeekStartUtc(utcNow);
-            return (start + WeekOffset).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            return WeekKeys.KeyOf(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));
         }
 
         public static DateTime WeekEndUtc(DateTime utcNow) { return WeekStartUtc(utcNow).AddDays(7); }
@@ -88,10 +86,10 @@ namespace FluffyClimbers.LeaderboardService
     /// <summary>Slot ids. A slot is the unit whose best crown of the week counts: a campaign level in one Gameplay setting (625 slots), or a region in one setting for Endless / Time Attack (50 slots).</summary>
     public static class SlotIds
     {
-        public static string Level(string levelId, int mode) { return "c." + levelId + "." + mode; }
-        public static string Endless(string regionId, int mode) { return "e." + regionId + "." + mode; }
-        public static string TimeAttack(string regionId, int mode) { return "t." + regionId + "." + mode; }
-        public static string BoardOf(string kind) { return kind == Kinds.Level ? Boards.Levels : Boards.Endless; }
+        public static string Level(string levelId, int mode) { return LeaderboardContract.LevelSlot(levelId, mode); }
+        public static string Endless(string regionId, int mode) { return LeaderboardContract.EndlessSlot(regionId, mode); }
+        public static string TimeAttack(string regionId, int mode) { return LeaderboardContract.TimeAttackSlot(regionId, mode); }
+        public static string BoardOf(string kind) { return LeaderboardContract.BoardOfKind(kind); }
     }
 
     /// <summary>The prize of a finished week (owner decision 2026-11-12). Counts of items; the client turns them into inventory (a bundle with its hidden hero card, chests, power-ups, coins).</summary>
@@ -110,18 +108,8 @@ namespace FluffyClimbers.LeaderboardService
         /// <summary>Prize of a board and rank (1-based), ignoring eligibility. Ranks outside 1..10 get nothing.</summary>
         public static PrizeItems For(string board, int rank)
         {
-            if (rank < 1 || rank > 10) return new PrizeItems();
-            if (board == Boards.Overall)
-            {
-                if (rank == 1) return new PrizeItems { Bundles = 1, GoldChests = 1 };
-                if (rank == 2) return new PrizeItems { Bundles = 1, IronChests = 1 };
-                if (rank == 3) return new PrizeItems { GoldChests = 1 };
-                return new PrizeItems { IronChests = 1, PowerUps = 2 };
-            }
-            if (rank == 1) return new PrizeItems { GoldChests = 1, PowerUps = 3 };
-            if (rank == 2) return new PrizeItems { GoldChests = 1 };
-            if (rank == 3) return new PrizeItems { IronChests = 1, PowerUps = 2 };
-            return new PrizeItems { Coins = 3000, PowerUps = 1 };
+            LeaderboardContract.PrizeCounts p = LeaderboardContract.PrizeFor(board, rank);   // the one table, shared with the game
+            return new PrizeItems { Bundles = p.Bundles, GoldChests = p.GoldChests, IronChests = p.IronChests, PowerUps = p.PowerUps, Coins = p.Coins };
         }
 
         /// <summary>

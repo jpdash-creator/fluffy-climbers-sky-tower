@@ -381,10 +381,8 @@ namespace FluffyClimbers.LeaderboardService.Tests
             // drift guard: RunReplayer.ConfigFor mirrors GameSession.ApplyDifficulty and SimConfig.TopSpeedUpPercent (GameSession is in the Gameplay assembly, not linkable)
             string session = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Assets", "_Game", "Gameplay", "GameSession.cs"));
             string settings = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Assets", "_Game", "Gameplay", "GameSettings.cs"));
-            Assert.Contains("Cfg.ScrollStepPercent = GameSettings.DifficultyStepPercent[d];", session);
-            Assert.Contains("Cfg.GemSpotPermille = GameSettings.DifficultyGemPermille[d];", session);
-            Assert.Contains("Cfg.ScrollStepCapPercent = SimConfig.TopSpeedUpPercent(d);", session);
-            Assert.Contains("Cfg.RivalPacePercent = RivalRace.PaceForMode(d);", session);
+            // since the run-setup merge (audit ECO-8) the game and the server call the same Economy/RunSetup.ApplyDifficulty; the independent Harness.ClientCfg below still pins what it must set
+            Assert.Contains("RunSetup.ApplyDifficulty(Cfg, GameSettings.Difficulty);", session);
             Assert.Contains("DifficultyStepPercent = FluffyClimbers.Simulation.SimConfig.DifficultyStepPercent", settings);
             // owner Final Change 1 (2026-11-22): the step every 30 s, 8 steps, the tables 10/20/30/40/50 and 80/160/240/320/400; ApplyDifficulty sets nothing else
             // (the interval and the step count are the SimConfig defaults on both sides)
@@ -412,7 +410,9 @@ namespace FluffyClimbers.LeaderboardService.Tests
         {
             // owner Final Change 1 (2026-11-22): the speed steps and the crown bonus changed, so a client of the old rules must be told to update (HTTP 426)
             string client = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Assets", "_Game", "Leaderboard", "LeaderboardConfig.cs"));
-            Assert.Contains("public const int SimVersion = " + Harness.ClientSimVersion + ";", client);
+            Assert.Contains("public const int SimVersion = LeaderboardContract.SimVersion;", client);   // the client reads the shared contract (audit ECO-3)
+            Assert.Equal(Harness.ClientSimVersion, FluffyClimbers.Economy.LeaderboardContract.SimVersion);
+            Assert.Equal(new[] { Harness.ClientSimVersion }, new Limits().SimVersions);
             Assert.Equal(12, Harness.ClientSimVersion);
             Assert.True(new Limits().SimVersionAllowed(Harness.ClientSimVersion));
             Assert.False(new Limits().SimVersionAllowed(1));

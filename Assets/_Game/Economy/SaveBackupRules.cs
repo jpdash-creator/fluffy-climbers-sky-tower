@@ -31,12 +31,12 @@ namespace FluffyClimbers.Economy
     /// </summary>
     public static class SaveBackupRules
     {
-        /// <summary>Layout of the stored bytes: 1 = gzip of the UTF-8 SaveEnvelope JSON (the very bytes SaveSync.Serialize writes to Play Games).</summary>
-        public const int Format = 1;
+        /// <summary>Layout of the stored bytes (see <see cref="SaveBackupFormat"/>, shared with the service).</summary>
+        public const int Format = SaveBackupFormat.Format;
         /// <summary>The service refuses a larger gzip (a Firestore document is at most 1 MiB).</summary>
-        public const int MaxGzBytes = 900000;
+        public const int MaxGzBytes = SaveBackupFormat.MaxGzBytes;
         /// <summary>Largest save the client unpacks from the backup (zip-bomb guard, same as the service).</summary>
-        public const int MaxJsonBytes = 16 * 1024 * 1024;
+        public const int MaxJsonBytes = SaveBackupFormat.MaxJsonBytes;
         /// <summary>Seconds between two AUTOMATIC backup copies (the explicit button always writes; the service also limits to one per 5 s).</summary>
         public const double AutoIntervalSeconds = 300.0;
 
@@ -47,52 +47,15 @@ namespace FluffyClimbers.Economy
         // ---- pack / unpack ----
 
         /// <summary>gzip of the envelope bytes; null when empty.</summary>
-        public static byte[] Gzip(byte[] envelopeBytes)
-        {
-            if (envelopeBytes == null || envelopeBytes.Length == 0) return null;
-            using (var ms = new MemoryStream())
-            {
-                using (var z = new GZipStream(ms, CompressionMode.Compress, true)) z.Write(envelopeBytes, 0, envelopeBytes.Length);
-                return ms.ToArray();
-            }
-        }
+        public static byte[] Gzip(byte[] envelopeBytes) { return SaveBackupFormat.Gzip(envelopeBytes); }
 
         /// <summary>The unpacked envelope bytes, or null for empty, corrupt or too large data (never throws).</summary>
-        public static byte[] Gunzip(byte[] gz)
-        {
-            if (gz == null || gz.Length == 0) return null;
-            try
-            {
-                using (var src = new MemoryStream(gz))
-                using (var z = new GZipStream(src, CompressionMode.Decompress))
-                using (var dst = new MemoryStream())
-                {
-                    var buf = new byte[16384];
-                    int n;
-                    while ((n = z.Read(buf, 0, buf.Length)) > 0)
-                    {
-                        if (dst.Length + n > MaxJsonBytes) return null;
-                        dst.Write(buf, 0, n);
-                    }
-                    return dst.Length == 0 ? null : dst.ToArray();
-                }
-            }
-            catch (Exception) { return null; }
-        }
+        public static byte[] Gunzip(byte[] gz) { return SaveBackupFormat.Gunzip(gz); }
 
-        public static string Sha256Hex(byte[] bytes)
-        {
-            using (var h = SHA256.Create())
-            {
-                byte[] d = h.ComputeHash(bytes);
-                var sb = new StringBuilder(d.Length * 2);
-                for (int i = 0; i < d.Length; i++) sb.Append(d[i].ToString("x2"));
-                return sb.ToString();
-            }
-        }
+        public static string Sha256Hex(byte[] bytes) { return SaveBackupFormat.Sha256Hex(bytes); }
 
         /// <summary>True when the gzip fits the service limit.</summary>
-        public static bool FitsLimit(byte[] gz) { return gz != null && gz.Length > 0 && gz.Length <= MaxGzBytes; }
+        public static bool FitsLimit(byte[] gz) { return SaveBackupFormat.FitsLimit(gz); }
 
         // ---- classification ----
 

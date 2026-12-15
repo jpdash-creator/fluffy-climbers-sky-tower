@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Text;
+using FluffyClimbers.Economy;
 
 namespace FluffyClimbers.Leaderboard
 {
@@ -16,10 +17,7 @@ namespace FluffyClimbers.Leaderboard
         /// <summary>Monday 00:00 UTC of the week that contains <paramref name="utcNow"/>, as a UTC instant.</summary>
         public static DateTime WeekStartUtc(DateTime utcNow)
         {
-            DateTime shifted = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc) + WeekOffset;
-            int back = ((int)shifted.DayOfWeek + 6) % 7;   // Monday = 0
-            DateTime mondayLocal = shifted.Date.AddDays(-back);
-            return DateTime.SpecifyKind(mondayLocal - WeekOffset, DateTimeKind.Utc);
+            return FromUnix(WeekKeys.StartOfWeekUnix(WeekKeys.ToUnix(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc))));   // the one week rule, shared with the service
         }
 
         /// <summary>The next Monday 00:00 UTC (the moment the week ends and the boards reset), as a UTC instant.</summary>
@@ -28,7 +26,7 @@ namespace FluffyClimbers.Leaderboard
         /// <summary>Week key = ISO date of that Monday in UTC ("2026-11-09").</summary>
         public static string WeekKey(DateTime utcNow)
         {
-            return (WeekStartUtc(utcNow) + WeekOffset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            return WeekKeys.KeyOf(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));   // the one week rule, shared with the service and the save logic
         }
 
         /// <summary>Time left until the week ends (never negative).</summary>

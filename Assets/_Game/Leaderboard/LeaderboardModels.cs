@@ -11,8 +11,8 @@ namespace FluffyClimbers.Leaderboard
     /// <summary>The three weekly boards (ids as the service names them).</summary>
     public static class LbBoards
     {
-        public const string Overall = "overall", Levels = "levels", Endless = "endless";
-        public static readonly string[] All = { Overall, Levels, Endless };
+        public const string Overall = LeaderboardContract.BoardOverall, Levels = LeaderboardContract.BoardLevels, Endless = LeaderboardContract.BoardEndless;
+        public static readonly string[] All = LeaderboardContract.BoardIds;
         public static readonly string[] Titles = { "Overall", "Regions", "Endless" };
 
         public static int IndexOf(string board)
@@ -50,22 +50,12 @@ namespace FluffyClimbers.Leaderboard
     /// <summary>The prize table of the owner decision (display copy of the service rules; the service decides what is really paid).</summary>
     public static class LbPrizeTable
     {
-        public const int PaidRanks = 10;
+        public const int PaidRanks = LeaderboardContract.PaidRanks;
 
         public static PrizeItemsDto For(string board, int rank)
         {
-            if (rank < 1 || rank > PaidRanks) return new PrizeItemsDto();
-            if (board == LbBoards.Overall)
-            {
-                if (rank == 1) return new PrizeItemsDto { Bundles = 1, GoldChests = 1 };
-                if (rank == 2) return new PrizeItemsDto { Bundles = 1, IronChests = 1 };
-                if (rank == 3) return new PrizeItemsDto { GoldChests = 1 };
-                return new PrizeItemsDto { IronChests = 1, PowerUps = 2 };
-            }
-            if (rank == 1) return new PrizeItemsDto { GoldChests = 1, PowerUps = 3 };
-            if (rank == 2) return new PrizeItemsDto { GoldChests = 1 };
-            if (rank == 3) return new PrizeItemsDto { IronChests = 1, PowerUps = 2 };
-            return new PrizeItemsDto { Coins = 3000, PowerUps = 1 };
+            LeaderboardContract.PrizeCounts p = LeaderboardContract.PrizeFor(board, rank);   // the one table, shared with the service
+            return new PrizeItemsDto { Bundles = p.Bundles, GoldChests = p.GoldChests, IronChests = p.IronChests, PowerUps = p.PowerUps, Coins = p.Coins };
         }
 
         /// <summary>The prize table rows of a board: ranks 1, 2, 3 and the shared "4 to 10" row (label, prize text).</summary>
