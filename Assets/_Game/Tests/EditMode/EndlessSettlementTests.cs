@@ -35,7 +35,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ThePreviewShowsWhatTheSettlementPaysAndChangesNothing()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             string region = repo.GetRegionByIndex(1).Id;
             int coins = progress.Coins;
             RecordResult rec;
@@ -55,7 +55,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ARevivedRunSettlesItsTimePaceAndPerMinuteRecords()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             string region = repo.GetRegionByIndex(1).Id;
             RunRecord endless = Run(120);
             endless.Revived = true;
@@ -79,7 +79,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void AGameOverTheAppWasClosedOnIsSettledOnceAtTheNextStart()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             string region = repo.GetRegionByIndex(1).Id;
             EndlessSettlement.Stash(new PendingEndlessRun { Record = Run(80), DayKey = "20261130" });
             Assert.IsTrue(EndlessSettlement.Recover(progress));
@@ -92,7 +92,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ADamagedStashNeverBlocksTheStart()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             PlayerPrefs.SetString(EndlessSettlement.PrefKey, "{not json");
             Assert.DoesNotThrow(() => EndlessSettlement.Recover(progress));
             Assert.IsFalse(PlayerPrefs.HasKey(EndlessSettlement.PrefKey));

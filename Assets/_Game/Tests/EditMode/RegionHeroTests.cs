@@ -187,7 +187,7 @@ namespace FluffyClimbers.Tests
         [TestCaseSource(nameof(GatedRows))]
         public void GoalsGiveOnlyTheRegionsCommonHeroAndDrawsOnlyGiveActiveHeroes(RegionHeroRow r)
         {
-            var svc = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+            var svc = TestSave.Service();
             foreach (string id in r.Inactive) Assert.IsFalse(svc.OwnsCharacter(id), id);
             // owner Final Bugs 3 (2026-11-28): the region's goals pay cards of its Common hero only; claiming all of them
             // (Admin switch: every goal reads as complete) adds those copies and no other hero, active or inactive.
@@ -294,7 +294,7 @@ namespace FluffyClimbers.Tests
         public void ANewSaveOwnsMomoOnlyAndASaveNamingAnInactiveHeroDropsItWithoutCrashing()
         {
             RegionHeroRow r = Region1;
-            var svc = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+            var svc = TestSave.Service();
             Assert.IsTrue(svc.OwnsCharacter("momo"));
             foreach (string id in r.AllIds.Where(i => i != "momo")) Assert.IsFalse(svc.OwnsCharacter(id), id + " is not free");
             foreach (string id in r.Inactive)
@@ -316,7 +316,7 @@ namespace FluffyClimbers.Tests
             old.Copies["bumble_u"] = 3; old.Copies["ryu"] = 2; old.Copies["momo"] = 1;
             old.HeroesRevealed.Add("pip");
             store.Save(old);
-            var svc = new ProgressService(ContentRepository.LoadFromResources(), store, 5);   // must not throw
+            var svc = TestSave.Service(store);   // must not throw
             CollectionAssert.DoesNotContain(svc.Data.Characters, "bumble");
             CollectionAssert.DoesNotContain(svc.Data.Copies.Keys, "bumble_u");
             CollectionAssert.DoesNotContain(svc.Data.Copies.Keys, "ryu");
@@ -388,7 +388,7 @@ namespace FluffyClimbers.Tests
             try
             {
                 ProgressService.TestAllCharacters = true;
-                var svc = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+                var svc = TestSave.Service();
                 foreach (CharacterSpec c in CharacterDefs.All) Assert.AreEqual(c.Rarity == CharacterRarity.Common, svc.OwnsCharacter(c.Id), c.Id);
             }
             finally { ProgressService.TestAllCharacters = old; }

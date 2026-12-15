@@ -28,9 +28,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService()
         {
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
-            svc.Clock = () => Monday;
-            return svc;
+            return TestSave.Service(repo, clock: () => Monday);
         }
 
         void Finish(ProgressService svc, RewardTab tab, int region)

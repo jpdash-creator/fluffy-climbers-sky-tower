@@ -45,8 +45,6 @@ namespace FluffyClimbers.Tests
             GameSettings.ApplyFlags();
         }
 
-        ProgressService NewService() { return new ProgressService(repo, new MemorySaveStore(), 5); }
-
         // ---- admin gating ----
 
         [Test]
@@ -205,7 +203,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ResetWipesProgressButKeepsThePurchaseList()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.AddCoins(500);
             svc.AddGems(80);
             svc.AddCopies("forestgirl", 1);
@@ -223,9 +221,9 @@ namespace FluffyClimbers.Tests
         public void PurchasesSurviveSaveAndLoad()
         {
             var store = new MemorySaveStore();
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.RecordPurchase(ProductCatalog.Gems100, PurchaseRecord.KindConsumable, "tx-9", Now);
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             Assert.AreEqual(1, again.Purchases.Count);
             Assert.AreEqual("tx-9", again.Purchases[0].TransactionId);
         }
@@ -233,7 +231,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void SameTransactionIsRecordedOnce()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.IsTrue(svc.RecordPurchase(ProductCatalog.Gems100, PurchaseRecord.KindConsumable, "tx-1", Now));
             Assert.IsFalse(svc.RecordPurchase(ProductCatalog.Gems100, PurchaseRecord.KindConsumable, "tx-1", Now));
             Assert.IsTrue(svc.RecordPurchase(ProductCatalog.Gems100, PurchaseRecord.KindConsumable, "tx-2", Now));
@@ -245,7 +243,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RestoreRegrantsTheSubscriptionAfterAReset()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.RecordPurchase(ProductCatalog.SubWeekly, PurchaseRecord.KindSubscription, "tx-1", Now, 7);
             svc.CreditSubscription("weekly", Now);
             svc.ResetAll(Now.AddDays(30));   // long after the paid week: nothing is rebuilt by the reset itself
@@ -261,12 +259,12 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RestoreStacksPurchasesAndSkipsExpiredOnes()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.RecordPurchase(ProductCatalog.SubWeekly, PurchaseRecord.KindSubscription, "a", Now, 7);
             svc.RecordPurchase(ProductCatalog.SubWeekly, PurchaseRecord.KindSubscription, "b", Now.AddDays(1), 7);   // bought while the first still ran: stacks
             Assert.AreEqual(1, svc.RestoreFromRecords(Now.AddDays(2)));
             Assert.AreEqual(12, svc.DaysLeft(Now.AddDays(2)), "14 paid days, 2 passed");
-            var old = NewService();
+            var old = TestSave.Service(repo);
             old.RecordPurchase(ProductCatalog.SubWeekly, PurchaseRecord.KindSubscription, "c", Now.AddDays(-30), 7);
             Assert.AreEqual(0, old.RestoreFromRecords(Now), "an ended subscription is nothing to restore");
         }
@@ -274,7 +272,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RestoreNeverRegrantsGemPacksAndWorksWithNoRecords()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(0, svc.RestoreFromRecords(Now), "nothing recorded");
             svc.RecordPurchase(ProductCatalog.Gems500, PurchaseRecord.KindConsumable, "g1", Now);
             Assert.AreEqual(0, svc.RestoreFromRecords(Now));
@@ -290,7 +288,7 @@ namespace FluffyClimbers.Tests
             pay.Restore((success, msg) => ok = success);
             Assert.IsTrue(ok);
 
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             PurchaseResult res = null;
             pay.Purchase(ProductCatalog.SubMonthly, r => res = r);
             Assert.IsTrue(res.Success);
@@ -304,7 +302,7 @@ namespace FluffyClimbers.Tests
         public void TestPurchasesAreRecordedWithCatalogProductIds()
         {
             Assert.AreEqual(ProductCatalog.Prefix, ProgressService.ProductIdPrefix);
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             GemPackDef pack = ShopCatalog.FromRepository(repo).GemPacks[0];
             Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(pack));
             Assert.AreEqual(1, svc.Purchases.Count);
@@ -322,7 +320,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void HeroTestAddsCopies()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             int before = svc.Copies("forestgirl");
             Assert.AreEqual(before + 2, svc.AddCopies("forestgirl", 2));
         }
@@ -330,7 +328,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void AdminUnlockAndClearAllLevels()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.Greater(svc.AdminUnlockAllRegions(), 0);
             Assert.AreEqual(0, svc.AdminUnlockAllRegions(), "second call finds nothing to unlock");
             Assert.AreEqual(125, svc.AdminCompleteAllLevels(), "5 playable regions x 25 levels");
@@ -351,7 +349,7 @@ namespace FluffyClimbers.Tests
         {
             AdminInstall();
             GameSettings.SystemTest = true;
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             int gems = svc.Gems, coins = svc.Coins, stars = svc.TotalStars();
             Assert.IsFalse(svc.HasClaimable(RewardTab.Main), "fresh save: nothing ready");
             Assert.IsTrue(svc.AdminSetMainRewardsReady(true));
@@ -381,9 +379,9 @@ namespace FluffyClimbers.Tests
             AdminInstall();
             GameSettings.SystemTest = true;
             var store = new MemorySaveStore();
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.AdminSetMainRewardsReady(true);
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             Assert.IsTrue(again.AdminMainRewardsReady, "persisted in the save");
             Assert.IsTrue(again.HasClaimable(RewardTab.Main));
             Assert.IsFalse(again.AdminSetMainRewardsReady(false));
@@ -396,7 +394,7 @@ namespace FluffyClimbers.Tests
         {
             AdminInstall();
             GameSettings.SystemTest = true;
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.AdminSetMainRewardsReady(true);
             GameSettings.SystemTest = false;   // PROD READY: ApplyFlags withdraws the permission
             Assert.IsFalse(svc.AdminMainRewardsReady, "ignored and cleared without System Test");

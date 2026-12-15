@@ -28,7 +28,7 @@ namespace FluffyClimbers.Tests
         {
             repo = ContentRepository.LoadFromResources();
             store = new MemorySaveStore();
-            progress = new ProgressService(repo, store, 5);
+            progress = TestSave.Service(repo, store);
             now = T0;
             progress.WeekClock = () => now;
             net = new FakeLbTransport();
@@ -95,7 +95,7 @@ namespace FluffyClimbers.Tests
         public void TheStampSurvivesTheSaveAndAnOldSaveWithoutItLoads()
         {
             progress.ApplyRun("lvl_001_01", Run(100, 2));
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             again.WeekClock = () => now;
             Assert.AreEqual(Unix(T0), again.LocalBreakdown()[0].At);
             var old = Newtonsoft.Json.JsonConvert.DeserializeObject<CrownRun>("{\"f\":10,\"c\":2,\"s\":50}");
@@ -121,7 +121,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(101, after.Score);
             Assert.AreEqual(mine + 100, after.At);
             CollectionAssert.AreEqual(chains, after.Chains);
-            Assert.AreEqual(Unix(T0) + 100, new ProgressService(repo, store, 5) { WeekClock = () => now }.LocalBreakdown()[0].At, "saved");
+            Assert.AreEqual(Unix(T0) + 100, TestSave.Service(repo, store, weekClock: () => now).LocalBreakdown()[0].At, "saved");
 
             // the very same version again changes nothing
             Assert.IsFalse(progress.MergeCloudBreakdown("2026-11-09", new[] { Cloud("c.lvl_001_01.2", 101, 40, mine + 100, chains) }));
@@ -413,7 +413,7 @@ namespace FluffyClimbers.Tests
 
             // the very same version again changes nothing; it is in the save
             Assert.IsFalse(progress.MergeCloudBreakdown("2026-11-09", new[] { Local(id) }));
-            Assert.AreEqual(3, new ProgressService(repo, store, 5) { WeekClock = () => now }.EndlessWeekRuns("region_001_meadow_springs", 3).Count, "saved");
+            Assert.AreEqual(3, TestSave.Service(repo, store, weekClock: () => now).EndlessWeekRuns("region_001_meadow_springs", 3).Count, "saved");
 
             // a cloud slot from before the rule (no parts) reads as one run
             Assert.IsTrue(progress.MergeCloudBreakdown("2026-11-09", new[] { Cloud("t.region_001_meadow_springs.1", 450, 40, mine + 40) }));

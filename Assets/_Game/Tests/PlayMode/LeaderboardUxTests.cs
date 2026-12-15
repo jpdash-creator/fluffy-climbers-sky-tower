@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
+using static FluffyClimbers.Tests.UxHarness;
 
 namespace FluffyClimbers.Tests
 {
@@ -658,7 +659,7 @@ namespace FluffyClimbers.Tests
             var holder = new RenderTexture[1];
             try
             {
-                foreach (Aspect a in Aspects)
+                foreach (UxAspect a in Aspects)
                 {
                     yield return ApplyAspect(a, holder);
                     foreach (int board in new[] { 0, 1, 2 })
@@ -703,7 +704,7 @@ namespace FluffyClimbers.Tests
                 Assert.GreaterOrEqual(LeaderboardScreen.AvatarSize, 80f, "the avatar is at least 80 reference px");
                 Assert.GreaterOrEqual(LeaderboardScreen.RowH, LeaderboardScreen.MedalH + 2f * LeaderboardScreen.RowVPad - 0.01f, "the row holds the medal with its padding");
                 Assert.GreaterOrEqual(LeaderboardScreen.RowH, UiKit.MinTouchRef - 0.01f, "the own row is a touch target");
-                foreach (Aspect a in Aspects)
+                foreach (UxAspect a in Aspects)
                 {
                     yield return ApplyAspect(a, holder);
                     foreach (int ownRank in new[] { 5, 348 })   // an own row inside the list, and the pinned card

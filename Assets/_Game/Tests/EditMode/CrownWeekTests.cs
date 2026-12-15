@@ -25,9 +25,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService(ISaveStore store = null)
         {
-            var svc = new ProgressService(repo, store ?? new MemorySaveStore(), 5);
-            svc.WeekClock = () => now;
-            return svc;
+            return TestSave.Service(repo, store, weekClock: () => now);
         }
 
         static RunOutcome Run(int score, int mode, int floors = 10, int combo = 2) { return new RunOutcome { Completed = true, StarMask = 1, Score = score, Mode = mode, Floors = floors, BestCombo = combo }; }

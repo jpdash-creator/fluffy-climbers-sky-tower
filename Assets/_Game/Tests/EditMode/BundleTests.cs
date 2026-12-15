@@ -33,7 +33,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService(BundleCatalog bundles = null)
         {
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.Bundles = bundles ?? catalog;
             svc.BundleClock = () => now;
             svc.BundleOfferEnabled = true;

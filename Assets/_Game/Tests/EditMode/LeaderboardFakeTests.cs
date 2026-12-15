@@ -71,7 +71,7 @@ namespace FluffyClimbers.Tests
             LeaderboardHub.ResetForTests();
             try
             {
-                var svc = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+                var svc = TestSave.Service();
                 LeaderboardHub.Setup(svc, LeaderboardConfig.Off, null, null);   // the feature is OFF, no transport at all
                 Assert.IsFalse(LeaderboardHub.FakeActive);
                 Assert.IsNull(LeaderboardHub.CachedBoard(LbBoards.Overall));
@@ -94,9 +94,7 @@ namespace FluffyClimbers.Tests
 
         static ProgressService NewService(Func<DateTime> clock)
         {
-            var svc = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
-            svc.WeekClock = clock;
-            return svc;
+            return TestSave.Service(weekClock: clock);
         }
 
         [Test]
@@ -129,7 +127,7 @@ namespace FluffyClimbers.Tests
         {
             DateTime now = new DateTime(2026, 11, 11, 12, 0, 0, DateTimeKind.Utc);
             ContentRepository repo = ContentRepository.LoadFromResources();
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             svc.WeekClock = () => now;
             string r1 = repo.GetRegionByIndex(1).Id;
             RecordResult rr;

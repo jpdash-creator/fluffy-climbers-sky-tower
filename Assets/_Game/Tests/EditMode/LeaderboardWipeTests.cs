@@ -18,7 +18,7 @@ namespace FluffyClimbers.Tests
         [SetUp]
         public void SetUp()
         {
-            progress = new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+            progress = TestSave.Service();
             net = new FakeLbTransport();
             auth = new StubLeaderboardAuth();
             now = T0;

@@ -95,7 +95,7 @@ namespace FluffyClimbers.Tests
             Assert.IsFalse(s.BuildOutcome().Completed);
             Assert.AreEqual("Wall touched!", s.FailTitle);
             Assert.AreEqual("This level fails on any wall touch.", s.FailReason);
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             progress.AddGems(100);
             Assert.IsTrue(s.TryRevive(progress));
             Assert.IsFalse(s.Over);
@@ -148,7 +148,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void OneLifeLevelOffersNoReviveForGemsOrAds()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             progress.AddGems(100);
             var s = new RunSession(repo, new SimConfig(), "lvl_001_09");
             Assert.IsTrue(s.Spec.OneLife);
@@ -247,7 +247,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void KeepMovingLevelEndsTheRunAfterThreeSecondsOnOnePlatformAndCanBeRevived()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             progress.AddGems(100);
             var s = new RunSession(repo, new SimConfig(), "lvl_001_16");
             Assert.IsTrue(s.Sim.KeepMoving);
@@ -304,7 +304,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ReviveCostsFiveThenTenGemsAndNeedsThem()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             var s = new RunSession(repo, new SimConfig(), "lvl_001_01");
             s.State.Grounded = false;
             s.State.Y = Fx.FromInt(-200);

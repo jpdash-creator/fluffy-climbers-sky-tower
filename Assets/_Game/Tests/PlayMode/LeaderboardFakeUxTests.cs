@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
+using static FluffyClimbers.Tests.UxHarness;
 
 namespace FluffyClimbers.Tests
 {
@@ -32,7 +33,7 @@ namespace FluffyClimbers.Tests
                 progress.Data.WeekCrowns = new WeekCrownData { WeekKey = progress.CurrentWeekKey };
                 progress.Data.WeekCrowns.Levels["lvl_001_01"] = new[] { null, new CrownRun { Floors = 40, BestCombo = 5, BaseScore = 30000 }, null, null, null };
                 LeaderboardHub.InstallFakeBoards(1000);
-                foreach (Aspect a in Aspects)
+                foreach (UxAspect a in Aspects)
                 {
                     yield return ApplyAspect(a, holder);
                     for (int tab = 0; tab < 3; tab++)

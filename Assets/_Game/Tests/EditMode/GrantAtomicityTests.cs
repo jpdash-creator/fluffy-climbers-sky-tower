@@ -21,7 +21,7 @@ namespace FluffyClimbers.Tests
         public void OpeningTenChestsSavesOnceSoPaymentAndHeroesLandTogether()
         {
             var store = new CountingStore();
-            var svc = new ProgressService(ContentRepository.LoadFromResources(), store, 5);
+            var svc = TestSave.Service(store);
             svc.Data.Bundles = new BundleSaveData { Seed = 4711 };
             svc.AddGems(10000);
             int before = store.Saves;
@@ -41,7 +41,7 @@ namespace FluffyClimbers.Tests
         public void ApplyGrantSavesOnceAndAddsEverything()
         {
             var store = new CountingStore();
-            var svc = new ProgressService(ContentRepository.LoadFromResources(), store, 5);
+            var svc = TestSave.Service(store);
             int gems = svc.Gems, coins = svc.Coins;
             string hero = CharacterDefs.All[0].Id;
             int copies = svc.Copies(hero);
@@ -81,7 +81,7 @@ namespace FluffyClimbers.Tests
             foreach (GemPackDef p in ShopCatalog.FromRepository(repo).GemPacks) if (p.Sku == ProductCatalog.Gems100) pack = p;
             Assert.IsNotNull(pack);
             pack.Gems = 120;   // content differs from the hardcoded 100 of ProductCatalog
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             int before = svc.Gems;
             Assert.AreEqual(StorePurchaseOutcome.Granted, svc.ApplyStorePurchase(ProductCatalog.Gems100, "GPA.B6", new DateTime(2026, 12, 15, 12, 0, 0, DateTimeKind.Utc)));
             Assert.Greater(svc.Gems, before);

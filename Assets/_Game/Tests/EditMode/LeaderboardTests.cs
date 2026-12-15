@@ -51,7 +51,7 @@ namespace FluffyClimbers.Tests
         {
             repo = ContentRepository.LoadFromResources();
             store = new MemorySaveStore();
-            progress = new ProgressService(repo, store, 5);
+            progress = TestSave.Service(repo, store);
             net = new FakeLbTransport();
             auth = new StubLeaderboardAuth();
             now = T0;
@@ -171,7 +171,7 @@ namespace FluffyClimbers.Tests
             progress.GrantLeaderboardConsent(1762945200);
             Assert.IsTrue(progress.HasLeaderboardConsent);
             Assert.IsFalse(progress.ShouldAskLeaderboardConsent("20261201"));
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             Assert.IsTrue(again.HasLeaderboardConsent, "the flag is in the save: leaderboardConsent { v, at }");
             Assert.AreEqual(LeaderboardConsent.CurrentVersion, again.Data.LeaderboardConsent.V);
             Assert.AreEqual(1762945200L, again.Data.LeaderboardConsent.At);
@@ -252,7 +252,7 @@ namespace FluffyClimbers.Tests
             LeaderboardHub.Submit(Run("lvl_001_01", 100));
             Assert.AreEqual(1, net.Calls.Count);
             Assert.AreEqual(1, progress.LeaderboardQueue.Count, "kept for later");
-            Assert.AreEqual(1, new ProgressService(repo, store, 5).LeaderboardQueue.Count, "the queue is persisted in the save");
+            Assert.AreEqual(1, TestSave.Service(repo, store).LeaderboardQueue.Count, "the queue is persisted in the save");
 
             LeaderboardHub.Pump();
             Assert.AreEqual(1, net.Calls.Count, "inside the 30 s backoff nothing is sent");
@@ -395,7 +395,7 @@ namespace FluffyClimbers.Tests
             // still bounded: the oldest runs go first, whatever their slot
             for (int i = 0; i < 10; i++) Assert.IsTrue(progress.EnqueueLeaderboardRun(RegionRun("endless", "region_003_x" + i, 50 + i)));
             Assert.AreEqual(ProgressService.LeaderboardMaxQueue, progress.LeaderboardQueue.Count);
-            Assert.AreEqual(ProgressService.LeaderboardMaxQueue, new ProgressService(repo, store, 5).LeaderboardQueue.Count, "persisted");
+            Assert.AreEqual(ProgressService.LeaderboardMaxQueue, TestSave.Service(repo, store).LeaderboardQueue.Count, "persisted");
         }
 
         [Test]
@@ -523,7 +523,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(1, first.Reward.PowerUpIds.Count);
             Assert.AreEqual(coins + 3000, progress.Coins, "the coins are in the wallet");
             Assert.IsTrue(progress.LeaderboardPrizeGranted("2026-11-02_overall_stub-uid"));
-            Assert.AreEqual(coins + 3000, new ProgressService(repo, store, 5).Coins, "saved at once");
+            Assert.AreEqual(coins + 3000, TestSave.Service(repo, store).Coins, "saved at once");
             Assert.AreEqual(2, net.CountOf("claim-prize"), "the claim, then the ack once the grant is saved");
             Assert.AreEqual("granted", prize.State);
             Assert.IsFalse(prize.Claimable, "the card is gone");

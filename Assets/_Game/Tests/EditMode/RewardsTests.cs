@@ -46,9 +46,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService()
         {
-            var svc = new ProgressService(repo, store, 5);
-            svc.Clock = () => now;
-            return svc;
+            return TestSave.Service(repo, store, clock: () => now);
         }
 
         static RunOutcome Won(int starMask = 1, int mode = 0) { return new RunOutcome { Completed = true, StarMask = starMask, Score = 100, Mode = mode }; }
@@ -276,9 +274,9 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, Daily(svc, RewardStat.PlaySeconds), "under 5 seconds nothing is passed on yet");
             svc.FeedPlayTime(1f, false);
             Assert.AreEqual(5, Daily(svc, RewardStat.PlaySeconds));
-            Assert.AreEqual(0, Daily(new ProgressService(repo, store, 5) { Clock = () => now }, RewardStat.PlaySeconds), "a run never writes the save by itself");
+            Assert.AreEqual(0, Daily(TestSave.Service(repo, store, clock: () => now), RewardStat.PlaySeconds), "a run never writes the save by itself");
             svc.FlushPlayTime();
-            Assert.AreEqual(5, Daily(new ProgressService(repo, store, 5) { Clock = () => now }, RewardStat.PlaySeconds));
+            Assert.AreEqual(5, Daily(TestSave.Service(repo, store, clock: () => now), RewardStat.PlaySeconds));
             svc.FeedPlayTime(30f, false);   // a long frame counts as at most one second
             Assert.AreEqual(5, Daily(svc, RewardStat.PlaySeconds));
         }
@@ -435,7 +433,7 @@ namespace FluffyClimbers.Tests
             svc.ApplyRun("lvl_001_02", new RunOutcome { Completed = false, Mode = Insane });
             Assert.AreEqual(1, Daily(svc, RewardStat.AtLeast(RewardStat.Levels, Insane)));
             // a save round trip keeps the per-setting counters
-            var again = new ProgressService(repo, store, 5) { Clock = () => now };
+            var again = TestSave.Service(repo, store, clock: () => now);
             Assert.AreEqual(4, Daily(again, RewardStat.AtLeast(RewardStat.Levels, Normal)));
             now = now.AddDays(1);
             Assert.AreEqual(0, Daily(svc, RewardStat.AtLeast(RewardStat.Levels, Easy)), "the day restarts");
@@ -656,7 +654,7 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(WeeklyDone(svc, "w2_special_all6"), "clear all 6 special level types");
             foreach (SpecialLevelType t in SpecialLevels.RewardTypes) Assert.AreEqual(1, Weekly(svc, RewardStat.SpecialTypeStat(t)), t.ToString());
             // a failed run on a special level counts nothing; a save round trip keeps the marks; the day and the week restart
-            var again = new ProgressService(repo, store, 5) { Clock = () => now };
+            var again = TestSave.Service(repo, store, clock: () => now);
             Assert.AreEqual(6, Weekly(again, RewardStat.SpecialTypes));
             Assert.AreEqual(7, Weekly(again, RewardStat.Special));
             now = now.AddDays(1);
@@ -973,7 +971,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(coins + 1550, svc.Coins);
             Assert.AreEqual(units + 1, TotalPowerUps(svc));
             Assert.GreaterOrEqual(svc.PowerUpCount(res.PowerUpIds[0]), 1);
-            var reloaded = new ProgressService(repo, store, 5) { Clock = () => now };
+            var reloaded = TestSave.Service(repo, store, clock: () => now);
             Assert.IsTrue(reloaded.IsRewardClaimed(RewardTab.Weekly, reloaded.RewardDefs.Find(RewardTab.Weekly, "w2_hard_endless150")));
             Assert.AreEqual(1, TotalPowerUps(reloaded), "the stock and the mark reached the same save");
         }
@@ -1065,7 +1063,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimReward(RewardTab.Main, "g2_1_stars_25").Result);
             svc.FlushPlayTime();
 
-            var again = new ProgressService(repo, store, 5) { Clock = () => now };
+            var again = TestSave.Service(repo, store, clock: () => now);
             Assert.AreEqual(1, Daily(again, RewardStat.Login));
             Assert.AreEqual(1800, Daily(again, RewardStat.PlaySeconds));
             Assert.AreEqual(34, Daily(again, RewardStat.Combos));
@@ -1089,7 +1087,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void SavesWithoutRewardsLoadWithEmptyCounters()
         {
-            var svc = new ProgressService(repo, new OldSaveStore(), 5) { Clock = () => now };
+            var svc = TestSave.Service(repo, new OldSaveStore(), clock: () => now);
             Assert.AreEqual(7, svc.Coins);
             Assert.AreEqual(0, svc.DailyPoints());
             svc.RecordLogin();
@@ -1102,7 +1100,7 @@ namespace FluffyClimbers.Tests
             SaveData noSpecial = JsonConvert.DeserializeObject<SaveData>("{\"rewards\":{\"day\":{\"key\":\"20261102\",\"stats\":{\"login\":1},\"claimed\":[],\"special\":null},\"week\":{\"key\":\"20261102\"}}}");
             var st = new MemorySaveStore();
             st.Save(noSpecial);
-            var svc2 = new ProgressService(repo, st, 5) { Clock = () => now };
+            var svc2 = TestSave.Service(repo, st, clock: () => now);
             Assert.AreEqual(0, svc2.RewardStatValue(RewardTab.Daily, RewardStat.Special));
             Assert.AreEqual(0, svc2.RewardStatValue(RewardTab.Weekly, RewardStat.SpecialTypes));
             Assert.AreEqual(1, svc2.RewardStatValue(RewardTab.Daily, RewardStat.Login));
@@ -2101,7 +2099,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(12L, svc.PlayTotalSeconds, "lifetime total");
             Assert.AreEqual(12, Daily(svc, RewardStat.PlaySeconds), "the daily counter grows with it");
             Assert.AreEqual(0, Weekly(svc, RewardStat.PlayMinutes), "12 s is under a minute");
-            Assert.AreEqual(12L, new ProgressService(repo, store, 5) { Clock = () => now }.PlayTotalSeconds, "saved by the flush");
+            Assert.AreEqual(12L, TestSave.Service(repo, store, clock: () => now).PlayTotalSeconds, "saved by the flush");
             svc.FlushPlayTime();
             Assert.AreEqual(12L, svc.PlayTotalSeconds, "a second flush adds nothing");
             Assert.AreEqual(0L, JsonConvert.DeserializeObject<SaveData>("{\"coins\":3}").Rewards.PlayTotalSeconds, "an old save starts at 0");

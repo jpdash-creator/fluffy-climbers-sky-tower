@@ -42,11 +42,6 @@ namespace FluffyClimbers.Tests
             PlayerPrefs.Save();
         }
 
-        static ProgressService NewService()
-        {
-            return new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
-        }
-
         static List<string> AllIds() { return new List<string>(HelpTable.AllIds()); }
 
         // ---------------- pure list logic ----------------
@@ -79,7 +74,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void HelpShowsOnlyWhenTheSwitchIsOnAndTheTopicIsNew()
         {
-            ProgressService p = NewService();
+            ProgressService p = TestSave.Service();
             Assert.IsFalse(HelpState.ShouldShow(p, HelpTable.Map));
             GameSettings.Help = true;
             Assert.IsTrue(HelpState.ShouldShow(p, HelpTable.Map));
@@ -93,7 +88,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void UnseenKeepsOrderAndSkipsSeenAndUnknown()
         {
-            ProgressService p = NewService();
+            ProgressService p = TestSave.Service();
             GameSettings.Help = true;
             HelpState.MarkSeen(p, new[] { HelpTable.ShopSubscription });
             List<string> unseen = HelpState.Unseen(p, new[] { HelpTable.ShopSubscription, HelpTable.ShopChests, "nope" });
@@ -105,7 +100,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void SwitchTurnsItselfOffWhenEveryTopicIsSeen()
         {
-            ProgressService p = NewService();
+            ProgressService p = TestSave.Service();
             GameSettings.Help = true;
             List<string> ids = AllIds();
             Assert.Greater(ids.Count, 10);
@@ -122,7 +117,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void MarkingSeveralTopicsAtOnceCanFinishTheSet()
         {
-            ProgressService p = NewService();
+            ProgressService p = TestSave.Service();
             GameSettings.Help = true;
             Assert.IsTrue(HelpState.MarkSeen(p, AllIds()));
             Assert.IsFalse(GameSettings.Help);
@@ -131,7 +126,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ShowHelpAgainForgetsTheMarksAndTurnsTheSwitchOn()
         {
-            ProgressService p = NewService();
+            ProgressService p = TestSave.Service();
             GameSettings.Help = true;
             HelpState.MarkSeen(p, AllIds());
             Assert.IsFalse(GameSettings.Help);
@@ -146,7 +141,7 @@ namespace FluffyClimbers.Tests
         public void MarksSurviveASaveRoundTripAndAQuietSaveRaisesTheQuietEvent()
         {
             var store = new MemorySaveStore();
-            var p = new ProgressService(ContentRepository.LoadFromResources(), store, 5);
+            var p = TestSave.Service(store);
             int quiet = 0, loud = 0;
             p.QuietChanged += () => quiet++;
             p.Changed += () => loud++;
@@ -156,7 +151,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, loud, "a help mark is not a wallet change");
             p.MarkHelpSeen(new[] { HelpTable.Map }, HelpTable.AllIds());
             Assert.AreEqual(1, quiet, "nothing new, nothing saved");
-            var again = new ProgressService(ContentRepository.LoadFromResources(), store, 5);
+            var again = TestSave.Service(store);
             Assert.IsTrue(again.IsHelpSeen(HelpTable.Map));
             Assert.IsTrue(again.IsHelpSeen(HelpTable.Levels));
             Assert.IsFalse(again.IsHelpSeen(HelpTable.Merge));
@@ -165,7 +160,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ResetProgressKeepsTheHelpMarks()
         {
-            ProgressService p = NewService();
+            ProgressService p = TestSave.Service();
             p.MarkHelpSeen(new[] { HelpTable.Map }, HelpTable.AllIds());
             p.ResetAll();
             Assert.IsTrue(p.IsHelpSeen(HelpTable.Map), "the marks belong to the phone, not to the progress");

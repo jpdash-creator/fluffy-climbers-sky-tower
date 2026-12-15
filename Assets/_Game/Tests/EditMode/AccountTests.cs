@@ -188,21 +188,21 @@ namespace FluffyClimbers.Tests
         [Test]
         public void LoginIsAskedOnceAndSurvivesAProgressReset()
         {
-            var p = new ProgressService(repo, store);
+            var p = TestSave.Service(repo, store);
             Assert.IsTrue(LoginFlow.NeedsLogin(p));
             p.SetAccount(SaveSync.ModeGuest, "");
             Assert.IsFalse(LoginFlow.NeedsLogin(p));
             Assert.AreEqual(SaveSync.ModeGuest, p.Data.AccountMode);
             p.ResetAll();
             Assert.IsFalse(LoginFlow.NeedsLogin(p), "resetting progress keeps the login choice");
-            var again = new ProgressService(repo, store);
+            var again = TestSave.Service(repo, store);
             Assert.IsFalse(LoginFlow.NeedsLogin(again), "stored in the save file");
         }
 
         [Test]
         public void EveryChangeStampsThePlayTime()
         {
-            var p = new ProgressService(repo, store);
+            var p = TestSave.Service(repo, store);
             p.AddCoins(1);
             DateTime t;
             Assert.IsTrue(SaveSync.TryParseTime(p.Data.LastPlayedUtc, out t));
@@ -245,7 +245,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewHooked()
         {
-            var p = new ProgressService(repo, store);
+            var p = TestSave.Service(repo, store);
             AccountSync.Hook(p);
             return p;
         }

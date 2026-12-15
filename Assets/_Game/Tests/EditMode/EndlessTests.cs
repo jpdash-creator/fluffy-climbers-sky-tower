@@ -60,7 +60,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void FirstThreeRunsOfTheDayPayInFullThenHalf()
         {
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             int full = EndlessRewards.FullRateCoins(100, region1.CoinFactor);
             Assert.Greater(full, 0);
             int cap = repo.RemoteConfig.Economy.EndlessCoinDailyFullRateRuns;
@@ -83,7 +83,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheCounterResetsOnANewUtcDay()
         {
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             for (int i = 0; i < 5; i++) svc.ApplyEndlessRun(region1.Id, 100, Day1);
             Assert.AreEqual(0, svc.EndlessRunsOn(Day2));
             EndlessReward next = svc.ApplyEndlessRun(region1.Id, 100, Day2);
@@ -94,7 +94,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ARunWithoutCoinsDoesNotUseUpAFullRateRun()
         {
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             EndlessReward tiny = svc.ApplyEndlessRun(region1.Id, 1, Day1);   // 1 floor = 0 coins
             Assert.AreEqual(0, tiny.Coins);
             Assert.AreEqual(0, svc.EndlessRunsOn(Day1));
@@ -105,7 +105,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void LockedRegionCannotBePlayedEndless()
         {
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             RegionDef r2 = repo.GetRegionByIndex(2);
             Assert.Throws<InvalidOperationException>(() => svc.ApplyEndlessRun(r2.Id, 50, Day1));
         }
@@ -115,7 +115,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void BestFloorIsKeptPerRegionAndOnlyGrows()
         {
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(0, svc.EndlessBestFloor(region1.Id));
             EndlessReward a = svc.ApplyEndlessRun(region1.Id, 40, Day1);
             Assert.IsTrue(a.NewBest);
@@ -133,12 +133,12 @@ namespace FluffyClimbers.Tests
         public void EndlessResultsSurviveASaveRoundTrip()
         {
             var store = new MemorySaveStore();
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.ApplyEndlessRun(region1.Id, 120, Day1);
             svc.ApplyEndlessRun(region1.Id, 30, Day1);
             int coins = svc.Coins;
 
-            var again = new ProgressService(repo, store, 5);   // reload from the saved json
+            var again = TestSave.Service(repo, store);   // reload from the saved json
             Assert.AreEqual(120, again.EndlessBestFloor(region1.Id));
             Assert.AreEqual(2, again.EndlessRunsOn(Day1));
             Assert.AreEqual(coins, again.Coins);
@@ -159,7 +159,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void NullEndlessFieldsAreRepairedOnLoad()
         {
-            var svc = new ProgressService(repo, new NullFieldsStore(), 5);
+            var svc = TestSave.Service(repo, new NullFieldsStore());
             Assert.AreEqual(0, svc.EndlessBestFloor(region1.Id));
             Assert.AreEqual(0, svc.EndlessRunsOn(Day1));
             EndlessReward r = svc.ApplyEndlessRun(region1.Id, 10, Day1);

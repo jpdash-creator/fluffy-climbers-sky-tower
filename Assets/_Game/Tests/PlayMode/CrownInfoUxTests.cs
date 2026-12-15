@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using static FluffyClimbers.Tests.UxHarness;
 
 namespace FluffyClimbers.Tests
 {
@@ -173,7 +174,7 @@ namespace FluffyClimbers.Tests
                     if (endless.Crown != 610) problems.Add(percent + ": the stored endless run is wrong (" + endless.Crown + ")");
 
                     var holder = new RenderTexture[1];
-                    foreach (Aspect a in Aspects)
+                    foreach (UxAspect a in Aspects)
                     {
                         UiKit.SafeAreaNormalized = () => FullSafe;
 
@@ -236,7 +237,7 @@ namespace FluffyClimbers.Tests
             var levels = GameSession.Repo.LevelsOf(r1.Id);
             var problems = new List<string>();
             var holder = new RenderTexture[1];
-            foreach (Aspect a in Aspects)
+            foreach (UxAspect a in Aspects)
             {
                 UiKit.SafeAreaNormalized = () => FullSafe;
                 meta.ShowLevels(r1);

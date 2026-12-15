@@ -17,8 +17,6 @@ namespace FluffyClimbers.Tests
         [SetUp]
         public void SetUp() { repo = ContentRepository.LoadFromResources(); }
 
-        ProgressService NewService() { return new ProgressService(repo, new MemorySaveStore(), 5); }
-
         [Test]
         public void EveryGemPackSkuIsTheCatalogProductId()
         {
@@ -40,7 +38,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemPurchaseIsGrantedOnceAndTheLedgerKeyIsStable()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             int before = svc.Gems;
             Assert.AreEqual(StorePurchaseOutcome.Granted, svc.ApplyStorePurchase(ProductCatalog.Gems100, "GPA.1", Now));
             Assert.AreEqual(before + 100, svc.Gems);
@@ -55,7 +53,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void UnknownAndPlannedProductsAreNotGranted()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(StorePurchaseOutcome.UnknownProduct, svc.ApplyStorePurchase("com.other.gems", "x", Now));
             Assert.AreEqual(StorePurchaseOutcome.UnknownProduct, svc.ApplyStorePurchase(ProductCatalog.StarterPack, "x", Now), "the starter pack is not live");
             Assert.AreEqual(0, svc.Purchases.Count);
@@ -64,7 +62,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void SubscriptionPurchaseStartsThePlanOnceAndRefusesTheOtherPlan()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(StorePurchaseOutcome.Granted, svc.ApplyStorePurchase(ProductCatalog.SubMonthly, "GPA.m1", Now));
             Assert.AreEqual("monthly", svc.ActiveSubscription(Now));
             Assert.AreEqual(StorePurchaseOutcome.Duplicate, svc.ApplyStorePurchase(ProductCatalog.SubMonthly, "GPA.m1", Now));
@@ -76,7 +74,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ActiveStoreSubscriptionRenewsOnlyAfterTheLocalTimeRanOut()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(StorePurchaseOutcome.Granted, svc.ApplyStorePurchase(ProductCatalog.SubWeekly, "GPA.w1", Now));
             int gems = svc.Gems;
             Assert.AreEqual(StorePurchaseOutcome.Duplicate, svc.ApplyActiveSubscription(ProductCatalog.SubWeekly, "tok", Now.AddDays(3)), "still running locally: nothing to add");
@@ -169,7 +167,7 @@ namespace FluffyClimbers.Tests
             var pay = new StubPaymentService();
             pay.Owned.Add(new PurchaseResult { ProductId = ProductCatalog.SubMonthly, TransactionId = "GPA.m1" });
             // a gem pack is a consumable: the store never lists a confirmed one as owned, and Restore never re-grants one
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             int gems = svc.Gems;
             StoreLink.RestoreResult r = RunRestore(pay, svc);
             Assert.AreEqual(StoreLink.RestoreStatus.Restored, r.Status);
@@ -185,7 +183,7 @@ namespace FluffyClimbers.Tests
             StoreLink.ResetForTests();
             var pay = new StubPaymentService();
             pay.Owned.Add(new PurchaseResult { ProductId = ProductCatalog.SubWeekly, TransactionId = "GPA.w1" });
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(StoreLink.RestoreStatus.Restored, RunRestore(pay, svc).Status);
             long expiry = svc.Data.Subscription.ExpiryUtcTicks;
             int claims = svc.Data.Subscription.ClaimsLeft;
@@ -203,7 +201,7 @@ namespace FluffyClimbers.Tests
         public void RestoreWithNothingOwnedSaysNothingToRestore()
         {
             StoreLink.ResetForTests();
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             StoreLink.RestoreResult r = RunRestore(new StubPaymentService(), svc);
             Assert.AreEqual(StoreLink.RestoreStatus.NothingToRestore, r.Status);
             Assert.AreEqual(0, r.Count);
@@ -217,7 +215,7 @@ namespace FluffyClimbers.Tests
         public void RestoreWhenTheStoreIsUnavailableSaysSo()
         {
             StoreLink.ResetForTests();
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(StoreLink.RestoreStatus.StoreUnavailable, RunRestore(new StubPaymentService { RestoreFails = true }, svc).Status);
             StoreLink.RestoreResult none = null;
             StoreLink.RestoreFromStore(new UnavailablePaymentService(), svc, r => none = r);
@@ -231,7 +229,7 @@ namespace FluffyClimbers.Tests
         public void RestoreReappliesRecordedSubscriptionDaysAndRestoreTextsAreClear()
         {
             StoreLink.ResetForTests();
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyStorePurchase(ProductCatalog.SubMonthly, "GPA.m1", DateTime.UtcNow);
             svc.Data.Subscription.ExpiryUtcTicks = 0; svc.Data.Subscription.Type = "";   // the running time was lost; the record remains
             StoreLink.RestoreResult r = RunRestore(new StubPaymentService(), svc);

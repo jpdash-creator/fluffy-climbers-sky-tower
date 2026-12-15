@@ -275,7 +275,7 @@ namespace FluffyClimbers.Tests
         public void TheHubReadsTheSlotsWithSlotsEqualsOneAndDoesNotReplaceTheOwnStanding()
         {
             var store = new MemorySaveStore();
-            var progress = new ProgressService(repo, store, 5);
+            var progress = TestSave.Service(repo, store);
             var net = new FakeLbTransport();
             var auth = new StubLeaderboardAuth();
             LeaderboardHub.ResetForTests();
@@ -304,7 +304,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ASignedOutPlayerGetsNoSlotsAndNoCall()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             var net = new FakeLbTransport();
             LeaderboardHub.ResetForTests();
             LeaderboardHub.Setup(progress, new LeaderboardConfig { Enabled = true, BaseUrl = "https://lb.test" }, new StubLeaderboardAuth(), net);

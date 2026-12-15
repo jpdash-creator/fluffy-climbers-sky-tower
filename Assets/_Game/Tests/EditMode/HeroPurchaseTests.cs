@@ -27,7 +27,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService(int gems = 1000000, int seed = 12345)
         {
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.Data.Gems = gems;
             svc.Data.Coins = 777;   // paying in gems never touches coins
             svc.Data.Bundles = new BundleSaveData { Seed = seed };
@@ -270,7 +270,7 @@ namespace FluffyClimbers.Tests
         {
             List<string> Sequence(int seed)
             {
-                ProgressService svc = new ProgressService(repo, new MemorySaveStore(), 5);
+                ProgressService svc = TestSave.Service(repo);
                 svc.Data.Gems = 100000000;
                 svc.Data.Bundles = new BundleSaveData { Seed = seed };
                 svc.Data.UnlockedRegions.Add(repo.GetRegionByIndex(2).Id);

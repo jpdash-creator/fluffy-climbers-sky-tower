@@ -36,7 +36,7 @@ namespace FluffyClimbers.Tests
             savedSource = MedalTargets.Source;
             store = new MemorySaveStore();
             now = Monday;
-            svc = new ProgressService(repo, store, 5);
+            svc = TestSave.Service(repo, store);
             svc.Clock = () => now;
         }
 
@@ -260,12 +260,12 @@ namespace FluffyClimbers.Tests
             table.Set(Lvl(1), 2, 1000);
             MedalTargets.Source = table;
             svc.RecordRun(LevelRun(Lvl(1), 60, 3600));
-            var again = new ProgressService(repo, store, 5) { Clock = () => now };
+            var again = TestSave.Service(repo, store, clock: () => now);
             Assert.AreEqual(1, again.GoldMedalLevelsInRegion(1));
             Assert.AreEqual(1, Weekly(again, RewardStat.GoldMedals));
             Assert.AreEqual(1, Daily(again, RewardStat.PaceClears));
 
-            var fresh = new ProgressService(repo, new MemorySaveStore(), 5) { Clock = () => now };
+            var fresh = TestSave.Service(repo, clock: () => now);
             Assert.AreEqual(0, fresh.GoldMedalLevelsInRegion(1));
             Assert.AreEqual(0, Weekly(fresh, RewardStat.GoldMedals));
             Assert.AreEqual(0, Daily(fresh, RewardStat.Floor100In3));

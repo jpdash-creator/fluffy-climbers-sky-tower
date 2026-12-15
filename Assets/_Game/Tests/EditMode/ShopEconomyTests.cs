@@ -31,8 +31,6 @@ namespace FluffyClimbers.Tests
             catalog = ShopCatalog.BuiltIn();
         }
 
-        ProgressService NewService() { return new ProgressService(repo, store); }
-
         GemPackDef GemPack(int gems) { return catalog.GemPacks.First(p => p.Gems == gems); }
         CoinPackDef CoinPack(int coins) { return catalog.CoinPacks.First(p => p.Coins == coins); }
 
@@ -165,7 +163,7 @@ namespace FluffyClimbers.Tests
             PlayerPrefs.DeleteKey("settings.launchpromo");
             Assert.IsFalse(GameSettings.FirstPurchaseDouble, "GameSettings");
             Assert.IsFalse(GameSettings.LaunchPromo, "GameSettings promo");
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             Assert.IsFalse(svc.FirstPurchaseDoubleActive, "ProgressService");
             Assert.IsFalse(svc.LaunchPromoActive, "ProgressService promo");
             Assert.IsFalse(svc.IsFirstPurchaseAvailable(GemPack(100)));
@@ -176,7 +174,7 @@ namespace FluffyClimbers.Tests
         {
             foreach (GemPackDef pack in catalog.GemPacks)
             {
-                var svc = new ProgressService(repo, new MemorySaveStore());
+                var svc = TestSave.Service(repo);
                 Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(pack), pack.Id);
                 Assert.AreEqual(pack.Gems, svc.Gems, pack.Id);
                 Assert.IsFalse(svc.FirstPurchaseUsed(pack.Id), pack.Id);
@@ -190,7 +188,7 @@ namespace FluffyClimbers.Tests
         {
             foreach (GemPackDef pack in catalog.GemPacks.Where(p => p.Gems <= 1000))
             {
-                var svc = new ProgressService(repo, new MemorySaveStore());
+                var svc = TestSave.Service(repo);
                 svc.FirstPurchaseDoubleActive = true;
                 Assert.IsTrue(svc.IsFirstPurchaseAvailable(pack), pack.Id);
                 Assert.AreEqual(2 * pack.Gems, svc.GemsFromPack(pack), pack.Id);
@@ -209,7 +207,7 @@ namespace FluffyClimbers.Tests
         {
             foreach (GemPackDef pack in catalog.GemPacks.Where(p => p.Gems > 1000))
             {
-                var svc = new ProgressService(repo, new MemorySaveStore());
+                var svc = TestSave.Service(repo);
                 svc.FirstPurchaseDoubleActive = true;
                 Assert.IsFalse(svc.IsFirstPurchaseAvailable(pack), pack.Id);
                 Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(pack));
@@ -221,12 +219,12 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheFlagIsPerPackAndStoredInTheSave()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.FirstPurchaseDoubleActive = true;
             svc.GrantTestGemPurchase(GemPack(100));
             Assert.AreEqual(200, svc.Gems);
             Assert.IsTrue(svc.IsFirstPurchaseAvailable(GemPack(200)), "another pack still has its double");
-            ProgressService again = NewService();
+            ProgressService again = TestSave.Service(repo, store);
             again.FirstPurchaseDoubleActive = true;
             Assert.IsTrue(again.FirstPurchaseUsed("gempack_100"), "persisted through the save store");
             Assert.IsFalse(again.IsFirstPurchaseAvailable(GemPack(100)));
@@ -238,7 +236,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void SwitchingOffAfterwardsKeepsTheFlagAndTurningOnLaterStillDoublesAnUnusedPack()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.GrantTestGemPurchase(GemPack(50));               // switch off: plain, flag not used up
             Assert.AreEqual(50, svc.Gems);
             svc.FirstPurchaseDoubleActive = true;
@@ -253,7 +251,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void InvalidPacksNeverSetAFlagOrChangeGems()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.FirstPurchaseDoubleActive = true;
             Assert.AreEqual(ShopResult.Invalid, svc.CreditGemPack(null));
             Assert.AreEqual(ShopResult.Invalid, svc.CreditGemPack(new GemPackDef { Id = "gempack_0", Gems = 0, FirstPurchaseDouble = true }));
@@ -266,7 +264,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemTotalsSaturateOnTheDouble()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.FirstPurchaseDoubleActive = true;
             svc.AddGems(int.MaxValue - 10);
             Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(GemPack(1000)));
@@ -281,7 +279,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, old.FirstPurchase.Count);
             var nullList = new MemorySaveStore();
             nullList.Save(new SaveData { Gems = 5, FirstPurchase = null });
-            var svc = new ProgressService(repo, nullList);
+            var svc = TestSave.Service(repo, nullList);
             svc.FirstPurchaseDoubleActive = true;
             Assert.IsTrue(svc.IsFirstPurchaseAvailable(GemPack(100)));
             Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(GemPack(100)));
@@ -296,7 +294,7 @@ namespace FluffyClimbers.Tests
         {
             foreach (CoinPackDef pack in catalog.CoinPacks)
             {
-                var svc = new ProgressService(repo, new MemorySaveStore());
+                var svc = TestSave.Service(repo);
                 Assert.IsFalse(svc.LaunchPromoActive);
                 Assert.AreEqual(pack.GemsList, svc.CoinPackPrice(pack), pack.Id);
                 svc.AddGems(pack.GemsList - 1);
@@ -315,7 +313,7 @@ namespace FluffyClimbers.Tests
         {
             foreach (CoinPackDef pack in catalog.CoinPacks)
             {
-                var svc = new ProgressService(repo, new MemorySaveStore());
+                var svc = TestSave.Service(repo);
                 svc.LaunchPromoActive = true;
                 Assert.AreEqual(pack.GemsPromo, svc.CoinPackPrice(pack), pack.Id);
                 svc.AddGems(pack.GemsPromo);
@@ -338,7 +336,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void PromoAndFirstPurchaseWorkTogether()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.LaunchPromoActive = true;
             svc.FirstPurchaseDoubleActive = true;
             svc.GrantTestGemPurchase(GemPack(500));
@@ -366,7 +364,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheBiggestCoinPackNeedsMoreGemsThanThePlayerHasAndTheShortfallIsExact()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(1000);
             CoinPackDef pack = CoinPack(100000);
             int shortfall = svc.CoinPackPrice(pack) - svc.Gems;
