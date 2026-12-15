@@ -39,7 +39,7 @@ namespace FluffyClimbers.Economy
         /// Uncommon 1,200, Rare 3,600, Elite 10,000, Legendary 25,000 gems. Common, Uncommon, Rare are also <see cref="BundleCards.TierGems"/>, so chests and bundles value a card identically.
         /// The Common value is kept as a constant too; a test keeps it equal to the shop price.
         /// </summary>
-        public const int CommonCardGems = 400;
+        public const int CommonCardGems = 400;   // a const cannot read the shop array; ChestTests and ChestCardTests keep it equal to HeroPurchase.GemPrices[0]
 
         public static CharacterRarity[] Tiers(ChestKind kind) { return kind == ChestKind.Iron ? IronTiers : GoldenTiers; }
         public static int[] Weights(ChestKind kind) { return kind == ChestKind.Iron ? IronWeights : GoldenWeights; }
@@ -54,18 +54,14 @@ namespace FluffyClimbers.Economy
         /// <summary>Chance in whole percent of tier index <paramref name="tierIndex"/> of the chest (the numbers the info popup shows).</summary>
         public static int ChancePercent(ChestKind kind, int tierIndex)
         {
-            int[] w = Weights(kind);
-            return tierIndex >= 0 && tierIndex < w.Length ? w[tierIndex] : 0;
+            return WeightedDraw.Percent(Weights(kind), tierIndex);
         }
 
         /// <summary>Expected gem value of the hero card of one chest: sum of chance x card gems. Iron 1,280 (0.5 x 400 + 0.3 x 1,200 + 0.2 x 3,600), Gold 7,660 (0.6 x 3,600 + 0.3 x 10,000 + 0.1 x 25,000).</summary>
         public static double ExpectedCardGems(ChestKind kind)
         {
             CharacterRarity[] t = Tiers(kind);
-            int[] w = Weights(kind);
-            double v = 0.0, total = 0.0;
-            for (int i = 0; i < t.Length; i++) { v += (double)w[i] * CardGems(t[i]); total += w[i]; }
-            return v / total;
+            return WeightedDraw.Expected(Weights(kind), i => CardGems(t[i]));
         }
 
         public static int Price(ChestKind kind, int opens)
@@ -100,17 +96,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Maps a roll (any ulong) to the drawn tier by the chest's weights. Pure and repeatable.</summary>
         public static CharacterRarity DrawTier(ChestKind kind, ulong roll)
         {
-            CharacterRarity[] t = Tiers(kind);
-            int[] w = Weights(kind);
-            ulong total = 0;
-            for (int i = 0; i < w.Length; i++) total += (ulong)w[i];
-            ulong r = roll % total;
-            for (int i = 0; i < t.Length; i++)
-            {
-                if (r < (ulong)w[i]) return t[i];
-                r -= (ulong)w[i];
-            }
-            return t[t.Length - 1];
+            return Tiers(kind)[WeightedDraw.Index(Weights(kind), roll)];
         }
 
         /// <summary>
@@ -131,14 +117,7 @@ namespace FluffyClimbers.Economy
         /// </summary>
         public static bool TryResolveTier(CharacterRarity drawn, IList<CharacterSpec> all, System.Func<int, bool> regionOpen, out CharacterRarity resolved)
         {
-            resolved = drawn;
-            int start = System.Array.IndexOf(Ladder, drawn);
-            if (start < 0) start = drawn > Ladder[Ladder.Length - 1] ? Ladder.Length - 1 : 0;
-            for (int i = start; i >= 0; i--)
-                if (Pool(Ladder[i], all, regionOpen).Count > 0) { resolved = Ladder[i]; return true; }
-            for (int i = start + 1; i < Ladder.Length; i++)
-                if (Pool(Ladder[i], all, regionOpen).Count > 0) { resolved = Ladder[i]; return true; }
-            return false;
+            return BundleCards.ResolveOnLadder(Ladder, drawn, all, regionOpen, out resolved);
         }
 
         /// <summary>One hero card from two rolls (tier, then hero). Null only when no hero exists in an open region.</summary>

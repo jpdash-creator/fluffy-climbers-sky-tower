@@ -23,40 +23,26 @@ namespace FluffyClimbers.Economy
         /// from Tools/content_cli/gen_bundles.py (keep both in step: a test compares them). The EXPECTED value of the card (<see cref="ExpectedGems"/>) is part of every
         /// bundle's worth, so a bundle shows its worth with the card at its expected value.
         /// </summary>
-        public static readonly int[] TierGems = { 400, 1200, 3600 };
+        public static readonly int[] TierGems = { HeroPurchase.GemPrices[0], HeroPurchase.GemPrices[1], HeroPurchase.GemPrices[2] };   // derived: the shop table is the only place the numbers are written
 
-        public static int WeightTotal
-        {
-            get { int t = 0; for (int i = 0; i < Weights.Length; i++) t += Weights[i]; return t; }
-        }
+        public static int WeightTotal { get { return WeightedDraw.Total(Weights); } }
 
         /// <summary>Expected gem value of the hidden card: sum of weight x tier gems / total weight (1,040 = 0.5 x 400 + 0.4 x 1,200 + 0.1 x 3,600 with the table above). The same for every bundle.</summary>
         public static double ExpectedGems
         {
-            get
-            {
-                double v = 0.0;
-                for (int i = 0; i < Tiers.Length; i++) v += (double)Weights[i] * TierGems[i];
-                return v / WeightTotal;
-            }
+            get { return WeightedDraw.Expected(Weights, i => TierGems[i]); }
         }
 
         /// <summary>Chance in whole percent of tier index <paramref name="tierIndex"/> (0 Common, 1 Uncommon, 2 Rare) as the info popup shows it: 50, 40, 10.</summary>
         public static int ChancePercent(int tierIndex)
         {
-            return tierIndex >= 0 && tierIndex < Weights.Length ? (int)System.Math.Round(100.0 * Weights[tierIndex] / WeightTotal) : 0;
+            return WeightedDraw.Percent(Weights, tierIndex);
         }
 
         /// <summary>Maps a roll (any ulong) to the drawn tier by the weights. Pure and repeatable.</summary>
         public static CharacterRarity DrawTier(ulong roll)
         {
-            ulong r = roll % (ulong)WeightTotal;
-            for (int i = 0; i < Tiers.Length; i++)
-            {
-                if (r < (ulong)Weights[i]) return Tiers[i];
-                r -= (ulong)Weights[i];
-            }
-            return Tiers[Tiers.Length - 1];
+            return Tiers[WeightedDraw.Index(Weights, roll)];
         }
 
         /// <summary>
@@ -115,14 +101,19 @@ namespace FluffyClimbers.Economy
         /// </summary>
         public static bool TryResolveTier(CharacterRarity drawn, IList<CharacterSpec> all, System.Func<int, bool> regionOpen, out CharacterRarity resolved)
         {
+            return ResolveOnLadder(Tiers, drawn, all, regionOpen, out resolved);
+        }
+
+        /// <summary>The fall-back rule shared with the chest: the drawn tier of an ordered tier list, else the highest lower tier with a hero in an open region, else the lowest higher one.</summary>
+        public static bool ResolveOnLadder(CharacterRarity[] ladder, CharacterRarity drawn, IList<CharacterSpec> all, System.Func<int, bool> regionOpen, out CharacterRarity resolved)
+        {
             resolved = drawn;
-            int start = System.Array.IndexOf(Tiers, drawn);
-            if (start < 0) start = drawn > Tiers[Tiers.Length - 1] ? Tiers.Length - 1 : 0;
-            for (int i = start; i >= 0; i--)
-                if (Pool(Tiers[i], all, regionOpen).Count > 0) { resolved = Tiers[i]; return true; }
-            for (int i = start + 1; i < Tiers.Length; i++)
-                if (Pool(Tiers[i], all, regionOpen).Count > 0) { resolved = Tiers[i]; return true; }
-            return false;
+            int start = System.Array.IndexOf(ladder, drawn);
+            if (start < 0) start = drawn > ladder[ladder.Length - 1] ? ladder.Length - 1 : 0;
+            int idx;
+            if (!WeightedDraw.Resolve(start, ladder.Length, i => Pool(ladder[i], all, regionOpen).Count > 0, out idx)) return false;
+            resolved = ladder[idx];
+            return true;
         }
 
         /// <summary>One card from two rolls (tier, then character), every region open. Null only when no card hero exists.</summary>

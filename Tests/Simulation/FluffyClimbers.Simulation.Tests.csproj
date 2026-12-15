@@ -24,6 +24,7 @@
     <Compile Include="../../Assets/_Game/Economy/AdminGate.cs" />
     <Compile Include="../../Assets/_Game/Economy/QuietUploadGate.cs" />
     <Compile Include="../../Assets/_Game/Economy/BundleCards.cs" />
+    <Compile Include="../../Assets/_Game/Economy/WeightedDraw.cs" />
     <Compile Include="../../Assets/_Game/Economy/BundleSchedule.cs" />
     <Compile Include="../../Assets/_Game/Economy/NotificationPlanner.cs" />
     <Compile Include="../../Assets/_Game/Economy/HeroPurchase.cs" />
