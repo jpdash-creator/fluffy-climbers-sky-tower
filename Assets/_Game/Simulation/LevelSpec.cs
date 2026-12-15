@@ -159,23 +159,52 @@ namespace FluffyClimbers.Simulation
         }
     }
 
+    /// <summary>
+    /// The one table of the goal types: the lowercase content id, whether Value is the target row (TargetRow) or the level height (RowsFor), and the special level type a goal alone stands for.
+    /// Generic piece: a game supplies its own goal rows; the lookups below never test a goal in a switch.
+    /// </summary>
     public static class GoalTypes
     {
+        /// <summary>One goal row: Id is the lowercase content id; ValueIsTargetRow = Value is the target row; ValueIsRows = Value is also the level height (rows); Special = the special type the goal stands for.</summary>
+        public sealed class GoalDef
+        {
+            public readonly GoalType Type;
+            public readonly string Id;
+            public readonly bool ValueIsTargetRow, ValueIsRows;
+            public readonly SpecialLevelType Special;
+            public GoalDef(GoalType type, string id, bool valueIsTargetRow, bool valueIsRows, SpecialLevelType special)
+            { Type = type; Id = id; ValueIsTargetRow = valueIsTargetRow; ValueIsRows = valueIsRows; Special = special; }
+        }
+
+        // FindHiddenGem (Bug List 6 item 4): Value is the level height, the gem sits half way and the level ends on its row, but the goal is not a row target.
+        private static readonly GoalDef[] Defs =
+        {
+            new GoalDef(GoalType.ReachFloor, "reachfloor", true, true, SpecialLevelType.None),
+            new GoalDef(GoalType.CollectCoins, "collectcoins", false, false, SpecialLevelType.None),
+            new GoalDef(GoalType.NoWallBounce, "nowallbounce", true, true, SpecialLevelType.NoWallTouch),
+            new GoalDef(GoalType.FindHiddenGem, "findhiddengem", false, true, SpecialLevelType.None),
+            new GoalDef(GoalType.Speedrun, "speedrun", true, true, SpecialLevelType.None),
+            new GoalDef(GoalType.SurviveWave, "survivewave", false, false, SpecialLevelType.None),
+            new GoalDef(GoalType.SkyHoops, "skyhoops", false, false, SpecialLevelType.SkyHoops),
+            new GoalDef(GoalType.RivalRace, "rivalrace", true, true, SpecialLevelType.RivalRace),
+        };
+
+        private static readonly GoalDef Unknown = new GoalDef(GoalType.ReachFloor, "", false, false, SpecialLevelType.None);
+
+        /// <summary>The row of a goal type (a neutral row for the retired values that only decode).</summary>
+        public static GoalDef DefOf(GoalType type)
+        {
+            for (int i = 0; i < Defs.Length; i++) if (Defs[i].Type == type) return Defs[i];
+            return Unknown;
+        }
+
         /// <summary>Maps the content JSON goal type string (reachFloor, collectCoins, ...) to GoalType; unknown gives ReachFloor.</summary>
         public static GoalType FromId(string id)
         {
             if (id == null) return GoalType.ReachFloor;
-            switch (id.ToLowerInvariant())
-            {
-                case "collectcoins": return GoalType.CollectCoins;
-                case "nowallbounce": return GoalType.NoWallBounce;
-                case "findhiddengem": return GoalType.FindHiddenGem;
-                case "speedrun": return GoalType.Speedrun;
-                case "survivewave": return GoalType.SurviveWave;
-                case "skyhoops": return GoalType.SkyHoops;
-                case "rivalrace": return GoalType.RivalRace;
-                default: return GoalType.ReachFloor;
-            }
+            string lower = id.ToLowerInvariant();
+            for (int i = 0; i < Defs.Length; i++) if (Defs[i].Id == lower) return Defs[i].Type;
+            return GoalType.ReachFloor;
         }
     }
 
@@ -427,19 +456,7 @@ namespace FluffyClimbers.Simulation
             int rows = Rows;
             if (rows <= 0)
             {
-                switch (Goal.Type)
-                {
-                    case GoalType.ReachFloor:
-                    case GoalType.Speedrun:
-                    case GoalType.RivalRace:
-                    case GoalType.NoWallBounce:
-                    case GoalType.FindHiddenGem:   // Bug List 6 item 4: a hidden gem level has Goal.Value rows (the gem sits half way, the level ends on its row)
-                        rows = Goal.Value > 0 ? Goal.Value : DefaultRows;
-                        break;
-                    default:
-                        rows = DefaultRows;
-                        break;
-                }
+                rows = GoalTypes.DefOf(Goal.Type).ValueIsRows && Goal.Value > 0 ? Goal.Value : DefaultRows;   // a hidden gem level has Goal.Value rows too (the gem sits half way, the level ends on its row)
             }
             return rows < MinRows ? MinRows : rows;
         }
@@ -447,16 +464,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Target row of the goal for the row-based goals (the top row for the others).</summary>
         public int TargetRow()
         {
-            switch (Goal.Type)
-            {
-                case GoalType.ReachFloor:
-                case GoalType.Speedrun:
-                case GoalType.RivalRace:
-                case GoalType.NoWallBounce:
-                    return Goal.Value > 0 ? Goal.Value : RowsFor();
-                default:
-                    return RowsFor();
-            }
+            return GoalTypes.DefOf(Goal.Type).ValueIsTargetRow && Goal.Value > 0 ? Goal.Value : RowsFor();
         }
     }
 }
