@@ -109,11 +109,51 @@ namespace FluffyClimbers.Gameplay
         public static string EndlessRegionId;
         public static int EndlessSeed;
 
+        /// <summary>
+        /// The run the Run scene plays next, read from the selection state (EndlessMode / TimeAttackMode / EndlessRegionId, else CurrentLevelId). With <paramref name="fallbackToFirstLevel"/> an empty
+        /// selection is the first level (a scene started directly); without it false is returned for "nothing chosen yet".
+        /// </summary>
+        public static bool TryGetSelectedTarget(out RunTarget target, bool fallbackToFirstLevel)
+        {
+            if (EndlessMode && !string.IsNullOrEmpty(EndlessRegionId))
+            {
+                target = TimeAttackMode ? RunTarget.TimeAttack(EndlessRegionId) : RunTarget.Endless(EndlessRegionId);
+                return true;
+            }
+            if (!string.IsNullOrEmpty(CurrentLevelId)) { target = RunTarget.Level(CurrentLevelId); return true; }
+            target = RunTarget.Level("lvl_001_01");
+            return fallbackToFirstLevel;
+        }
+
+        /// <summary>The run the Run scene plays next (the first level when nothing was chosen).</summary>
+        public static RunTarget SelectedTarget
+        {
+            get { RunTarget t; TryGetSelectedTarget(out t, true); return t; }
+        }
+
+        /// <summary>Makes <paramref name="target"/> the selected run: the mode flags and the level or region id (seeds are not touched).</summary>
+        public static void ApplyTarget(RunTarget target)
+        {
+            EndlessMode = target.IsTower;
+            TimeAttackMode = target.Kind == RunKind.TimeAttack;
+            if (target.IsLevel) CurrentLevelId = target.Id; else EndlessRegionId = target.Id;
+        }
+
+        /// <summary>The session of a run of <paramref name="target"/>: its seed (AttemptSeed or EndlessSeed) must be set before. The hero config applies the region penalty of the target's region.</summary>
+        public static RunSession CreateSession(RunTarget target)
+        {
+            if (target.IsLevel)
+            {
+                // Strip-gems flag: the gems of a level are paid once, so a level cleared in ANY Gameplay setting holds none on a replay (IsLevelCleared without a setting = any setting).
+                return new RunSession(Repo, BuildRunCfg(RegionIndexOfLevel(target.Id)), target.Id, Progress != null && Progress.IsLevelCleared(target.Id), AttemptSeed);
+            }
+            return new RunSession(Repo, BuildRunCfg(RegionIndexOf(target.Id)), Repo.GetRegion(target.Id), EndlessSeed, target.Kind == RunKind.TimeAttack);
+        }
+
         /// <summary>Starts a 3:00 Time Attack run next time the Run scene loads (same tower rules as endless, a countdown instead of a free clock).</summary>
         public static void SelectTimeAttack(string regionId)
         {
-            SelectEndless(regionId, false);
-            TimeAttackMode = true;
+            SelectTower(RunTarget.TimeAttack(regionId), false);
             WarmTicket("timeattack", regionId);
         }
 
@@ -126,20 +166,18 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The ticket of the run the player most likely starts next (used after a reset and after a profile sync): the selected Endless or Time Attack region, else the selected level.</summary>
         public static void WarmNextTicket()
         {
-            if (EndlessMode && !string.IsNullOrEmpty(EndlessRegionId)) WarmTicket(TimeAttackMode ? "timeattack" : "endless", EndlessRegionId);
-            else if (!string.IsNullOrEmpty(CurrentLevelId)) WarmTicket("level", CurrentLevelId);
+            RunTarget t;
+            if (TryGetSelectedTarget(out t, false)) WarmTicket(t.TicketKind, t.Id);
         }
 
         /// <summary>Starts an endless run next time the Run scene loads. A new random seed is drawn for every run.</summary>
-        public static void SelectEndless(string regionId) { SelectEndless(regionId, true); }
+        public static void SelectEndless(string regionId) { SelectTower(RunTarget.Endless(regionId), true); }
 
-        static void SelectEndless(string regionId, bool warm)
+        static void SelectTower(RunTarget target, bool warm)
         {
-            EndlessMode = true;
-            TimeAttackMode = false;
-            EndlessRegionId = regionId;
+            ApplyTarget(target);
             EndlessSeed = 0;
-            if (warm) WarmTicket("endless", regionId);
+            if (warm) WarmTicket(target.TicketKind, target.Id);
         }
 
         /// <summary>A fresh endless seed: UTC ticks and the region mixed, never 0.</summary>
