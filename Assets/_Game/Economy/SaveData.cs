@@ -7,11 +7,11 @@ namespace FluffyClimbers.Economy
     /// Best result per level. Since Final Change 1 (owner 2026-11-22) stars, star bits and clears are kept PER GAMEPLAY SETTING (mode 0..4 = Relaxed .. Insane):
     /// read them with <see cref="StarsIn"/>, <see cref="MaskIn"/>, <see cref="ClearsIn"/> and write them with <see cref="AddClear"/> only.
     /// The old fields <see cref="Stars"/>, <see cref="StarMask"/> and <see cref="Clears"/> stay in the save as an AGGREGATE over all settings (an older app build still reads
-    /// something sensible); no rule reads them any more. A save written before this change has no per-setting arrays: everything it holds counts as Relaxed.
+    /// something sensible); no rule reads them any more. An entry without the per-setting arrays holds no stars and no clears.
     /// </summary>
     public sealed class LevelProgress
     {
-        /// <summary>LEGACY AGGREGATE, do not use for rules: the stars of <see cref="StarMask"/> (0..3). In a save without the per-setting arrays it is the old value and counts as Relaxed.</summary>
+        /// <summary>LEGACY AGGREGATE, do not use for rules: the stars of <see cref="StarMask"/> (0..3). </summary>
         [JsonProperty("stars")] public int Stars;
         /// <summary>LEGACY AGGREGATE, do not use for rules: the OR of the star bits of every setting (bit 0 = star 1 ...).</summary>
         [JsonProperty("starMask")] public int StarMask;
@@ -26,7 +26,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Timed records (doc 46): index = Gameplay mode 0..4 (Relaxed .. Insane), null entries = no record. Null on old saves. Additive, no version bump. Use ProgressService.BestPace / BestTime / BestCurve / Medal.</summary>
         [JsonProperty("records", NullValueHandling = NullValueHandling.Ignore)] public ModeRecord[] Records;
 
-        // ---- per Gameplay setting (Final Change 1, owner 2026-11-22). Additive, no version bump; null on old saves (then the legacy fields above count as Relaxed). ----
+        // ---- per Gameplay setting (Final Change 1, owner 2026-11-22). Additive, no version bump; null until the first clear. ----
 
         /// <summary>Stars per Gameplay mode 0..4 (0..3 each): a stored mirror of <see cref="ModeStarMasks"/>. Read with <see cref="StarsIn"/>.</summary>
         [JsonProperty("starsByMode", NullValueHandling = NullValueHandling.Ignore)] public int[] ModeStars;
@@ -37,21 +37,14 @@ namespace FluffyClimbers.Economy
 
         // Methods, not properties: Newtonsoft would write a public property into the save.
 
-        /// <summary>True for an entry written before the per-setting arrays existed (or one that never had a clear): its legacy fields count as Relaxed.</summary>
-        public bool IsLegacy() { return ModeStars == null && ModeStarMasks == null && ModeClears == null; }
-
         static int Bits(int mask) { return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1); }
 
         static int MaskOfCount(int stars) { return stars >= 3 ? 7 : (stars == 2 ? 3 : (stars == 1 ? 1 : 0)); }
-
-        /// <summary>Star bits of an old entry: the stored bits, or the lowest bits for a star count without bits.</summary>
-        int LegacyMask() { return (StarMask & 7) != 0 ? StarMask & 7 : MaskOfCount(Stars); }
 
         /// <summary>Star bits earned in one Gameplay setting (0 for an invalid mode).</summary>
         public int MaskIn(int mode)
         {
             if (mode < 0 || mode >= TimeRecords.ModeCount) return 0;
-            if (IsLegacy()) return mode == 0 ? LegacyMask() : 0;
             if (ModeStarMasks != null) return mode < ModeStarMasks.Length ? ModeStarMasks[mode] & 7 : 0;
             return ModeStars != null && mode < ModeStars.Length ? MaskOfCount(ModeStars[mode]) : 0;   // a damaged entry that kept only the counts
         }
@@ -63,7 +56,7 @@ namespace FluffyClimbers.Economy
         public int ClearsIn(int mode)
         {
             if (mode < 0 || mode >= TimeRecords.ModeCount) return 0;
-            int c = IsLegacy() ? (mode == 0 ? Clears : 0) : (ModeClears != null && mode < ModeClears.Length ? ModeClears[mode] : 0);
+            int c = ModeClears != null && mode < ModeClears.Length ? ModeClears[mode] : 0;
             if (c < 0) c = 0;
             return c == 0 && MaskIn(mode) != 0 ? 1 : c;
         }
@@ -109,27 +102,27 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// Repairs the entry after a load (idempotent): an old entry with a clear or a star moves everything to Relaxed (mode 0), short, long or missing arrays get length 5,
-        /// and the legacy aggregate is rebuilt. An old entry with nothing to move (for example only a timed record) keeps no arrays.
+        /// Repairs the entry after a load (idempotent): short or long arrays get length 5 and the legacy aggregate is rebuilt. An entry with no per-setting array at all
+        /// (for example only a timed record) keeps none.
         /// </summary>
         public void Normalize()
         {
-            if (IsLegacy() && ClearsIn(0) == 0) return;   // nothing per setting to keep (ClearsIn is at least 1 when the entry has a star)
+            if (ModeStars == null && ModeStarMasks == null && ModeClears == null) return;   // nothing per setting to keep
             MakeArrays();
             RefreshAggregate();
         }
 
-        /// <summary>One more completed run in a Gameplay setting: the clear counts for that setting and the run's star bits join that setting's stars. An old entry moves to Relaxed first.</summary>
+        /// <summary>One more completed run in a Gameplay setting: the clear counts for that setting and the run's star bits join that setting's stars.</summary>
         public void AddClear(int mode, int starMask)
         {
             mode = TimeRecords.ClampMode(mode);
-            MakeArrays();   // first write: an old entry's values go to Relaxed
+            MakeArrays();   // first write makes the arrays
             if (ModeClears[mode] < int.MaxValue) ModeClears[mode]++;
             ModeStarMasks[mode] |= starMask & 7;
             RefreshAggregate();
         }
 
-        /// <summary>Gives the entry three clean arrays of length 5 (what the accessors read: an old entry's values land in Relaxed, damaged values are repaired). No allocation when they are already there.</summary>
+        /// <summary>Gives the entry three clean arrays of length 5 (what the accessors read; damaged values are repaired). No allocation when they are already there.</summary>
         void MakeArrays()
         {
             if (IsNormal())

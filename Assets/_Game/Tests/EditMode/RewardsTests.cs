@@ -807,8 +807,8 @@ namespace FluffyClimbers.Tests
             // A save of the build before Final Change 1: progress, claimed ids of the OLD tables (d_, dp_, w_, g_) and the stored hero-or-coins rolls.
             // The new tables never reuse an old id, so those marks block nothing; and loading pays nothing: old progress only makes the new goals READY.
             string old = "{\"version\":3,\"coins\":500,\"gems\":7,"
-                + "\"levels\":{\"lvl_001_01\":{\"stars\":3,\"starMask\":7,\"clears\":4},\"lvl_001_02\":{\"stars\":3,\"starMask\":7,\"clears\":1},\"lvl_001_03\":{\"stars\":3,\"starMask\":7,\"clears\":1},"
-                + "\"lvl_001_04\":{\"stars\":3,\"starMask\":7,\"clears\":1},\"lvl_001_05\":{\"stars\":3,\"starMask\":7,\"clears\":1}},"
+                + "\"levels\":{\"lvl_001_01\":{\"stars\":3,\"starMask\":7,\"clears\":4,\"starsByMode\":[3,0,0,0,0],\"starMaskByMode\":[7,0,0,0,0],\"clearsByMode\":[4,0,0,0,0]},\"lvl_001_02\":{\"stars\":3,\"starMask\":7,\"clears\":1,\"starsByMode\":[3,0,0,0,0],\"starMaskByMode\":[7,0,0,0,0],\"clearsByMode\":[1,0,0,0,0]},\"lvl_001_03\":{\"stars\":3,\"starMask\":7,\"clears\":1,\"starsByMode\":[3,0,0,0,0],\"starMaskByMode\":[7,0,0,0,0],\"clearsByMode\":[1,0,0,0,0]},"
+                + "\"lvl_001_04\":{\"stars\":3,\"starMask\":7,\"clears\":1,\"starsByMode\":[3,0,0,0,0],\"starMaskByMode\":[7,0,0,0,0],\"clearsByMode\":[1,0,0,0,0]},\"lvl_001_05\":{\"stars\":3,\"starMask\":7,\"clears\":1,\"starsByMode\":[3,0,0,0,0],\"starMaskByMode\":[7,0,0,0,0],\"clearsByMode\":[1,0,0,0,0]}},"
                 + "\"endlessBest\":{\"region_001_meadow_springs\":240},"
                 + "\"rewards\":{\"day\":{\"key\":\"20261102\",\"stats\":{\"login\":1,\"playSec\":3600,\"levels\":10,\"hardClear\":2,\"noWall\":1},\"claimed\":[\"dp_40\",\"dp_80\",\"dp_200\"]},"
                 + "\"week\":{\"key\":\"20261102\",\"stats\":{\"loginMask\":127,\"playSec\":18000,\"levels\":40,\"hardClear\":10},\"claimed\":[\"w_login5\",\"w_login7\",\"w_hard5\",\"w_levels20\"]},"
@@ -834,7 +834,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(550, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Coins);
             Assert.AreEqual(RewardClaimResult.AlreadyClaimed, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Result);
             Assert.AreEqual(0, Weekly(svc, RewardStat.AtLeast(RewardStat.Levels, Hard)), "the old hard-clear counter is not carried over: the per-setting counters start at 0");
-            // old Main claims: every new goal is unclaimed; the old progress makes goals READY (old stars and clears count as Relaxed), paid only on a claim
+            // old Main claims: every new goal is unclaimed; the old progress makes goals READY (the Relaxed stars and clears), paid only on a claim
             foreach (RegionGoal g in svc.RegionGoals(1)) Assert.IsFalse(svc.IsRegionGoalClaimed(g), g.Id);
             Assert.AreEqual(RewardClaimResult.Invalid, svc.TryClaimRegionGoal("g_1_levels_1").Result);
             Assert.IsTrue(svc.IsRegionGoalReady(svc.RewardDefs.FindGoal("g2_1_clear_5")), "5 levels cleared on Relaxed");

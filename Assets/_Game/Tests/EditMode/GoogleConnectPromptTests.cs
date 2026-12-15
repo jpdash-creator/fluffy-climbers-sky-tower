@@ -13,7 +13,7 @@ namespace FluffyClimbers.Tests
         static SaveData Played()
         {
             var d = new SaveData();
-            d.Levels["lvl_001_01"] = new LevelProgress { Clears = 1 };
+            d.Levels["lvl_001_01"] = TestSave.Cleared(0);
             return d;
         }
 

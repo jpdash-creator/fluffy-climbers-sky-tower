@@ -28,7 +28,7 @@ namespace FluffyClimbers.Economy
     ///  - Teaser regions can never be entered. Only regions with index &lt;= PlayableRegionLimit are playable in this build
     ///    (launch scope is 5 regions; the content still marks 6-20 live, so the limit lives here until the content is updated).
     ///  - Inside a region every Gameplay setting has its own path: level N unlocks in a setting when level N-1 has been cleared in THAT setting.
-    ///  - Stars and clears are stored per Gameplay setting (LevelProgress.StarsIn/MaskIn/ClearsIn); old saves count as Relaxed. Gems are paid once per level.
+    ///  - Stars and clears are stored per Gameplay setting (LevelProgress.StarsIn/MaskIn/ClearsIn); Gems are paid once per level.
     /// </summary>
     public sealed partial class ProgressService
     {
@@ -56,10 +56,7 @@ namespace FluffyClimbers.Economy
             EnsureTimedFields();   // ProgressService.Records.cs
         }
 
-        /// <summary>
-        /// Final Change 1 (owner 2026-11-22): stars and clears are stored per Gameplay setting. An entry without the per-setting arrays moves ALL its stars, star bits and clears
-        /// to Relaxed (LevelProgress.Normalize; kept, test fixtures and the legacy fields depend on it). Also repairs null fields and null entries. Idempotent.
-        /// </summary>
+        /// <summary>Repairs null fields and null entries and normalizes every level entry's per-setting arrays (LevelProgress.Normalize). Idempotent.</summary>
         void EnsureLevelFields()
         {
             if (Data.Levels == null) Data.Levels = new System.Collections.Generic.Dictionary<string, LevelProgress>();
@@ -356,7 +353,7 @@ namespace FluffyClimbers.Economy
         // ---- levels ----
 
         // Final Change 1 (owner 2026-11-22): stars, star bits and clears are stored PER GAMEPLAY SETTING (mode 0..4 = Relaxed .. Insane, TimeRecords.ClampMode), 3 stars x 25 levels x
-        // 5 settings = 375 per region. Every setting has its own path through a region; gems stay once per level. The legacy LevelProgress.Stars/StarMask/Clears are an aggregate
+        // 5 settings = 375 per region. Every setting has its own path through a region; gems stay once per level. The aggregate LevelProgress.Stars/StarMask/Clears
         // for older builds only: no rule reads them.
 
         /// <summary>The stored entry of a level (null when it has none). Read stars and clears through the per-setting methods below, or LevelProgress.StarsIn/MaskIn/ClearsIn.</summary>

@@ -1080,7 +1080,7 @@ namespace FluffyClimbers.Gameplay
         public static readonly Color RivalGhostColor = new Color(0.62f, 0.82f, 1f, RivalGhostAlpha);
         /// <summary>True while the rival ghost is drawn (tests); false on every level without a baked ghost path.</summary>
         public bool RivalGhostShown { get { return rivalGhost != null && rivalGhost.gameObject.activeSelf; } }
-        /// <summary>World position of the rival ghost's centre (tests, AltTester).</summary>
+        /// <summary>World position of the rival ghost's centre (tests).</summary>
         public Vector3 RivalGhostPosition { get { return rivalGhost != null ? rivalGhost.position : Vector3.zero; } }
         /// <summary>Size in world units of the character canvas (every part picture is one full canvas); the player transform is scaled so it is playerHeight tall.</summary>
         Vector2 bodySize = new Vector2(0.9f, 1f);
@@ -1088,7 +1088,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The first part picture of the player; its bounds are the canvas (tests).</summary>
         public SpriteRenderer PlayerRenderer { get { return playerSr; } }
         public SpriteRenderer[] PartRenderers { get { return partSr; } }
-        /// <summary>The character this run draws (read by the AltTester level sweep, LevelSweepApi).</summary>
+        /// <summary>The character this run draws (read by tests).</summary>
         public CharacterDef Character { get { return who; } }
 
         /// <summary>

@@ -130,7 +130,7 @@ namespace FluffyClimbers.Tests
         static byte[] Blob(int levels, int gems, string savedUtc)
         {
             var d = new SaveData();
-            for (int i = 0; i < levels; i++) d.Levels["L" + i] = new LevelProgress { Clears = 1, Stars = 1 };
+            for (int i = 0; i < levels; i++) d.Levels["L" + i] = TestSave.Cleared(1);
             d.Gems = gems;
             byte[] bytes = SaveSync.Serialize(d);
             SaveEnvelope env = SaveSync.TryDeserialize(bytes);

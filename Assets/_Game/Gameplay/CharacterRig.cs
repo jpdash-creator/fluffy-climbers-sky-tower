@@ -240,15 +240,13 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>
-        /// The stored choice (Final Change 3, owner 2026-11-23): the hero id and the 0-based copy live in the SAVE (so they travel with the cloud save). An older save without them takes the
-        /// PlayerPrefs value once (migration, saved quietly). PlayerPrefs stays the fast local mirror and the fallback while there is no save (editor tests, boot).
+        /// The stored choice (Final Change 3, owner 2026-11-23): the hero id and the 0-based copy live in the SAVE (so they travel with the cloud save). A save without them means Momo. PlayerPrefs stays the fast local mirror and the fallback while there is no save (editor tests, boot).
         /// </summary>
         static void ReadStored(out string id, out int copy)
         {
             ProgressService p = GameSession.Progress;
             if (p != null)
             {
-                if (p.StoredSelectedHero == null) p.InitSelection(PlayerPrefs.GetString(SelectedKey, Momo.Id), PlayerPrefs.GetInt(SelectedCopyKey, 0));
                 id = p.StoredSelectedHero ?? Momo.Id;
                 copy = p.StoredSelectedCopy;
                 return;
