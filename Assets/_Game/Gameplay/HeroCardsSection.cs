@@ -135,7 +135,7 @@ namespace FluffyClimbers.Gameplay
             // The panel is as tall as its content, at most what fits the safe area with its title and X (ToyKit.FitPopupHeight, again whenever the screen changes);
             // a taller content scrolls inside the panel (the title, the X and OK stay put).
             float panelH = Mathf.Max(1000f, bodyTop + y + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, rname + " heroes", art, new Vector2(panelW, panelH), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, rname + " heroes", art, new Vector2(panelW, panelH), host.CloseOverlay);
             panel.name = "HeroTierInfo";
             RectTransform vp = UiKit.Rect(panel, "Viewport");
             UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(30f, buttonReserve), new Vector2(-30f, -bodyTop));
@@ -261,7 +261,7 @@ namespace FluffyClimbers.Gameplay
             float lineH = BundlesScreen.TextHeight(line, 48f, 740f);
             float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + 14f;
             float panelH = Mathf.Max(760f, 200f + 170f + 14f + lineH + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "Not yet", art, new Vector2(860f, panelH), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, "Not yet", art, new Vector2(860f, panelH), host.CloseOverlay);
             panel.name = "NoHeroesYet";
             BundlesScreen.AddHeroCardIcon(panel, new Vector2(0.5f, 1f), new Vector2(0f, -200f), 170f);
             Text t = HeroInfoText(panel, "Line", line, 200f + 170f + 14f, lineH, 740f, true, BundlesScreen.RarityInk(rarity));
@@ -282,28 +282,9 @@ namespace FluffyClimbers.Gameplay
                 Info("Hero bought!", plain);
                 return;
             }
-            const float dollH = 480f, dollTop = 190f, gap = 12f, panelW = 860f;
-            float nameY = dollTop + dollH + gap, nameH = BundlesScreen.TextHeight(plain, 50f, 780f);
-            float paidY = nameY + nameH + gap, paidH = BundlesScreen.TextHeight("Paid 500,000 coins", 40f, 780f);
-            float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;
-            float panelH = Mathf.Max(1300f, paidY + paidH + buttonReserve);
-            RectTransform overlay = host.NewOverlay();
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "You got!", art, new Vector2(panelW, panelH), host.CloseOverlay);
-            panel.name = "HeroReveal";
-            CharacterDef who = CharacterCatalog.Get(hero.Id);
-            if (who != null)
-            {
-                RectTransform doll = MomoDoll.Build(panel, "Hero", dollH, who, art);
-                UiKit.TopCentre(doll, dollTop, doll.sizeDelta.x, dollH);
-            }
-            string rich = "You got: " + hero.Name + " (<color=#" + ColorUtility.ToHtmlStringRGB(BundlesScreen.RarityInk(hero.Rarity)) + ">" + rarity + "</color>)";
-            Text nm = UiKit.AddText(panel, "HeroName", rich, 50, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
-            UiKit.OnPanel(nm);
-            nm.fontStyle = FontStyle.Bold;
-            nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.TopCentre((RectTransform)nm.transform, nameY, 780f, nameH);
-            HeroInfoText(panel, "Paid", "Paid " + UiNumber.Full(paid) + unit, paidY, paidH, 780f, false, UiKit.PanelInk);
-            ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
+            float paidH = BundlesScreen.TextHeight("Paid 500,000 coins", 40f, 780f);
+            CardRevealPopup.Show(host.NewOverlay(), art, hero, host.CloseOverlay, "HeroReveal", 1300f, paidH,
+                (panel, y) => HeroInfoText(panel, "Paid", "Paid " + UiNumber.Full(paid) + unit, y, paidH, 780f, false, UiKit.PanelInk));
         }
     }
 }

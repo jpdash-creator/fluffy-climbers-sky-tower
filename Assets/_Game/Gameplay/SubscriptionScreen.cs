@@ -409,7 +409,7 @@ namespace FluffyClimbers.Gameplay
             RectTransform overlay = host.NewOverlay();
             const float panelW = 860f, W = 780f, gap = 14f, chipsY = 215f, pad = 40f, pillH = 96f;
             float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, def.Name, art, new Vector2(panelW, 1100f), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, def.Name, art, new Vector2(panelW, 1100f), host.CloseOverlay);
             panel.name = "PlanInfoPopup";
             RectTransform vp = UiKit.Rect(panel, "Viewport");
             vp.anchorMin = Vector2.zero; vp.anchorMax = Vector2.one;

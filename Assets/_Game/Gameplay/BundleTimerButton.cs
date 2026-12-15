@@ -194,7 +194,7 @@ namespace FluffyClimbers.Gameplay
                 bagSize = 0f; nameY -= up; chipY -= up; wasY -= up; leftY -= up; panelH -= up;
             }
             // 412 = the two buttons below (Buy up from 230, Hide offer up from 60) and a gap
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, title, art, new Vector2(panelW, panelH), HideOffer);
+            RectTransform panel = PopupFrame.Build(overlay, title, art, new Vector2(panelW, panelH), HideOffer);
             Transform closeX = panel.Find("CloseX");
             if (closeX != null) closeX.GetComponent<A11yLabel>().Text = "Close and end today's offer";
 

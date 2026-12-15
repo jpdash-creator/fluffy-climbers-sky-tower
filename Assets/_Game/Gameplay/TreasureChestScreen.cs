@@ -270,62 +270,37 @@ namespace FluffyClimbers.Gameplay
         public void ShowInfo(ChestKind kind)
         {
             if (host.NewOverlay == null) return;
-            RectTransform overlay = host.NewOverlay();
             int regions = progress.BundleOpenRegionCount();
-            const float panelW = 860f, W = 780f, gap = 14f, chipsY = 215f, colW = 250f, colGap = 15f, popupChipH = 96f;
+            const float W = 780f, gap = 14f, popupChipH = 96f;
             string heroText = "Only heroes of your open regions (" + regions + ")";
             string worthLine = WorthText(kind) + " for " + UiNumber.Full(ChestRolls.Price(kind, 1)) + " gems";
-            float chipsH = 2f * popupChipH + gap;
-            float heroY = chipsY + chipsH + gap * 2f, heroH = Mathf.Max(80f, BundlesScreen.TextHeight(heroText, 40f, W - 100f));
-            float chanceY = heroY + heroH + gap, chanceH = BundlesScreen.TextHeight("Uncommon\n30%", 40f, colW);
-            float worthY = chanceY + chanceH + gap, worthH = BundlesScreen.WorthPillH();
-            string foot = "Same hero twice? You keep both.";
-            float footY = worthY + worthH + gap, footH = BundlesScreen.TextHeight(foot, 40f, W);
-            float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;
-            float panelH = Mathf.Max(1100f, footY + footH + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, ChestName(kind), art, new Vector2(panelW, panelH), host.CloseOverlay);
-            panel.name = "ChestInfoPopup";
-            int middleStart = panel.childCount;   // everything added from here to the OK button scrolls when the screen is too short
-
-            RectTransform chips = UiKit.Rect(panel, "Chips");
-            UiKit.TopCentre(chips, chipsY, W, chipsH);
-            AddContentChips(chips, kind, 180f, popupChipH, gap, true, W);
-
-            RectTransform hero = UiKit.Rect(panel, "HeroLine");
-            UiKit.TopCentre(hero, heroY, W, heroH);
-            BundlesScreen.AddHeroCardIcon(hero, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 72f);
-            Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
-            UiKit.OnPanel(ht);
-            ht.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiText.Shrink(ht);
-            var hrt = (RectTransform)ht.transform;
-            UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(92f, 0f), Vector2.zero);
-
             CharacterRarity[] tiers = ChestRolls.Tiers(kind);
-            float x0 = (panelW - (3f * colW + 2f * colGap)) * 0.5f;
+            var chances = new OddsInfoPopup.Row[tiers.Length];
             for (int i = 0; i < tiers.Length; i++)
+                chances[i] = new OddsInfoPopup.Row { Name = BundleCards.RarityName(tiers[i]), Label = BundleCards.RarityName(tiers[i]) + "\n" + ChestRolls.ChancePercent(kind, i) + "%", Ink = BundlesScreen.RarityInk(tiers[i]) };
+            OddsInfoPopup.Show(host.NewOverlay(), art, new OddsInfoPopup.Spec
             {
-                string label = BundleCards.RarityName(tiers[i]) + "\n" + ChestRolls.ChancePercent(kind, i) + "%";
-                Text ct = UiKit.AddText(panel, "Chance_" + BundleCards.RarityName(tiers[i]), label, 40, BundlesScreen.RarityInk(tiers[i]), TextAnchor.MiddleCenter, true);
-                UiKit.OnPanel(ct);
-                ct.color = BundlesScreen.RarityInk(tiers[i]);
-                ct.fontStyle = FontStyle.Bold;
-                ct.horizontalOverflow = HorizontalWrapMode.Wrap;
-                UiText.Shrink(ct);
-                var crt = (RectTransform)ct.transform;
-                UiKit.Anchor(crt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x0 + i * (colW + colGap), -chanceY), new Vector2(colW, chanceH));
-            }
-
-            BundlesScreen.AddWorthPill(panel, worthLine, new Vector2(0.5f, 1f), new Vector2(0f, -worthY), W);
-            Text ft = UiKit.AddText(panel, "Note", foot, 40, UiKit.PanelInk, TextAnchor.MiddleCenter);
-            UiKit.OnPanel(ft);
-            ft.fontStyle = FontStyle.Italic;
-            ft.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiText.Shrink(ft);
-            UiKit.TopCentre((RectTransform)ft.transform, footY, W, footH);
-            panel.gameObject.AddComponent<A11yLabel>().Text = ChestName(kind) + ". " + DescriptionText(kind) + ". " + heroText + ". " + worthLine;
-            ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);
-            ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
+                Title = ChestName(kind),
+                PanelName = "ChestInfoPopup",
+                ChipsY = 215f,
+                ChipsH = 2f * popupChipH + gap,
+                DrawChips = (panel, y) =>
+                {
+                    RectTransform chips = UiKit.Rect(panel, "Chips");
+                    UiKit.TopCentre(chips, y, W, 2f * popupChipH + gap);
+                    AddContentChips(chips, kind, 180f, popupChipH, gap, true, W);
+                },
+                HeroText = heroText,
+                Chances = chances,
+                ChanceMeasure = "Uncommon\n30%",
+                WorthLine = worthLine,
+                Footer = "Same hero twice? You keep both.",
+                FooterName = "Note",
+                Gap = gap,
+                TightGap = gap,
+                A11y = ChestName(kind) + ". " + DescriptionText(kind) + ". " + heroText + ". " + worthLine,
+                OnDone = host.CloseOverlay,
+            });
         }
 
         // ---------------- buying ----------------
@@ -355,7 +330,7 @@ namespace FluffyClimbers.Gameplay
         void ShowConfirm(ChestKind kind, int opens, int price)
         {
             RectTransform overlay = host.NewOverlay();
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "Open chests?", art, new Vector2(860f, 1100f), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, "Open chests?", art, new Vector2(860f, 1100f), host.CloseOverlay);
             string body = "Open " + (opens == 1 ? "1 " + ChestName(kind) : "10 " + ChestName(kind) + "s") + " for " + UiNumber.Full(price) + " gems?\n"
                 + WorthText(kind) + "\n" + "Includes 1 hero card (?)" + "\n"
                 + "You have " + UiNumber.Full(progress.Gems) + " gems.";
@@ -427,7 +402,7 @@ namespace FluffyClimbers.Gameplay
             float listH = Mathf.Min(heroes.Count, MaxHeroRows) * heroRowH;
             float panelH = heroesY + listH + (listH > 0f ? 20f : 0f) + 130f + 40f;
             string title = opens == 1 ? ChestName(kind) : "10 " + ChestName(kind) + "s";
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, title, art, new Vector2(900f, panelH), null);
+            RectTransform panel = PopupFrame.Build(overlay, title, art, new Vector2(900f, panelH), null);
             panel.name = "ChestReveal";
             var anim = overlay.gameObject.AddComponent<ChestRevealAnim>();
             Reveal = anim;
