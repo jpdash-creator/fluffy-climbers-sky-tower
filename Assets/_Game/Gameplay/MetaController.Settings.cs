@@ -47,7 +47,7 @@ namespace FluffyClimbers.Gameplay
 
         static float SettingsTextH(int font, int lines)
         {
-            return lines * Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.5f);
+            return UiText.LinesH(font, lines);
         }
 
         public void ShowSettings()
@@ -107,7 +107,7 @@ namespace FluffyClimbers.Gameplay
             {
                 float hintH = SettingsTextH(40, 2);
                 Text hint = UiKit.AddText(c, "AccountHint", AccountPopup.UnavailableText, 40, Theme.Ink, TextAnchor.MiddleCenter);
-                DropOutline(hint);
+                UiText.Plain(hint);
                 UiKit.Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(contentW, hintH));
                 y += hintH + gap;
             }
@@ -181,10 +181,7 @@ namespace FluffyClimbers.Gameplay
         RectTransform PopupBodyBegin(RectTransform panel, string viewportName, float top, float pad, bool scrollable = true)
         {
             RectTransform vp = UiKit.Rect(panel, viewportName);
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(pad, pad);
-            vp.offsetMax = new Vector2(-pad, -top);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(pad, pad), new Vector2(-pad, -top));
             vp.gameObject.AddComponent<RectMask2D>();
             var hit = vp.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0.001f);   // drag target between the rows
@@ -194,13 +191,8 @@ namespace FluffyClimbers.Gameplay
             content.pivot = new Vector2(0.5f, 1f);
             content.anchoredPosition = Vector2.zero;
             if (!scrollable) return content;   // Settings: a fixed popup, never a ScrollRect
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = false;
-            sr.movementType = ScrollRect.MovementType.Clamped;
-            sr.scrollSensitivity = 60f;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 60f);
+            sr.vertical = false;   // enabled by PopupBodyEnd only when the content does not fit
             return content;
         }
 
@@ -248,10 +240,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)b.transform, TopLeft, new Vector2(x + cellW - inset - sw, -y), new Vector2(sw, rowH));
             Image knob = UiKit.AddImage(b.transform, "Knob", Theme.RoundSprite, Color.white);
             knob.type = Image.Type.Sliced;
-            knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = new Vector2(get() ? 0.74f : 0.26f, 0.5f);
-            knob.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            knob.rectTransform.anchoredPosition = Vector2.zero;
-            knob.rectTransform.sizeDelta = new Vector2(86f, 86f);
+            UiKit.Anchor(knob.rectTransform, new Vector2(get() ? 0.74f : 0.26f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
             Image ring = UiKit.AddImage(knob.transform, "Ring", Theme.RingSprite, UiKit.ButtonInk);
             ring.type = Image.Type.Sliced;
             ring.preserveAspect = false;
@@ -287,17 +276,11 @@ namespace FluffyClimbers.Gameplay
             Image ic = UiKit.AddImage(b.transform, "Icon", ToyKit.Get(icon), Color.white);
             ic.preserveAspect = true;
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(20f, 0f);
-            irt.sizeDelta = new Vector2(icon0, icon0);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(icon0, icon0));
             Text t = UiKit.AddText(b.transform, "Label", label, 40, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
-            DropOutline(t);
+            UiText.Plain(t);
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(20f + icon0 + 6f, 0f);
-            trt.offsetMax = new Vector2(-12f, 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(20f + icon0 + 6f, 0f), new Vector2(-12f, 0f));
             return b;
         }
 
@@ -315,18 +298,12 @@ namespace FluffyClimbers.Gameplay
             ic.preserveAspect = true;
             ic.raycastTarget = false;
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(14f, 0f);
-            irt.sizeDelta = new Vector2(side, side);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(side, side));
             Transform t = b.transform.Find("Label");
             if (t != null)
             {
                 var trt = (RectTransform)t;
-                trt.anchorMin = Vector2.zero;
-                trt.anchorMax = Vector2.one;
-                trt.offsetMin = new Vector2(14f + side + 4f, 0f);
-                trt.offsetMax = new Vector2(-8f, 0f);
+                UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(14f + side + 4f, 0f), new Vector2(-8f, 0f));
                 FitLabel(t.GetComponent<Text>());
             }
             return b;

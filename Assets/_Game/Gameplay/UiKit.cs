@@ -37,7 +37,7 @@ namespace FluffyClimbers.Gameplay
     /// Code-built uGUI helpers. Reference resolution 1080 x 1920. Sizes follow the critical UX rules (CUX-3..5):
     /// at least 48 dp touch targets, at least 8 dp spacing, at least 16 sp text, text scale option, safe area.
     /// </summary>
-    public static class UiKit
+    public static partial class UiKit
     {
         public static readonly Vector2 Reference = new Vector2(1080f, 1920f);
 
@@ -292,14 +292,9 @@ namespace FluffyClimbers.Gameplay
             Theme.CardBacking(panel);
 
             Text t = AddText(panel, "Title", title, title.Length > 14 ? 60 : 76, Theme.Ink, TextAnchor.MiddleCenter, true);
-            var tout = t.GetComponent<Outline>();
-            if (tout != null) tout.enabled = false;
+            UiText.Plain(t);
             // A long title (two lines at 130 percent text) shrinks (never below 16 sp) to stay inside its 130 px box instead of running into the content below.
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.ShrinkTruncate(t);
             // Centred on the panel (Bug List 8 item 5: it used to sit 30 left of centre). The X is 132+20 wide at the right edge, so the title is as wide as fits between the two mirrored X zones.
             float closeZone = onClose != null ? Mathf.Max(132f, MinTouchRef) + 20f + 8f : 0f;
             Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -52f), new Vector2(Mathf.Min(600f, size.x - 2f * closeZone), 130f));
@@ -319,8 +314,7 @@ namespace FluffyClimbers.Gameplay
         public static Text OnPanel(Text t)
         {
             t.color = PanelInk;
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             return t;
         }
 
@@ -370,8 +364,7 @@ namespace FluffyClimbers.Gameplay
             if (!string.IsNullOrEmpty(label))
             {
                 Text t = AddText(rt, "Label", label, fontSize, ButtonInk, TextAnchor.MiddleCenter, true);
-                var o = t.GetComponent<Outline>();
-                if (o != null) o.enabled = false;
+                UiText.Plain(t);
                 Stretch((RectTransform)t.transform);
             }
             return btn;
@@ -380,11 +373,6 @@ namespace FluffyClimbers.Gameplay
         public static void SetText(Text t, string value)
         {
             if (t != null && !string.Equals(t.text, value)) t.text = value;
-        }
-
-        public static void ClearChildren(Transform parent)
-        {
-            for (int i = parent.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(parent.GetChild(i).gameObject);
         }
     }
 }

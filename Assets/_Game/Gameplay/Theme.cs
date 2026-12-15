@@ -165,10 +165,7 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform box = UiKit.Rect(parent, name + "Box");
             Image sh = Sliced(box, name + "Shadow", ShadowSprite, new Color(0.04f, 0.07f, 0.2f, 0.30f), radius);
-            sh.rectTransform.anchorMin = Vector2.zero;
-            sh.rectTransform.anchorMax = Vector2.one;
-            sh.rectTransform.offsetMin = new Vector2(-30f, -50f);
-            sh.rectTransform.offsetMax = new Vector2(30f, 14f);
+            UiKit.Anchors(sh.rectTransform, Vector2.zero, Vector2.one, new Vector2(-30f, -50f), new Vector2(30f, 14f));
             Image card = KitSurface(box, name, radius);
             UiKit.Stretch(card.rectTransform);
             return card;
@@ -178,10 +175,7 @@ namespace FluffyClimbers.Gameplay
         public static Image CardBacking(RectTransform host, float radius = RadiusCard)
         {
             Image sh = Sliced(host, "Shadow", ShadowSprite, new Color(0.04f, 0.07f, 0.2f, 0.30f), radius);
-            sh.rectTransform.anchorMin = Vector2.zero;
-            sh.rectTransform.anchorMax = Vector2.one;
-            sh.rectTransform.offsetMin = new Vector2(-30f, -50f);
-            sh.rectTransform.offsetMax = new Vector2(30f, 14f);
+            UiKit.Anchors(sh.rectTransform, Vector2.zero, Vector2.one, new Vector2(-30f, -50f), new Vector2(30f, 14f));
             Image card = KitSurface(host, "Surface", radius);
             UiKit.Stretch(card.rectTransform);
             return card;
@@ -271,8 +265,7 @@ namespace FluffyClimbers.Gameplay
                 bg.pixelsPerUnitMultiplier = Mathf.Max(0.2f, 44f / ((height - 2f * pad) * 0.5f));
                 bg.color = on ? Gold : new Color(1f, 1f, 1f, 0f);
                 Text t = UiKit.AddText(rt, "Label", labels[i], fontSize, on ? Ink : OnGlassSoft, TextAnchor.MiddleCenter, true);
-                var o = t.GetComponent<Outline>();
-                if (o != null) o.enabled = false;
+                UiText.Plain(t);
                 UiKit.Stretch((RectTransform)t.transform);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 buttons[i] = b;

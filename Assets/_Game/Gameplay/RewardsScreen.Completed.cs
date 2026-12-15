@@ -100,10 +100,7 @@ namespace FluffyClimbers.Gameplay
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             RectTransform trt = t.rectTransform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(CardPadX + 8f, 0f);
-            trt.offsetMax = new Vector2(-(CardPadX + 8f + 56f), 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(CardPadX + 8f, 0f), new Vector2(-(CardPadX + 8f + 56f), 0f));
             // Root cause of the stray down arrow: UiKit.Place pivots the rect on its right edge, and a 180 degree turn about that pivot swung the arrow out of the header.
             // So the arrow slot is a fixed, unrotated rect (same place in both states) and only its centred child image is turned.
             float a = Mathf.Min(48f, h - 12f);
@@ -156,10 +153,7 @@ namespace FluffyClimbers.Gameplay
             fit.Row.flexibleHeight = 0f;
             FitCompleted(fit, cardW);
             RectTransform trt = title.rectTransform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(left, 6f);
-            trt.offsetMax = new Vector2(-right, -6f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(left, 6f), new Vector2(-right, -6f));
             Image tick = CheckBadge(card, "Check", badge);
             UiKit.Place(tick.rectTransform, new Vector2(0f, 0.5f), new Vector2(CardPadX, 0f), new Vector2(badge, badge));
             card.gameObject.AddComponent<A11yLabel>().Text = TitleOf(e) + ", completed";

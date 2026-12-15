@@ -25,20 +25,12 @@ namespace FluffyClimbers.Gameplay
         static void SceneBackdrop(RectTransform parent, Sprite sprite, Color fallback, float bleed = Side)
         {
             RectTransform clip = UiKit.Rect(parent, "SceneClip");
-            clip.anchorMin = Vector2.zero;
-            clip.anchorMax = Vector2.one;
-            clip.offsetMin = new Vector2(-bleed, 0f);
-            clip.offsetMax = new Vector2(bleed, 0f);
+            UiKit.Anchors(clip, Vector2.zero, Vector2.one, new Vector2(-bleed, 0f), new Vector2(bleed, 0f));
             clip.gameObject.AddComponent<RectMask2D>();
             Image bg = UiKit.AddImage(clip, "Backdrop", sprite, sprite != null ? Color.white : fallback);
             bg.preserveAspect = false;
             UiKit.Stretch(bg.rectTransform);
-            if (sprite != null)
-            {
-                var arf = bg.gameObject.AddComponent<AspectRatioFitter>();
-                arf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                arf.aspectRatio = sprite.rect.width / sprite.rect.height;
-            }
+            UiKit.CoverFit(bg, sprite);
         }
 
         static readonly Color SceneFallback = new Color(0.25f, 0.42f, 0.70f, 1f);
@@ -133,10 +125,7 @@ namespace FluffyClimbers.Gameplay
             vrt.offsetMax = new Vector2(-24f, -12f);
 
             RectTransform cells = UiKit.Rect(panel, "Cells");
-            cells.anchorMin = Vector2.zero;
-            cells.anchorMax = Vector2.one;
-            cells.offsetMin = new Vector2(12f, 12f);
-            cells.offsetMax = new Vector2(-12f, -(12f + StarRowH + 8f));
+            UiKit.Anchors(cells, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -(12f + StarRowH + 8f)));
 
             // the thin track runs behind the chests at their middle
             float mid = 4f + ChestSize * 0.5f;
@@ -152,10 +141,7 @@ namespace FluffyClimbers.Gameplay
             if (pos > 0.001f)
             {
                 Image fi = Plate(track, "Fill", null, BarGold, 10f);
-                fi.rectTransform.anchorMin = Vector2.zero;
-                fi.rectTransform.anchorMax = new Vector2(pos, 1f);
-                fi.rectTransform.offsetMin = new Vector2(3f, 3f);
-                fi.rectTransform.offsetMax = new Vector2(-3f, -3f);
+                UiKit.Anchors(fi.rectTransform, Vector2.zero, new Vector2(pos, 1f), new Vector2(3f, 3f), new Vector2(-3f, -3f));
             }
             for (int i = 0; i < n; i++) BuildTrackCell(cells, ms[i], i, n);
         }
@@ -220,8 +206,8 @@ namespace FluffyClimbers.Gameplay
             // the reward under the threshold, one line per kind with its own picture and amount: coins first, gems under them
             float top = 4f + ChestSize + 4f + lh + 2f;
             int line = 0;
-            if (e.Coins > 0) TrackRewardLine(cell, line++, top, lh, CoinSprite, Compact(e.Coins), ready);
-            if (e.Gems > 0) TrackRewardLine(cell, line++, top, lh, GemSprite, Compact(e.Gems), ready);
+            if (e.Coins > 0) TrackRewardLine(cell, line++, top, lh, CoinSprite, UiNumber.Short(e.Coins), ready);
+            if (e.Gems > 0) TrackRewardLine(cell, line++, top, lh, GemSprite, UiNumber.Short(e.Gems), ready);
             if (e.PowerUps > 0 && line < 2) TrackRewardLine(cell, line, top, lh, BoltSprite, "x" + e.PowerUps, ready);
         }
 
@@ -317,13 +303,7 @@ namespace FluffyClimbers.Gameplay
             row.sizeDelta = new Vector2(total * StripSlotW, 0f);
             stripRow = row;
 
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = true;
-            sr.vertical = false;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 20f;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 20f, horizontal: true);
             var snap = vp.gameObject.AddComponent<RegionStripSnap>();
             snap.Scroll = sr;
             snap.Content = content;
@@ -502,10 +482,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(t);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             RectTransform trt = t.rectTransform;
-            trt.anchorMin = new Vector2(0f, 0f);
-            trt.anchorMax = new Vector2(1f, 1f);
-            trt.offsetMin = new Vector2(30f, 20f);
-            trt.offsetMax = new Vector2(-30f, -(40f + 140f + 16f));
+            UiKit.Anchors(trt, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(30f, 20f), new Vector2(-30f, -(40f + 140f + 16f)));
             row.gameObject.AddComponent<A11yLabel>().Text = "Region " + selectedRegion + " is coming soon";
         }
 

@@ -30,7 +30,7 @@ namespace FluffyClimbers.Gameplay
             RectTransform cap = UiKit.Rect(c, "VersionLabel");
             UiKit.Place(cap, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(cellW, h));
             Text vt = UiKit.AddText(cap, "Label", "v" + Application.version, 30, Theme.InkSoft, TextAnchor.MiddleRight);
-            DropOutline(vt);
+            UiText.Plain(vt);
             vt.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Stretch((RectTransform)vt.transform);
             vt.raycastTarget = true;   // hidden developer gesture (7 quick taps, development builds only): a plain click handler on the caption, not a control, so it needs no 48 dp target
@@ -67,11 +67,11 @@ namespace FluffyClimbers.Gameplay
             var bg = fieldRt.gameObject.AddComponent<Image>();
             bg.color = Theme.SurfaceDim;
             Text input = UiKit.AddText(fieldRt, "Text", "", 52, Theme.Ink, TextAnchor.MiddleCenter);
-            DropOutline(input);
+            UiText.Plain(input);
             input.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Stretch((RectTransform)input.transform);
             Text hint = UiKit.AddText(fieldRt, "Placeholder", "code", 44, Theme.InkSoft, TextAnchor.MiddleCenter);
-            DropOutline(hint);
+            UiText.Plain(hint);
             UiKit.Stretch((RectTransform)hint.transform);
             codeField = fieldRt.gameObject.AddComponent<InputField>();
             codeField.textComponent = input;
@@ -208,9 +208,9 @@ namespace FluffyClimbers.Gameplay
             RectTransform overlay = NewOverlay();
             string title = page == 1 ? "Hero test" : "Admin";
             RectTransform panel = UiKit.BuildPopupFrame(overlay, title, art, new Vector2(AdminW, AdminMaxH), page == 1 ? (Action)(() => ShowAdmin(0)) : ClosePopup);
-            float statusH = Mathf.Ceil(Mathf.Max(36f, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.5f);
+            float statusH = UiText.LinesH(36f, 1);
             adminStatus = UiKit.AddText(panel, "Status", "", 36, Theme.InkSoft, TextAnchor.MiddleCenter);
-            DropOutline(adminStatus);
+            UiText.Plain(adminStatus);
             UiKit.Place((RectTransform)adminStatus.transform, new Vector2(0.5f, 1f), new Vector2(0f, -186f), new Vector2(AdminW - 2f * AdminPad, statusH));
             float top = 186f + statusH + 8f;
 
@@ -241,10 +241,9 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Real height of the text when wrapped to this width (lines wrap at 130 percent text), so rows are stacked from measured heights.</summary>
         static float MeasureH(Text t, float width)
         {
-            TextGenerationSettings gs = t.GetGenerationSettings(new Vector2(width, 0f));
-            float real = t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, gs) / Mathf.Max(0.01f, t.pixelsPerUnit);
+            float real = UiText.WrappedHeight(t, width);
             // Pessimistic second estimate (glyph width 0.6 x font, line height 1.4 x font, per paragraph) in case the generator is not ready or is optimistic: take the larger.
-            float lineH = t.fontSize * 1.4f, perLine = Mathf.Max(1f, width / (t.fontSize * 0.6f));
+            float lineH = t.fontSize * UiText.WrapLineFactor, perLine = Mathf.Max(1f, width / (t.fontSize * 0.6f));
             int lines = 0;
             foreach (string para in (t.text ?? "").Split('\n')) lines += Mathf.Max(1, Mathf.CeilToInt(para.Length / perLine));
             return Mathf.Max(real, lines * lineH) + lineH * 0.5f;   // half a line of safety
@@ -254,7 +253,7 @@ namespace FluffyClimbers.Gameplay
         float AdminText(RectTransform c, ref float y, string name, string text, int size, Color color, TextAnchor anchor, float x, float width, float minH, float gapAfter)
         {
             Text t = UiKit.AddText(c, name, text, size, color, anchor, true);
-            DropOutline(t);
+            UiText.Plain(t);
             float h = Mathf.Max(minH, MeasureH(t, width) + 12f);
             UiKit.Place((RectTransform)t.transform, new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(width, h));
             y += h + gapAfter;
@@ -288,17 +287,11 @@ namespace FluffyClimbers.Gameplay
             Image ic = UiKit.AddImage(pill.transform, "Icon", ToyKit.Get(systemTest ? "icon_bolt" : "icon_lock"), Color.white);
             ic.preserveAspect = true;
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(22f, 0f);
-            irt.sizeDelta = new Vector2(56f, 56f);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(56f, 56f));
             Text t = UiKit.AddText(pill.transform, "Label", AdminAccess.PillText(systemTest), 40, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
-            DropOutline(t);
+            UiText.Plain(t);
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(84f, 0f);
-            trt.offsetMax = new Vector2(-16f, 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(84f, 0f), new Vector2(-16f, 0f));
             y += ph + 20f;
         }
 
@@ -309,7 +302,7 @@ namespace FluffyClimbers.Gameplay
             Image ic = UiKit.AddImage(c, label + "Icon", ToyKit.Get(icon), Color.white);
             ic.preserveAspect = true;
             Text t = UiKit.AddText(c, label + "Label", label, 40, Theme.Ink, TextAnchor.MiddleLeft, true);
-            DropOutline(t);
+            UiText.Plain(t);
             float lw = w - 110f - sw - 32f;
             float rowH = Mathf.Max(bh, MeasureH(t, lw) + 12f);
             UiKit.Place(ic.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -(y + (rowH - 88f) * 0.5f)), new Vector2(88f, 88f));
@@ -319,10 +312,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)b.transform, new Vector2(1f, 1f), new Vector2(-8f, -y - (rowH - bh) * 0.5f), new Vector2(sw, bh));
             Image knob = UiKit.AddImage(b.transform, "Knob", Theme.RoundSprite, Color.white);
             knob.type = Image.Type.Sliced;
-            knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = new Vector2(on ? 0.74f : 0.26f, 0.5f);
-            knob.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            knob.rectTransform.anchoredPosition = Vector2.zero;
-            knob.rectTransform.sizeDelta = new Vector2(86f, 86f);
+            UiKit.Anchor(knob.rectTransform, new Vector2(on ? 0.74f : 0.26f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
             Image ring = UiKit.AddImage(knob.transform, "Ring", Theme.RingSprite, UiKit.ButtonInk);
             ring.type = Image.Type.Sliced;
             ring.preserveAspect = false;
@@ -360,10 +350,7 @@ namespace FluffyClimbers.Gameplay
                         ic.preserveAspect = true;
                         ic.raycastTarget = false;
                         RectTransform irt = ic.rectTransform;
-                        irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-                        irt.pivot = new Vector2(0f, 0.5f);
-                        irt.anchoredPosition = new Vector2(16f, 0f);
-                        irt.sizeDelta = new Vector2(72f, 72f);
+                        UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(72f, 72f));
                         Text lt = b.GetComponentInChildren<Text>();
                         if (lt != null) { RectTransform lrt = lt.rectTransform; lrt.offsetMin = new Vector2(96f, lrt.offsetMin.y); }
                     }
@@ -532,7 +519,7 @@ namespace FluffyClimbers.Gameplay
                 CharacterSpec s = spec;
                 float lw = w - 2f * bw - 40f;
                 Text t = UiKit.AddText(c, s.Id + "Label", HeroLine(s), 34, Theme.Ink, TextAnchor.MiddleLeft, true);
-                DropOutline(t);
+                UiText.Plain(t);
                 float rowH = Mathf.Max(bh, MeasureH(t, lw) + 16f);
                 UiKit.Place((RectTransform)t.transform, new Vector2(0f, 1f), new Vector2(8f, -y), new Vector2(lw, rowH));
                 Action<int> add = n =>

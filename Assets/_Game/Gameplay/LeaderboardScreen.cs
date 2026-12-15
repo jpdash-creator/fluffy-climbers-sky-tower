@@ -49,7 +49,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The height of every row (top 100 and the pinned own card): the content plus its padding, never below the 48 dp touch minimum, and tall enough for the own row's name line and tag line at the current text size.</summary>
         public static float RowH { get { return Mathf.Max(Mathf.Max(RowBase, UiKit.MinTouchRef), Mathf.Max(RewardsScreen.LineH(NameFont) + 16f, 2f * (StackTextH + 2f))); } }
         /// <summary>The full height of one line of the name font (Nunito: 1.364 of the size): a row holds two of them.</summary>
-        static float StackTextH { get { return Mathf.Ceil(NameFontPx * 1.4f); } }
+        static float StackTextH { get { return UiText.LinesH(NameFontPx, 1); } }
         const float RowGap = 12f, PadTop = 8f, PadSide = 12f, TabGap = 8f;
         /// <summary>How far the own row's glow rings grow past the plate (inside the list's side padding and row gap, so no ring is clipped or touches the next row).</summary>
         const float GlowWideGrow = 8f, GlowThinGrow = 4f;
@@ -163,7 +163,7 @@ namespace FluffyClimbers.Gameplay
             LeaderboardHub.Changed += hubHandler;
             var tick = root.gameObject.AddComponent<LeaderboardTicker>();
             tick.OnSecond = OnSecond;
-            var fit = root.gameObject.AddComponent<LeaderboardFitter>();
+            var fit = root.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) => { if (Mathf.Abs(w - lastW) > 0.5f || Mathf.Abs(h - lastH) > 0.5f) Layout(w, h); };
             Layout(screen.rect.width > 1f ? screen.rect.width : 1080f, screen.rect.height > 1f ? screen.rect.height : 1920f);
             if (ComputeState() == State.Ready) LoadData(false);
@@ -182,12 +182,7 @@ namespace FluffyClimbers.Gameplay
         void Layout(float w, float h)
         {
             width = w; height = h; lastW = w; lastH = h;
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform c = root.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject); else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(root);
             pool.Clear(); ownRow = null; content = null; viewport = null; scroll = null; countdown = null; firstShown = -1; pinnedShown = false;
             State st = ComputeState();
             if (st == State.Ready) BuildTopRow();
@@ -226,10 +221,7 @@ namespace FluffyClimbers.Gameplay
             Button prizes = UiKit.AddButton(root, "PrizesButton", "", ToyKit.Get("lb_plate_round"), Color.white, new Vector2(prizeSize, prizeSize), OpenPrizes, 44);
             prizes.GetComponent<A11yLabel>().Text = "Prizes";   // icon only, no text
             var brt = (RectTransform)prizes.transform;
-            brt.anchorMin = brt.anchorMax = new Vector2(lefty ? 0f : 1f, 1f);
-            brt.pivot = new Vector2(lefty ? 0f : 1f, 0.5f);
-            brt.anchoredPosition = new Vector2(lefty ? 190f : -Side, -rowCentre);
-            brt.sizeDelta = new Vector2(prizeSize, prizeSize);
+            UiKit.Anchor(brt, new Vector2(lefty ? 0f : 1f, 1f), new Vector2(lefty ? 0f : 1f, 0.5f), new Vector2(lefty ? 190f : -Side, -rowCentre), new Vector2(prizeSize, prizeSize));
             Image pimg = prizes.GetComponent<Image>();
             pimg.type = Image.Type.Simple; pimg.preserveAspect = true;
             Image gift = Painted(prizes.transform, "Gift", "lb_icon_gift");
@@ -237,10 +229,7 @@ namespace FluffyClimbers.Gameplay
             gift.rectTransform.offsetMin = gift.rectTransform.offsetMax = Vector2.zero;
 
             RectTransform pill = UiKit.Rect(root, "TimerPill");
-            pill.anchorMin = pill.anchorMax = new Vector2(lefty ? 1f : 0f, 1f);
-            pill.pivot = new Vector2(lefty ? 1f : 0f, 0.5f);
-            pill.anchoredPosition = new Vector2(lefty ? -Side : 190f, -rowCentre);
-            pill.sizeDelta = new Vector2(pillW, pillH);
+            UiKit.Anchor(pill, new Vector2(lefty ? 1f : 0f, 1f), new Vector2(lefty ? 1f : 0f, 0.5f), new Vector2(lefty ? -Side : 190f, -rowCentre), new Vector2(pillW, pillH));
             Image pbg = UiKit.AddImage(pill, "Plate", ToyKit.Get("lb_pill_timer"), Color.white);
             CapsFollowHeight(pbg, pillH);
             UiKit.Stretch(pbg.rectTransform);
@@ -336,7 +325,7 @@ namespace FluffyClimbers.Gameplay
             Text t = Label(card, "CardTitle", title, 60, Ink, TextAnchor.UpperCenter, true, false);
             float th = RewardsScreen.LineH(60) * 2f;
             UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(innerW, th));
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
             y += th + 16f;
             Text b = UiKit.AddText(card, "CardText", text, 44, Ink, TextAnchor.UpperCenter);
             UiKit.OnPanel(b);
@@ -384,7 +373,7 @@ namespace FluffyClimbers.Gameplay
                     lt.color = on ? Color.white : Ink;
                     var o = lt.GetComponent<Outline>();
                     if (o != null) o.enabled = on;
-                    lt.resizeTextForBestFit = true; lt.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); lt.resizeTextMaxSize = lt.fontSize;
+                    UiText.Shrink(lt);
                     lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.verticalOverflow = VerticalWrapMode.Truncate;
                     var lr = lt.rectTransform;
                     lr.offsetMin = new Vector2(12f, 4f); lr.offsetMax = new Vector2(-12f, -4f);
@@ -437,7 +426,7 @@ namespace FluffyClimbers.Gameplay
             pinCapable = LeaderboardPin.CanPin(ownIdx, standing);
             pinnedShown = false;   // UpdatePin decides from the scroll position
             int pr = ownIdx >= 0 ? data.Entries[ownIdx].Rank : (r != null ? r.Rank : 0);
-            pinnedRankText = pr > 0 ? "#" + pr.ToString("N0", CultureInfo.InvariantCulture) : "--";
+            pinnedRankText = pr > 0 ? "#" + UiNumber.Full(pr) : "--";
         }
 
         // ---------------- the pooled list ----------------
@@ -464,12 +453,7 @@ namespace FluffyClimbers.Gameplay
             content.sizeDelta = new Vector2(0f, contentH);
             PrepareStrings();
 
-            scroll = viewport.gameObject.AddComponent<ScrollRect>();
-            scroll.viewport = viewport; scroll.content = content;
-            scroll.horizontal = false; scroll.vertical = true;
-            scroll.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            scroll.inertia = !GameSettings.ReducedMotion;
-            scroll.scrollSensitivity = 40f;
+            scroll = UiKit.ScrollList(viewport, content, sensitivity: 40f);
 
             // opening position: ALWAYS the top (Bug List 7); an earlier position of this board is kept across rebuilds of the same screen
             float y = 0f;
@@ -531,9 +515,8 @@ namespace FluffyClimbers.Gameplay
         public static string CrownString(long v)
         {
             if (v < 0) v = 0;
-            if (v < 10000000L) return v.ToString("N0", CultureInfo.InvariantCulture);
-            if (v < 1000000000L) return (v / 1000000.0).ToString("0.#", CultureInfo.InvariantCulture) + "M";
-            return (v / 1000000000.0).ToString("0.#", CultureInfo.InvariantCulture) + "B";
+            if (v < 10000000L) return UiNumber.Full(v);
+            return UiNumber.Short(v);   // cut off, never rounded up (DEC-3)
         }
 
         /// <summary>Left edge of the name and of the crown icon under it.</summary>
@@ -687,20 +670,19 @@ namespace FluffyClimbers.Gameplay
                 r.Medal = UiKit.AddImage(r.Rt, "Medal", null, Color.white);
                 r.Medal.preserveAspect = true;
                 r.Medal.color = Color.white;
-                Anchor(r.Medal.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), new Vector2(rankW, MedalH));
+                UiKit.Anchor(r.Medal.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), new Vector2(rankW, MedalH));
             }
             r.Rank = Label(r.Rt, "RankText", "", pinned ? 46 : RankFont, Ink, TextAnchor.MiddleCenter, true, true);
             OneLine(r.Rank);
-            r.Rank.resizeTextForBestFit = true;
-            r.Rank.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); r.Rank.resizeTextMaxSize = r.Rank.fontSize;
+            UiText.Shrink(r.Rank);
             r.Rank.horizontalOverflow = HorizontalWrapMode.Wrap; r.Rank.verticalOverflow = VerticalWrapMode.Truncate;
-            Anchor(r.Rank.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), pinned ? new Vector2(PinnedRankW, 72f) : new Vector2(RankBoxW, 60f));
+            UiKit.Anchor(r.Rank.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), pinned ? new Vector2(PinnedRankW, 72f) : new Vector2(RankBoxW, 60f));
 
             float avX = CapX + rankW + AvatarGap;
             Image av = UiKit.AddImage(r.Rt, "Avatar", Theme.RoundSprite, AvatarColors[0]);
             av.type = Image.Type.Sliced; av.preserveAspect = false;
             r.AvatarBg = av;
-            Anchor(av.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(avX, 0f), new Vector2(AvatarSize, AvatarSize));
+            UiKit.Anchor(av.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(avX, 0f), new Vector2(AvatarSize, AvatarSize));
             av.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             r.Letter = Label(av.transform, "Letter", "?", 48, Ink, TextAnchor.MiddleCenter, true, true);
             UiKit.Stretch(r.Letter.rectTransform);
@@ -735,7 +717,7 @@ namespace FluffyClimbers.Gameplay
             r.NameRt.offsetMin = new Vector2(textX, RowH * 0.5f); r.NameRt.offsetMax = new Vector2(-RightPad, -StackPad);
 
             Image ci = Painted(r.Rt, "CrownIcon", "lb_icon_crown");
-            Anchor(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(textX, -lineH * 0.5f), new Vector2(CrownIconW, CrownIconH));
+            UiKit.Anchor(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(textX, -lineH * 0.5f), new Vector2(CrownIconW, CrownIconH));
 
             r.Crowns = Label(r.Rt, "CrownsText", "", CrownFont, Ink, TextAnchor.MiddleLeft, false, true);
             OneLine(r.Crowns);
@@ -775,14 +757,6 @@ namespace FluffyClimbers.Gameplay
         {
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.resizeTextForBestFit = false;
-        }
-
-        static void Anchor(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
-        {
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.pivot = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
         }
 
         void Bind(Row r, int medalPlace, string rankStr, string name, string crowns, string avatarUrl, string initial, bool me)
@@ -863,12 +837,10 @@ namespace FluffyClimbers.Gameplay
         static Text Label(Transform parent, string name, string text, int size, Color color, TextAnchor anchor, bool display, bool singleLine)
         {
             Text t = UiKit.AddText(parent, name, text, size, color, anchor, display);
-            if (color.r < 0.5f) { var o = t.GetComponent<Outline>(); if (o != null) o.enabled = false; }   // dark ink on light plates needs no outline
+            if (color.r < 0.5f) UiText.Plain(t);   // dark ink on light plates needs no outline
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
             return t;
         }
 
@@ -930,7 +902,7 @@ namespace FluffyClimbers.Gameplay
             prizesOpen = true;
             BuildPrizes(overlay);
             float lw = overlay.rect.width, lh = overlay.rect.height;
-            var fit = overlay.gameObject.AddComponent<LeaderboardFitter>();
+            var fit = overlay.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) =>
             {
                 if (Mathf.Abs(w - lw) <= 0.5f && Mathf.Abs(h - lh) <= 0.5f) return;
@@ -941,12 +913,7 @@ namespace FluffyClimbers.Gameplay
 
         void BuildPrizes(RectTransform overlay)
         {
-            for (int i = overlay.childCount - 1; i >= 0; i--)
-            {
-                Transform c = overlay.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject); else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(overlay);
             string id = LbBoards.All[board];
             float ow = overlay.rect.width > 1f ? overlay.rect.width : 1080f, oh = overlay.rect.height > 1f ? overlay.rect.height : 1920f;
             Rect sa = UiKit.SafeAreaNormalized();
@@ -969,7 +936,7 @@ namespace FluffyClimbers.Gameplay
             BoardRank rank = MyRankFor(id);
             long limit = rank != null ? rank.EntryLimit : 0;
             string note = limit > 0
-                ? "Top 10 are paid at the end of the week. Reach " + limit.ToString("N0", CultureInfo.InvariantCulture) + " crowns to qualify; ranks 1 to 3 need " + (limit * 3 / 2).ToString("N0", CultureInfo.InvariantCulture) + ". Only the top 3 players at the limit get the gold, silver and bronze plates."
+                ? "Top 10 are paid at the end of the week. Reach " + UiNumber.Full(limit) + " crowns to qualify; ranks 1 to 3 need " + UiNumber.Full((limit * 3 / 2)) + ". Only the top 3 players at the limit get the gold, silver and bronze plates."
                 : "Top 10 are paid at the end of the week once you reach the entry limit of the board. Rows stay plain until a player reaches it.";
             float y = 0f;
             float slack = RewardsScreen.LineH(44);
@@ -1005,11 +972,7 @@ namespace FluffyClimbers.Gameplay
             pc.sizeDelta = new Vector2(0f, y);
             float panelH = Mathf.Min(top + y + pad, Mathf.Max(400f, availH));
             panel.sizeDelta = new Vector2(W, panelH);
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp; sr.content = pc;
-            sr.horizontal = false; sr.vertical = true;
-            sr.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            sr.inertia = !GameSettings.ReducedMotion;
+            var sr = UiKit.ScrollList(vp, pc, sensitivity: 1f);
         }
 
         static BoardRank MyRankFor(string id)
@@ -1041,7 +1004,7 @@ namespace FluffyClimbers.Gameplay
                 fill.rectTransform.anchorMax = new Vector2(Mathf.Max(frac, 0.1f), 1f);
                 fill.rectTransform.offsetMin = new Vector2(6f, 6f); fill.rectTransform.offsetMax = new Vector2(-6f, -6f);
             }
-            string count = crowns.ToString("N0", CultureInfo.InvariantCulture) + " / " + limit.ToString("N0", CultureInfo.InvariantCulture);
+            string count = UiNumber.Full(crowns) + " / " + UiNumber.Full(limit);
             Text ct = Label(bar, "Count", count, 44, Color.white, TextAnchor.MiddleCenter, true, true);
             UiKit.Stretch(ct.rectTransform);
             return labelH + 6f + barH;
@@ -1087,19 +1050,6 @@ namespace FluffyClimbers.Gameplay
         {
             LeaderboardHub.Changed -= hubHandler;
             breakdownOpen = false;
-        }
-    }
-
-    /// <summary>Rebuilds the screen when its rectangle changes (another aspect, a notch, a rotation). OnRectTransformDimensionsChange only reads the rectangle: no per-frame work.</summary>
-    public sealed class LeaderboardFitter : MonoBehaviour
-    {
-        public Action<float, float> OnSize;
-
-        void OnRectTransformDimensionsChange()
-        {
-            if (OnSize == null || !isActiveAndEnabled) return;
-            var rt = (RectTransform)transform;
-            if (rt.rect.width > 1f && rt.rect.height > 1f) OnSize(rt.rect.width, rt.rect.height);
         }
     }
 

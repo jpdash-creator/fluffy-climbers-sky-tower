@@ -98,14 +98,6 @@ namespace FluffyClimbers.Gameplay
 
         Sprite Btn(int i) { return ToyKit.Button(i == 1 ? 1 : 0) ?? (art != null ? ArtCatalog.Pick(art.Buttons, i) : null); }
 
-        static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
-        static void DropOutline(Text t)
-        {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
-        }
-
         // ---------------- build ----------------
 
         /// <summary>Builds the scene with the wallet and the page for the given tab (a legacy Gems tab with the Coins section opens Coins).</summary>
@@ -278,7 +270,7 @@ namespace FluffyClimbers.Gameplay
             icon.raycastTarget = false;
             AddInfoButton(card, def.Name, def.Description + "\nYou can own and use as many as you like.");
             Text name = UiKit.AddText(card, "Name", def.Name, 36, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(name);
+            UiText.Plain(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             name.rectTransform.anchorMin = new Vector2(0f, 1f);
             name.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -288,7 +280,7 @@ namespace FluffyClimbers.Gameplay
 
             // Bug List 6 item 8: the card ALWAYS says "x1" (what one purchase gives) and never changes after a purchase; the owned count lives only in Heroes > Powers.
             Text own = UiKit.AddText(card, "Owned", PerPurchaseText, 36, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(own);
+            UiText.Plain(own);
             own.horizontalOverflow = HorizontalWrapMode.Overflow;
             own.rectTransform.anchorMin = new Vector2(0f, 1f);
             own.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -298,7 +290,7 @@ namespace FluffyClimbers.Gameplay
 
             // Coins only (no gem button). Too few coins: the button is dimmed; a tap still explains it and offers the coin packs.
             bool afford = progress.Coins >= def.CoinPrice;
-            Button buy = BottomButton(crt, "BuyCoins", 1, art != null ? art.CoinIcon : null, Num(def.CoinPrice), "Buy " + def.Name + " for " + Num(def.CoinPrice) + " coins" + (afford ? "" : ", not enough coins"), () => TapBuyPowerUp(def), 20f, 22f);
+            Button buy = BottomButton(crt, "BuyCoins", 1, art != null ? art.CoinIcon : null, UiNumber.Full(def.CoinPrice), "Buy " + def.Name + " for " + UiNumber.Full(def.CoinPrice) + " coins" + (afford ? "" : ", not enough coins"), () => TapBuyPowerUp(def), 20f, 22f);
             DimIf(buy, !afford);
         }
 
@@ -312,20 +304,14 @@ namespace FluffyClimbers.Gameplay
         void AddInfoButton(Transform card, string title, Action onTap)
         {
             Image hit = UiKit.AddImage(card, "Info", null, new Color(0f, 0f, 0f, 0f));
-            hit.rectTransform.anchorMin = hit.rectTransform.anchorMax = new Vector2(0f, 1f);
-            hit.rectTransform.pivot = new Vector2(0f, 1f);
-            hit.rectTransform.anchoredPosition = new Vector2(4f, -4f);
-            hit.rectTransform.sizeDelta = new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx);
+            UiKit.Anchor(hit.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -4f), new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
             MakeInfo(hit, title, onTap);
             Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, Theme.Ink);
             ring.raycastTarget = false;
-            ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(0f, 1f);
-            ring.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            ring.rectTransform.anchoredPosition = new Vector2(34f, -34f);
-            ring.rectTransform.sizeDelta = new Vector2(50f, 50f);
+            UiKit.Anchor(ring.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(34f, -34f), new Vector2(50f, 50f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 28, Theme.Ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
         }
 
@@ -382,7 +368,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The short "Not enough coins" popup of the Heroes and Power-ups sections: price and balance, a button to the coin packs, Close. Nothing is charged.</summary>
         void ShowNotEnoughCoins(int price)
         {
-            host.OpenPopup("Not enough coins", "You need " + Num(price) + " coins and have " + Num(progress.Coins) + ".\nEarn coins in levels or get a coin pack.", 1180f);
+            host.OpenPopup("Not enough coins", "You need " + UiNumber.Full(price) + " coins and have " + UiNumber.Full(progress.Coins) + ".\nEarn coins in levels or get a coin pack.", 1180f);
             host.PopupButton("Get coins", true, 230f, () =>
             {
                 host.ClosePopup();
@@ -510,7 +496,7 @@ namespace FluffyClimbers.Gameplay
             bool first = progress.IsFirstPurchaseAvailable(pack);   // switch on, pack 50 to 1,000 gems, not bought before on this account
             string a11y = "Buy " + pack.Gems + " gems for " + price + (first ? ", first purchase: x2 gems" : "") + (test ? ", test purchase" : ", not available yet");
             // The picture is Resources/Art/Ui/gem_pile_<gems>.png (for example gem_pile_550.png); without it a pile of gem icons that grows with the pack is drawn.
-            BuildCard(list, y, col, cols, ToyKit.Get("gem_pile_" + pack.Gems), art != null ? art.GemIcon : null, tier, Num(pack.Gems), null, price, false, special, a11y, () => TapGemPack(index), null, first ? FirstPurchaseText : null);
+            BuildCard(list, y, col, cols, ToyKit.Get("gem_pile_" + pack.Gems), art != null ? art.GemIcon : null, tier, UiNumber.Full(pack.Gems), null, price, false, special, a11y, () => TapGemPack(index), null, first ? FirstPurchaseText : null);
         }
 
         void BuildCoinCard(RectTransform list, float y, int col, int cols, int index, CoinPackDef pack, bool promo, bool best, float tier)
@@ -523,7 +509,7 @@ namespace FluffyClimbers.Gameplay
             // Always a green button with a small gem icon and the gem count; a pack the player cannot afford sends them to the Gems tab on tap (TapCoinPack).
             if (progress.Gems < cost) a11y += ", not enough gems, opens the Gems tab";
             // The picture is Resources/Art/Ui/coin_pile_<coins>.png; without it a pile of coin icons is drawn.
-            BuildCard(list, y, col, cols, ToyKit.Get("coin_pile_" + pack.Coins), art != null ? art.CoinIcon : null, tier, Num(pack.Coins), listPrice != null ? pack.GemsList.ToString() : null, cost.ToString(), showPromo, best ? "Best value" : null, a11y, () => TapCoinPack(index), art != null ? art.GemIcon : null);
+            BuildCard(list, y, col, cols, ToyKit.Get("coin_pile_" + pack.Coins), art != null ? art.CoinIcon : null, tier, UiNumber.Full(pack.Coins), listPrice != null ? pack.GemsList.ToString() : null, cost.ToString(), showPromo, best ? "Best value" : null, a11y, () => TapCoinPack(index), art != null ? art.GemIcon : null);
         }
 
         /// <summary>Text on a gem pack card that still has its once-only first-purchase double.</summary>
@@ -551,10 +537,7 @@ namespace FluffyClimbers.Gameplay
 
             // the pile picture (or the code-drawn pile of icons)
             RectTransform area = UiKit.Rect(card, "PileArea");
-            area.anchorMin = area.anchorMax = new Vector2(0.5f, 1f);
-            area.pivot = new Vector2(0.5f, 1f);
-            area.anchoredPosition = new Vector2(0f, -PileTop);
-            area.sizeDelta = new Vector2(300f, PileH);
+            UiKit.TopCentre(area, PileTop, 300f, PileH);
             if (pile != null)
             {
                 Image pic = UiKit.AddImage(area, "Pile", pile, Color.white);
@@ -569,7 +552,7 @@ namespace FluffyClimbers.Gameplay
             if (label != null)
             {
                 Text lt = UiKit.AddText(card, "Label", label, 42, PromoPriceColor, TextAnchor.MiddleCenter, true);
-                DropOutline(lt);
+                UiText.Plain(lt);
                 lt.fontStyle = FontStyle.Italic;
                 lt.fontSize = Mathf.RoundToInt(UiKit.MinBodyTextPx * UiKit.TextScale);
                 lt.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -583,7 +566,7 @@ namespace FluffyClimbers.Gameplay
 
             float amountTop = PileTop + PileH + packLabelSlot;
             Text amountText = UiKit.AddText(card, "Amount", amount, 46, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(amountText);
+            UiText.Plain(amountText);
             amountText.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place((RectTransform)amountText.transform, new Vector2(0.5f, 1f), new Vector2(0f, -amountTop), new Vector2(300f, AmountH));
             amountText.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -592,7 +575,7 @@ namespace FluffyClimbers.Gameplay
             if (listPrice != null)
             {
                 Text lp = UiKit.AddText(card, "ListPrice", listPrice, 34, Theme.Ink, TextAnchor.MiddleCenter);
-                DropOutline(lp);
+                UiText.Plain(lp);
                 lp.horizontalOverflow = HorizontalWrapMode.Overflow;
                 UiKit.Place((RectTransform)lp.transform, new Vector2(0.5f, 1f), new Vector2(0f, -below), new Vector2(300f, packListPriceSlot));
                 lp.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -607,7 +590,7 @@ namespace FluffyClimbers.Gameplay
             if (note != null)
             {
                 Text nt = UiKit.AddText(card, "Note", note, 30, PromoPriceColor, TextAnchor.MiddleCenter, true);
-                DropOutline(nt);
+                UiText.Plain(nt);
                 nt.horizontalOverflow = HorizontalWrapMode.Wrap;
                 nt.verticalOverflow = VerticalWrapMode.Truncate;
                 nt.resizeTextForBestFit = true;
@@ -644,7 +627,7 @@ namespace FluffyClimbers.Gameplay
             progress.FirstPurchaseDoubleActive = GameSettings.FirstPurchaseDouble;
             string price = PriceText(pack);
             int credit = progress.GemsFromPack(pack);
-            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + Num(pack.Gems) + " gems for " + price + ".\n" + (credit > pack.Gems ? FirstPurchaseText + ": you get " + Num(credit) + " gems.\n" : "") + "No money is charged.", 1180f);
+            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + UiNumber.Full(pack.Gems) + " gems for " + price + ".\n" + (credit > pack.Gems ? FirstPurchaseText + ": you get " + UiNumber.Full(credit) + " gems.\n" : "") + "No money is charged.", 1180f);
             host.PopupButton("Confirm", true, 230f, () =>
             {
                 host.ClosePopup();
@@ -652,7 +635,7 @@ namespace FluffyClimbers.Gameplay
                 if (progress.GrantTestGemPurchase(pack) == ShopResult.Ok)
                 {
                     RebuildKeepScroll();   // the first-purchase text goes away and the coin cards re-check what the player can afford
-                    Info("Test buy complete", "+" + Num(added) + " gems added.\nThis was a test purchase.");
+                    Info("Test buy complete", "+" + UiNumber.Full(added) + " gems added.\nThis was a test purchase.");
                 }
             });
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
@@ -679,7 +662,7 @@ namespace FluffyClimbers.Gameplay
                 if (r.Status == PurchaseStatus.Success)
                 {
                     StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted) { title = "Purchase complete"; message = "+" + Num(added) + " gems added."; }
+                    if (o == StorePurchaseOutcome.Granted) { title = "Purchase complete"; message = "+" + UiNumber.Full(added) + " gems added."; }
                     else if (o == StorePurchaseOutcome.Duplicate) { title = "Already added"; message = "This purchase was already added to your gems."; }
                     else { r.Reject = true; title = "Could not add gems"; message = "Your purchase could not be added. It will be refunded by Google Play if this keeps happening."; }
                 }
@@ -705,8 +688,8 @@ namespace FluffyClimbers.Gameplay
                 SelectTab(TabGems, GemsSection);   // not enough gems: straight to the Gems banner at the top of the page
                 return;
             }
-            host.OpenPopup("Confirm purchase", "Buy " + Num(pack.Coins) + " coins for " + Num(price) + " gems?\nYou have " + Num(progress.Gems) + " gems.", 1180f);
-            host.PopupButton("Buy for " + Num(price) + " gems", true, 230f, () => CompleteCoinPurchase(pack));
+            host.OpenPopup("Confirm purchase", "Buy " + UiNumber.Full(pack.Coins) + " coins for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.", 1180f);
+            host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, () => CompleteCoinPurchase(pack));
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
 
@@ -717,7 +700,7 @@ namespace FluffyClimbers.Gameplay
             if (result == ShopResult.Ok)
             {
                 RebuildKeepScroll();   // cards the player can no longer afford now show their gem shortfall
-                Info("Coins purchased", "+" + Num(pack.Coins) + " coins added.");
+                Info("Coins purchased", "+" + UiNumber.Full(pack.Coins) + " coins added.");
             }
             else Info("Not enough gems", "You do not have enough gems for this pack.");
         }

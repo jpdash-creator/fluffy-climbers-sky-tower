@@ -133,12 +133,6 @@ namespace FluffyClimbers.Gameplay
             return screen;
         }
 
-        static void DropOutline(Text t)
-        {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
-        }
-
         Sprite Btn(int i) { return ToyKit.Button(i == 1 ? 1 : 0) ?? (art != null ? ArtCatalog.Pick(art.Buttons, i) : null); }
 
         void SkyBackground() { Theme.SkyBackground(screenRoot); }
@@ -156,17 +150,7 @@ namespace FluffyClimbers.Gameplay
 
         void Background(Sprite sprite, Color fallback)
         {
-            Image bg = UiKit.AddImage(screenRoot, "Bg", sprite, sprite != null ? Color.white : fallback);
-            bg.preserveAspect = false;
-            UiKit.Stretch(bg.rectTransform);
-            bg.transform.SetAsFirstSibling();
-            // A cover-fit background: scales to fill any aspect without stretching the art.
-            if (sprite != null)
-            {
-                var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = sprite.rect.width / sprite.rect.height;
-            }
+            UiKit.AddCoverBackground(screenRoot, "Bg", sprite, fallback);   // cover-fit: fills any aspect without stretching the art
         }
 
         Text starText;
@@ -179,19 +163,10 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         void AddPillRow()
         {
-            RectTransform row = UiKit.Rect(screen, "CurrencyBar");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -128f);
-            row.offsetMax = new Vector2(-16f, -16f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            coinText = ToyKit.WalletPillFlex(row, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, 112f);
-            gemText = ToyKit.WalletPillFlex(row, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), 112f);
-            starText = ToyKit.WalletPillFlex(row, "StarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 112f);
+            WalletBar bar = WalletBar.Build(screen, "CurrencyBar", art, 16f, 112f, true);
+            coinText = bar.Coins;
+            gemText = bar.Gems;
+            starText = bar.Stars;
             RefreshWallet();
         }
 
@@ -202,18 +177,9 @@ namespace FluffyClimbers.Gameplay
         void AddLevelsWallet(RegionDef region)
         {
             AddPillRow();
-            RectTransform row = UiKit.Rect(screen, "RegionBar");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -236f);
-            row.offsetMax = new Vector2(-16f, -140f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            levelsText = ToyKit.WalletPillFlex(row, "LevelsPill", ToyKit.Get("icon_flag"), Color.white, 96f);
-            regionStarsText = ToyKit.WalletPillFlex(row, "RegionStarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 96f);
+            RectTransform row = WalletBar.AddRow(screen, "RegionBar", 140f, 96f);
+            levelsText = ToyKit.WalletPillFlex(row, "LevelsPill", ToyKit.Get("icon_flag"), WalletBar.CoinInk, 96f);
+            regionStarsText = ToyKit.WalletPillFlex(row, "RegionStarsPill", art != null ? art.StarFilled : null, WalletBar.StarInk, 96f);
             levelsText.transform.parent.gameObject.AddComponent<A11yLabel>();
             regionStarsText.transform.parent.gameObject.AddComponent<A11yLabel>();
             RefreshRegionPills(region);
@@ -644,13 +610,7 @@ namespace FluffyClimbers.Gameplay
             mapContent.pivot = new Vector2(0.5f, 1f);
             mapContent.offsetMin = mapContent.offsetMax = Vector2.zero;
             mapAspect = (float)meta.width / total;   // content height follows the viewport width (SizeMap), so the art is never stretched
-            var scroll = mapViewport.gameObject.AddComponent<ScrollRect>();
-            scroll.content = mapRoot;
-            scroll.viewport = mapViewport;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            var scroll = UiKit.ScrollList(mapViewport, mapRoot, sensitivity: 60f);
             mapScroll = scroll;
 
             float bottomPx = 0f;
@@ -982,10 +942,7 @@ namespace FluffyClimbers.Gameplay
                 else if (current)
                 {
                     Image ring = UiKit.AddImage(rt, "CurrentRing", Glyphs.Ring, new Color(1f, 0.82f, 0.2f, 1f));
-                    ring.rectTransform.anchorMin = Vector2.zero;
-                    ring.rectTransform.anchorMax = Vector2.one;
-                    ring.rectTransform.offsetMin = new Vector2(-14f, -14f);
-                    ring.rectTransform.offsetMax = new Vector2(14f, 14f);
+                    UiKit.Anchors(ring.rectTransform, Vector2.zero, Vector2.one, new Vector2(-14f, -14f), new Vector2(14f, 14f));
                     ring.raycastTarget = false;
                 }
             }
@@ -1138,10 +1095,7 @@ namespace FluffyClimbers.Gameplay
             titleRow.sizeDelta = new Vector2(-32f, titleH);
             Text hdr = UiKit.AddText(titleRow, "Header", region.Name, 64, Color.white, TextAnchor.MiddleLeft, true);
             var hrt = (RectTransform)hdr.transform;
-            hrt.anchorMin = Vector2.zero;
-            hrt.anchorMax = Vector2.one;
-            hrt.offsetMin = new Vector2(8f, 0f);
-            hrt.offsetMax = new Vector2(-(endlessW + 12f), 0f);
+            UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-(endlessW + 12f), 0f));
 
             // ONE button for Endless and Time Attack (the Endless popup holds START and Time Attack): slightly wider than before, the two glyphs side by side.
             Button endlessIcon = UiKit.AddButton(titleRow, "Endless", "", ToyKit.Button(1), Color.white, new Vector2(endlessW, endlessH), () => OnEndlessTapped(region));
@@ -1157,10 +1111,7 @@ namespace FluffyClimbers.Gameplay
             // A winding path of round nodes, level 1 at the bottom (docs/16 section C): three levels per row on a snake road, and the path scrolls; it opens on
             // the current level of the selected Gameplay setting. The header rows above stay fixed.
             RectTransform vp = UiKit.Rect(screen, "PathViewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(0f, ToyKit.TabBarReserve + 8f);
-            vp.offsetMax = new Vector2(0f, -(titleTop + titleH + LevelHeaderGap));   // the path starts below the region name row
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(0f, ToyKit.TabBarReserve + 8f), new Vector2(0f, -(titleTop + titleH + LevelHeaderGap)));   // the path starts below the region name row
             vp.gameObject.AddComponent<RectMask2D>();
             var vhit = vp.gameObject.AddComponent<Image>();
             vhit.color = new Color(0f, 0f, 0f, 0f);
@@ -1172,13 +1123,7 @@ namespace FluffyClimbers.Gameplay
             content.sizeDelta = new Vector2(0f, 1200f);
             var cg = content.gameObject.AddComponent<CanvasGroup>();
             cg.alpha = 0f;   // shown once the first layout pass has placed the nodes
-            var scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = vp;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            var scroll = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             levelPath = new LevelPathUi { Region = region, Levels = levels, Scroll = scroll, Content = content };
             BuildLevelNodes(levelPath);
@@ -1210,7 +1155,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         static float LevelTitleRowHeight()
         {
-            return Mathf.Max(EndlessButtonHeight() + 8f, Mathf.Ceil(2f * 64f * UiKit.TextScale * 1.2f) + 4f);
+            return Mathf.Max(EndlessButtonHeight() + 8f, UiText.LinesH(64f, 2) + 4f);
         }
 
         /// <summary>One white glyph on the Endless button, <paramref name="x"/> right of its centre (never stretched: the image keeps its aspect).</summary>
@@ -1219,10 +1164,7 @@ namespace FluffyClimbers.Gameplay
             Image g = UiKit.AddImage(button, name, glyph, Color.white);
             g.preserveAspect = true;
             RectTransform rt = g.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(x, 0f);
-            rt.sizeDelta = new Vector2(size, size);
+            UiKit.Anchor(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 0f), new Vector2(size, size));
         }
 
         // ---- the level path of the selected Gameplay setting ----
@@ -1550,7 +1492,7 @@ namespace FluffyClimbers.Gameplay
             inf.rectTransform.pivot = new Vector2(0.5f, 1f);
             ToyKit.AddGlyph(inf.transform, Glyphs.Infinity, 0.72f);
             Text rname = UiKit.AddText(panel, "Region", region.Name, 52, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(rname);
+            UiText.Plain(rname);
             UiKit.Place((RectTransform)rname.transform, new Vector2(0.5f, 1f), new Vector2(0f, -352f), new Vector2(760f, 80f));
             // Owner 2026-11-13: ONE compact line without a dark backing: best crown (tap for the calculation) | best floors.
             CrownInfoUi.BuildRow(panel, 440f,
@@ -1627,7 +1569,7 @@ namespace FluffyClimbers.Gameplay
             if (!boss)
             {
                 Text num = UiKit.AddText(rt, "Num", level.Index.ToString(), 72, UiKit.ButtonInk);
-                DropOutline(num);
+                UiText.Plain(num);
                 UiKit.Stretch((RectTransform)num.transform);
             }
             // Economy review 2026-11-13: the gem icon alone (no numeral, no tick since 2026-11-16) marks the levels that hold gems (via the gem-level helper).
@@ -1641,10 +1583,7 @@ namespace FluffyClimbers.Gameplay
                 Sprite star = art != null ? (s < stars ? art.StarFilled : art.StarEmpty) : null;
                 Image si = UiKit.AddImage(rt, "S" + s, star, s < stars ? Color.white : new Color(1f, 1f, 1f, 0.45f));
                 RectTransform srt = si.rectTransform;
-                srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0f);
-                srt.pivot = new Vector2(0.5f, 1f);
-                srt.anchoredPosition = new Vector2((s - 1) * 49f, -4f);
-                srt.sizeDelta = new Vector2(46f, 46f);
+                UiKit.Anchor(srt, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2((s - 1) * 49f, -4f), new Vector2(46f, 46f));
             }
             return rt;
         }
@@ -1689,10 +1628,7 @@ namespace FluffyClimbers.Gameplay
             // Collected = the level was cleared in ANY Gameplay setting (the gems are paid once per level). The tile keeps the plain icon (no tick, owner 2026-11-16);
             // the accessibility text says "collected", and the level popup shows the tick.
             Image gem = UiKit.AddImage(node, GemBadgeName, art.GemIcon, Color.white);
-            gem.rectTransform.anchorMin = gem.rectTransform.anchorMax = new Vector2(1f, 1f);
-            gem.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            gem.rectTransform.anchoredPosition = CornerPipPosition(GemBadgeSize);
-            gem.rectTransform.sizeDelta = new Vector2(GemBadgeSize, GemBadgeSize);
+            UiKit.Anchor(gem.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), CornerPipPosition(GemBadgeSize), new Vector2(GemBadgeSize, GemBadgeSize));
             gem.gameObject.AddComponent<A11yLabel>().Text = claimed ? "Gems of this level collected" : "Gems to collect in this level";
         }
 
@@ -1768,7 +1704,7 @@ namespace FluffyClimbers.Gameplay
             {
                 Text glyph = UiKit.AddText(disc.transform, "Glyph", SpecialLevels.Glyph(type), 42, Color.white, TextAnchor.MiddleCenter, true);
                 glyph.fontSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);   // a badge glyph, not body text: it keeps its size at 130 percent text so it stays inside the disc and clear of the level number
-                DropOutline(glyph);
+                UiText.Plain(glyph);
                 glyph.horizontalOverflow = HorizontalWrapMode.Overflow;
                 UiKit.Stretch((RectTransform)glyph.transform);
             }
@@ -1785,7 +1721,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Gap between the rule and the stars.</summary>
         public const float SpecialPopupStarGap = 12f;
         /// <summary>Height of the goal line: one line of the 46 px goal text (60 / 78).</summary>
-        public static float SpecialPopupGoalHeight() { return Mathf.Ceil(46f * UiKit.TextScale * 1.3f); }
+        public static float SpecialPopupGoalHeight() { return UiText.LineH(46f); }
         /// <summary>Height of the rule box: two lines of body text (105 / 137); a one-line rule is centred in it.</summary>
         public static float SpecialPopupRuleHeight() { return Mathf.Ceil(2f * UiKit.MinBodyTextPx * UiKit.TextScale * 1.25f); }
         /// <summary>How far the stars and everything below them move down on a special level popup (they start at 290 on a plain one): 73 / 123.</summary>
@@ -1835,7 +1771,7 @@ namespace FluffyClimbers.Gameplay
 
             // Everything is centred on the panel: the goal, the three stars, then what a clear pays as icon pills (no sentences).
             Text goal = UiKit.AddText(panel, "Goal", RunSession.DescribeGoal(spec), 46, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(goal);
+            UiText.Plain(goal);
             UiKit.Place((RectTransform)goal.transform, new Vector2(0.5f, 1f), new Vector2(0f, -170f), new Vector2(760f, 110f));
             if (specialName != null)
             {
@@ -1850,7 +1786,7 @@ namespace FluffyClimbers.Gameplay
                 goal.rectTransform.sizeDelta = new Vector2(800f, specialGoalH);   // 800 of the 860 px panel: the longest goal ("Floor 150 with 3 combo jumps", about 750 px at 130 percent text) stays on one line
                 Text ruleText = UiKit.AddText(panel, "Rule", rule, 38, Theme.Ink, TextAnchor.MiddleCenter, true);
                 ruleText.fontStyle = FontStyle.Italic;
-                DropOutline(ruleText);
+                UiText.Plain(ruleText);
                 UiKit.Place((RectTransform)ruleText.transform, new Vector2(0.5f, 1f), new Vector2(0f, -(SpecialPopupGoalTop + specialGoalH + SpecialPopupGap)), new Vector2(760f, specialRuleH));
                 ruleText.gameObject.AddComponent<A11yLabel>().Text = specialName + ": " + rule;
             }

@@ -1302,7 +1302,7 @@ namespace FluffyClimbers.Tests
                 Assert.IsNotNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell100").GetComponent<UnityEngine.UI.Button>());
                 Assert.IsNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell200").GetComponent<UnityEngine.UI.Button>());
                 Assert.IsNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell500").GetComponent<UnityEngine.UI.Button>());
-                string[] coins = { "500", "1K", "1.5K", "2K", "3K" };
+                string[] coins = { "500", "1,000", "1,500", "2,000", "3,000" };
                 string[] gemLines = { null, null, "10", "20", "50" };
                 int[] cells = { 100, 200, 300, 400, 500 };
                 for (int i = 0; i < cells.Length; i++)

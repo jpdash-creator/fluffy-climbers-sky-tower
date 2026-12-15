@@ -18,7 +18,7 @@ namespace FluffyClimbers.Gameplay
 
         const float ActionRowBottom = 24f, ActionCaptionGap = 8f, ActionRowTop = 16f, ActionSlotX = 200f;
 
-        static float ActionCaptionH() { return Mathf.Ceil(UiKit.MinBodyTextPx * UiKit.TextScale * 1.3f) + 4f; }
+        static float ActionCaptionH() { return UiText.LineH(UiKit.MinBodyTextPx) + 4f; }
 
         /// <summary>Size (square) of the two green action buttons on the endless popup: at least 48 dp on the real screen.</summary>
         public static float EndlessActionSize() { return Mathf.Max(150f, UiKit.MinTouchRef); }
@@ -84,7 +84,7 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>Height of the Time Attack record text on the endless popup at the current text size.</summary>
-        public static float TimeAttackLineHeight(TimeAttackRecord rec) { return TimeAttackLineLines(rec) * TimedUi.LineHeight(); }
+        public static float TimeAttackLineHeight(TimeAttackRecord rec) { return UiText.LinesH(UiKit.MinBodyTextPx, TimeAttackLineLines(rec)); }
 
         /// <summary>Opens the 3:00 Time Attack tower of a region in the Run scene.</summary>
         public void StartTimeAttack(RegionDef region)

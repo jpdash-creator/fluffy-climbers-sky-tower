@@ -78,19 +78,14 @@ namespace FluffyClimbers.Gameplay
             Button claim = UiKit.AddButton(card, "ClaimPrize", failed ? "Try again" : "Claim", ToyKit.Button(1), Color.white, new Vector2(btnW, btnH), () => ClaimLeaderboardPrize(prize), 46);
             claim.GetComponent<A11yLabel>().Text = "Claim weekly prize, " + LbBoards.TitleOf(p.Board) + " rank " + p.Rank;
             var crt = (RectTransform)claim.transform;
-            crt.anchorMin = crt.anchorMax = new Vector2(1f, 0.5f);
-            crt.pivot = new Vector2(1f, 0.5f);
-            crt.anchoredPosition = new Vector2(-CardPadX, 0f);
-            crt.sizeDelta = new Vector2(btnW, btnH);
+            UiKit.Anchor(crt, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-CardPadX, 0f), new Vector2(btnW, btnH));
         }
 
         static void BestFit(Text t, bool wrap)
         {
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
         }
 
         /// <summary>Claims one weekly prize (tap on a card; tests call it too): the service claim, the grant, the ack, then the small reward card.</summary>

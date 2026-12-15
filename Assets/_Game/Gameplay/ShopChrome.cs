@@ -86,8 +86,6 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- helpers ----------------
 
-        public static string Num(int n) { return n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
-
         /// <summary>
         /// THE one place a real-money price becomes text ("$0.79"). Replace its body with the Google Play localized price once billing exists.
         /// </summary>
@@ -195,12 +193,7 @@ namespace FluffyClimbers.Gameplay
             Image si = UiKit.AddImage(artBox, "SceneArt", sc, sc != null ? Color.white : new Color(0.45f, 0.28f, 0.16f, 1f));
             si.preserveAspect = false;
             UiKit.Stretch(si.rectTransform);
-            if (sc != null)
-            {
-                var fit = si.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = sc.rect.width / sc.rect.height;
-            }
+            UiKit.CoverFit(si, sc);
             Image edge = UiKit.AddImage(scene, "Fill", null, new Color(0.17f, 0.08f, 0.04f, 0.9f));
             edge.rectTransform.anchorMin = new Vector2(0f, 0f);
             edge.rectTransform.anchorMax = new Vector2(1f, 0f);
@@ -208,19 +201,10 @@ namespace FluffyClimbers.Gameplay
             edge.rectTransform.anchoredPosition = Vector2.zero;
             edge.rectTransform.sizeDelta = new Vector2(0f, 10f);
 
-            RectTransform row = UiKit.Rect(screen, "Wallet");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -118f);
-            row.offsetMax = new Vector2(-16f, -18f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            coinText = ToyKit.WalletPillFlex(row, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, 100f);
-            gemText = ToyKit.WalletPillFlex(row, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), 100f);
-            starText = ToyKit.WalletPillFlex(row, "StarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 100f);
+            WalletBar bar = WalletBar.Build(screen, "Wallet", art, 18f, 100f, true);
+            coinText = bar.Coins;
+            gemText = bar.Gems;
+            starText = bar.Stars;
             if (progress != null)
             {
                 UiKit.SetText(coinText, progress.Coins.ToString());
@@ -251,10 +235,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(root);
             if (fixedRibbon) Ribbon(root, ribbonTitle, color, new Vector2(0.5f, 1f), new Vector2(0f, -(SceneHeight - 60f)), new Vector2(RibbonW, RibbonH));
             RectTransform content = UiKit.Rect(root, "Content");
-            content.anchorMin = Vector2.zero;
-            content.anchorMax = Vector2.one;
-            content.offsetMin = new Vector2(SideMargin, ContentBottom);
-            content.offsetMax = new Vector2(-SideMargin, -(fixedRibbon ? ContentTop : ListTop));
+            UiKit.Anchors(content, Vector2.zero, Vector2.one, new Vector2(SideMargin, ContentBottom), new Vector2(-SideMargin, -(fixedRibbon ? ContentTop : ListTop)));
             return content;
         }
 
@@ -303,7 +284,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(h.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, bandSize.y * 0.27f), new Vector2(bandSize.x - 40f, bandSize.y * 0.3f));
             h.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             Text text = UiKit.AddText(root, "Title", title, 64, ink, TextAnchor.MiddleCenter, true);
-            if (darkInk) { var o = text.GetComponent<Outline>(); if (o != null) o.enabled = false; }
+            if (darkInk) UiText.Plain(text);
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place(text.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, bandSize);
             text.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -343,15 +324,9 @@ namespace FluffyClimbers.Gameplay
             Image bg = Round(host, "Bg", edge, 40f);
             UiKit.Stretch(bg.rectTransform);
             Image fill = Round(host, "Fill", FillOf(frame), 32f);
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(9f, 9f);
-            fill.rectTransform.offsetMax = new Vector2(-9f, -9f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(9f, 9f), new Vector2(-9f, -9f));
             Image gloss = Round(host, "Fill", new Color(1f, 1f, 1f, 0.10f), 26f);
-            gloss.rectTransform.anchorMin = new Vector2(0f, 0.55f);
-            gloss.rectTransform.anchorMax = new Vector2(1f, 1f);
-            gloss.rectTransform.offsetMin = new Vector2(14f, 0f);
-            gloss.rectTransform.offsetMax = new Vector2(-14f, -14f);
+            UiKit.Anchors(gloss.rectTransform, new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(14f, 0f), new Vector2(-14f, -14f));
             return host;
         }
 
@@ -390,13 +365,7 @@ namespace FluffyClimbers.Gameplay
                 inner.sizeDelta = new Vector2(0f, contentHeight);
                 result = inner;
             }
-            var scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = list;
-            scroll.viewport = vp;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            var scroll = UiKit.ScrollList(vp, list, sensitivity: 60f);
             return result;
         }
 
@@ -410,10 +379,7 @@ namespace FluffyClimbers.Gameplay
             if (icon != null)
             {
                 Image ic = UiKit.AddImage(b.transform, "Icon", icon, Color.white);
-                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                ic.rectTransform.pivot = new Vector2(0f, 0.5f);
-                ic.rectTransform.anchoredPosition = new Vector2(14f, 0f);
-                ic.rectTransform.sizeDelta = new Vector2(52f, 52f);
+                UiKit.Anchor(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(52f, 52f));
                 var lrt = label.rectTransform;
                 lrt.offsetMin = new Vector2(62f, 0f);
                 lrt.offsetMax = new Vector2(-8f, 0f);
@@ -444,10 +410,7 @@ namespace FluffyClimbers.Gameplay
                     Image g = UiKit.AddImage(area, "Gem", icon, icon != null ? Color.white : new Color(0.6f, 0.4f, 0.9f, 1f));
                     g.raycastTarget = false;
                     RectTransform rt = g.rectTransform;
-                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
-                    rt.pivot = new Vector2(0.5f, 0f);
-                    rt.anchoredPosition = new Vector2((i - (counts[k] - 1) * 0.5f) * stepX, 4f + b * stepY);
-                    rt.sizeDelta = new Vector2(s, s);
+                    UiKit.Anchor(rt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - (counts[k] - 1) * 0.5f) * stepX, 4f + b * stepY), new Vector2(s, s));
                     rt.localRotation = Quaternion.Euler(0f, 0f, ((b + i) % 3 - 1) * 8f);
                 }
             }
@@ -497,10 +460,7 @@ namespace FluffyClimbers.Gameplay
                 ic.preserveAspect = true;
                 ic.raycastTarget = false;
                 var irt = ic.rectTransform;
-                irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.5f);
-                irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.anchoredPosition = Vector2.zero;
-                irt.sizeDelta = new Vector2(116f, 116f);   // large icons only: no caption text (the accessibility label names the tab)
+                UiKit.Anchor(irt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 116f));   // large icons only: no caption text (the accessibility label names the tab)
                 if (dots != null && i < dots.Length && dots[i]) ToyKit.AddBadge(b.transform);
             }
             return root;

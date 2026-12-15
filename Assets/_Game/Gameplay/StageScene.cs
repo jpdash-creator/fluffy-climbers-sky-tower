@@ -132,10 +132,7 @@ namespace FluffyClimbers.Gameplay
 
             // grass ground: starts a little above the backdrop's bottom edge so the two blend
             RectTransform ground = UiKit.Rect(root, "Ground");
-            ground.anchorMin = new Vector2(0f, 0f);
-            ground.anchorMax = new Vector2(1f, 1f);
-            ground.offsetMin = Vector2.zero;
-            ground.offsetMax = new Vector2(0f, -layout.BackdropH);
+            UiKit.Anchors(ground, new Vector2(0f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(0f, -layout.BackdropH));
             if (layout.GroundBottom > 0f)
             {
                 ground.anchorMin = new Vector2(0f, 1f);

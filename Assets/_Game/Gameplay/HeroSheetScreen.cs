@@ -89,7 +89,6 @@ namespace FluffyClimbers.Gameplay
     {
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static Dictionary<string, Vector4> borders;
-        static readonly Regex Entry = new Regex("\"([^\"]+)\"\\s*:\\s*\\{[^}]*?\"border\"\\s*:\\s*\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]", RegexOptions.Singleline);
 
         /// <summary>Art rows of the ribbon plates (131 px high) that belong to the neighbouring plates, cut off when the sprite is made.</summary>
         public const float RibbonCropTop = 10f, RibbonCropBottom = 12f;
@@ -102,12 +101,7 @@ namespace FluffyClimbers.Gameplay
 
         static Dictionary<string, Vector4> Borders()
         {
-            if (borders != null) return borders;
-            borders = new Dictionary<string, Vector4>();
-            TextAsset ta = Resources.Load<TextAsset>("Art/HeroSheet/slices");
-            if (ta == null) return borders;
-            foreach (Match m in Entry.Matches(ta.text))
-                borders[m.Groups[1].Value] = new Vector4(int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
+            if (borders == null) borders = SliceBorders.Load("Art/HeroSheet/slices");
             return borders;
         }
 
@@ -178,18 +172,6 @@ namespace FluffyClimbers.Gameplay
         }
     }
 
-    /// <summary>Re-runs the hero sheet layout when the size of the screen changes (the aspect is known only after the first canvas pass).</summary>
-    sealed class HeroSheetFitter : MonoBehaviour
-    {
-        public Action<float, float> OnSize;
-        RectTransform rt;
-        void OnRectTransformDimensionsChange()
-        {
-            if (rt == null) rt = (RectTransform)transform;
-            if (OnSize != null && rt.rect.width > 1f) OnSize(rt.rect.width, rt.rect.height);
-        }
-    }
-
     /// <summary>
     /// The hero sheet (owner pick sheet_a_wood, Layout A): title bar, a row under it with back (left) and close (right), the hero in the portrait frame, name, rarity banner
     /// (tinted by rarity, with the word), region, then two tabs: "Stats" (six stats in a 3 x 2 table and the "Use this hero" button) and "Details" (three derived numbers
@@ -250,7 +232,7 @@ namespace FluffyClimbers.Gameplay
             root = UiKit.Rect(parent, "HeroSheet");
             UiKit.Stretch(root);
             Rebuild(Mathf.Max(parent.rect.width, 1f) > 1f ? parent.rect.width : 940f, parent.rect.height > 1f ? parent.rect.height : 1920f);
-            var fit = root.gameObject.AddComponent<HeroSheetFitter>();
+            var fit = root.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) => { float cw = ColumnWidth(w); if (Mathf.Abs(cw - width) > 0.5f || Mathf.Abs(h - height) > 0.5f) Rebuild(w, h); };
         }
 
@@ -268,13 +250,7 @@ namespace FluffyClimbers.Gameplay
             float w = ColumnWidth(screenW);
             width = w;
             height = screenH;
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform c = root.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject);
-                else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(root);
             BuildHeader(w);
             BuildScroll(w);
         }
@@ -310,10 +286,7 @@ namespace FluffyClimbers.Gameplay
         void BuildScroll(float w)
         {
             RectTransform vp = UiKit.Rect(root, "Viewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(0f, 8f);
-            vp.offsetMax = new Vector2(0f, -TopChrome);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(0f, 8f), new Vector2(0f, -TopChrome));
             vp.gameObject.AddComponent<RectMask2D>();
             var hit = vp.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -327,28 +300,13 @@ namespace FluffyClimbers.Gameplay
             float h = BuildContent(w);
             content.sizeDelta = new Vector2(w, h);
 
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.content = content;
-            sr.viewport = vp;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Clamped;
-            sr.scrollSensitivity = 60f;
-        }
-
-        static RectTransform Put(RectTransform rt, float x, float y, float w, float h)
-        {
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(x, -y);
-            rt.sizeDelta = new Vector2(w, h);
-            return rt;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 60f);
         }
 
         static float PortraitH(float w, float frac) { float pw = Mathf.Round(w * frac); return Mathf.Round(HeroSheetArt.NaturalHeight("portrait", pw, pw * 1.08f)); }
 
         /// <summary>Room for three lines of the "how to get it" text at the 16 sp floor.</summary>
-        static float HowH { get { return 3f * Mathf.Ceil(UiKit.MinBodyTextPx * UiKit.TextScale * 1.3f) + 28f; } }
+        static float HowH { get { return UiText.LinesH(UiKit.MinBodyTextPx, 3) + 28f; } }
 
         /// <summary>Height of the content for the current plan values (without the top padding).</summary>
         float Measure(float w)
@@ -403,7 +361,7 @@ namespace FluffyClimbers.Gameplay
             float pw = Mathf.Round(w * pf);
             float ph = PortraitH(w, pf);
             RectTransform frame = UiKit.Rect(content, "Portrait");
-            Put(frame, 0f, y, pw, ph);
+            UiKit.TopLeft(frame, 0f, y, pw, ph);
             Image fi = UiKit.AddImage(frame, "Fill", null, Color.white);
             HeroSheetArt.Skin(fi, "portrait", HeroSheetArt.Cream, ph);
             UiKit.Stretch(fi.rectTransform);
@@ -422,13 +380,13 @@ namespace FluffyClimbers.Gameplay
             float ny = y + top;
             Image np = UiKit.AddImage(content, "NamePlate", null, Color.white);
             HeroSheetArt.Skin(np, "name", HeroSheetArt.Cream, nh);
-            Put(np.rectTransform, rx, ny, rw, nh);
+            UiKit.TopLeft(np.rectTransform, rx, ny, rw, nh);
             PlateText(np.transform, "HeroName", data.Name, 46, rw, nh, TextAnchor.MiddleCenter, true, UiKit.PanelInk, 30f, 12f);
 
             // rarity banner: grey ribbon tinted by rarity, with the word (never colour alone)
             float by = ny + nh + space;
             RectTransform banner = UiKit.Rect(content, "RarityBanner");
-            Put(banner, rx, by, rw, bh);
+            UiKit.TopLeft(banner, rx, by, rw, bh);
             Image ri = UiKit.AddImage(banner, "Ribbon", null, Color.white);
             HeroSheetArt.Skin(ri, "ribbon_gray", HeroSheetArt.Gold, bh);
             ri.color = HeroSheetArt.RarityTint(data.Rarity);
@@ -439,14 +397,14 @@ namespace FluffyClimbers.Gameplay
             if (rc == UiKit.PanelInk) UiKit.OnPanel(rt);
             // centred on the front band of the ribbon: box centre = band centre, text anchored middle, no extra offset
             float bandH = bh * 0.56f;
-            Put(rt.rectTransform, bandIn, bh * HeroSheetArt.RibbonBandCenter - bandH * 0.5f, rw - 2f * bandIn, bandH);
+            UiKit.TopLeft(rt.rectTransform, bandIn, bh * HeroSheetArt.RibbonBandCenter - bandH * 0.5f, rw - 2f * bandIn, bandH);
             Fit(rt, data.RarityName, 44, FloorPx, rw - 2f * bandIn, bh * 0.56f, false);
 
             // region plate
             float gy = by + bh + space;
             Image gp = UiKit.AddImage(content, "RegionPlate", null, Color.white);
             HeroSheetArt.Skin(gp, "region", HeroSheetArt.Cream, gh);
-            Put(gp.rectTransform, rx, gy, rw, gh);
+            UiKit.TopLeft(gp.rectTransform, rx, gy, rw, gh);
             PlateText(gp.transform, "Region", data.Region, 42, rw, gh, TextAnchor.MiddleCenter, true, UiKit.PanelInk, 30f, 12f);
 
             frame.gameObject.AddComponent<A11yLabel>().Text = data.Name + ", " + data.RarityName + ", " + data.Region;
@@ -468,11 +426,11 @@ namespace FluffyClimbers.Gameplay
                 if (!on) img.color = new Color(0.78f, 0.78f, 0.78f, 1f);   // darker plate under white text (4.5:1)
                 img.raycastTarget = true;
                 b.transition = Selectable.Transition.None;
-                Put((RectTransform)b.transform, i * (tw + 16f), y, tw, th);
+                UiKit.TopLeft((RectTransform)b.transform, i * (tw + 16f), y, tw, th);
                 b.GetComponent<A11yLabel>().Text = names[i] + (on ? ", selected" : "");
                 Text t = UiKit.AddText(b.transform, "Label", names[i], 44, on ? UiKit.PanelInk : Color.white, TextAnchor.MiddleCenter, true);
                 if (on) UiKit.OnPanel(t);
-                Put(t.rectTransform, 24f, 10f, tw - 48f, th - 20f);
+                UiKit.TopLeft(t.rectTransform, 24f, 10f, tw - 48f, th - 20f);
                 Fit(t, names[i], 44, FloorPx, tw - 48f, th - 20f, false);
             }
             return y + th;
@@ -503,7 +461,7 @@ namespace FluffyClimbers.Gameplay
                 float cy = y + (i / 2) * (cellH + rowGap);
                 Image sq = UiKit.AddImage(content, "StatIconPlate" + i, null, Color.white);
                 HeroSheetArt.Skin(sq, "stat_icon", HeroSheetArt.Gold, StatIcon);
-                Put(sq.rectTransform, x, cy + (cellH - StatIcon) * 0.5f, StatIcon, StatIcon);
+                UiKit.TopLeft(sq.rectTransform, x, cy + (cellH - StatIcon) * 0.5f, StatIcon, StatIcon);
                 Sprite sp = StatIconSprite(i);
                 if (sp != null)
                 {
@@ -513,16 +471,16 @@ namespace FluffyClimbers.Gameplay
                 float vx = x + StatIcon + 8f, vw = cw - StatIcon - 8f;
                 Image vp = UiKit.AddImage(content, "StatValuePlate" + i, null, Color.white);
                 HeroSheetArt.Skin(vp, "stat_value", HeroSheetArt.Cream, cellH);
-                Put(vp.rectTransform, vx, cy, vw, cellH);
+                UiKit.TopLeft(vp.rectTransform, vx, cy, vw, cellH);
                 // label above value, both centred in the plate with padding from its border
                 const float padX = 34f;
                 float inner = vw - 2f * padX;
                 float top = (cellH - labelH - valueH) * 0.5f;
                 Text label = UiKit.OnPanel(UiKit.AddText(vp.transform, "Label", data.Stats[i, 0], FloorPx, UiKit.PanelInk, TextAnchor.MiddleCenter));
-                Put(label.rectTransform, padX, top, inner, labelH);
+                UiKit.TopLeft(label.rectTransform, padX, top, inner, labelH);
                 Fit(label, data.Stats[i, 0], FloorPx, FloorPx, inner, labelH, false);
                 Text value = UiKit.OnPanel(UiKit.AddText(vp.transform, "Value", data.Stats[i, 1], 48, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
-                Put(value.rectTransform, padX, top + labelH, inner, valueH);
+                UiKit.TopLeft(value.rectTransform, padX, top + labelH, inner, valueH);
                 Fit(value, data.Stats[i, 1], 48, FloorPx, inner, valueH, false);
                 vp.gameObject.AddComponent<A11yLabel>().Text = data.Stats[i, 0] + " " + data.Stats[i, 1];
             }
@@ -531,12 +489,12 @@ namespace FluffyClimbers.Gameplay
             // milestone bonus: a full-width plate + coin icon and amount + gem icon and amount (paid on the first clear of levels 5, 10, 15, 20, 25)
             Image rb = UiKit.AddImage(content, "RunBonusPlate", null, Color.white);
             HeroSheetArt.Skin(rb, "stat_value", HeroSheetArt.Cream, RunBonusH);
-            Put(rb.rectTransform, 0f, y, w, RunBonusH);
+            UiKit.TopLeft(rb.rectTransform, 0f, y, w, RunBonusH);
             const float rbPad = 34f;
             float iconS = 64f, numW = 140f;
             float labW = w - 2f * rbPad - 2f * (iconS + 8f + numW) - 24f;
             Text rl = UiKit.OnPanel(UiKit.AddText(rb.transform, "Label", "Milestone bonus", FloorPx, UiKit.PanelInk, TextAnchor.MiddleLeft));
-            Put(rl.rectTransform, rbPad, 10f, labW, RunBonusH - 20f);
+            UiKit.TopLeft(rl.rectTransform, rbPad, 10f, labW, RunBonusH - 20f);
             Fit(rl, "Milestone bonus", 40, FloorPx, labW, RunBonusH - 20f, false);
             Sprite coinSp = (art != null ? art.CoinIcon : null) ?? RewardArt.Icon("coinbag");
             Sprite gemSp = (art != null ? art.GemIcon : null) ?? RewardArt.Icon("gem");
@@ -555,7 +513,7 @@ namespace FluffyClimbers.Gameplay
             AddArrow("NextHero", "Next hero", true, nextHero, rx0 + rowW - UseH, y);
             string label2 = Locked ? LockedLabel : inUse ? "In use" : "Use this hero";
             Button use = UiKit.AddButton(content, "UseHero", label2, ToyKit.Button(Locked ? 0 : 1), Color.white, bs, inUse || Locked ? null : onUse, 46);
-            Put((RectTransform)use.transform, rx0 + UseH + ArrowGap, y, bs.x, bs.y);
+            UiKit.TopLeft((RectTransform)use.transform, rx0 + UseH + ArrowGap, y, bs.x, bs.y);
             if (inUse || Locked) use.interactable = false;
             use.GetComponent<A11yLabel>().Text = Locked ? data.Name + " is locked. " + lockedHow : inUse ? data.Name + " is the chosen hero" : "Use " + data.Name;
             Text ut = use.GetComponentInChildren<Text>();
@@ -566,9 +524,9 @@ namespace FluffyClimbers.Gameplay
             y += gap;
             Image hp = UiKit.AddImage(content, "HowPlate", null, Color.white);
             HeroSheetArt.Skin(hp, "stat_value", HeroSheetArt.Cream, HowH);
-            Put(hp.rectTransform, 0f, y, w, HowH);
+            UiKit.TopLeft(hp.rectTransform, 0f, y, w, HowH);
             Text how = UiKit.OnPanel(UiKit.AddText(hp.transform, HowName, lockedHow, FloorPx, UiKit.PanelInk, TextAnchor.MiddleCenter));
-            Put(how.rectTransform, 40f, 10f, w - 80f, HowH - 20f);
+            UiKit.TopLeft(how.rectTransform, 40f, 10f, w - 80f, HowH - 20f);
             Fit(how, lockedHow, FloorPx, FloorPx, w - 80f, HowH - 20f, true);
             hp.gameObject.AddComponent<A11yLabel>().Text = lockedHow;
             return y + HowH;
@@ -577,9 +535,9 @@ namespace FluffyClimbers.Gameplay
         void AddBonusPair(Transform plate, string name, Sprite icon, string amount, float x, float iconS, float numW, float h)
         {
             Image ic = UiKit.AddImage(plate, name + "Icon", icon, Color.white);
-            Put(ic.rectTransform, x, (h - iconS) * 0.5f, iconS, iconS);
+            UiKit.TopLeft(ic.rectTransform, x, (h - iconS) * 0.5f, iconS, iconS);
             Text n = UiKit.OnPanel(UiKit.AddText(plate, name + "Amount", amount, 44, UiKit.PanelInk, TextAnchor.MiddleLeft, true));
-            Put(n.rectTransform, x + iconS + 8f, 10f, numW, h - 20f);
+            UiKit.TopLeft(n.rectTransform, x + iconS + 8f, 10f, numW, h - 20f);
             Fit(n, amount, 44, FloorPx, numW, h - 20f, false);
         }
 
@@ -587,7 +545,7 @@ namespace FluffyClimbers.Gameplay
         void AddArrow(string name, string a11y, bool right, CharacterDef target, float x, float y)
         {
             Button b = ToyKit.GlyphButton(content, name, a11y, 1, Glyphs.Left, new Vector2(UseH, UseH), () => { if (onNavigate != null && target != null) onNavigate(target); }, right, 0.54f);
-            Put((RectTransform)b.transform, x, y, UseH, UseH);
+            UiKit.TopLeft((RectTransform)b.transform, x, y, UseH, UseH);
             bool on = target != null;
             b.interactable = on;
             if (!on)
@@ -607,21 +565,21 @@ namespace FluffyClimbers.Gameplay
             float panelH = rowsH + 2f * PanelPad;
             Image pn = UiKit.AddImage(content, "DerivedPanel", null, Color.white);
             HeroSheetArt.Skin(pn, "panel", new Color(0.72f, 0.40f, 0.18f, 1f), HeroSheetArt.NaturalHeight("panel", w, 420f));
-            Put(pn.rectTransform, 0f, y, w, panelH);
+            UiKit.TopLeft(pn.rectTransform, 0f, y, w, panelH);
             float rx = 62f, rw = w - 2f * rx;
             for (int i = 0; i < 3; i++)
             {
                 float ry = PanelPad + i * (rowH + 10f);
                 Image rp = UiKit.AddImage(pn.transform, "DerivedRow" + i, null, Color.white);
                 HeroSheetArt.Skin(rp, "stat_value", HeroSheetArt.Cream, rowH);
-                Put(rp.rectTransform, rx, ry, rw, rowH);
+                UiKit.TopLeft(rp.rectTransform, rx, ry, rw, rowH);
                 const float padX = 30f;
                 float labW = (rw - 2f * padX) * 0.62f, valW = (rw - 2f * padX) - labW;
                 Text lab = UiKit.OnPanel(UiKit.AddText(rp.transform, "Label", data.Derived[i, 0], FloorPx, UiKit.PanelInk, TextAnchor.MiddleCenter));
-                Put(lab.rectTransform, padX, 8f, labW, rowH - 16f);
+                UiKit.TopLeft(lab.rectTransform, padX, 8f, labW, rowH - 16f);
                 Fit(lab, data.Derived[i, 0], FloorPx, FloorPx, labW, rowH - 16f, false);
                 Text val = UiKit.OnPanel(UiKit.AddText(rp.transform, "Value", data.Derived[i, 1], 46, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
-                Put(val.rectTransform, padX + labW, 8f, valW, rowH - 16f);
+                UiKit.TopLeft(val.rectTransform, padX + labW, 8f, valW, rowH - 16f);
                 Fit(val, data.Derived[i, 1], 46, FloorPx, valW, rowH - 16f, false);
                 rp.gameObject.AddComponent<A11yLabel>().Text = data.Derived[i, 0] + " " + data.Derived[i, 1];
             }
@@ -630,12 +588,12 @@ namespace FluffyClimbers.Gameplay
             // hero power panel (the gold plate)
             Image pw = UiKit.AddImage(content, "PowerPanel", null, Color.white);
             HeroSheetArt.Skin(pw, "gold", HeroSheetArt.Gold, 130f);
-            Put(pw.rectTransform, 0f, y, w, PowerH);
+            UiKit.TopLeft(pw.rectTransform, 0f, y, w, PowerH);
             Text head = UiKit.OnPanel(UiKit.AddText(pw.transform, "Heading", "Hero power", 46, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
-            Put(head.rectTransform, 40f, 28f, w - 80f, 60f);
+            UiKit.TopLeft(head.rectTransform, 40f, 28f, w - 80f, 60f);
             Fit(head, "Hero power", 46, FloorPx, w - 80f, 60f, false);
             Text body = UiKit.OnPanel(UiKit.AddText(pw.transform, "PowerText", data.PowerText, 42, UiKit.PanelInk, TextAnchor.MiddleCenter));
-            Put(body.rectTransform, 56f, 96f, w - 112f, PowerH - 96f - 36f);
+            UiKit.TopLeft(body.rectTransform, 56f, 96f, w - 112f, PowerH - 96f - 36f);
             Fit(body, data.PowerText, 42, FloorPx, w - 112f, PowerH - 96f - 36f, true);
             pw.gameObject.AddComponent<A11yLabel>().Text = "Hero power. " + data.PowerText;
             return y + PowerH;
@@ -648,7 +606,7 @@ namespace FluffyClimbers.Gameplay
         {
             Text t = UiKit.AddText(plate, name, s, maxPx, ink, align, display);
             UiKit.OnPanel(t);
-            Put(t.rectTransform, insetX, insetY, plateW - 2f * insetX, plateH - 2f * insetY);
+            UiKit.TopLeft(t.rectTransform, insetX, insetY, plateW - 2f * insetX, plateH - 2f * insetY);
             Fit(t, s, maxPx, FloorPx, plateW - 2f * insetX, plateH - 2f * insetY, false);
             return t;
         }

@@ -60,18 +60,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static float Line(int font) { return Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f); }
-
-        static RectTransform TopRow(Transform parent, string name, float y, float h, float inset)
-        {
-            RectTransform rt = UiKit.Rect(parent, name);
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.offsetMin = new Vector2(inset, -(y + h));
-            rt.offsetMax = new Vector2(-inset, -y);
-            return rt;
-        }
 
         /// <summary>Height of one card at the current text size: icon, a name pill of up to two lines, and the row of the owned number (bottom right).</summary>
         public static float CardHeight { get { return InnerInset + Pad + IconS + RowGap + NamePillH + RowGap + PillH + Pad; } }
@@ -83,10 +71,10 @@ namespace FluffyClimbers.Gameplay
         public const float RowGap = 12f;
 
         /// <summary>Height of the number badge (one line of text plus 4 px above and below).</summary>
-        public static float PillH { get { return Line(BodyFont) + 8f; } }
+        public static float PillH { get { return UiText.LineH(BodyFont) + 8f; } }
 
         /// <summary>Height of the name pill: two lines, so a long name ("Wide Platforms") wraps at its space instead of running past the tile (Final Bugs 2 #34).</summary>
-        public static float NamePillH { get { return 2f * Line(BodyFont) + 8f; } }
+        public static float NamePillH { get { return UiText.LinesH(BodyFont, 2) + 8f; } }
 
         
 
@@ -139,10 +127,7 @@ namespace FluffyClimbers.Gameplay
         void BuildList(float top)
         {
             RectTransform vp = UiKit.Rect(body, "ListViewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(Margin, 12f);
-            vp.offsetMax = new Vector2(-Margin, -top);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(Margin, 12f), new Vector2(-Margin, -top));
             vp.gameObject.AddComponent<RectMask2D>();
             var hit = vp.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -152,13 +137,7 @@ namespace FluffyClimbers.Gameplay
             content.anchorMax = new Vector2(1f, 1f);
             content.pivot = new Vector2(0.5f, 1f);
             content.anchoredPosition = Vector2.zero;
-            scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = vp;
-            scroll.horizontal = false;
-            scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Elastic;
-            scroll.scrollSensitivity = 60f;
+            scroll = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             float cardH = CardHeight;
             int n = Cards.Count;
@@ -200,8 +179,7 @@ namespace FluffyClimbers.Gameplay
             pr.sizeDelta = new Vector2(0f, NamePillH);
             Text name = UiKit.AddText(pill.transform, "PowerName", def.Name, BodyFont, Color.white, TextAnchor.MiddleCenter, true);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;   // breaks at spaces only: every word of a power name fits a tile on its own
-            Outline no = name.GetComponent<Outline>();
-            if (no != null) no.enabled = false;
+            UiText.Plain(name);
             UiKit.Stretch(name.rectTransform);
 
             // the owned number at the bottom CENTRE of the card, full width, on its own dark badge (never over the name)
@@ -217,8 +195,7 @@ namespace FluffyClimbers.Gameplay
             br.sizeDelta = new Vector2(0f, ch);
             Text count = UiKit.AddText(badge.transform, OwnedName, owned.ToString(), BodyFont, Color.white, TextAnchor.MiddleCenter, true);
             count.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Outline co = count.GetComponent<Outline>();
-            if (co != null) co.enabled = false;
+            UiText.Plain(count);
             UiKit.Stretch(count.rectTransform);
 
             // the whole card is the touch target: it opens the name and description popup
@@ -254,7 +231,7 @@ namespace FluffyClimbers.Gameplay
             if (host == null || host.NewOverlay == null || def == null) return;
             OpenInfoFor = def;
             RectTransform overlay = host.NewOverlay();
-            float lTitle = Line(52), lBody = Line(BodyFont);
+            float lTitle = UiText.LineH(52), lBody = UiText.LineH(BodyFont);
             const float panelW = 900f, okS = 148f;
             const int descLines = 8;   // the longest description (Rocket) wraps to about 6 lines at 130 percent text
             float h = 36f + lTitle + 14f + descLines * lBody + 14f + okS + 28f;
@@ -264,12 +241,12 @@ namespace FluffyClimbers.Gameplay
             Theme.CardBacking(panel);
 
             float y = 36f;
-            Text nm = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "TitleRow", y, lTitle, 24f), "PowerName", def.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
+            Text nm = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "TitleRow", y, lTitle, 24f), "PowerName", def.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
             nm.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Stretch(nm.rectTransform);
             y += lTitle + 14f;
 
-            Text desc = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "DescRow", y, descLines * lBody, 36f), "Description", def.Description, BodyFont, UiKit.PanelInk, TextAnchor.UpperCenter));
+            Text desc = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "DescRow", y, descLines * lBody, 36f), "Description", def.Description, BodyFont, UiKit.PanelInk, TextAnchor.UpperCenter));
             desc.lineSpacing = 1f;
             UiKit.Stretch(desc.rectTransform);
 

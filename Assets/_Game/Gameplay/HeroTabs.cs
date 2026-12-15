@@ -25,7 +25,7 @@ namespace FluffyClimbers.Gameplay
         static readonly Color SelectedFill = new Color(1f, 0.82f, 0.24f, 1f);
         static readonly Color PlainFill = new Color(0.10f, 0.08f, 0.26f, 0.94f);
 
-        static float Line { get { return Mathf.Ceil(Mathf.Max(Font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f); } }
+        static float Line { get { return UiText.LineH(Font); } }
 
         /// <summary>Height of the row at the current text size (never below 48 dp on the real screen).</summary>
         public static float RowH { get { return RowHFor(false); } }
@@ -78,8 +78,7 @@ namespace FluffyClimbers.Gameplay
 
                 Text label = UiKit.AddText(cell, "Label", Captions[i], Font, on ? UiKit.ButtonInk : Color.white, TextAnchor.MiddleCenter, true);
                 label.horizontalOverflow = HorizontalWrapMode.Overflow;
-                Outline o = label.GetComponent<Outline>();
-                if (o != null) o.enabled = false;
+                UiText.Plain(label);
                 RectTransform lr = label.rectTransform;
                 lr.anchorMin = new Vector2(0f, 0f);
                 lr.anchorMax = new Vector2(1f, 0f);

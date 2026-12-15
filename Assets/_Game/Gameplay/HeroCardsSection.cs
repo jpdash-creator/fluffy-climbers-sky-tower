@@ -58,7 +58,7 @@ namespace FluffyClimbers.Gameplay
             // the tier's own plate: tint the card's border and fill (children 0 and 1 of the shared card builder)
             crt.GetChild(0).GetComponent<Image>().color = HeroEdgeColor(rarity);
             crt.GetChild(1).GetComponent<Image>().color = HeroPlateColor(rarity);
-            crt.gameObject.AddComponent<A11yLabel>().Text = rname + " hero card, " + Num(coinPrice) + " coins or " + Num(gemPrice) + " gems";
+            crt.gameObject.AddComponent<A11yLabel>().Text = rname + " hero card, " + UiNumber.Full(coinPrice) + " coins or " + UiNumber.Full(gemPrice) + " gems";
 
             Image strip = ToyKit.Sliced(crt, "Strip", Theme.RoundSprite, 26f);
             strip.color = HeroStripBrown;
@@ -73,7 +73,7 @@ namespace FluffyClimbers.Gameplay
             AddInfoButton(crt, rname + " heroes", () => TapHeroInfo(rarity));
 
             Text name = UiKit.AddText(crt, "Rarity", rname, 44, BundlesScreen.RarityInk(rarity), TextAnchor.MiddleCenter, true);
-            DropOutline(name);
+            UiText.Plain(name);
             name.fontStyle = FontStyle.Bold;
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
             float top = 12f + HeroIconSize + 10f;
@@ -84,12 +84,12 @@ namespace FluffyClimbers.Gameplay
             name.rectTransform.offsetMax = new Vector2(-6f, -top);
 
             // Two ways to pay, like the shop's two-currency cards: coins on top (green), gems below (yellow). Too little of a currency dims its button; a tap still leads to the matching shop section.
-            Button coinsBuy = BottomButton(crt, "BuyHeroCoins", 1, art != null ? art.CoinIcon : null, Num(coinPrice),
-                "Buy a random " + rname + " hero for " + Num(coinPrice) + " coins" + (canCoins ? "" : ", not enough coins"), () => TapHeroBuy(rarity, PowerUpCurrency.Coins), 20f, 22f);
+            Button coinsBuy = BottomButton(crt, "BuyHeroCoins", 1, art != null ? art.CoinIcon : null, UiNumber.Full(coinPrice),
+                "Buy a random " + rname + " hero for " + UiNumber.Full(coinPrice) + " coins" + (canCoins ? "" : ", not enough coins"), () => TapHeroBuy(rarity, PowerUpCurrency.Coins), 20f, 22f);
             coinsBuy.name = "BuyHeroCoins";
             DimIf(coinsBuy, !canCoins);
-            Button gemsBuy = BottomButton(crt, "BuyHeroGems", 0, art != null ? art.GemIcon : null, Num(gemPrice),
-                "Buy a random " + rname + " hero for " + Num(gemPrice) + " gems" + (canGems ? "" : ", not enough gems, opens the Gems tab"), () => TapHeroBuy(rarity, PowerUpCurrency.Gems), 20f, 22f);
+            Button gemsBuy = BottomButton(crt, "BuyHeroGems", 0, art != null ? art.GemIcon : null, UiNumber.Full(gemPrice),
+                "Buy a random " + rname + " hero for " + UiNumber.Full(gemPrice) + " gems" + (canGems ? "" : ", not enough gems, opens the Gems tab"), () => TapHeroBuy(rarity, PowerUpCurrency.Gems), 20f, 22f);
             gemsBuy.name = "BuyHeroGems";
             DimIf(gemsBuy, !canGems);
             PlaceHeroButton(gemsBuy, 20f);
@@ -145,10 +145,7 @@ namespace FluffyClimbers.Gameplay
             RectTransform panel = UiKit.BuildPopupFrame(overlay, rname + " heroes", art, new Vector2(panelW, panelH), host.CloseOverlay);
             panel.name = "HeroTierInfo";
             RectTransform vp = UiKit.Rect(panel, "Viewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(30f, buttonReserve);
-            vp.offsetMax = new Vector2(-30f, -bodyTop);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(30f, buttonReserve), new Vector2(-30f, -bodyTop));
             vp.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Rect(vp, "Content");
             content.anchorMin = new Vector2(0f, 1f);
@@ -158,13 +155,7 @@ namespace FluffyClimbers.Gameplay
             content.sizeDelta = new Vector2(0f, y);
             Image catcher = vp.gameObject.AddComponent<Image>();   // a transparent surface so a drag anywhere in the viewport scrolls
             catcher.color = new Color(0f, 0f, 0f, 0f);
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Clamped;   // content that fits does not move
-            sr.scrollSensitivity = 40f;
+            var sr = UiKit.ScrollList(vp, content, elastic: false, sensitivity: 40f);
             ToyKit.FitPopupHeight(overlay, panel, panelH);
             BundlesScreen.AddHeroCardIcon(content, new Vector2(0.5f, 1f), new Vector2(0f, 0f), 140f);
             float cy = linesY;
@@ -198,10 +189,8 @@ namespace FluffyClimbers.Gameplay
             t.color = color;
             if (bold) t.fontStyle = FontStyle.Bold;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.resizeTextForBestFit = true;   // shrinks (never below 16 sp) rather than leaving its measured box
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
-            BundlesScreen.PlaceTop((RectTransform)t.transform, y, w, h);
+            UiText.Shrink(t);   // shrinks (never below 16 sp) rather than leaving its measured box
+            UiKit.TopCentre((RectTransform)t.transform, y, w, h);
             return t;
         }
 
@@ -228,8 +217,8 @@ namespace FluffyClimbers.Gameplay
                 return;
             }
             string unit = coins ? " coins" : " gems";
-            host.OpenPopup("Confirm purchase", "Buy a " + rname + " hero for " + Num(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + Num(coins ? progress.Coins : progress.Gems) + unit + ".", 1180f);
-            host.PopupButton("Buy for " + Num(price) + unit, true, 230f, () => CompleteHeroBuy(rarity, currency));
+            host.OpenPopup("Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", 1180f);
+            host.PopupButton("Buy for " + UiNumber.Full(price) + unit, true, 230f, () => CompleteHeroBuy(rarity, currency));
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
 
@@ -314,15 +303,15 @@ namespace FluffyClimbers.Gameplay
             if (who != null)
             {
                 RectTransform doll = MomoDoll.Build(panel, "Hero", dollH, who, art);
-                BundlesScreen.PlaceTop(doll, dollTop, doll.sizeDelta.x, dollH);
+                UiKit.TopCentre(doll, dollTop, doll.sizeDelta.x, dollH);
             }
             string rich = "You got: " + hero.Name + " (<color=#" + ColorUtility.ToHtmlStringRGB(BundlesScreen.RarityInk(hero.Rarity)) + ">" + rarity + "</color>)";
             Text nm = UiKit.AddText(panel, "HeroName", rich, 50, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(nm);
             nm.fontStyle = FontStyle.Bold;
             nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            BundlesScreen.PlaceTop((RectTransform)nm.transform, nameY, 780f, nameH);
-            HeroInfoText(panel, "Paid", "Paid " + Num(paid) + unit, paidY, paidH, 780f, false, UiKit.PanelInk);
+            UiKit.TopCentre((RectTransform)nm.transform, nameY, 780f, nameH);
+            HeroInfoText(panel, "Paid", "Paid " + UiNumber.Full(paid) + unit, paidY, paidH, 780f, false, UiKit.PanelInk);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
         }
     }

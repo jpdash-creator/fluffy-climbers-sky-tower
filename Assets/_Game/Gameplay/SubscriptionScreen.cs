@@ -54,8 +54,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
         /// <summary>Once per second (menu only): refreshes the countdown, and rebuilds the page when the state changed (midnight passed, the plan ended).</summary>
         void OnSecond()
         {
@@ -152,8 +150,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>A single-line text at a fixed pixel size (no best fit, no wrap): its box is its line height.</summary>
         static Text Plain(Text t, TextAnchor align, int px)
         {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             t.alignment = align;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -173,21 +170,10 @@ namespace FluffyClimbers.Gameplay
         /// <summary>A wrapping text that shrinks (never below 16 sp) instead of leaving its box.</summary>
         static void FitText(Text t)
         {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
-        }
-
-        static void Anchored(RectTransform r, float x0, float y0, float x1, float y1, Vector2 offMin, Vector2 offMax)
-        {
-            r.anchorMin = new Vector2(x0, y0);
-            r.anchorMax = new Vector2(x1, y1);
-            r.offsetMin = offMin;
-            r.offsetMax = offMax;
+            UiText.Shrink(t);
         }
 
         /// <summary>The icon of a chip kind (existing art only): gem, coin, bolt for power-ups, the chest picture, the clock for days.</summary>
@@ -219,7 +205,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 32, ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
             return b;
         }
@@ -246,7 +232,7 @@ namespace FluffyClimbers.Gameplay
             float chipsH = chipRows * chipH + (chipRows - 1) * ChipGap;
             float bodyH = Mathf.Max(introH + 10f + chipsH, 300f);
             float buttonH = Mathf.Max(ShopChrome.PriceButtonH, UiKit.MinTouchRef);
-            float badgeH = def.Featured ? Mathf.Ceil(Fs * 1.3f * UiKit.TextScale) + 6f : 0f;
+            float badgeH = def.Featured ? UiText.LineH(Fs) + 6f : 0f;
             float cardH = topH + bodyH + 10f + buttonH + BuyBottom;
             float bottomY = BuyBottom + buttonH + 10f;   // top of the action row, from the card bottom
 
@@ -261,7 +247,7 @@ namespace FluffyClimbers.Gameplay
             // top row: "i", name, Worth badge
             AddInfoButton(card, "About " + def.Name, baseCol, () => ShowInfo(def.Id));
             Text name = UiKit.AddText(card, "Name", def.Name.ToUpperInvariant(), 44, titleCol, TextAnchor.MiddleLeft, true);
-            if (gold) name.GetComponent<Outline>().enabled = false;
+            if (gold) UiText.Plain(name);
             // the plan name stays inside its row (never taller than rowH): it shrinks to the 16 sp floor instead of wrapping into the intro line and the ticket (layout audit 2026-11-14)
             // ONE line: measured shrink (the audit measures the text's preferred height, which doubles when it wraps) down to the 16 sp floor against a conservative name width
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -270,7 +256,7 @@ namespace FluffyClimbers.Gameplay
             const float nameMaxW = 440f;
             for (int sz = name.fontSize; sz > Mathf.RoundToInt(UiKit.MinBodyTextPx) && name.preferredWidth > nameMaxW; sz -= 2) name.fontSize = sz - 2;
             RectTransform nrt = name.rectTransform;
-            Anchored(nrt, 0f, 1f, 1f, 1f, new Vector2(UiKit.MinTouchPx + 14f, -(TextTop + rowH)), new Vector2(-(WorthW + WorthRightGap + 8f), -TextTop));
+            UiKit.Anchors(nrt, 0f, 1f, 1f, 1f, new Vector2(UiKit.MinTouchPx + 14f, -(TextTop + rowH)), new Vector2(-(WorthW + WorthRightGap + 8f), -TextTop));
             // (no pivot change here: setting the pivot after Anchored shifted the rect down by half a row and made the name overlap the intro and the ticket; found by the layout audit 2026-11-14)
             float worthH = BundlesScreen.WorthTextH(44f);
             Text worth = BundlesScreen.AddWorthText(card, SubscriptionCatalog.WorthBadge(def), new Vector2(1f, 1f), new Vector2(-WorthRightGap, -(TextTop + Mathf.Max(0f, (rowH - worthH) * 0.5f))), WorthW, 44f);
@@ -285,7 +271,7 @@ namespace FluffyClimbers.Gameplay
             Image ti = UiKit.AddImage(card, "Ticket", ticket, fallback && !monthly ? new Color(0.78f, 0.9f, 1f, 1f) : Color.white);
             ti.preserveAspect = true;
             ti.raycastTarget = false;
-            Anchored(ti.rectTransform, 0.02f, 0f, 0.30f, 1f, new Vector2(0f, bottomY + badgeH), new Vector2(0f, -topH));
+            UiKit.Anchors(ti.rectTransform, 0.02f, 0f, 0.30f, 1f, new Vector2(0f, bottomY + badgeH), new Vector2(0f, -topH));
             if (def.Featured)
             {
                 Text badge = UiKit.AddText(card, "Badge", "BEST VALUE", 42, gold ? new Color(0.60f, 0.10f, 0.05f) : new Color(1f, 0.86f, 0.30f), TextAnchor.MiddleCenter, true);
@@ -296,12 +282,12 @@ namespace FluffyClimbers.Gameplay
                 badge.resizeTextForBestFit = false;
                 for (int sz = badge.fontSize; sz > Mathf.RoundToInt(UiKit.MinBodyTextPx) && badge.preferredWidth > 230f; sz -= 2) badge.fontSize = sz - 2;
                 badge.fontStyle = FontStyle.Bold;
-                Anchored(badge.rectTransform, 0.02f, 0f, 0.30f, 0f, new Vector2(0f, bottomY), new Vector2(0f, bottomY + badgeH));
+                UiKit.Anchors(badge.rectTransform, 0.02f, 0f, 0.30f, 0f, new Vector2(0f, bottomY), new Vector2(0f, bottomY + badgeH));
             }
 
             // right column: the intro line, then the chip grid (2 per row)
             RectTransform col = UiKit.Rect(card, "Contents");
-            Anchored(col, 0.32f, 0f, 0.97f, 1f, new Vector2(0f, bottomY), new Vector2(0f, -topH));
+            UiKit.Anchors(col, 0.32f, 0f, 0.97f, 1f, new Vector2(0f, bottomY), new Vector2(0f, -topH));
             Text introText = UiKit.AddText(col, "Intro", intro, 42, baseCol, TextAnchor.UpperLeft);
             FitText(introText);
             RectTransform irt = introText.rectTransform;
@@ -333,7 +319,7 @@ namespace FluffyClimbers.Gameplay
 
             // action row (last row): left days left, right the Pay or Claim button
             RectTransform act = UiKit.Rect(card, "ActionRow");
-            Anchored(act, 0.02f, 0f, 0.97f, 0f, new Vector2(0f, BuyBottom), new Vector2(0f, BuyBottom + buttonH));
+            UiKit.Anchors(act, 0.02f, 0f, 0.97f, 0f, new Vector2(0f, BuyBottom), new Vector2(0f, BuyBottom + buttonH));
             var ag = act.gameObject.AddComponent<HorizontalLayoutGroup>();
             ag.spacing = 8f;
             ag.childAlignment = TextAnchor.MiddleRight;
@@ -411,7 +397,7 @@ namespace FluffyClimbers.Gameplay
             rowW.Add(cur);
             float h = (row + 1) * chipH + row * gap;
             RectTransform box = UiKit.Rect(parent, name);
-            BundlesScreen.PlaceTop(box, y, W, h);
+            UiKit.TopCentre(box, y, W, h);
             float x = 0f;
             int lastRow = -1;
             for (int i = 0; i < pills.Count; i++)
@@ -454,7 +440,7 @@ namespace FluffyClimbers.Gameplay
             if (clock == null) clock = ToyKit.Get("icon_daily");
             float introH = Mathf.Max(80f, BundlesScreen.TextHeight(intro, 40f, W - 100f));
             RectTransform line = UiKit.Rect(content, "IntroLine");
-            BundlesScreen.PlaceTop(line, y, W, introH);
+            UiKit.TopCentre(line, y, W, introH);
             float textX = 0f;
             if (clock != null)
             {
@@ -477,7 +463,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(all);
             all.fontStyle = FontStyle.Bold;
             FitText(all);
-            BundlesScreen.PlaceTop((RectTransform)all.transform, y, W, labelH);
+            UiKit.TopCentre((RectTransform)all.transform, y, W, labelH);
             y += labelH + gap * 0.5f;
             y += PackPills(content, "Totals", SubscriptionChips.TotalPills(def), y, W, gap, pillH) + gap;
 
@@ -491,16 +477,12 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(ht);
             ht.fontStyle = FontStyle.Italic;
             FitText(ht);
-            BundlesScreen.PlaceTop((RectTransform)ht.transform, y, W, hintH);
+            UiKit.TopCentre((RectTransform)ht.transform, y, W, hintH);
             y += hintH + 4f;
 
             content.sizeDelta = new Vector2(0f, y);
             ToyKit.FitPopupHeight(overlay, panel, Mathf.Max(1100f, chipsY + y + buttonReserve));   // never taller than the safe area; the middle scrolls
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = vp; sr.content = content;
-            sr.horizontal = false; sr.vertical = true;
-            sr.movementType = GameSettings.ReducedMotion ? ScrollRect.MovementType.Clamped : ScrollRect.MovementType.Elastic;
-            sr.inertia = !GameSettings.ReducedMotion;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 1f);
             panel.gameObject.AddComponent<A11yLabel>().Text = SubscriptionCatalog.Describe(def);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
         }
@@ -549,7 +531,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (!ShopScreen.TestPurchasesEnabled) { BuyWithStore(def); return; }   // the real store (Services.Payments); the Google sheet is the confirmation
             string extend = running != null ? "\nThis adds " + def.Days + " days to your current time." : "";
-            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + def.Name + " for " + SubscriptionCatalog.AmountText(def) + ".\nYou get " + Num(def.InstantGems) + " gems now and a daily reward for " + def.Days + " days." + (def.Chests.Count > 0 ? "\nIncludes chests on set days." : "") + extend + "\nNo money is charged.", 1180f);
+            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + def.Name + " for " + SubscriptionCatalog.AmountText(def) + ".\nYou get " + UiNumber.Full(def.InstantGems) + " gems now and a daily reward for " + def.Days + " days." + (def.Chests.Count > 0 ? "\nIncludes chests on set days." : "") + extend + "\nNo money is charged.", 1180f);
             host.PopupButton("Confirm", true, 230f, () => CompleteBuy(def));
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
@@ -576,7 +558,7 @@ namespace FluffyClimbers.Gameplay
                 if (r.Status == PurchaseStatus.Success)
                 {
                     StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted) { title = "Subscription active"; text = "+" + Num(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day."; }
+                    if (o == StorePurchaseOutcome.Granted) { title = "Subscription active"; text = "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day."; }
                     else if (o == StorePurchaseOutcome.Duplicate) { title = "Already added"; text = "This purchase was already added."; }
                     else { r.Reject = true; title = "Could not start the plan"; text = "Your purchase could not be added. Google Play refunds it if this keeps happening."; }
                 }
@@ -598,7 +580,7 @@ namespace FluffyClimbers.Gameplay
                 case SubscriptionBuyResult.Ok:
                     AudioManager.Play(Sfx.PowerUp);
                     Refresh();   // days left, Claim button and the wallet follow
-                    Info("Subscription active", "+" + Num(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day.\nThis was a test purchase.");
+                    Info("Subscription active", "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day.\nThis was a test purchase.");
                     break;
                 case SubscriptionBuyResult.NotAvailableYet:
                     Info("Not available yet", "Buying a subscription with real money is not open yet. It arrives with the store release.");
@@ -616,7 +598,7 @@ namespace FluffyClimbers.Gameplay
         string ChestText(SubscriptionChestResult r)
         {
             ChestContents c = r.Contents;
-            string text = (r.Kind == ChestKind.Golden ? "Gold" : "Iron") + " chest opened:\n+" + Num(c.Coins) + " coins";
+            string text = (r.Kind == ChestKind.Golden ? "Gold" : "Iron") + " chest opened:\n+" + UiNumber.Full(c.Coins) + " coins";
             for (int i = 0; i < c.PowerUps.Count; i++)
             {
                 PowerUpDef pw = progress.PowerUpDefs.Get(c.PowerUps[i]);
@@ -635,7 +617,7 @@ namespace FluffyClimbers.Gameplay
                 case SubscriptionClaimResult.Ok:
                     AudioManager.Play(Sfx.PowerUp);
                     Refresh();
-                    string text = "+" + Num(claim.Gems) + " gems\n+" + Num(claim.Coins) + " coins";
+                    string text = "+" + UiNumber.Full(claim.Gems) + " gems\n+" + UiNumber.Full(claim.Coins) + " coins";
                     if (claim.PowerUpId != null)
                     {
                         PowerUpDef pw = progress.PowerUpDefs.Get(claim.PowerUpId);

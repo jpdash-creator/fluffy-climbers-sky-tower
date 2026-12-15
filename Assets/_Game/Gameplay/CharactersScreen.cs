@@ -41,10 +41,7 @@ namespace FluffyClimbers.Gameplay
             inner.preserveAspect = false;
             inner.pixelsPerUnitMultiplier = 1.6f;
             inner.raycastTarget = false;
-            inner.rectTransform.anchorMin = Vector2.zero;
-            inner.rectTransform.anchorMax = Vector2.one;
-            inner.rectTransform.offsetMin = new Vector2(8f, 8f);
-            inner.rectTransform.offsetMax = new Vector2(-8f, -8f);
+            UiKit.Anchors(inner.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
             return inner.rectTransform;
         }
     }
@@ -162,8 +159,8 @@ namespace FluffyClimbers.Gameplay
             // name on a dark pill: readable on the bright glow in the middle (CUX-5)
             // box heights follow the REAL rendered text size (font size x text scale x 1.3 line height), so nothing overlaps at 130 percent
             const int nameFont = 44, rarityFont = 36;
-            float nameH = Mathf.Ceil(Mathf.Max(nameFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f);
-            float chipH = Mathf.Ceil(Mathf.Max(rarityFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f);
+            float nameH = UiText.LineH(nameFont);
+            float chipH = UiText.LineH(rarityFont);
             Image pill = UiKit.AddPanel(panel, "NamePill", PillInk);
             UiKit.Place(pill.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -PicNameTop), new Vector2(340f, nameH));
             Text name = UiKit.AddText(pill.transform, "HeroName", who.Name, nameFont, Color.white, TextAnchor.MiddleCenter, true);
@@ -248,23 +245,11 @@ namespace FluffyClimbers.Gameplay
             Image panel = UiKit.AddImage(host.Stage.Root, "ListPanel", null, new Color(0.10f, 0.08f, 0.26f, 1f));
             panel.preserveAspect = false;
             panel.raycastTarget = false;
-            panel.rectTransform.anchorMin = Vector2.zero;
-            panel.rectTransform.anchorMax = Vector2.one;
-            panel.rectTransform.offsetMin = Vector2.zero;
-            panel.rectTransform.offsetMax = new Vector2(0f, -host.Stage.GroundBottom);
+            UiKit.Anchors(panel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -host.Stage.GroundBottom));
 
-            RectTransform row = UiKit.Rect(body, "Wallet");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -118f);
-            row.offsetMax = new Vector2(-16f, -18f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            CoinText = ToyKit.WalletPillFlex(row, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, 100f);
-            GemText = ToyKit.WalletPillFlex(row, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), 100f);
+            WalletBar bar = WalletBar.Build(body, "Wallet", art, 18f, 100f, false);
+            CoinText = bar.Coins;
+            GemText = bar.Gems;
             UiKit.SetText(CoinText, progress.Coins.ToString());
             UiKit.SetText(GemText, progress.Gems.ToString());
 
@@ -287,7 +272,7 @@ namespace FluffyClimbers.Gameplay
         void BuildStage()
         {
             const int nameFont = 44;
-            float nameH = Mathf.Ceil(Mathf.Max(nameFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f);
+            float nameH = UiText.LineH(nameFont);
             // The name sits just above the head but never up under the wallet row (notch aspects and big text push the row down): the hero gets smaller instead.
             float nameBottomMin = UiKit.TopInsetRef() + 126f + Mathf.Max(0f, UiKit.TextScale - 1f) * 220f + nameH;
             float dollHeight = Mathf.Min(Mathf.Round(DollH * host.Stage.Scale), host.Stage.FeetY - nameBottomMin - 10f * host.Stage.Scale);
@@ -300,8 +285,7 @@ namespace FluffyClimbers.Gameplay
             Text name = UiKit.AddText(host.Stage.Root, "HeroNameLabel", CharacterCatalog.Selected.Name, nameFont, Color.black, TextAnchor.MiddleCenter, true);
             name.fontStyle = FontStyle.Italic;
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Outline nameOutline = name.GetComponent<Outline>();
-            if (nameOutline != null) nameOutline.enabled = false;
+            UiText.Plain(name);
             RectTransform nrt = name.rectTransform;
             nrt.anchorMin = nrt.anchorMax = new Vector2(0.5f, 1f);
             nrt.pivot = new Vector2(0.5f, 0f);
@@ -351,13 +335,7 @@ namespace FluffyClimbers.Gameplay
             // CUX-4: when 4 rows would make a card shorter than 48 dp (3:4, big text), the content grows past the viewport and the list scrolls instead.
             var fitter = vp.gameObject.AddComponent<RosterRowFitter>();
             fitter.Init(vp, content, layoutRows, VisibleRows, Mathf.Ceil(Mathf.Max(UiKit.MinTouchPx, MinTile)) + Gap + 1f);
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.content = content;
-            sr.viewport = vp;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 60f;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             // Only heroes the player really owns, one card per copy. A tap on a card chooses THAT copy (hero + copy index); the tick sits on that one card only.
             CharacterDef chosen = CharacterCatalog.Selected;
@@ -425,17 +403,11 @@ namespace FluffyClimbers.Gameplay
                 float need = layoutRows * minRow;
                 if (h / visibleRows >= minRow)
                 {
-                    content.anchorMin = new Vector2(0f, 1f - layoutRows / (float)visibleRows);
-                    content.anchorMax = new Vector2(1f, 1f);
-                    content.offsetMin = new Vector2(content.offsetMin.x, 0f);
-                    content.offsetMax = new Vector2(content.offsetMax.x, 0f);
+                    UiKit.Anchors(content, new Vector2(0f, 1f - layoutRows / (float)visibleRows), new Vector2(1f, 1f), new Vector2(content.offsetMin.x, 0f), new Vector2(content.offsetMax.x, 0f));
                 }
                 else
                 {
-                    content.anchorMin = new Vector2(0f, 1f);
-                    content.anchorMax = new Vector2(1f, 1f);
-                    content.offsetMin = new Vector2(content.offsetMin.x, -Mathf.Max(need, h));
-                    content.offsetMax = new Vector2(content.offsetMax.x, 0f);
+                    UiKit.Anchors(content, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(content.offsetMin.x, -Mathf.Max(need, h)), new Vector2(content.offsetMax.x, 0f));
                 }
             }
         }
@@ -451,10 +423,7 @@ namespace FluffyClimbers.Gameplay
             disc.preserveAspect = false;
             disc.raycastTarget = false;
             RectTransform dr = disc.rectTransform;
-            dr.anchorMin = dr.anchorMax = new Vector2(1f, 1f);
-            dr.pivot = new Vector2(1f, 1f);
-            dr.anchoredPosition = new Vector2(-2f, -2f);
-            dr.sizeDelta = new Vector2(size, size);
+            UiKit.Anchor(dr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(size, size));
             Image tick = UiKit.AddImage(disc.transform, "Check", Glyphs.Check, new Color(0.10f, 0.72f, 0.26f, 1f));
             tick.raycastTarget = false;
             tick.rectTransform.anchorMin = new Vector2(0.06f, 0.06f);

@@ -19,9 +19,7 @@ namespace FluffyClimbers.Gameplay
             if (t == null) return;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
         }
 
         void CloseMenuMusic()
@@ -90,12 +88,9 @@ namespace FluffyClimbers.Gameplay
                 mrt.sizeDelta = new Vector2(ms, ms);
             }
             Text t = UiKit.AddText(b.transform, "Label", label, 44, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
-            DropOutline(t);
+            UiText.Plain(t);
             RectTransform trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(markSlot, 0f);
-            trt.offsetMax = new Vector2(-markSlot * 0.4f, 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(markSlot, 0f), new Vector2(-markSlot * 0.4f, 0f));
             FitLabel(t);
 
             if (!hasPreview) return;

@@ -102,9 +102,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(baseImg.rectTransform);
             if (custom != null)
             {
-                var fit = baseImg.gameObject.AddComponent<AspectRatioFitter>();   // cover-fit like every painted background
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = custom.rect.width / custom.rect.height;
+                UiKit.CoverFit(baseImg, custom);   // cover-fit like every painted background
                 return bg;
             }
 
@@ -197,7 +195,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static float Line(int font) { return Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f); }
 
         /// <summary>Lives under the safe-area rect for the life of the screen; when its height changes it rebuilds the Merge body once (next LateUpdate). No per-frame work besides one flag test.</summary>
         sealed class Sizer : UnityEngine.EventSystems.UIBehaviour
@@ -222,7 +219,7 @@ namespace FluffyClimbers.Gameplay
 
         float Need()
         {
-            float lName = Line(NameFont), lBody = Line(BodyFont);
+            float lName = UiText.LineH(NameFont), lBody = UiText.LineH(BodyFont);
             float resultH = Pad + 2f * lName + 6f + RarityLines * lBody + 6f + gainLinesUsed * lBody + Pad + 8f;
             return 16f + headerBs + 8f + HeroTabs.RowHFor(compactTabs) + 8f + resultH + (showArrow ? ArrowH + 8f : 0f) + slotH + 14f + 140f + 6f + lBody + 12f + 12f;
         }
@@ -340,23 +337,11 @@ namespace FluffyClimbers.Gameplay
 
         // ------------------------------------------------------------ result slot
 
-        /// <summary>A row anchored to the top edge of <paramref name="parent"/>, full width minus the insets.</summary>
-        static RectTransform TopRow(Transform parent, string name, float y, float h, float inset)
-        {
-            RectTransform rt = UiKit.Rect(parent, name);
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.offsetMin = new Vector2(inset, -(y + h));
-            rt.offsetMax = new Vector2(-inset, -y);
-            return rt;
-        }
-
         float BuildResultCard(float y, CharacterSpec spec, CharacterSpec next)
         {
-            float lName = Line(NameFont), lBody = Line(BodyFont);
+            float lName = UiText.LineH(NameFont), lBody = UiText.LineH(BodyFont);
             float cardH = Pad + 2f * lName + 6f + RarityLines * lBody + 6f + gainLinesUsed * lBody + Pad;   // fixed: 2 name lines, 2 rarity lines (may wrap), up to 6 gain lines, so the screen never jumps
-            RectTransform card = TopRow(body, "ResultCard", y, cardH, Margin);
+            RectTransform card = UiKit.TopStretch(body, "ResultCard", y, cardH, Margin);
             Image panel = UiKit.AddImage(card, "Panel", Theme.RoundSprite, new Color(0.10f, 0.08f, 0.26f, 0.88f));
             panel.type = Image.Type.Sliced;
             panel.preserveAspect = false;
@@ -370,10 +355,7 @@ namespace FluffyClimbers.Gameplay
 
             // left: the glowing circle with the next-tier hero (the placeholder tint shows while its art is not made)
             RectTransform column = UiKit.Rect(card, "ResultColumn");
-            column.anchorMin = new Vector2(0.02f, 0f);
-            column.anchorMax = new Vector2(0.32f, 1f);
-            column.offsetMin = new Vector2(0f, Pad * 0.5f);
-            column.offsetMax = new Vector2(0f, -Pad * 0.5f);
+            UiKit.Anchors(column, new Vector2(0.02f, 0f), new Vector2(0.32f, 1f), new Vector2(0f, Pad * 0.5f), new Vector2(0f, -Pad * 0.5f));
             RectTransform circle = UiKit.Rect(column, "Circle");
             UiKit.Stretch(circle);
             var cf = circle.gameObject.AddComponent<AspectRatioFitter>();
@@ -417,13 +399,13 @@ namespace FluffyClimbers.Gameplay
                 gains = string.Join("\n", MergeRules.ShownGainLines(spec.ShownValues(), next.ShownValues()).ToArray());
             }
             float cy = Pad;
-            Text nm = UiKit.AddText(TopRow(info, "NameRow", cy, 2f * lName, 0f), "ResultName", nameText, NameFont, Color.white, TextAnchor.MiddleLeft, true);
+            Text nm = UiKit.AddText(UiKit.TopStretch(info, "NameRow", cy, 2f * lName, 0f), "ResultName", nameText, NameFont, Color.white, TextAnchor.MiddleLeft, true);
             UiKit.Stretch(nm.rectTransform);
             cy += 2f * lName + 6f;
-            Text rt = UiKit.AddText(TopRow(info, "RarityRow", cy, RarityLines * lBody, 0f), "ResultRarity", rarityText, BodyFont, Gold, TextAnchor.UpperLeft);
+            Text rt = UiKit.AddText(UiKit.TopStretch(info, "RarityRow", cy, RarityLines * lBody, 0f), "ResultRarity", rarityText, BodyFont, Gold, TextAnchor.UpperLeft);
             UiKit.Stretch(rt.rectTransform);
             cy += RarityLines * lBody + 6f;
-            Text gn = UiKit.AddText(TopRow(info, "GainsRow", cy, gainLinesUsed * lBody, 0f), "ResultGains", gains, BodyFont, new Color(0.62f, 1f, 0.72f, 1f), TextAnchor.UpperLeft);
+            Text gn = UiKit.AddText(UiKit.TopStretch(info, "GainsRow", cy, gainLinesUsed * lBody, 0f), "ResultGains", gains, BodyFont, new Color(0.62f, 1f, 0.72f, 1f), TextAnchor.UpperLeft);
             UiKit.Stretch(gn.rectTransform);
             gn.lineSpacing = 1f;
             card.gameObject.AddComponent<A11yLabel>().Text = "Result: " + nameText + ", " + rarityText + (gains.Length > 0 ? ", " + gains.Replace("\n", ", ") : "");
@@ -443,7 +425,7 @@ namespace FluffyClimbers.Gameplay
                 y += ArrowH + 8f;
             }
 
-            RectTransform row = TopRow(body, "Slots", y, slotH, Margin);
+            RectTransform row = UiKit.TopStretch(body, "Slots", y, slotH, Margin);
             for (int i = 0; i < MergeRules.CopiesNeeded; i++)
             {
                 bool filled = i < picked.Count;
@@ -502,8 +484,8 @@ namespace FluffyClimbers.Gameplay
             string hint = HintText();
             MergeButton.GetComponent<A11yLabel>().Text = "Merge. " + hint;
             y += bh + 6f;
-            float lh = Line(BodyFont);
-            RectTransform hintRow = TopRow(body, "HintRow", y, lh, Margin);
+            float lh = UiText.LineH(BodyFont);
+            RectTransform hintRow = UiKit.TopStretch(body, "HintRow", y, lh, Margin);
             // a dark pill behind the line: small white text straight on the bright merge circle was hard to read (Final Bugs 2 #33; CUX-5)
             Image hintBack = UiKit.AddPanel(hintRow, "Backdrop", HintBackColor);
             float hintW = Mathf.Min(UiKit.CanvasSizeRef().x - 2f * Margin, Mathf.Ceil(hint.Length * Mathf.Max(BodyFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 0.6f) + 64f);
@@ -552,10 +534,7 @@ namespace FluffyClimbers.Gameplay
         void BuildGrid(float y)
         {
             RectTransform vp = UiKit.Rect(body, "GridViewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(Margin, 12f);
-            vp.offsetMax = new Vector2(-Margin, -y);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(Margin, 12f), new Vector2(-Margin, -y));
             vp.gameObject.AddComponent<RectMask2D>();
             var hit = vp.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -566,18 +545,12 @@ namespace FluffyClimbers.Gameplay
             content.pivot = new Vector2(0.5f, 1f);
             content.sizeDelta = new Vector2(0f, rows * TileH);
             content.anchoredPosition = Vector2.zero;
-            var sr = vp.gameObject.AddComponent<ScrollRect>();
-            sr.content = content;
-            sr.viewport = vp;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 60f;
+            var sr = UiKit.ScrollList(vp, content, sensitivity: 60f);
 
             if (cards.Count == 0)
             {
-                float lh = Line(BodyFont);
-                Text none = UiKit.AddText(TopRow(content, "EmptyNote", 12f, 2f * lh, 12f), "Empty", "Hold 3 of the same hero to merge it", BodyFont, Color.white, TextAnchor.UpperCenter);
+                float lh = UiText.LineH(BodyFont);
+                Text none = UiKit.AddText(UiKit.TopStretch(content, "EmptyNote", 12f, 2f * lh, 12f), "Empty", "Hold 3 of the same hero to merge it", BodyFont, Color.white, TextAnchor.UpperCenter);
                 UiKit.Stretch(none.rectTransform);
                 content.sizeDelta = new Vector2(0f, 2f * lh + 24f);
             }
@@ -598,10 +571,7 @@ namespace FluffyClimbers.Gameplay
                 outer.anchoredPosition = new Vector2(0f, -(row * TileH + TileGap * 0.5f));
 
                 RectTransform area = UiKit.Rect(inner, "FaceArea");
-                area.anchorMin = new Vector2(0.04f, 0f);
-                area.anchorMax = new Vector2(0.96f, 1f);
-                area.offsetMin = new Vector2(0f, 6f);
-                area.offsetMax = new Vector2(0f, -6f);
+                UiKit.Anchors(area, new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), new Vector2(0f, 6f), new Vector2(0f, -6f));
                 RectTransform face = MomoDoll.Build(area, "Face", 100f, who, art);
                 UiKit.Stretch(face);
                 var fit = face.gameObject.AddComponent<AspectRatioFitter>();
@@ -615,10 +585,7 @@ namespace FluffyClimbers.Gameplay
                     ring.type = Image.Type.Sliced;
                     ring.preserveAspect = false;
                     ring.pixelsPerUnitMultiplier = 1.0f;
-                    ring.rectTransform.anchorMin = Vector2.zero;
-                    ring.rectTransform.anchorMax = Vector2.one;
-                    ring.rectTransform.offsetMin = new Vector2(-3f, -3f);
-                    ring.rectTransform.offsetMax = new Vector2(3f, 3f);
+                    UiKit.Anchors(ring.rectTransform, Vector2.zero, Vector2.one, new Vector2(-3f, -3f), new Vector2(3f, 3f));
                     CharactersScreen.AddTick(outer, "Picked", 64f);
                 }
 
@@ -664,7 +631,7 @@ namespace FluffyClimbers.Gameplay
             CharacterDef who = CharacterCatalog.Get(to.Id);
             RectTransform overlay = host.NewOverlay();
 
-            float lTitle = Line(64), lName = Line(52), lBody = Line(BodyFont);
+            float lTitle = UiText.LineH(64), lName = UiText.LineH(52), lBody = UiText.LineH(BodyFont);
             const float dollH = 330f, okS = 148f;
             List<string> gain = MergeRules.ShownGainLines(from != null ? from.ShownValues() : null, to.ShownValues());
             float h = 36f + lTitle + 10f + dollH + 12f + 2f * lName + 8f + lBody + 8f + GainLines * lBody + 14f + okS + 28f;
@@ -674,11 +641,11 @@ namespace FluffyClimbers.Gameplay
             Theme.CardBacking(panel);
 
             float y = 36f;
-            Text title = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "TitleRow", y, lTitle, 24f), "Title", "New hero:", 64, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
+            Text title = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "TitleRow", y, lTitle, 24f), "Title", "New hero:", 64, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
             UiKit.Stretch(title.rectTransform);
             y += lTitle + 10f;
 
-            RectTransform stage = TopRow(panel, "DollRow", y, dollH, 0f);
+            RectTransform stage = UiKit.TopStretch(panel, "DollRow", y, dollH, 0f);
             Image glowImg = UiKit.AddImage(stage, "Glow", MergeArt.Glow, new Color(0.62f, 0.38f, 1f, 0.55f));
             UiKit.Place(glowImg.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(dollH * 1.15f, dollH * 1.15f));
             glowImg.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -687,7 +654,7 @@ namespace FluffyClimbers.Gameplay
             doll.pivot = new Vector2(0.5f, 0.5f);
             y += dollH + 12f;
 
-            Text nm = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "NameRow", y, 2f * lName, 24f), "HeroName", to.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
+            Text nm = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "NameRow", y, 2f * lName, 24f), "HeroName", to.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
             UiKit.Stretch(nm.rectTransform);
             y += 2f * lName + 8f;
 
@@ -699,7 +666,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(rt.rectTransform);
             y += lBody + 8f;
 
-            Text gn = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "GainsRow", y, GainLines * lBody, 24f), "Gains", string.Join("\n", gain.ToArray()), BodyFont, new Color(0.05f, 0.38f, 0.16f, 1f), TextAnchor.UpperCenter));
+            Text gn = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "GainsRow", y, GainLines * lBody, 24f), "Gains", string.Join("\n", gain.ToArray()), BodyFont, new Color(0.05f, 0.38f, 0.16f, 1f), TextAnchor.UpperCenter));
             gn.color = new Color(0.05f, 0.38f, 0.16f, 1f);
             UiKit.Stretch(gn.rectTransform);
 

@@ -56,16 +56,6 @@ namespace FluffyClimbers.Gameplay
             return ToyKit.Get("icon_bundle_bag") ?? ToyKit.Get("icon_bundle") ?? (art != null ? art.GemIcon : null);
         }
 
-        public static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
-        /// <summary>Counts for a chip: 2,700 as is, 12,900 as 12.9K (never wider than 5 characters).</summary>
-        public static string Compact(int n)
-        {
-            if (n < 10000) return Num(n);
-            int tenths = n / 100;
-            return tenths % 10 == 0 ? (tenths / 10) + "K" : (tenths / 10) + "." + (tenths % 10) + "K";
-        }
-
         sealed class Chip
         {
             public Sprite Icon;
@@ -110,7 +100,7 @@ namespace FluffyClimbers.Gameplay
         static List<Chip> MakeChips(BundleDef def, ArtCatalog art, bool compact = true, bool withHero = true)
         {
             var chips = new List<Chip>(7);
-            if (def.Coins > 0) chips.Add(new Chip { Icon = art != null ? art.CoinIcon : null, Text = Compact(def.Coins), Width = CoinChipW });
+            if (def.Coins > 0) chips.Add(new Chip { Icon = art != null ? art.CoinIcon : null, Text = UiNumber.Short(def.Coins), Width = CoinChipW });
             // no gem chip: bundles contain only coins and power-ups and the hero card
             foreach (BundlePowerUp p in def.PowerUps)
             {
@@ -174,19 +164,13 @@ namespace FluffyClimbers.Gameplay
         static void AddChip(RectTransform parent, Chip c, float x, float y)
         {
             RectTransform root = UiKit.Rect(parent, "Chip");
-            root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
-            root.pivot = new Vector2(0f, 1f);
-            root.anchoredPosition = new Vector2(x, -y);
-            root.sizeDelta = new Vector2(c.Width, ChipH);
+            UiKit.Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(c.Width, ChipH));
             Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
             frame.color = ChipFrame;
             UiKit.Stretch(frame.rectTransform);
             Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
             fill.color = ChipFill;
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(5f, 5f);
-            fill.rectTransform.offsetMax = new Vector2(-5f, -5f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
             if (c.IsHero)
             {
                 AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, 112f);   // icon and "?" only
@@ -224,7 +208,7 @@ namespace FluffyClimbers.Gameplay
         public static float WorthTextPx(float nameFontPx) { return Mathf.Max(nameFontPx * 0.7f, UiKit.MinBodyTextPx); }
 
         /// <summary>Height of the one-line worth text (grows with the text scale).</summary>
-        public static float WorthTextH(float nameFontPx = NameFont) { return Mathf.Ceil(WorthTextPx(nameFontPx) * UiKit.TextScale * 1.2f) + 4f; }
+        public static float WorthTextH(float nameFontPx = NameFont) { return UiText.LineH(WorthTextPx(nameFontPx)) + 4f; }
 
         /// <summary>
         /// "Worth x2.1" as plain italic text in the same font as the bundle name (no star, no pill, no background). <paramref name="anchor"/> is both anchor and pivot;
@@ -237,15 +221,13 @@ namespace FluffyClimbers.Gameplay
             t.fontStyle = FontStyle.Italic;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
             UiKit.Place(t.rectTransform, anchor, pos, new Vector2(width, WorthTextH(nameFontPx)));
             return t;
         }
 
         /// <summary>Height of the worth pill: one line of the pill font plus padding (grows with the text scale).</summary>
-        public static float WorthPillH() { return Mathf.Ceil(Mathf.Max(WorthFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.2f) + 14f; }
+        public static float WorthPillH() { return UiText.LineH(WorthFont) + 14f; }
 
         /// <summary>Width of the worth pill for a text such as "x2.7" (star + text), at most <paramref name="maxW"/>.</summary>
         public static float WorthPillW(string text, float maxW)
@@ -267,10 +249,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(frame.rectTransform);
             Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
             fill.color = PillFill;
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(4f, 4f);
-            fill.rectTransform.offsetMax = new Vector2(-4f, -4f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
             Image star = UiKit.AddImage(root, "Star", ToyKit.Get("icon_star"), new Color(1f, 0.98f, 0.9f, 1f));
             star.preserveAspect = true;
             UiKit.Place(star.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(40f, 40f));
@@ -279,14 +258,9 @@ namespace FluffyClimbers.Gameplay
             t.color = WorthColor;
             t.fontStyle = FontStyle.Bold;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.resizeTextForBestFit = true;   // shrinks (never below 16 sp) instead of leaving the pill
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);   // shrinks (never below 16 sp) instead of leaving the pill
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(56f, 2f);
-            trt.offsetMax = new Vector2(-10f, -2f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(56f, 2f), new Vector2(-10f, -2f));
             return root;
         }
 
@@ -308,22 +282,11 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 32, Theme.Ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
             return b;
         }
 
-        /// <summary>Anchors a popup child to the top centre with a top pivot at y px from the panel top, so stacked rows can be computed from real heights.</summary>
-        public static void PlaceTop(RectTransform rt, float y, float w, float h)
-        {
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -y);
-            rt.sizeDelta = new Vector2(w, h);
-        }
-
-        /// <summary>One line of the game fonts is this tall for each unit of font size (Nunito: ascender plus descender 1.364). A smaller factor cut the last line of wrapped texts (Final Bugs 2 #21, #22).</summary>
-        public const float LineFactor = 1.4f;
         static TextGenerator heightMeasurer;
 
         /// <summary>
@@ -335,7 +298,7 @@ namespace FluffyClimbers.Gameplay
             float fs = Mathf.Max(fontPx, UiKit.MinBodyTextPx) * UiKit.TextScale;
             int lines = 0;
             foreach (string part in text.Split('\n')) lines += Mathf.Max(1, Mathf.CeilToInt(part.Length * fs * 0.6f / Mathf.Max(100f, width)));
-            return Mathf.Max(Mathf.Ceil(lines * fs * LineFactor), Mathf.Ceil(MeasuredHeight(text, Mathf.RoundToInt(fs), width))) + 8f;
+            return Mathf.Max(Mathf.Ceil(lines * fs * UiText.WrapLineFactor), Mathf.Ceil(MeasuredHeight(text, Mathf.RoundToInt(fs), width))) + 8f;
         }
 
         static float MeasuredHeight(string text, int px, float width)
@@ -375,7 +338,7 @@ namespace FluffyClimbers.Gameplay
         public static string Describe(BundleDef def, string separator, bool withCardHint)
         {
             var sb = new StringBuilder(96);
-            if (def.Coins > 0) sb.Append(Num(def.Coins)).Append(" coins");
+            if (def.Coins > 0) sb.Append(UiNumber.Full(def.Coins)).Append(" coins");
             foreach (BundlePowerUp p in def.PowerUps)
             {
                 if (sb.Length > 0) sb.Append(separator);
@@ -398,7 +361,7 @@ namespace FluffyClimbers.Gameplay
             return Mathf.Min(textAreaW, Mathf.Ceil(70f + c.Text.Length * 26f * UiKit.TextScale));
         }
 
-        static float NameLineH() { return Mathf.Ceil(Mathf.Max(NameFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.2f); }
+        static float NameLineH() { return UiText.LineH(NameFont); }
 
         /// <summary>
         /// Bug List 3 D3: the name sits on ONE row with the "i" button (same centre line); the row is as high as the 48 dp "i" or the name line, whichever is taller
@@ -492,19 +455,13 @@ namespace FluffyClimbers.Gameplay
         {
             float w = CompactChipW(c);
             RectTransform root = UiKit.Rect(parent, "Chip");
-            root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
-            root.pivot = new Vector2(0f, 1f);
-            root.anchoredPosition = new Vector2(x, -y);
-            root.sizeDelta = new Vector2(w, CompactChipH);
+            UiKit.Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, CompactChipH));
             Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
             frame.color = ChipFrame;
             UiKit.Stretch(frame.rectTransform);
             Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
             fill.color = ChipFill;
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(4f, 4f);
-            fill.rectTransform.offsetMax = new Vector2(-4f, -4f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
             if (c.IsHero)
             {
                 AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, 60f);   // icon and "?" only
@@ -520,14 +477,9 @@ namespace FluffyClimbers.Gameplay
             Text count = UiKit.AddText(root, "Count", c.Text, 42, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(count);
             count.horizontalOverflow = HorizontalWrapMode.Wrap;
-            count.resizeTextForBestFit = true;   // a chip capped to the text area shrinks its count (never below 16 sp) instead of overflowing
-            count.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            count.resizeTextMaxSize = count.fontSize;
+            UiText.Shrink(count);   // a chip capped to the text area shrinks its count (never below 16 sp) instead of overflowing
             var crt = (RectTransform)count.transform;
-            crt.anchorMin = Vector2.zero;
-            crt.anchorMax = Vector2.one;
-            crt.offsetMin = new Vector2(64f, 2f);
-            crt.offsetMax = new Vector2(-8f, -2f);
+            UiKit.Anchors(crt, Vector2.zero, Vector2.one, new Vector2(64f, 2f), new Vector2(-8f, -2f));
         }
 
         /// <summary>
@@ -562,9 +514,7 @@ namespace FluffyClimbers.Gameplay
             Text name = UiKit.AddText(card, "Name", def.Name, (int)NameFont, UiKit.PanelInk, TextAnchor.MiddleLeft, true);
             UiKit.OnPanel(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
-            name.resizeTextForBestFit = true;   // shrinks (never below 16 sp) instead of spilling over the price button
-            name.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            name.resizeTextMaxSize = name.fontSize;
+            UiText.Shrink(name);   // shrinks (never below 16 sp) instead of spilling over the price button
             name.verticalOverflow = VerticalWrapMode.Truncate;
             if (UiKit.TextScale > 1.01f)
             {
@@ -596,13 +546,13 @@ namespace FluffyClimbers.Gameplay
             // top right: "Worth x2.1" as italic text in the name font (no star, no pill); it ends where the right edge of the name starts, so it never meets the name or the "i"
             AddWorthText(card, worthText, new Vector2(1f, 1f), new Vector2(-RowPad, -(InfoPad + Mathf.Max(0f, (rowH - WorthTextH()) * 0.5f))), PriceReserve - RowPad - 12f);   // same centre line as the name and the "i"
 
-            string a11y = "Buy " + def.Name + " for " + Num(price) + " gems: " + Describe(def, ", ") + ". " + worthText;
+            string a11y = "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems: " + Describe(def, ", ") + ". " + worthText;
             // E1: brown rounded frame plate (like the Gems/Coins price strip) at the bottom right, the green button inside it
             Image frame = ToyKit.Sliced(card, "BuyFrame", Theme.RoundSprite, 26f);
             frame.color = BuyFrameColor;
             frame.raycastTarget = false;
             UiKit.Place(frame.rectTransform, new Vector2(1f, 0f), new Vector2(-FrameEdge, FrameEdge), new Vector2(FrameW, FrameH));
-            Button buy = ShopChrome.PriceButton(frame.transform, "Buy", 1, art != null ? art.GemIcon : null, Num(price), a11y, onBuy, 44);
+            Button buy = ShopChrome.PriceButton(frame.transform, "Buy", 1, art != null ? art.GemIcon : null, UiNumber.Full(price), a11y, onBuy, 44);
             UiKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PriceW, PriceH));
             return h;
         }
@@ -615,7 +565,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         public static void Build(RectTransform body, ProgressService progress, ArtCatalog art, ShopScreen.Host host, Action refreshWallet)
         {
-            ClearNow(body);
+            UiKit.ClearNow(body);
             // real row width when the canvas is laid out; the narrowest supported content (about 880 px) otherwise. Never wider than the room
             // between the bag and the price button, so chips wrap to a second row (and the row grows) instead of reaching the button.
             // The rect is often not laid out yet while the page is built, so the width is also computed the way CanvasScaler does it (match 0.5:
@@ -687,10 +637,7 @@ namespace FluffyClimbers.Gameplay
 
             // scrolling list below the header (the header stays put)
             RectTransform listHost = UiKit.Rect(body, "BundleListHost");
-            listHost.anchorMin = Vector2.zero;
-            listHost.anchorMax = Vector2.one;
-            listHost.offsetMin = Vector2.zero;
-            listHost.offsetMax = new Vector2(0f, -headH);
+            UiKit.Anchors(listHost, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -headH));
             float total = 6f;
             var heights = new float[offers.Count];
             for (int i = 0; i < offers.Count; i++)
@@ -715,17 +662,6 @@ namespace FluffyClimbers.Gameplay
             rl.Rebuild = () => Build(body, progress, art, host, refreshWallet);
         }
 
-        /// <summary>Removes the old children at once (Destroy alone leaves them alive until the end of the frame, so old and new would overlap for a frame).</summary>
-        static void ClearNow(Transform parent)
-        {
-            for (int i = parent.childCount - 1; i >= 0; i--)
-            {
-                Transform t = parent.GetChild(i);
-                t.gameObject.SetActive(false);
-                UnityEngine.Object.Destroy(t.gameObject);
-            }
-        }
-
         // ---------------- buying ----------------
 
         static void Info(ShopScreen.Host host, string title, string body, float height = 860f)
@@ -739,14 +675,14 @@ namespace FluffyClimbers.Gameplay
             int price = def.PriceGems;
             if (progress.Gems < price)
             {
-                host.OpenPopup("Not enough gems", "You need " + Num(price) + " gems and have " + Num(progress.Gems) + ".\nOpen the Gems tab to get more.", 1180f);
+                host.OpenPopup("Not enough gems", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nOpen the Gems tab to get more.", 1180f);
                 host.PopupButton("Close", false, 60f, host.ClosePopup);
                 return;
             }
             if (price > ProgressService.BundleConfirmAboveGems)
             {
-                host.OpenPopup("Confirm purchase", "Buy " + def.Name + " for " + Num(price) + " gems?\nYou have " + Num(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), 1180f);
-                host.PopupButton("Buy for " + Num(price) + " gems", true, 230f, () => CompleteBuy(body, progress, art, host, refreshWallet, def));
+                host.OpenPopup("Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), 1180f);
+                host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, () => CompleteBuy(body, progress, art, host, refreshWallet, def));
                 host.PopupButton("Cancel", false, 60f, host.ClosePopup);
                 return;
             }
@@ -811,7 +747,7 @@ namespace FluffyClimbers.Gameplay
             if (who != null)
             {
                 RectTransform doll = MomoDoll.Build(panel, "Hero", dollH, who, art);
-                PlaceTop(doll, dollTop, doll.sizeDelta.x, dollH);
+                UiKit.TopCentre(doll, dollTop, doll.sizeDelta.x, dollH);
             }
 
             string rich = "You got: " + card.Name + " (<color=#" + ColorUtility.ToHtmlStringRGB(RarityInk(card.Rarity)) + ">" + rarity + "</color>)";
@@ -819,7 +755,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(nm);
             nm.fontStyle = FontStyle.Bold;
             nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            PlaceTop((RectTransform)nm.transform, nameY, 780f, nameH);
+            UiKit.TopCentre((RectTransform)nm.transform, nameY, 780f, nameH);
 
             AddWorthPill(panel, BundleWorth.Text(def, paid), new Vector2(0.5f, 1f), new Vector2(0f, -pillY), 780f);   // "Worth x2.1" with the star; max width = the card text width (was PriceW 260, which wrapped "Worth x4.2", Final Bugs 1)
             AddChipsCentered(panel, def, art, panelW, chipsY, false);   // what else came in the bundle, as icons with amounts
@@ -883,19 +819,14 @@ namespace FluffyClimbers.Gameplay
             if (def.HiddenCard)
             {
                 RectTransform hero = UiKit.Rect(panel, "HeroLine");
-                PlaceTop(hero, heroY, W, heroH);
+                UiKit.TopCentre(hero, heroY, W, heroH);
                 AddHeroCardIcon(hero, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 72f);
                 Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
                 UiKit.OnPanel(ht);
                 ht.horizontalOverflow = HorizontalWrapMode.Wrap;
-                ht.resizeTextForBestFit = true;
-                ht.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                ht.resizeTextMaxSize = ht.fontSize;
+                UiText.Shrink(ht);
                 var hrt = (RectTransform)ht.transform;
-                hrt.anchorMin = Vector2.zero;
-                hrt.anchorMax = Vector2.one;
-                hrt.offsetMin = new Vector2(92f, 0f);
-                hrt.offsetMax = Vector2.zero;
+                UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(92f, 0f), Vector2.zero);
 
                 float x0 = (panelW - (3f * colW + 2f * colGap)) * 0.5f;
                 for (int i = 0; i < BundleCards.Tiers.Length; i++)
@@ -907,14 +838,9 @@ namespace FluffyClimbers.Gameplay
                     ct.color = RarityInk(tier);
                     ct.fontStyle = FontStyle.Bold;
                     ct.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    ct.resizeTextForBestFit = true;
-                    ct.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                    ct.resizeTextMaxSize = ct.fontSize;
+                    UiText.Shrink(ct);
                     var crt = (RectTransform)ct.transform;
-                    crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
-                    crt.pivot = new Vector2(0f, 1f);
-                    crt.anchoredPosition = new Vector2(x0 + i * (colW + colGap), -chanceY);
-                    crt.sizeDelta = new Vector2(colW, chanceH);
+                    UiKit.Anchor(crt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x0 + i * (colW + colGap), -chanceY), new Vector2(colW, chanceH));
                 }
             }
 
@@ -925,10 +851,8 @@ namespace FluffyClimbers.Gameplay
                 UiKit.OnPanel(jt);
                 jt.fontStyle = FontStyle.Italic;
                 jt.horizontalOverflow = HorizontalWrapMode.Wrap;
-                jt.resizeTextForBestFit = true;   // shrinks (never below 16 sp) rather than leaving its measured box
-                jt.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                jt.resizeTextMaxSize = jt.fontSize;
-                PlaceTop((RectTransform)jt.transform, jokeY, W, jokeH);
+                UiText.Shrink(jt);   // shrinks (never below 16 sp) rather than leaving its measured box
+                UiKit.TopCentre((RectTransform)jt.transform, jokeY, W, jokeH);
             }
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, onDone);

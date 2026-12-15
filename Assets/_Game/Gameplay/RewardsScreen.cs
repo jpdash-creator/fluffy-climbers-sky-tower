@@ -37,7 +37,7 @@ namespace FluffyClimbers.Gameplay
         // The Back arrow sits top left exactly like on every other screen (MetaController.AddBack: 150 px at 20 / -20) and the wallet row starts to its right at 190 px
         // (MetaController.AddPillRow: 190 .. -16, top 16, 112 tall). The list starts below both.
         public const float BackSize = 150f, BackX = 20f, BackTop = 20f;
-        const float WalletTop = 16f, WalletH = 112f, WalletLeft = 190f, WalletRight = 16f;
+        const float WalletTop = 16f, WalletH = 112f;
         const float BottomPad = 16f, ClaimBtnH = 130f, TabH = 130f, TabGap = 14f;
         /// <summary>Top of the list / pinned Main header: under the Back arrow (the taller of Back and the wallet row) plus a gap.</summary>
         public const float HeaderH = BackTop + BackSize + 12f;
@@ -95,20 +95,10 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
-        /// <summary>Short number for the small reward plates: 1,000 becomes 1K, 1,500 becomes 1.5K, 1,050 becomes 1.05K (exact for multiples of 10 below 10,000).</summary>
-        static string Compact(int n)
-        {
-            if (n < 1000) return n.ToString(CultureInfo.InvariantCulture);
-            double k = n / 1000.0;
-            return k.ToString(n < 10000 ? "0.##" : "0.#", CultureInfo.InvariantCulture) + "K";
-        }
-
         static Text Head(Text t) { t.fontStyle = FontStyle.Italic; return t; }
 
         /// <summary>Height of one line of text at <paramref name="px"/> (raised to the 16 sp floor and scaled by the accessibility text size).</summary>
-        public static float LineH(int px) { return Mathf.Ceil(Mathf.Round(Mathf.Max(px, UiKit.MinBodyTextPx) * UiKit.TextScale) * 1.22f); }
+        public static float LineH(int px) { return UiText.LineH(px); }
 
         /// <summary>Space under the list: the footer bar, then the tab row.</summary>
         public static float BottomReserve() { return FooterH + TabGap + TabH + TabGap; }
@@ -123,18 +113,9 @@ namespace FluffyClimbers.Gameplay
             root = UiKit.Rect(screen, "RewardsRoot");
             UiKit.Stretch(root);
 
-            RectTransform wallet = UiKit.Rect(root, "Wallet");
-            wallet.anchorMin = new Vector2(0f, 1f);
-            wallet.anchorMax = new Vector2(1f, 1f);
-            wallet.pivot = new Vector2(0.5f, 1f);
-            wallet.offsetMin = new Vector2(WalletLeft, -(WalletTop + WalletH));
-            wallet.offsetMax = new Vector2(-WalletRight, -WalletTop);
-            var whl = wallet.gameObject.AddComponent<HorizontalLayoutGroup>();
-            whl.spacing = 10f;
-            whl.childControlWidth = whl.childControlHeight = true;
-            whl.childForceExpandWidth = whl.childForceExpandHeight = true;
-            CoinText = ToyKit.WalletPillFlex(wallet, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, WalletH);
-            GemText = ToyKit.WalletPillFlex(wallet, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), WalletH);
+            WalletBar bar = WalletBar.Build(root, "Wallet", art, WalletTop, WalletH, false);
+            CoinText = bar.Coins;
+            GemText = bar.Gems;
             UiKit.SetText(CoinText, progress.Coins.ToString());
             UiKit.SetText(GemText, progress.Gems.ToString());
 
@@ -265,13 +246,7 @@ namespace FluffyClimbers.Gameplay
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             ListContent = content;
 
-            var sr = viewport.gameObject.AddComponent<ScrollRect>();
-            sr.viewport = viewport;
-            sr.content = content;
-            sr.horizontal = false;
-            sr.vertical = true;
-            sr.movementType = ScrollRect.MovementType.Elastic;
-            sr.scrollSensitivity = 40f;
+            var sr = UiKit.ScrollList(viewport, content, sensitivity: 40f);
 
             RewardCatalog defs = progress.RewardDefs;
             if (Tab == RewardTab.Main)
@@ -430,8 +405,8 @@ namespace FluffyClimbers.Gameplay
         List<ClaimChip> ClaimChips(RewardClaimOutcome res)
         {
             var chips = new List<ClaimChip>(6);
-            if (res.Gems > 0) chips.Add(new ClaimChip { Icon = GemSprite, Amount = Compact(res.Gems), Spoken = Num(res.Gems) + " gems" });
-            if (res.Coins > 0) chips.Add(new ClaimChip { Icon = CoinSprite, Amount = Compact(res.Coins), Spoken = Num(res.Coins) + " coins" });
+            if (res.Gems > 0) chips.Add(new ClaimChip { Icon = GemSprite, Amount = UiNumber.Short(res.Gems), Spoken = UiNumber.Full(res.Gems) + " gems" });
+            if (res.Coins > 0) chips.Add(new ClaimChip { Icon = CoinSprite, Amount = UiNumber.Short(res.Coins), Spoken = UiNumber.Full(res.Coins) + " coins" });
             var counts = new Dictionary<string, int>();
             var order = new List<string>();
             foreach (string pid in res.PowerUpIds)
@@ -545,8 +520,8 @@ namespace FluffyClimbers.Gameplay
         static string Describe(RewardEntry e)
         {
             var parts = new List<string>();
-            if (e.Gems > 0) parts.Add(Num(e.Gems) + " gems");
-            if (e.Coins > 0) parts.Add(Num(e.Coins) + " coins");
+            if (e.Gems > 0) parts.Add(UiNumber.Full(e.Gems) + " gems");
+            if (e.Coins > 0) parts.Add(UiNumber.Full(e.Coins) + " coins");
             if (e.PowerUps > 0) parts.Add(e.PowerUps + (e.PowerUps == 1 ? " power-up" : " power-ups"));
             if (e.HeroCards > 0)
             {
