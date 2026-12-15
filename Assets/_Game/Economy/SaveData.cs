@@ -242,14 +242,14 @@ namespace FluffyClimbers.Economy
     /// </summary>
     public sealed class SaveData
     {
-        /// <summary>Version 3 added the character copies (docs/34); older saves are migrated on load (each owned character starts with 1 copy). Version 2 added the chest counter. Gear fields of older saves are ignored on load (gear was removed 2026-10-24).</summary>
+        /// <summary>Version 3 added the character copies (docs/34); an owned character with no stored count is 1 copy. Version 2 added the chest counter. Gear fields of older saves are ignored on load (gear was removed 2026-10-24).</summary>
         public const int CurrentVersion = 3;
-        /// <summary>The crown formula the stored crowns belong to: 3 = (floors + chain squares) x 5 x (1 + bonus) with the bonus table 0/5/10/15/25 percent and the 30 s speed steps (owner Final Change 1, 2026-11-22); 2 = the same formula with the bonus 10/20/25/40/50 of 2026-11-16. Anything lower (a missing field) is cleared once on load (ProgressService.MigrateCrownFormula).</summary>
+        /// <summary>The crown formula the stored crowns belong to: 3 = (floors + chain squares) x 5 x (1 + bonus) with the bonus table 0/5/10/15/25 percent and the 30 s speed steps (owner Final Change 1, 2026-11-22); 2 = the same formula with the bonus 10/20/25/40/50 of 2026-11-16. Kept for the save format (older app builds read it); no code migrates on it any more (DEL-6).</summary>
         public const int CrownFormulaCurrent = 3;
 
         [JsonProperty("version")] public int Version = CurrentVersion;
-        /// <summary>Crown formula version of the stored crowns (see <see cref="CrownFormulaCurrent"/>). Defaults to 0 so an old save without the field is migrated. Additive, no save version bump.</summary>
-        [JsonProperty("crownFormula")] public int CrownFormula;
+        /// <summary>Crown formula version of the stored crowns (see <see cref="CrownFormulaCurrent"/>). Stays in the save format; defaults to the current formula. Additive, no save version bump.</summary>
+        [JsonProperty("crownFormula")] public int CrownFormula = CrownFormulaCurrent;
         [JsonProperty("coins")] public int Coins;
         [JsonProperty("gems")] public int Gems;
         [JsonProperty("levels")] public Dictionary<string, LevelProgress> Levels = new Dictionary<string, LevelProgress>();
@@ -318,9 +318,9 @@ namespace FluffyClimbers.Economy
         /// <c>heroRolls</c> above is kept as a mirror of copy 0 for older app versions and is the migration source: a save without this field gives every existing copy the existing roll of its hero id. Additive, no version bump.
         /// </summary>
         [JsonProperty("heroCopyRolls")] public Dictionary<string, List<int>> HeroCopyRolls = new Dictionary<string, List<int>>();
-        /// <summary>The hero roll rules the stored hero rolls belong to: 4 = owner Final Bugs 4, Legendary launch 23.0 (a smaller Legendary pool; a save at 3 re-rolls ONLY its Legendary copies); 3 = owner hero rules of 2026-11-28 (new stat ranges per rarity, a large pool of rolled numbers; 2 = Final Change 2, 2026-11-23: one power for Rare and Elite, two for Legendary, rolled per copy). Anything below 3 (a missing field) re-rolls every owned upper-tier copy once on load, tier and line kept (ProgressService.MigrateHeroRolls). Additive, no save version bump.</summary>
+        /// <summary>The hero roll rules the stored hero rolls belong to: 4 = owner Final Bugs 4, Legendary launch 23.0 (a smaller Legendary pool; a save at 3 re-rolls ONLY its Legendary copies); 3 = owner hero rules of 2026-11-28 (new stat ranges per rarity, a large pool of rolled numbers; 2 = Final Change 2, 2026-11-23: one power for Rare and Elite, two for Legendary, rolled per copy). Kept for the save format (older app builds read it); no code migrates on it any more (DEL-6). Additive, no save version bump.</summary>
         public const int HeroRollRulesCurrent = 4;
-        [JsonProperty("heroRollRules")] public int HeroRollRules;
+        [JsonProperty("heroRollRules")] public int HeroRollRules = HeroRollRulesCurrent;
         /// <summary>The roll counter each copy roll was dealt with (parallel to <see cref="HeroCopyRolls"/>; -1 = unknown), so a server can recompute it from (account seed, hero id, counter). Additive.</summary>
         [JsonProperty("heroCopyRollNos")] public Dictionary<string, List<int>> HeroCopyRollNos = new Dictionary<string, List<int>>();
         /// <summary>Hero rolls made so far: the next roll uses this number, then it grows. Additive.</summary>

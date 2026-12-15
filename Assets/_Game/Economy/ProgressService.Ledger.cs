@@ -150,7 +150,6 @@ namespace FluffyClimbers.Economy
             Data.CloudResetPending = old.AccountMode == SaveSync.ModeGoogle || old.CloudResetPending;   // the reset save must reach the cloud save before any download is applied
             Data.SelectedHero = "momo";   // the chosen hero is progress too: a reset goes back to Momo, copy 0 (Final Change 3); the settings were carried with the account fields
             Data.SelectedCopy = 0;
-            Data.HeroRollRules = SaveData.HeroRollRulesCurrent;   // the ledger rolls are of the current rules already: no second re-roll on the next load
             EnsurePowerUpFields();
             EnsureChestFields();
             ApplyLedger(kept);

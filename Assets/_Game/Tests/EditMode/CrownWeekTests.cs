@@ -178,38 +178,6 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void SavedCrownsOfTheOldFormulaAreClearedOnceButStarsMedalsAndProgressStay()
-        {
-            var data = new SaveData();   // CrownFormula 0 = written before 2026-11-16
-            data.Levels["lvl_001_01"] = new LevelProgress { Stars = 2, StarMask = 3, BestScore = 1000, Clears = 3, Crowns = new[] { 0, 0, 0, 1400, 0 }, CrownRuns = new[] { null, null, null, new CrownRun { Floors = 37, BestCombo = 5, BaseScore = 1000 }, null } };
-            data.EndlessCrowns["region_001_meadow_springs"] = new[] { null, null, null, new CrownRun { Floors = 50, BestCombo = 3, BaseScore = 600 }, null };
-            data.WeekCrowns = new WeekCrownData { WeekKey = "2026-11-09" };
-            data.WeekCrowns.Levels["lvl_001_01"] = new[] { null, null, null, new CrownRun { Floors = 37, BestCombo = 5, BaseScore = 1000 }, null };
-            data.Coins = 777;
-            var store = new MemorySaveStore();
-            store.Save(data);
-            var svc = NewService(store);
-            Assert.AreEqual(0, svc.BestCrown("lvl_001_01", 3));
-            Assert.IsNull(svc.BestCrownRun("lvl_001_01", 3), "old pop-up numbers are gone");
-            Assert.AreEqual(0, svc.AllTimeBestCrown("lvl_001_01", 3));
-            Assert.AreEqual(0, svc.AllTimeEndlessBestCrown("region_001_meadow_springs", 3));
-            Assert.IsNull(svc.Data.WeekCrowns);
-            Assert.AreEqual(SaveData.CrownFormulaCurrent, svc.Data.CrownFormula);
-            Assert.AreEqual(2, svc.StarsOf("lvl_001_01", 0), "stars stay (an old save's stars are Relaxed stars)");
-            Assert.AreEqual(3, svc.StarMaskOf("lvl_001_01", 0));
-            Assert.AreEqual(3, svc.GetProgress("lvl_001_01").ClearsIn(0));
-            Assert.AreEqual(0, svc.StarsOf("lvl_001_01", 3), "the crown of the old save was a Hard crown, its stars still go to Relaxed");
-            Assert.AreEqual(777, svc.Coins);
-
-            // a new run after the migration is kept, and loading again does not wipe it (the migration runs once)
-            svc.ApplyRun("lvl_001_01", Run(1000, 3, 60, 10));
-            int crown = svc.BestCrown("lvl_001_01", 3);
-            Assert.AreEqual(CrownScore.FromScore(1000, 3), crown);
-            var again = NewService(store);
-            Assert.AreEqual(crown, again.BestCrown("lvl_001_01", 3));
-        }
-
-        [Test]
         public void ReplacingTheSaveWithAnOldCloudSaveRunsTheCrownMigrationToo()
         {
             var svc = NewService();

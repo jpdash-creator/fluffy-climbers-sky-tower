@@ -54,14 +54,11 @@ namespace FluffyClimbers.Economy
             EnsurePowerUpFields();
             EnsureChestFields();
             EnsureTimedFields();   // ProgressService.Records.cs
-            MigrateCrownFormula();   // ProgressService.WeekCrowns.cs
-            MigrateHeroRolls();   // ProgressService.HeroRolls.cs
         }
 
         /// <summary>
-        /// Final Change 1 (owner 2026-11-22): stars and clears are stored per Gameplay setting. A save written before that has none of the per-setting arrays: ALL its stars,
-        /// star bits and clears go to Relaxed (mode 0), the other four settings start empty (LevelProgress.Normalize). Unlocked regions stay unlocked. Additive, no save version
-        /// bump; also repairs null fields and null entries. Idempotent; the next save writes the result.
+        /// Final Change 1 (owner 2026-11-22): stars and clears are stored per Gameplay setting. An entry without the per-setting arrays moves ALL its stars, star bits and clears
+        /// to Relaxed (LevelProgress.Normalize; kept, test fixtures and the legacy fields depend on it). Also repairs null fields and null entries. Idempotent.
         /// </summary>
         void EnsureLevelFields()
         {
@@ -179,30 +176,14 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// Saves written before power-ups get an empty inventory. There is no stock cap and no loadout any more (2026-10-31): the old
+        /// A save without an inventory gets an empty one. There is no stock cap and no loadout any more (2026-10-31): the old
         /// Data.Loadout list stays in the save for compatibility and is ignored; stored counts above the former cap of 99 are kept.
         /// </summary>
-        /// <summary>Id of the removed Magnet power-up; only the save migration names it.</summary>
-        public const string LegacyMagnetId = "pw_magnet";
-
         void EnsurePowerUpFields()
         {
             if (Data.Inventory == null) Data.Inventory = new InventoryData();
             if (Data.Inventory.Powerups == null) Data.Inventory.Powerups = new System.Collections.Generic.Dictionary<string, int>();
             if (Data.Loadout == null) Data.Loadout = new System.Collections.Generic.List<string>();
-            // Bug List 4 (2026-11-16): the Magnet was removed; owned units convert 1:1 to Safety Nets (additive migration, the ids list stays stable). The old loadout list is obsolete and drops it.
-            int magnets;
-            if (Data.Inventory.Powerups.TryGetValue(LegacyMagnetId, out magnets))
-            {
-                Data.Inventory.Powerups.Remove(LegacyMagnetId);
-                if (magnets > 0)
-                {
-                    int have;
-                    Data.Inventory.Powerups.TryGetValue("pw_safety_net", out have);
-                    Data.Inventory.Powerups["pw_safety_net"] = (int)Math.Min((long)Math.Max(0, have) + magnets, int.MaxValue);
-                }
-            }
-            Data.Loadout.RemoveAll(x => x == LegacyMagnetId);
             // counts are never negative or zero; unknown ids are dropped
             var bad = new System.Collections.Generic.List<string>();
             foreach (var kv in Data.Inventory.Powerups)

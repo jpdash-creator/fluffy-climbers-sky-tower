@@ -125,29 +125,6 @@ namespace FluffyClimbers.Economy
         public int TimeAttackWeekCrown(string regionId, int mode) { return SumCrowns(TopRunsOf(CurrentWeekStore(), WeekKind.TimeAttack, regionId, mode), TimeRecords.ClampMode(mode)); }
 
         /// <summary>
-        /// One-time reset of every saved crown (owner 2026-11-16, Bug List 4 item 6): the old crowns were made with another formula and cannot be converted. Clears the per-level crowns and runs, the all-time
-        /// Endless crowns and the weekly store, stamps <see cref="SaveData.CrownFormulaCurrent"/>. Stars, medals, records, pace and progress are untouched. Runs on load and after a cloud save replaces the data. Idempotent.
-        /// Owner Final Change 1 (2026-11-22): formula 3 (bonus 0/5/10/15/25 percent, speed steps every 30 s) clears the crowns of formula 2 the same way, once: they were
-        /// earned with the old bonus and the old speed rule. The legacy base score <c>BestScore</c> of a formula 2 save stays (floors + chain squares is still its meaning).
-        /// </summary>
-        void MigrateCrownFormula()
-        {
-            if (Data.CrownFormula >= SaveData.CrownFormulaCurrent) return;
-            bool oldBaseScore = Data.CrownFormula < 2;   // before 2026-11-16 the base score was floors x 10 + combo: it means nothing since formula 2
-            if (Data.Levels != null)
-                foreach (var kv in Data.Levels)
-                {
-                    if (kv.Value == null) continue;
-                    kv.Value.Crowns = null;
-                    kv.Value.CrownRuns = null;
-                    if (oldBaseScore) kv.Value.BestScore = 0;
-                }
-            Data.EndlessCrowns = new System.Collections.Generic.Dictionary<string, CrownRun[]>();
-            Data.WeekCrowns = null;
-            Data.CrownFormula = SaveData.CrownFormulaCurrent;
-        }
-
-        /// <summary>
         /// Records a run into this week's store; an old week's data is dropped first. True when the save changed (the caller commits).
         /// A LEVEL keeps the run only when its crown beats this week's value (one best run per level and setting). ENDLESS and TIME ATTACK keep the three best runs of the week per region and setting
         /// (owner 2026-11-22): the run enters while fewer than three are stored or when it beats the lowest of the three, which it pushes out; a lower or equal fourth run changes nothing.

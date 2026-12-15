@@ -88,13 +88,12 @@ namespace FluffyClimbers.Economy
         /// <summary>Saves with a bad chest counter or character list get safe defaults; the current save version is stamped.</summary>
         void EnsureChestFields()
         {
-            int loadedVersion = Data.Version;
             if (Data.Characters == null) Data.Characters = new List<string>();
             Data.Characters.RemoveAll(id => CharacterDefs.Get(id) == null);
             if (Data.HeroesRevealed == null) Data.HeroesRevealed = new List<string>();
             Data.HeroesRevealed.RemoveAll(id => CharacterDefs.Get(id) == null);
             if (Data.ChestOpens < 0) Data.ChestOpens = 0;
-            EnsureCopyFields(loadedVersion);   // ProgressService.Merge.cs
+            EnsureCopyFields();   // ProgressService.Merge.cs
             EnsureRollFields();   // ProgressService.HeroRolls.cs
             if (Data.Version < SaveData.CurrentVersion) Data.Version = SaveData.CurrentVersion;
         }

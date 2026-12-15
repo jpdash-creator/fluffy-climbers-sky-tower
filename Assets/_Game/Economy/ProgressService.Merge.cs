@@ -26,19 +26,15 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// Safe defaults for the copies table and the one-time migration: a save older than version 3 gets an explicit 1 for every character it owns
-        /// (Momo, the unlocked region heroes, anything from a chest or the shop). Unknown ids and negative counts are dropped.
+        /// Safe defaults for the copies table: unknown ids and negative counts are dropped. An owned character with no stored count is 1 copy (HeroInventory).
         /// </summary>
-        void EnsureCopyFields(int loadedVersion)
+        void EnsureCopyFields()
         {
             if (Data.Copies == null) Data.Copies = new Dictionary<string, int>();
             var bad = new List<string>();
             foreach (KeyValuePair<string, int> kv in Data.Copies)
                 if (CharacterDefs.Get(kv.Key) == null || kv.Value < 0) bad.Add(kv.Key);
             foreach (string id in bad) Data.Copies.Remove(id);
-            if (loadedVersion >= 3) return;
-            foreach (CharacterSpec c in CharacterDefs.All)
-                if (!Data.Copies.ContainsKey(c.Id) && OwnedWithoutCopyCount(c)) Data.Copies[c.Id] = 1;
         }
 
         /// <summary>How many copies of the character the player holds (0 for an unknown or not owned one). An owned character that was never counted is 1 copy.</summary>
