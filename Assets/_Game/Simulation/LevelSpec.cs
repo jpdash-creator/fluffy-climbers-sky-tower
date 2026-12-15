@@ -27,21 +27,28 @@ namespace FluffyClimbers.Simulation
         SwingingGongs = 5
     }
 
-    /// <summary>Id mapping helpers for content JSON (the Simulation assembly has no JSON dependency).</summary>
+    /// <summary>One region row: signature, content module id, the signature platform kind, hazard-art flag, the set of new special kinds, its generics and whether the signature kind is listed twice. The ORDER inside Set and Generics feeds the RNG: never reorder.</summary>
+    public sealed class RegionSetDef
+    {
+        public readonly SignatureKind Signature;
+        public readonly string ModuleId;
+        public readonly PlatformKind SignaturePlatform;
+        public readonly bool HazardsUseSignatureArt, SignatureListedTwice;
+        public readonly PlatformKind[] Set, Generics;
+        public RegionSetDef(SignatureKind signature, string moduleId, PlatformKind signaturePlatform, bool hazardArt, bool listedTwice, PlatformKind[] set, PlatformKind[] generics)
+        { Signature = signature; ModuleId = moduleId; SignaturePlatform = signaturePlatform; HazardsUseSignatureArt = hazardArt; SignatureListedTwice = listedTwice; Set = set; Generics = generics; }
+    }
+
+    /// <summary>Id mapping helpers for content JSON (the Simulation assembly has no JSON dependency); every lookup reads the one region table (<see cref="RegionPlatformSets.Rows"/>).</summary>
     public static class SignatureKinds
     {
         /// <summary>Maps a module id from Content/config/modules.json to a signature. Unknown or null ids give None.</summary>
         public static SignatureKind FromModuleId(string id)
         {
-            switch (id)
-            {
-                case "mod_bounce_flowers": return SignatureKind.BounceFlowers;
-                case "mod_bounce_caps": return SignatureKind.BounceCaps;
-                case "mod_drifting_platforms": return SignatureKind.DriftingPlatforms;
-                case "mod_sticky_gum": return SignatureKind.StickyGum;
-                case "mod_swinging_gongs": return SignatureKind.SwingingGongs;
-                default: return SignatureKind.None;
-            }
+            if (id == null) return SignatureKind.None;
+            RegionSetDef[] rows = RegionPlatformSets.Rows;
+            for (int i = 0; i < rows.Length; i++) if (rows[i].ModuleId == id) return rows[i].Signature;
+            return SignatureKind.None;
         }
 
         /// <summary>
@@ -50,20 +57,15 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool HazardsUseSignatureArt(SignatureKind kind)
         {
-            return kind == SignatureKind.SwingingGongs;
+            RegionSetDef d = RegionPlatformSets.DefOf(kind);
+            return d != null && d.HazardsUseSignatureArt;
         }
 
         /// <summary>The platform kind a signature adds to the spine (None for gongs, which are hazards).</summary>
         public static PlatformKind PlatformFor(SignatureKind kind)
         {
-            switch (kind)
-            {
-                case SignatureKind.BounceFlowers: return PlatformKind.Bounce;
-                case SignatureKind.BounceCaps: return PlatformKind.BounceCap;
-                case SignatureKind.DriftingPlatforms: return PlatformKind.Moving;
-                case SignatureKind.StickyGum: return PlatformKind.Sticky;
-                default: return PlatformKind.Normal;
-            }
+            RegionSetDef d = RegionPlatformSets.DefOf(kind);
+            return d != null ? d.SignaturePlatform : PlatformKind.Normal;
         }
     }
 
@@ -132,30 +134,41 @@ namespace FluffyClimbers.Simulation
         /// <summary>Region 5 keeps the paper-screen Vanishing and the rope-bridge Moving (doc 30 section 11 question 8); the swinging gongs are hazard OBJECTS, not a platform kind (the signature adds no platform option).</summary>
         private static readonly PlatformKind[] Region5Generics = { PlatformKind.Moving, PlatformKind.Vanishing };
 
+        /// <summary>The region table: one row per signature, in the order of the regions. Generic rows of the game; a game with other regions supplies its own.</summary>
+        public static readonly RegionSetDef[] Rows =
+        {
+            new RegionSetDef(SignatureKind.BounceFlowers, "mod_bounce_flowers", PlatformKind.Bounce, false, false, Region1Set, Region1Generics),
+            new RegionSetDef(SignatureKind.BounceCaps, "mod_bounce_caps", PlatformKind.BounceCap, false, false, Region2Set, Region2Generics),
+            new RegionSetDef(SignatureKind.DriftingPlatforms, "mod_drifting_platforms", PlatformKind.Moving, false, true, Region3Set, Region3Generics),   // the drifting signature is listed twice: it stays the most common kind
+            new RegionSetDef(SignatureKind.StickyGum, "mod_sticky_gum", PlatformKind.Sticky, false, false, Region4Set, Region4Generics),
+            new RegionSetDef(SignatureKind.SwingingGongs, "mod_swinging_gongs", PlatformKind.Normal, true, false, Region5Set, Region5Generics),
+        };
+
+        /// <summary>The row of a signature (null for None).</summary>
+        public static RegionSetDef DefOf(SignatureKind signature)
+        {
+            for (int i = 0; i < Rows.Length; i++) if (Rows[i].Signature == signature) return Rows[i];
+            return null;
+        }
+
         /// <summary>True when the signature platform of the region is listed twice among the special options (it stays the most common kind).</summary>
         public static bool SignatureListedTwice(SignatureKind signature)
         {
-            return signature == SignatureKind.DriftingPlatforms;
+            RegionSetDef d = DefOf(signature);
+            return d != null && d.SignatureListedTwice;
         }
 
         public static PlatformKind[] For(SignatureKind signature)
         {
-            if (signature == SignatureKind.BounceFlowers) return Region1Set;
-            if (signature == SignatureKind.BounceCaps) return Region2Set;
-            if (signature == SignatureKind.DriftingPlatforms) return Region3Set;
-            if (signature == SignatureKind.StickyGum) return Region4Set;
-            if (signature == SignatureKind.SwingingGongs) return Region5Set;
-            return NoneSet;
+            RegionSetDef d = DefOf(signature);
+            return d != null ? d.Set : NoneSet;
         }
 
         /// <summary>The generic kinds that join the new set of a region (empty for regions without a new set).</summary>
         public static PlatformKind[] GenericsFor(SignatureKind signature)
         {
-            if (signature == SignatureKind.BounceFlowers) return Region1Generics;
-            if (signature == SignatureKind.DriftingPlatforms) return Region3Generics;
-            if (signature == SignatureKind.StickyGum) return Region4Generics;
-            if (signature == SignatureKind.SwingingGongs) return Region5Generics;
-            return signature == SignatureKind.BounceCaps ? Region2Generics : NoneSet;
+            RegionSetDef d = DefOf(signature);
+            return d != null ? d.Generics : NoneSet;
         }
     }
 
