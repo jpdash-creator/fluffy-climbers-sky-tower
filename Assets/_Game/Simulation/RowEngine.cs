@@ -13,8 +13,8 @@ namespace FluffyClimbers.Simulation
     }
 
     /// <summary>
-    /// Which optional rule sets a row source follows. Levels follow all of them; the Endless and Time Attack tower follows none of the three (audit bug B9, kept on purpose until the
-    /// simulation version changes: flip the flags then, SIM-15). <see cref="PostSnapMovingFix"/> is a quirk only the tower has.
+    /// Which optional rule sets a row source follows. Levels and (since simulation version 13, SIM-15, audit bug B9) the Endless and Time Attack tower follow all of them;
+    /// <see cref="PostSnapMovingFix"/> was a tower-only quirk and is off for both (a drifter never exceeds 4 u, so it never fired).
     /// </summary>
     public struct RowRules
     {
@@ -30,7 +30,6 @@ namespace FluffyClimbers.Simulation
         public bool VanishPhase;
 
         public static RowRules Campaign { get { RowRules r = new RowRules(); r.JellyChains = true; r.KelpReach = true; r.TeeterReach = true; r.VanishPhase = true; return r; } }
-        public static RowRules Tower { get { RowRules r = new RowRules(); r.PostSnapMovingFix = true; return r; } }
     }
 
     /// <summary>The row source of one row: where it sits in its layout ramp and how hard it is. A level reads (row, rows), a tower block (position in the 100 floors, 100).</summary>

@@ -919,7 +919,7 @@ namespace FluffyClimbers.Simulation
         {
             Fx mx = (ctx.X[row - 1] + ctx.X[row]) / 2;
             Fx my = (ctx.Y[row - 1] + ctx.Y[row]) / 2;
-            Func<Hazard, bool> conflicts = spec.Signature == SignatureKind.SwingingGongs ? (Func<Hazard, bool>)(g => GongConflicts(cfg, g, platforms, pickups)) : null;
+            Func<Hazard, bool> conflicts = spec.Signature == SignatureKind.SwingingGongs ? (Func<Hazard, bool>)(g => GongConflicts(cfg, g, platforms, platforms.Length, pickups)) : null;
             Hazard h;
             if (GongFactory.TryMake(cfg, ref r, mx, my, side, inWave, d, GongPlacementTries, conflicts, out h)) list.Add(h);
         }
@@ -977,7 +977,7 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>Redraws of one gong before it is dropped (region 5 placement filter).</summary>
-        private const int GongPlacementTries = 48;
+        internal const int GongPlacementTries = 48;
 
         private static long Dist2ToRect(Fx px, Fx py, Fx x0, Fx x1, Fx y0, Fx y1)
         {
@@ -990,7 +990,7 @@ namespace FluffyClimbers.Simulation
         /// True when the swing of a gong (same triangle wave and arc as Sim.HazardPosition) hits a player standing anywhere on a platform surface,
         /// cuts through a platform slab, or covers a star or gem. Only platforms and pickups near the gong's height are sampled.
         /// </summary>
-        private static bool GongConflicts(SimConfig cfg, Hazard h, Platform[] plats, Pickup[] picks)
+        internal static bool GongConflicts(SimConfig cfg, Hazard h, Platform[] plats, int platCount, Pickup[] picks)
         {
             Fx reach = h.Amplitude + h.Radius + cfg.PlayerHitRadius + Fx.FromInt(2);
             Fx lo = h.Y - reach, hi = h.Y + reach;
@@ -1009,7 +1009,7 @@ namespace FluffyClimbers.Simulation
                 Fx sway = Fx.FromRatio(tri, half) * 2 - Fx.One;
                 Fx gx = h.X + sway * h.Amplitude;
                 Fx gy = h.Y + Fx.Abs(sway) * h.Amplitude * cfg.GongArcRisePercent / 100;
-                for (int i = 0; i < plats.Length; i++)
+                for (int i = 0; i < platCount; i++)
                 {
                     Platform p = plats[i];
                     if (p.Y < lo) continue;
