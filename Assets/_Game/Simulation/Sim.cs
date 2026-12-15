@@ -278,6 +278,8 @@ namespace FluffyClimbers.Simulation
         private readonly Fx zoneReach;
         /// <summary>Final Change 6, region 5: true when the level has an Incense Mist Bank (the drag zone) / a Torii Lintel (the ceiling); both scans are skipped otherwise.</summary>
         private readonly bool hasMist, hasLintel;
+        /// <summary>The air zone rows (Fizz Vent, Pinwheel Gust, Fog Puff Drift, Incense Mist Bank, Torii Lintel): size, scan group and reach of every zone kind in one table.</summary>
+        private readonly AirZoneTable airZones;
         /// <summary>True when the level has a Caramel Magnet or a Sour Sprinkler Cannon (Final Change 6; scanned by <see cref="ApplyCandyZones"/> only then) and the tallest of their zones.</summary>
         private readonly bool hasCandyZones;
         private readonly Fx candyZoneReach;
@@ -335,14 +337,22 @@ namespace FluffyClimbers.Simulation
             for (int i = 0; i < Pickups.Length; i++) if (Pickups[i].Radius > maxR) maxR = Pickups[i].Radius;
             maxPickupRadius = maxR;
             Fx bob = Fx.Zero;
-            bool zones = false;
+            airZones = new AirZoneTable(cfg);
+            bool zones = false, mistLevel = false, lintelLevel = false;
             Fx reach = Fx.Zero;
             for (int i = 0; i < Platforms.Length; i++)
             {
                 PlatformKind bk = Platforms[i].Kind;
-                if (bk == PlatformKind.FizzVent) { zones = true; if (cfg.VentHeight > reach) reach = cfg.VentHeight; }
-                else if (bk == PlatformKind.PinwheelGust) { zones = true; if (cfg.PinwheelHeight > reach) reach = cfg.PinwheelHeight; }
-                else if (bk == PlatformKind.FogPuffDrift) { zones = true; if (cfg.FogHeight > reach) reach = cfg.FogHeight; }
+                int zg = airZones.GroupOf(bk);
+                if (zg != AirZoneTable.GroupNone)
+                {
+                    // one scan window for every zone group: the tallest reach among the zones the level holds
+                    if (zg == AirZoneTable.GroupAir) zones = true;
+                    else if (zg == AirZoneTable.GroupMist) mistLevel = true;
+                    else lintelLevel = true;
+                    Fx zr = airZones.ReachOf(bk);
+                    if (zr > reach) reach = zr;
+                }
                 Platform bp = Platforms[i];
                 Fx el, er, eu, ed;
                 Movers.Extent(cfg, in bp, out el, out er, out eu, out ed);
@@ -352,19 +362,8 @@ namespace FluffyClimbers.Simulation
             bobMargin = bob;
             hasAirZones = zones;
             zoneReach = reach;
-            {
-                // Final Change 6, region 5: the Incense Mist Bank (drag column) and the Torii Lintel (ceiling) scan the platforms below the player, so the scan window covers their height
-                bool mistLevel = false, lintelLevel = false;
-                Fx reach5 = zoneReach;
-                for (int i = 0; i < Platforms.Length; i++)
-                {
-                    if (Platforms[i].Kind == PlatformKind.IncenseMistBank) { mistLevel = true; if (cfg.MistHeight > reach5) reach5 = cfg.MistHeight; }
-                    else if (Platforms[i].Kind == PlatformKind.ToriiLintel) { lintelLevel = true; if (cfg.LintelHeight + Fx.One > reach5) reach5 = cfg.LintelHeight + Fx.One; }
-                }
-                hasMist = mistLevel;
-                hasLintel = lintelLevel;
-                zoneReach = reach5;
-            }
+            hasMist = mistLevel;   // Final Change 6, region 5: the Incense Mist Bank (drag column) and the Torii Lintel (ceiling) share the scan window above
+            hasLintel = lintelLevel;
             {
                 // Final Change 6, region 4: the Caramel Magnet and the Sour Sprinkler Cannon have their own zone scan (ApplyCandyZones)
                 bool cz = false;
@@ -809,14 +808,14 @@ namespace FluffyClimbers.Simulation
         /// <summary>Sour Sprinkler Cannon: true while the jet fires (the last SprinklerOnTicks of the global SprinklerCycleTicks cycle).</summary>
         public bool SprinklerFiring(in Platform p, int tick)
         {
-            return p.Kind == PlatformKind.SourSprinklerCannon && (tick + p.Phase) % Cfg.SprinklerCycleTicks >= Cfg.SprinklerCycleTicks - Cfg.SprinklerOnTicks;
+            return p.Kind == PlatformKind.SourSprinklerCannon && KindClock(in p, tick) >= Cfg.SprinklerCycleTicks - Cfg.SprinklerOnTicks;
         }
 
         /// <summary>Sour Sprinkler Cannon painted pose: 0 closed, 1 lid lifting (the SprinklerLidTicks before the jet), 2 firing.</summary>
         public int SprinklerPose(in Platform p, int tick)
         {
             if (p.Kind != PlatformKind.SourSprinklerCannon) return 0;
-            int c = (tick + p.Phase) % Cfg.SprinklerCycleTicks;
+            int c = KindClock(in p, tick);
             if (c >= Cfg.SprinklerCycleTicks - Cfg.SprinklerOnTicks) return 2;
             return c >= Cfg.SprinklerCycleTicks - Cfg.SprinklerOnTicks - Cfg.SprinklerLidTicks ? 1 : 0;
         }
@@ -856,11 +855,43 @@ namespace FluffyClimbers.Simulation
             return p.Kind == PlatformKind.SandcastleStep && p.Dir != 0 && (x - p.X) * p.Dir > Fx.Zero;
         }
 
+        /// <summary>
+        /// The kind clock: where a platform stands in its own repeating cycle at a world tick, 0 to period - 1 (0 when the kind has a clock but this platform no period), or -1 when the kind has no
+        /// global cycle. One definition shared by the simulation (phases, open or firing windows) and the bot (the time bucket of a landing state), so both always read the same clock.
+        /// Most kinds run on <c>(tick + Platform.Phase) % period</c>; Spore Pop and Water Bamboo Tipper use their hashed phase (<see cref="Movers.Phase"/>); a Clover Swap pair has no phase.
+        /// </summary>
+        public int KindClock(in Platform p, int tick)
+        {
+            switch (p.Kind)
+            {
+                case PlatformKind.ClamShellPad: return WrapClock(tick + p.Phase, Cfg.ClamCycleTicks);
+                case PlatformKind.PufferfishPad: return WrapClock(tick + p.Phase, Cfg.PufferCycleTicks);
+                case PlatformKind.SplittingPier: return WrapClock(tick + p.Phase, Cfg.PierCycleTicks);
+                case PlatformKind.TurtleShuttle: return WrapClock(tick + p.Phase, Cfg.TurtlePeriodTicks);
+                case PlatformKind.LanternLift: return WrapClock(tick + p.Phase, Cfg.LanternSwayTicks);
+                case PlatformKind.SwingPlank: return WrapClock(tick + p.Phase, Cfg.PlankPeriodTicks);
+                case PlatformKind.MalletSmash: return WrapClock(tick + p.Phase, Cfg.MalletCycleTicks);
+                case PlatformKind.RollingLog: return WrapClock(tick + p.Phase, Cfg.LogPeriodTicks);
+                case PlatformKind.SourSprinklerCannon: return WrapClock(tick + p.Phase, Cfg.SprinklerCycleTicks);
+                case PlatformKind.DragonflyDart: return WrapClock(tick + p.Phase, DartTotalTicks(in p));
+                case PlatformKind.TaffyStretch: return WrapClock(tick + p.Phase, TaffyPeriodOf(in p));
+                case PlatformKind.CloverSwap: return p.Amplitude.Raw == 0 ? 0 : tick % Cfg.CloverSwapPeriodTicks;
+                case PlatformKind.SporePop: return SporePopClock(in p, tick);
+                case PlatformKind.WaterBambooTipper: return TipperClock(in p, tick);
+                default: return -1;
+            }
+        }
+
+        private static int WrapClock(int t, int period)
+        {
+            return period > 0 ? t % period : 0;
+        }
+
         /// <summary>Clam Shell Pad: true while the shell is open (global clock; a landing while open launches).</summary>
         public bool ClamOpen(int id, int tick)
         {
             Platform p = Platforms[id];
-            return p.Kind == PlatformKind.ClamShellPad && (tick + p.Phase) % Cfg.ClamCycleTicks < Cfg.ClamOpenTicks;
+            return p.Kind == PlatformKind.ClamShellPad && KindClock(in p, tick) < Cfg.ClamOpenTicks;
         }
 
         /// <summary>Pufferfish Pad phase at a tick: 0 calm, 1 swelling, 2 puffed and spiky (landing or standing hops the player away).</summary>
@@ -868,7 +899,7 @@ namespace FluffyClimbers.Simulation
         {
             Platform p = Platforms[id];
             if (p.Kind != PlatformKind.PufferfishPad) return 0;
-            int c = (tick + p.Phase) % Cfg.PufferCycleTicks;
+            int c = KindClock(in p, tick);
             return c >= Cfg.PufferPuffStart ? 2 : (c >= Cfg.PufferSwellStart ? 1 : 0);
         }
 
@@ -876,14 +907,14 @@ namespace FluffyClimbers.Simulation
         public int MalletCycle(int id, int tick)
         {
             Platform p = Platforms[id];
-            return p.Kind == PlatformKind.MalletSmash ? (tick + p.Phase) % Cfg.MalletCycleTicks : 0;
+            return p.Kind == PlatformKind.MalletSmash ? KindClock(in p, tick) : 0;
         }
 
         /// <summary>Mallet Smash: true during the smash window (ticks MalletSmashStart to MalletSmashStart + MalletSmashTicks - 1 of the cycle): the only time the zone hurts.</summary>
         public bool MalletSmashing(int id, int tick)
         {
             if (Platforms[id].Kind != PlatformKind.MalletSmash) return false;
-            int c = (tick + Platforms[id].Phase) % Cfg.MalletCycleTicks;
+            int c = KindClock(in Platforms[id], tick);
             return c >= Cfg.MalletSmashStart && c < Cfg.MalletSmashStart + Cfg.MalletSmashTicks;
         }
 
@@ -891,7 +922,7 @@ namespace FluffyClimbers.Simulation
         public bool MalletDown(int id, int tick)
         {
             if (Platforms[id].Kind != PlatformKind.MalletSmash) return false;
-            int c = (tick + Platforms[id].Phase) % Cfg.MalletCycleTicks;
+            int c = KindClock(in Platforms[id], tick);
             return c >= Cfg.MalletSmashStart && c < Cfg.MalletDownEnd;
         }
 
@@ -1031,7 +1062,7 @@ namespace FluffyClimbers.Simulation
         {
             if (p.Kind != PlatformKind.SplittingPier) return Fx.Zero;
             int cycle = Cfg.PierCycleTicks;
-            int c = (tick + p.Phase) % cycle;
+            int c = KindClock(in p, tick);
             int closed = Cfg.PierClosedTicks, open = Cfg.PierOpenTicks, hold = Cfg.PierHoldTicks;
             int closing = cycle - closed - open - hold;
             if (c < closed) return Fx.Zero;
@@ -2192,10 +2223,7 @@ namespace FluffyClimbers.Simulation
             if (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap)
             {
                 Fx mul = Cfg.BounceCapMultiplier;   // owner Final Bugs 1 (2026-11-26): every region's spring (Bounce and BounceCap) launches exactly as high as Region 2's Bounce Cap
-                s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * mul;
-                s.Grounded = false;
-                s.Coyote = 0;
-                s.JumpStartRow = p.Row;
+                PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * mul, p.Row);
             }
             if (p.Kind != PlatformKind.MoonJellyChain) s.JellyArm = 0;   // a landing off the jelly chain ends it
             if (p.Kind >= PlatformKind.WindPetal) LandOnNewPlatform(ref s, in p, id, tick);
@@ -2234,11 +2262,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.BambooFlick:
                     {
                         // the stalk springs back: a fixed 0.8 jump (not dependent on the run speed) and 8 u/s sideways toward the middle of the screen
-                        s.Vy = Cfg.JumpBase * Cfg.FlickLaunch;
-                        s.Vx = Cfg.FlickVx * (p.Dir == 0 ? 1 : p.Dir);
-                        s.Grounded = false;
-                        s.Coyote = 0;
-                        s.JumpStartRow = p.Row;
+                        PlayerKick.Launch(ref s, Cfg.JumpBase * Cfg.FlickLaunch, Cfg.FlickVx * (p.Dir == 0 ? 1 : p.Dir), p.Row);
                         break;
                     }
                 case PlatformKind.KelpTangle:
@@ -2250,10 +2274,7 @@ namespace FluffyClimbers.Simulation
                         int k = JellyIndexOf(id);
                         if (k == 0 || (s.JellyArm == k && tick - s.JellyTick <= Cfg.JellyChainWindowTicks))
                         {
-                            s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.JellyLaunchOf(k);
-                            s.Grounded = false;
-                            s.Coyote = 0;
-                            s.JumpStartRow = p.Row;
+                            PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.JellyLaunchOf(k), p.Row);
                             s.JellyArm = k + 1 < SimConfig.JellyChainLength ? k + 1 : 0;
                             s.JellyTick = tick;
                         }
@@ -2264,10 +2285,7 @@ namespace FluffyClimbers.Simulation
                     if (ClamOpen(id, tick))
                     {
                         // an open shell launches like a pad (x1.4)
-                        s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.ClamLaunch;
-                        s.Grounded = false;
-                        s.Coyote = 0;
-                        s.JumpStartRow = p.Row;
+                        PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.ClamLaunch, p.Row);
                     }
                     break;
                 case PlatformKind.DizzySpores:
@@ -2286,11 +2304,7 @@ namespace FluffyClimbers.Simulation
                 case PlatformKind.Dandelion:
                     {
                         // diagonal launch: x1.3 jump height, sideways in the direction of the arrow
-                        s.Vy = Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.DandelionLaunch;
-                        s.Vx = Cfg.DandelionVx * (p.Dir == 0 ? 1 : p.Dir);
-                        s.Grounded = false;
-                        s.Coyote = 0;
-                        s.JumpStartRow = p.Row;
+                        PlayerKick.Launch(ref s, Cfg.JumpSpeed(Fx.Abs(s.Vx)) * Cfg.DandelionLaunch, Cfg.DandelionVx * (p.Dir == 0 ? 1 : p.Dir), p.Row);
                         break;
                     }
             }
@@ -2385,11 +2399,7 @@ namespace FluffyClimbers.Simulation
                         Platform pp = Platforms[id];
                         if (SporePopClock(in pp, tick) == 0)
                         {
-                            s.Grounded = false;
-                            s.Vy = Cfg.SporePopVy;
-                            s.Vx = Cfg.SporePopVx * (pp.Dir == 0 ? 1 : pp.Dir);
-                            s.Coyote = 0;
-                            s.JumpStartRow = pp.Row;
+                            PlayerKick.Launch(ref s, Cfg.SporePopVy, Cfg.SporePopVx * (pp.Dir == 0 ? 1 : pp.Dir), pp.Row);
                             s.SporePops++;
                         }
                         break;
@@ -2409,18 +2419,19 @@ namespace FluffyClimbers.Simulation
             for (int i = LowerBound(s.Y - zoneReach); i < Platforms.Length && Platforms[i].Y < s.Y; i++)
             {
                 Platform p = Platforms[i];
+                if (airZones.GroupOf(p.Kind) != AirZoneTable.GroupAir) continue;
                 if (p.Kind == PlatformKind.FizzVent)
                 {
-                    if (Fx.Abs(s.X - p.X) < Cfg.VentHalfWidth && s.Y - p.Y < Cfg.VentHeight) gravity = Cfg.Gravity * Cfg.VentGravityPercent / 100;
+                    if (airZones.Covers(p.Kind, p.X, p.Y, s.X, s.Y)) gravity = Cfg.Gravity * Cfg.VentGravityPercent / 100;
                 }
                 else if (p.Kind == PlatformKind.PinwheelGust)
                 {
-                    if (Fx.Abs(s.X - p.X) < Cfg.PinwheelHalfWidth && s.Y - p.Y < Cfg.PinwheelHeight) push = push + Cfg.PinwheelPush * (p.Dir == 0 ? 1 : p.Dir);
+                    if (airZones.Covers(p.Kind, p.X, p.Y, s.X, s.Y)) push = push + Cfg.PinwheelPush * (p.Dir == 0 ? 1 : p.Dir);
                 }
-                else if (p.Kind == PlatformKind.FogPuffDrift)
+                else
                 {
-                    // the cloud drifts over the lane; inside it the horizontal air speed is capped (flag only, the cap is applied by Step)
-                    if (s.Y - p.Y < Cfg.FogHeight && Fx.Abs(s.X - FogX(p.Id, tick)) < Cfg.FogCloudWidth / 2)
+                    // Fog Puff Drift: the cloud drifts over the lane; inside it the horizontal air speed is capped (flag only, the cap is applied by Step)
+                    if (airZones.Covers(p.Kind, FogX(p.Id, tick), p.Y, s.X, s.Y))
                     {
                         fogCap = Fx.One;
                         push = push + (FogX(p.Id, tick) - FogX(p.Id, tick - 1));   // the cloud carries the hero along while he is inside
@@ -2498,7 +2509,7 @@ namespace FluffyClimbers.Simulation
         {
             for (int i = LowerBound(s.Y - zoneReach); i < Platforms.Length && Platforms[i].Y < s.Y; i++)
             {
-                if (Platforms[i].Kind == PlatformKind.IncenseMistBank && Fx.Abs(s.X - MistX(i, tick)) < Cfg.MistHalfWidth && s.Y - Platforms[i].Y < Cfg.MistHeight) return true;
+                if (Platforms[i].Kind == PlatformKind.IncenseMistBank && airZones.Covers(PlatformKind.IncenseMistBank, MistX(i, tick), Platforms[i].Y, s.X, s.Y)) return true;
             }
             return false;
         }
@@ -2512,8 +2523,8 @@ namespace FluffyClimbers.Simulation
             for (int i = LowerBound(s.Y - zoneReach); i < Platforms.Length && Platforms[i].Y <= s.Y; i++)
             {
                 Platform p = Platforms[i];
-                if (p.Kind == PlatformKind.FogPuffDrift && s.Y - p.Y < Cfg.FogHeight && Fx.Abs(s.X - FogX(i, s.WorldTick)) < Cfg.FogCloudWidth / 2) return 1;
-                if (p.Kind == PlatformKind.IncenseMistBank && s.Y - p.Y < Cfg.MistHeight && Fx.Abs(s.X - MistX(i, s.WorldTick)) < Cfg.MistHalfWidth) return 2;
+                if (p.Kind == PlatformKind.FogPuffDrift && airZones.Covers(p.Kind, FogX(i, s.WorldTick), p.Y, s.X, s.Y)) return 1;
+                if (p.Kind == PlatformKind.IncenseMistBank && airZones.Covers(p.Kind, MistX(i, s.WorldTick), p.Y, s.X, s.Y)) return 2;
             }
             return 0;
         }
@@ -2524,8 +2535,8 @@ namespace FluffyClimbers.Simulation
             Fx head = Cfg.PlayerCenterY * 2;
             for (int i = LowerBound(s.Y - zoneReach); i < Platforms.Length && Platforms[i].Y < s.Y; i++)
             {
-                if (Platforms[i].Kind != PlatformKind.ToriiLintel || Fx.Abs(s.X - Platforms[i].X) >= Cfg.LintelHalf) continue;
-                Fx limit = Platforms[i].Y + Cfg.LintelHeight - head;
+                if (Platforms[i].Kind != PlatformKind.ToriiLintel || Fx.Abs(s.X - Platforms[i].X) >= airZones.HalfWidthOf(PlatformKind.ToriiLintel)) continue;
+                Fx limit = Platforms[i].Y + airZones.HeightOf(PlatformKind.ToriiLintel) - head;
                 if (prevY < limit && s.Y >= limit) { s.Y = limit; s.Vy = Fx.Zero; return; }
             }
         }
@@ -2533,24 +2544,14 @@ namespace FluffyClimbers.Simulation
         /// <summary>Pufferfish Pad: hops the player away from its centre. Never damages, never counts as a landing, never ends the run.</summary>
         private void HopFromPuffer(ref SimState s, in Platform p)
         {
-            s.Grounded = false;
-            s.Vx = s.X >= p.X ? Cfg.PufferHopVx : -Cfg.PufferHopVx;
-            s.Vy = Cfg.PufferHopVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
+            PlayerKick.Launch(ref s, Cfg.PufferHopVy, s.X >= p.X ? Cfg.PufferHopVx : -Cfg.PufferHopVx, p.Row);
             s.PufferHops++;
         }
 
         /// <summary>Mallet Smash: hops the player inward (away from the mallet end on side Platform.Dir). Never damages, never counts as a landing, never ends the run; invulnerable afterwards so nothing chains.</summary>
         private void HopFromMallet(ref SimState s, in Platform p)
         {
-            s.Grounded = false;
-            s.Vx = Cfg.MalletKnockVx * -MalletDirOf(in p);
-            s.Vy = Cfg.MalletKnockVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
-            s.BumpGuard = Cfg.MalletInvulnTicks;
-            if (s.Invuln < Cfg.MalletInvulnTicks) s.Invuln = Cfg.MalletInvulnTicks;
+            PlayerKick.Knock(ref s, Cfg.MalletKnockVy, Cfg.MalletKnockVx * -MalletDirOf(in p), p.Row, Cfg.MalletInvulnTicks);
             s.Bumps++;
         }
 
@@ -2558,24 +2559,14 @@ namespace FluffyClimbers.Simulation
         private void BumpFromLog(ref SimState s, in Platform p, int tick)
         {
             int toward = s.X < p.X ? 1 : (s.X > p.X ? -1 : (LogX(p.Id, tick) < p.X ? 1 : -1));
-            s.Grounded = false;
-            s.Vx = Cfg.LogBumpVx * toward;
-            s.Vy = Cfg.LogBumpVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
-            s.BumpGuard = Cfg.LogInvulnTicks;
-            if (s.Invuln < Cfg.LogInvulnTicks) s.Invuln = Cfg.LogInvulnTicks;
+            PlayerKick.Knock(ref s, Cfg.LogBumpVy, Cfg.LogBumpVx * toward, p.Row, Cfg.LogInvulnTicks);
             s.Bumps++;
         }
 
         /// <summary>Thorn Bush: hops the player away from the thorny half. Never damages, never counts as a landing, never ends the run.</summary>
         private void KnockFromThorns(ref SimState s, in Platform p)
         {
-            s.Grounded = false;
-            s.Vx = Cfg.ThornKnockVx * -p.Dir;
-            s.Vy = Cfg.ThornKnockVy;
-            s.Coyote = 0;
-            s.JumpStartRow = p.Row;
+            PlayerKick.Launch(ref s, Cfg.ThornKnockVy, Cfg.ThornKnockVx * -p.Dir, p.Row);
             s.ThornKnocks++;
         }
     }
