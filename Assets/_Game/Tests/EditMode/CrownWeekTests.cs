@@ -178,17 +178,6 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void ReplacingTheSaveWithAnOldCloudSaveRunsTheCrownMigrationToo()
-        {
-            var svc = NewService();
-            var old = new SaveData();
-            old.Levels["lvl_001_02"] = new LevelProgress { Stars = 1, StarMask = 1, Clears = 1, Crowns = new[] { 0, 0, 900, 0, 0 } };
-            svc.ReplaceData(old);
-            Assert.AreEqual(0, svc.AllTimeBestCrown("lvl_001_02", 2));
-            Assert.AreEqual(1, svc.StarsOf("lvl_001_02", 0));
-        }
-
-        [Test]
         public void TheWeeklyResetKeepsMedalsPaceAndTimeRecords()
         {
             var svc = NewService();

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "contentHash": "6c42fa082a1c4e0da1f2f7ba4b7c5655a4cfc1b4fda9308ad932fdd7638a0fad",
+  "contentHash": "cab81036a013683f640c6e57088dd847721c17cba9bfdb7fe2382a0f187a7ad3",
   "regions": [
     {
       "id": "region_001_meadow_springs",
@@ -6367,9 +6367,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -6653,9 +6652,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -6939,9 +6937,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -7225,9 +7222,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -7511,9 +7507,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -7797,9 +7792,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -8083,9 +8077,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -8369,9 +8362,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -8655,9 +8647,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -8941,9 +8932,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -9227,9 +9217,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -9513,9 +9502,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -9799,9 +9787,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -10085,9 +10072,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -10371,9 +10357,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -10657,9 +10642,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -10943,9 +10927,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -11229,9 +11212,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -11515,9 +11497,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -11801,9 +11782,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -12087,9 +12067,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -12373,9 +12352,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -12659,9 +12637,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -12945,9 +12922,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
@@ -13231,9 +13207,8 @@
       "class": "complex",
       "difficulty": 0.7,
       "goal": {
-        "type": "comboChain",
-        "value": 4,
-        "count": 3
+        "type": "reachFloor",
+        "value": 150
       },
       "rewards": {
         "gems": {
