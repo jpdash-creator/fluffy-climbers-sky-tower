@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,53 +21,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-
-        private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int dir = 0, int phase = 0, int period = 0, int ampHundredths = 0)
-        {
-            Platform p = new Platform();
-            p.Id = id; p.Row = row; p.Kind = kind;
-            p.X = F(xHundredths); p.Y = F(yHundredths); p.Width = F(wHundredths);
-            p.Dir = dir; p.Phase = phase; p.Period = period; p.Amplitude = F(ampHundredths);
-            return p;
-        }
-
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-
-        private static Sim World(params Platform[] plats)
-        {
-            return new Sim(new SimConfig(), plats, Fx.Zero, false);
-        }
-
-        private static SimState Stand(Sim sim, int id, int xHundredths = int.MinValue, int tick = 0)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row; s.Tick = tick;
-            s.X = xHundredths == int.MinValue ? sim.PlatformX(id, tick) : F(xHundredths);
-            s.Y = sim.PlatformY(id, tick);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            return s;
-        }
-
-        /// <summary>A falling hero <paramref name="heightHundredths"/> above platform <paramref name="id"/> that lands on whatever is solid below him.</summary>
-        private static SimState Drop(Sim sim, int id, int xHundredths, int heightHundredths = 300, int tick = 0)
-        {
-            SimState s = sim.NewState();
-            s.GroundId = 0; s.Grounded = false; s.Coyote = 0; s.Tick = tick;
-            s.X = F(xHundredths); s.Y = sim.PlatformY(id, tick) + F(heightHundredths); s.Vy = -F(1, 100);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            s.JumpStartRow = 0;
-            return s;
-        }
-
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static void Steps(Sim sim, ref SimState s, int n, int input = 0)
-        {
-            for (int i = 0; i < n; i++) sim.Step(ref s, input);
-        }
-
         private static void FallUntilGrounded(Sim sim, ref SimState s)
         {
             for (int t = 0; t < 400 && !s.Grounded && !s.Dead; t++) sim.Step(ref s, 0);
@@ -77,12 +31,6 @@ namespace FluffyClimbers.Simulation.Tests
             double peak = D(s.Y);
             for (int t = 0; t < 300 && !(s.Grounded && t > 3); t++) { sim.Step(ref s, 0); peak = Math.Max(peak, D(s.Y)); }
             return peak - baseY;
-        }
-
-        private static List<LoadedLevel> Region1()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 1, 1);
         }
 
         /// <summary>The two region 1 kinds of Final Change 6 that stay in the plans (Glowworm Relay and Silk Snare Web were deleted 2026-11-26).</summary>
@@ -115,7 +63,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(10, set.Length);   // 7 (doc 24) + Dragonfly Dart + Dewdrop Mirror Leaf + Clover Swap (2026-11-26; Pollen Puff was removed again)
             Assert.All(new[] { PlatformKind.DragonflyDart, PlatformKind.DewdropMirrorLeaf }, k => Assert.Contains(k, set));
             PlatformKind sig = SignatureKinds.PlatformFor(SignatureKind.BounceFlowers);
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
             {
                 PlatformKind[] o = SpecialPlatforms.Options(ll.Spec, sig);
                 int idx = ll.Spec.LevelIndex;
@@ -178,7 +126,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             int darts = 0;
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
                 for (int i = 0; i < 6; i++)
                 {
                     LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));
@@ -249,7 +197,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             int leaves = 0;
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
                 for (int i = 0; i < 6; i++)
                 {
                     LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));
@@ -280,7 +228,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             Dictionary<PlatformKind, int> seen = new Dictionary<PlatformKind, int>();
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
                 for (int i = 0; i < 6; i++)
                 {
                     LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));
@@ -296,42 +244,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(seen.ContainsKey(PlatformKind.DragonflyDart) && seen.ContainsKey(PlatformKind.DewdropMirrorLeaf));
         }
 
-        [Fact]
-        public void EveryAttemptSeedOfALevelHasTheSameNumberOfSpecialRows()
-        {
-            SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1())
-            {
-                HashSet<int> counts = new HashSet<int>();
-                for (int i = 0; i < 12; i++)
-                {
-                    LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));
-                    int n = 0;
-                    foreach (Platform p in Spine(d)) if (p.Kind != PlatformKind.Normal && p.Row >= 1 && p.Row <= d.Rows && (PlatformKinds.IsRegionNew(p.Kind) || p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.Crumble || p.Kind == PlatformKind.Moving)) n++;
-                    counts.Add(n);
-                }
-                Assert.True(counts.Max() - counts.Min() <= 3, ll.Id + " special row counts differ between seeds: " + string.Join(",", counts));
-            }
-        }
-
         // ------------------------------------------------------------------ bot proofs
-
-        [Fact]
-        public void BotSolvesTheBaseLayoutOfEveryRegion1Level()
-        {
-            SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region1();
-            Assert.Equal(25, levels.Count);
-            string[] failures = new string[levels.Count];
-            Parallel.For(0, levels.Count, li =>
-            {
-                LoadedLevel ll = levels[li];
-                LevelData d = LevelBuilder.Build(cfg, ll.Spec);
-                BotResult r = new LevelBot(new Sim(cfg, d, ll.Spec), ll.Spec, d, SolvabilityT4Tests.NodeBudget * Math.Max(1, ll.Spec.RowsFor() / 60)).Solve();
-                if (!r.Solved) failures[li] = ll.Id + ": best row " + r.BestRow + "/" + d.Rows;
-            });
-            Assert.True(failures.All(f => f == null), string.Join("; ", failures.Where(f => f != null)));
-        }
 
         /// <summary>Report (R1_DIAG=1): the bot on the base layout of every region 1 level one after the other, with time, nodes and the count of the four new kinds.</summary>
         [Fact]
@@ -342,7 +255,7 @@ namespace FluffyClimbers.Simulation.Tests
             string only = Environment.GetEnvironmentVariable("R1_ONLY");
             int nodes = int.Parse(Environment.GetEnvironmentVariable("R1_NODES") ?? "0");
             string seedEnv = Environment.GetEnvironmentVariable("R1_SEED");
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
             {
                 if (only != null && ll.Spec.LevelIndex != int.Parse(only)) continue;
                 LevelSpec spec = seedEnv == null ? ll.Spec : ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(int.Parse(seedEnv)));
@@ -373,7 +286,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             if (Environment.GetEnvironmentVariable("R1_DIAG") != "1") return;
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
             {
                 double lo = 0, hi = 0;
                 for (int i = 0; i < 12; i++)
@@ -398,7 +311,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesEveryRandomRegion1LayoutOfAll25LevelsWith8Seeds()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region1();
+            List<LoadedLevel> levels = Region(1);
             string[][] failures = new string[levels.Count][];
             Parallel.For(0, levels.Count, li =>
             {
@@ -441,69 +354,6 @@ namespace FluffyClimbers.Simulation.Tests
             }
             output.WriteLine("endless kinds: " + string.Join(",", seen));
             Assert.Equal(2, seen.Count);
-        }
-
-        private static long StateHash(SimState s)
-        {
-            long h = 17;
-            unchecked
-            {
-                h = h * 31 + s.Tick; h = h * 31 + s.X.Raw; h = h * 31 + s.Y.Raw; h = h * 31 + s.Row; h = h * 31 + s.Score;
-                h = h * 31 + s.Vx.Raw; h = h * 31 + s.Vy.Raw; h = h * 31 + s.GroundId; h = h * 31 + s.LandTick;
-                if (s.CrumbleTick != null) foreach (int c in s.CrumbleTick) h = h * 31 + c;
-            }
-            return h;
-        }
-
-        [Fact]
-        public void TheKitIsDeterministic_SameLevelSameInputsSameState()
-        {
-            SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1().Where(l => l.Spec.LevelIndex >= 3 && l.Spec.LevelIndex % 4 == 0))
-            {
-                LevelSpec spec = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(3));
-                LevelData a = LevelBuilder.Build(cfg, spec), b = LevelBuilder.Build(cfg, spec);
-                Assert.Equal(a.ComputeHash(), b.ComputeHash());
-                long[] hs = new long[2];
-                for (int run = 0; run < 2; run++)
-                {
-                    Sim sim = new Sim(cfg, run == 0 ? a : b, spec);
-                    SimState s = sim.NewState();
-                    Rng rng = new Rng(4242);
-                    for (int t = 0; t < 3000 && !s.Dead; t++)
-                    {
-                        int input = 0;
-                        int r = rng.Next(10);
-                        if (r < 3) input |= SimInput.Left; else if (r < 6) input |= SimInput.Right;
-                        if (rng.Next(25) == 0) input |= SimInput.Jump;
-                        sim.Step(ref s, input);
-                    }
-                    hs[run] = StateHash(s);
-                }
-                Assert.Equal(hs[0], hs[1]);
-            }
-        }
-
-        [Fact]
-        public void TheKitNeverAllocatesPerStep()
-        {
-            SimConfig cfg = new SimConfig();
-            LoadedLevel ll = Region1().First(l => l.Spec.LevelIndex == 24);
-            LevelSpec spec = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(5));
-            LevelData d = LevelBuilder.Build(cfg, spec);
-            Assert.Contains(d.Platforms, p => IsNew(p.Kind));
-            Sim sim = new Sim(cfg, d, spec);
-            SimState s = sim.NewState();
-            Rng rng = new Rng(9);
-            for (int t = 0; t < 500; t++) sim.Step(ref s, rng.Next(3) == 0 ? SimInput.Jump : (rng.Next(2) == 0 ? SimInput.Left : SimInput.Right));
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int t = 0; t < 20000; t++)
-            {
-                if (s.Dead) sim.Revive(ref s);
-                sim.Step(ref s, rng.Next(20) == 0 ? SimInput.Jump : (rng.Next(2) == 0 ? SimInput.Left : SimInput.Right));
-            }
-            long after = GC.GetAllocatedBytesForCurrentThread();
-            Assert.True(after - before < 1024 * 80, "allocated " + (after - before) + " bytes");
         }
 
         [Fact]

@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,31 +20,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-
-        private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int dir = 0, int phase = 0, int period = 0, int ampHundredths = 0)
-        {
-            Platform p = new Platform();
-            p.Id = id; p.Row = row; p.Kind = kind;
-            p.X = F(xHundredths); p.Y = F(yHundredths); p.Width = F(wHundredths);
-            p.Dir = dir; p.Phase = phase; p.Period = period; p.Amplitude = F(ampHundredths);
-            return p;
-        }
-
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-
-        private static Sim World(params Platform[] plats) { return new Sim(new SimConfig(), plats, Fx.Zero, false); }
-
-        private static SimState Drop(Sim sim, int id, int xHundredths, int heightHundredths = 300, int tick = 0)
-        {
-            SimState s = sim.NewState();
-            s.GroundId = 0; s.Grounded = false; s.Coyote = 0; s.Tick = tick;
-            s.X = F(xHundredths); s.Y = sim.PlatformY(id, tick) + F(heightHundredths); s.Vy = -F(1, 100);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            s.JumpStartRow = 0;
-            return s;
-        }
-
         /// <summary>Drops the player onto platform <paramref name="id"/> and steps until he stands on it (a real landing, so the platform's own landing rules ran).</summary>
         private static SimState Land(Sim sim, int id, int xHundredths, int tick = 0)
         {
@@ -51,19 +27,6 @@ namespace FluffyClimbers.Simulation.Tests
             for (int i = 0; i < 100 && !(s.Grounded && s.GroundId == id); i++) sim.Step(ref s, 0);
             Assert.True(s.Grounded && s.GroundId == id, "the drop should land on platform " + id);
             return s;
-        }
-
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static void Steps(Sim sim, ref SimState s, int n, int input = 0)
-        {
-            for (int i = 0; i < n; i++) sim.Step(ref s, input);
-        }
-
-        private static List<LoadedLevel> Region4()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 4, 4);
         }
 
         // ------------------------------------------------------------------ ids, classes, sets
@@ -393,7 +356,7 @@ namespace FluffyClimbers.Simulation.Tests
             SimConfig cfg = new SimConfig();
             Dictionary<PlatformKind, int> seen = new Dictionary<PlatformKind, int>();
             List<string> bad = new List<string>();
-            foreach (LoadedLevel ll in Region4())
+            foreach (LoadedLevel ll in Region(4))
             {
                 int idx = ll.Spec.LevelIndex;
                 for (int i = 0; i < 12; i++)
@@ -441,13 +404,13 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void TheCaramelMagnetIsNeverOfferedInTheNoWallTouchLevelAndTheOtherThreeAre()
         {
-            LoadedLevel nowall = Region4().First(l => l.Spec.Goal.Type == GoalType.NoWallBounce);
+            LoadedLevel nowall = Region(4).First(l => l.Spec.Goal.Type == GoalType.NoWallBounce);
             PlatformKind[] options = SpecialPlatforms.Options(nowall.Spec, PlatformKind.Sticky);
             Assert.DoesNotContain(PlatformKind.CaramelMagnet, options);
             Assert.Contains(PlatformKind.MeltingScoop, options);
             Assert.Contains(PlatformKind.SourSprinklerCannon, options);
             Assert.Contains(PlatformKind.SugarGlassLedge, options);
-            LoadedLevel plain = Region4().First(l => l.Spec.LevelIndex == 6);
+            LoadedLevel plain = Region(4).First(l => l.Spec.LevelIndex == 6);
             Assert.Contains(PlatformKind.CaramelMagnet, SpecialPlatforms.Options(plain.Spec, PlatformKind.Sticky));
         }
 
@@ -457,7 +420,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesEveryRegion4LevelOnRandomLayoutsThatContainTheNewKinds()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region4().Where(l => l.Spec.Goal.Type != GoalType.SkyHoops).ToList();   // Sky Hoops levels are proven by their own tests (rings, another change set)
+            List<LoadedLevel> levels = Region(4).Where(l => l.Spec.Goal.Type != GoalType.SkyHoops).ToList();   // Sky Hoops levels are proven by their own tests (rings, another change set)
             string[][] failures = new string[levels.Count][];
             int[] withNew = new int[levels.Count];
             Parallel.For(0, levels.Count, li =>

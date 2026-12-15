@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,9 +21,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-        private static double D(Fx v) { return v.Raw / (double)Fx.OneRaw; }
-
         private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int phase = 0)
         {
             Platform p = new Platform();
@@ -32,33 +30,18 @@ namespace FluffyClimbers.Simulation.Tests
             return p;
         }
 
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-
-        private static Sim World(params Platform[] plats)
+        /// <summary>This file drops from 1 u by default (the kit default is 3 u) and keeps the kill line 40 u below.</summary>
+        private static SimState Drop(Sim sim, int id, int xHundredths, int heightHundredths = 100, int tick = 0)
         {
-            return new Sim(new SimConfig(), plats, Fx.Zero, false);
+            SimState s = SimTestKit.Drop(sim, id, xHundredths, heightHundredths, tick);
+            s.KillY = s.Y - Fx.FromInt(40);
+            return s;
         }
 
         private static SimState Stand(Sim sim, int id, int xHundredths = int.MinValue, int tick = 0)
         {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row;
-            s.X = xHundredths == int.MinValue ? sim.PlatformX(id, tick) : F(xHundredths);
-            s.Y = sim.PlatformY(id, tick);
-            s.Tick = tick; s.LandTick = tick;
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            return s;
-        }
-
-        /// <summary>A hero falling at (x, platform surface + height) at <paramref name="tick"/>.</summary>
-        private static SimState Drop(Sim sim, int id, int xHundredths, int heightHundredths = 100, int tick = 0)
-        {
-            SimState s = sim.NewState();
-            s.GroundId = 0; s.Grounded = false; s.Coyote = 0; s.Tick = tick;
-            s.X = F(xHundredths); s.Y = sim.PlatformY(id, tick) + F(heightHundredths); s.Vy = -F(1, 100);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(40);
-            s.JumpStartRow = 0;
+            SimState s = SimTestKit.Stand(sim, id, xHundredths, tick);
+            s.LandTick = tick;
             return s;
         }
 
@@ -349,12 +332,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ determinism and allocations
 
-        private static List<LoadedLevel> Region3()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 3, 3);
-        }
-
         [Fact]
         public void StepStaysAllocationFreeWithTheFourNewKindsInPlay()
         {
@@ -407,7 +384,7 @@ namespace FluffyClimbers.Simulation.Tests
             Dictionary<PlatformKind, int> seen = new Dictionary<PlatformKind, int>();
             int fullChains = 0, shortChains = 0;
             Fx tol = F(2);
-            foreach (LoadedLevel ll in Region3())
+            foreach (LoadedLevel ll in Region(3))
             {
                 int idx = ll.Spec.LevelIndex;
                 for (int i = 0; i < 16; i++)
@@ -479,7 +456,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             int special = 0, jelly = 0, pier = 0, under = 0, foam = 0;
-            foreach (LoadedLevel ll in Region3().Where(l => l.Spec.LevelIndex >= 3))
+            foreach (LoadedLevel ll in Region(3).Where(l => l.Spec.LevelIndex >= 3))
             {
                 for (int i = 0; i < 6; i++)
                 {
@@ -511,7 +488,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesLevelsThatHoldEachNewKind()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region3().ToList();
+            List<LoadedLevel> levels = Region(3).ToList();
             PlatformKind[] want = { PlatformKind.MoonJellyChain, PlatformKind.SplittingPier, PlatformKind.UndertowPad, PlatformKind.SeaFoamPad };
             List<string> failures = new List<string>();
             int checkedLevels = 0;
@@ -559,7 +536,7 @@ namespace FluffyClimbers.Simulation.Tests
             SimConfig cfg = new SimConfig();
             string only = Environment.GetEnvironmentVariable("P3_DIAG_LEVEL");
             int budget = int.Parse(Environment.GetEnvironmentVariable("P3_DIAG_BUDGET") ?? "4000");
-            foreach (LoadedLevel ll in Region3())
+            foreach (LoadedLevel ll in Region(3))
             {
                 if (only != null && ll.Id != only) continue;
                 for (int i = 0; i < 4; i++)
@@ -585,7 +562,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void LevelsAreDeterministicWithTheNewKinds()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region3().Where(l => l.Spec.LevelIndex >= 3).Take(8))
+            foreach (LoadedLevel ll in Region(3).Where(l => l.Spec.LevelIndex >= 3).Take(8))
             {
                 LevelSpec spec = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(11));
                 Assert.Equal(LevelBuilder.Build(cfg, spec).ComputeHash(), LevelBuilder.Build(cfg, spec).ComputeHash());

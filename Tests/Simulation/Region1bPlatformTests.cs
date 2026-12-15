@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,8 +20,6 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-
         private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int phase = 0, int ampHundredths = 0)
         {
             Platform p = new Platform();
@@ -30,34 +29,13 @@ namespace FluffyClimbers.Simulation.Tests
             return p;
         }
 
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-
-        private static Sim World(params Platform[] plats) { return new Sim(new SimConfig(), plats, Fx.Zero, false); }
-
         /// <summary>A pair at homes 3.00 and 7.00 (width 3.00, so the distance between the homes is the amplitude 4.00): ids 1 (left, Phase 0) and 2 (right, Phase 1) on row 1 at y 3.00.</summary>
         private static Sim PairWorld()
         {
             return World(Start(), P(1, 1, PlatformKind.CloverSwap, 300, 300, 300, 0, 400), P(2, 1, PlatformKind.CloverSwap, 700, 300, 300, 1, 400));
         }
 
-        private static SimState Stand(Sim sim, int id, int tick = 0)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row; s.Tick = tick;
-            s.X = sim.PlatformX(id, tick);
-            s.Y = sim.PlatformY(id, tick);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            return s;
-        }
-
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static List<LoadedLevel> Region1()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 1, 1);
-        }
+        private static SimState Stand(Sim sim, int id, int tick = 0) { return SimTestKit.Stand(sim, id, int.MinValue, tick); }
 
         // ------------------------------------------------------------------ ids, groups, the region 1 set
 
@@ -84,7 +62,7 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.DoesNotContain(PlatformKind.CloverSwap, RegionPlatformSets.For(other));
             }
             PlatformKind sig = SignatureKinds.PlatformFor(SignatureKind.BounceFlowers);
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
             {
                 PlatformKind[] o = SpecialPlatforms.Options(ll.Spec, sig);
                 if (ll.Spec.LevelIndex == 1) Assert.DoesNotContain(PlatformKind.CloverSwap, o);
@@ -178,7 +156,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             int pairs = 0;
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
                 for (int i = 0; i < 8; i++)
                 {
                     LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));
@@ -223,7 +201,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void PairsKeepTheStackRuleAndAreNeverBesideAHazardOrAnotherDemandingKind()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region1())
+            foreach (LoadedLevel ll in Region(1))
                 for (int i = 0; i < 6; i++)
                 {
                     LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));

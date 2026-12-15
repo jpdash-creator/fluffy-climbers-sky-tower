@@ -12,24 +12,12 @@ namespace FluffyClimbers.LeaderboardService.Tests
         const string Region2 = "region_002_mushroom_grove";
         static dynamic Body(ApiResult r) { return Newtonsoft.Json.Linq.JObject.FromObject(r.Body); }
 
-        sealed class Rig
+        /// <summary>The shared ServerRig on this test class's own clock (Thursday 2026-11-26) with its Endless helper on region 2.</summary>
+        sealed class Rig : ServerRig
         {
-            public InMemoryStore Store = new InMemoryStore();
-            public DateTime Now = new DateTime(2026, 11, 26, 14, 0, 0, DateTimeKind.Utc);
-            public LeaderboardApi Api;
-            public Rig() { Store.LimitsValue.MinSubmitIntervalMs = 0; Api = new LeaderboardApi(Store, Harness.Repo, () => Now, "test-salt"); }
-
-            public RunSubmission Endless(string uid, int seed, string name = null, string avatar = null)
-            {
-                RunSession e = Harness.NewEndlessSession(Region2, 2, seed, false);
-                Harness.Play(e, Harness.BotTrace(e, e.State, 40));
-                RunSubmission sub = Harness.Upload(e, Kinds.Endless, seed);
-                sub.Ticket = Api.Tickets.Issue(uid, sub.Kind, sub.RegionId, sub.Mode, sub.Seed, 120);
-                sub.DisplayName = name; sub.AvatarUrl = avatar;
-                return sub;
-            }
+            public Rig() : base(new DateTime(2026, 11, 26, 14, 0, 0, DateTimeKind.Utc)) { }
+            public RunSubmission Endless(string uid, int seed, string name = null, string avatar = null) { return EndlessUpload(uid, Region2, seed, 40, name, avatar); }
         }
-
         [Fact]
         public async Task EndlessRegion2RunOfAUserWithNoDocumentsIsRecordedRankedAndShowsTheName()
         {

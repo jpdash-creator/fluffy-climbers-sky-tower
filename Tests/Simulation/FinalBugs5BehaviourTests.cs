@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,29 +10,7 @@ namespace FluffyClimbers.Simulation.Tests
     /// <summary>Owner 2026-12-01 (Final Bugs 5, platform behaviour; Planning/FINAL-BUGS-5-BEHAVIOUR.md).</summary>
     public class FinalBugs5BehaviourTests
     {
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int dir = 0)
-        {
-            Platform p = new Platform();
-            p.Id = id; p.Row = row; p.Kind = kind;
-            p.X = F(xHundredths); p.Y = F(yHundredths); p.Width = F(wHundredths); p.Dir = dir;
-            return p;
-        }
-
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-        private static Sim World(params Platform[] plats) { return new Sim(new SimConfig(), plats, Fx.Zero, false); }
-
-        private static SimState Stand(Sim sim, int id, int tick = 0)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row; s.Tick = tick;
-            s.X = sim.PlatformX(id, tick); s.Y = sim.PlatformY(id, tick);
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(30);
-            return s;
-        }
+        private static SimState Stand(Sim sim, int id, int tick = 0) { return SimTestKit.Stand(sim, id, int.MinValue, tick, 30); }
 
         /// <summary>The row finished by the mover rules, as the generator does it.</summary>
         private static Platform Finished(Platform p, int seed)

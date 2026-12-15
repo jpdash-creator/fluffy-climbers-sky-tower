@@ -4,32 +4,14 @@ using System.Threading.Tasks;
 using FluffyClimbers.Gameplay;
 using Xunit;
 
+using Rig = FluffyClimbers.LeaderboardService.Tests.ServerRig;
+
 namespace FluffyClimbers.LeaderboardService.Tests
 {
     /// <summary>POST /delete-my-entries ("Reset progress" in the app): the caller's scores vanish from every week and from the open boards, nobody else's do.</summary>
     public class DeleteEntriesTests
     {
         static dynamic Body(ApiResult r) { return Newtonsoft.Json.Linq.JObject.FromObject(r.Body); }
-
-        sealed class Rig
-        {
-            public InMemoryStore Store = new InMemoryStore();
-            public DateTime Now = new DateTime(2026, 11, 12, 9, 0, 0, DateTimeKind.Utc);
-            public LeaderboardApi Api;
-            public Rig()
-            {
-                Store.LimitsValue.MinSubmitIntervalMs = 0;
-                Api = new LeaderboardApi(Store, Harness.Repo, () => Now, "test-salt");
-            }
-            public async Task<ApiResult> Play(string uid, string level, int seed)
-            {
-                RunSession s = Harness.NewLevelSession(level, 2, seed);
-                Harness.Play(s, Harness.BotTrace(s, s.State));
-                RunSubmission sub = Harness.Upload(s, Kinds.Level, seed);
-                sub.Ticket = Api.Tickets.Issue(uid, sub.Kind, sub.LevelId, sub.Mode, sub.Seed, 120);
-                return await Api.SubmitRunAsync(uid, sub);
-            }
-        }
 
         [Fact]
         public async Task DeletingRemovesTheCallersScoresFromTotalsSlotsAndTheOpenBoardOnly()

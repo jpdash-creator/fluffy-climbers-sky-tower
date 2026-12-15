@@ -1,3 +1,4 @@
+using static FluffyClimbers.Simulation.Tests.SimTestKit;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,29 +23,8 @@ namespace FluffyClimbers.Simulation.Tests
 
         // ------------------------------------------------------------------ helpers
 
-        private static Fx F(int num, int den = 100) { return Fx.FromRatio(num, den); }
-
-        private static Platform P(int id, int row, PlatformKind kind, int xHundredths, int yHundredths, int wHundredths, int dir = 0)
-        {
-            Platform p = new Platform();
-            p.Id = id; p.Row = row; p.Kind = kind;
-            p.X = F(xHundredths); p.Y = F(yHundredths); p.Width = F(wHundredths); p.Dir = dir;
-            return p;
-        }
-
-        private static Platform Start() { return P(0, 0, PlatformKind.Normal, 500, 0, 1000); }
-
-        private static Sim World(params Platform[] plats) { return new Sim(new SimConfig(), plats, Fx.Zero, false); }
-
-        private static SimState Stand(Sim sim, int id, int xHundredths)
-        {
-            SimState s = sim.NewState();
-            Platform p = sim.Platforms[id];
-            s.GroundId = id; s.BestGroundId = id; s.Grounded = true; s.Row = p.Row; s.JumpStartRow = p.Row;
-            s.X = F(xHundredths); s.Y = p.Y;
-            s.MaxY = s.Y; s.KillY = s.Y - Fx.FromInt(10);
-            return s;
-        }
+        /// <summary>Stands at the platform's BASE height (Platform.Y), not its moving height: this file's worlds use static platforms.</summary>
+        private static SimState Stand(Sim sim, int id, int xHundredths) { return StandAt(sim, id, F(xHundredths), sim.Platforms[id].Y); }
 
         /// <summary>A player falling onto platform id from heightHundredths above it (the landing sets the clocks exactly as a real landing does).</summary>
         private static SimState Drop(Sim sim, int id, int xHundredths, int heightHundredths = 200)
@@ -63,16 +43,6 @@ namespace FluffyClimbers.Simulation.Tests
             for (int t = 0; t < 100 && !(s.Grounded && s.GroundId == id); t++) sim.Step(ref s, 0);
             Assert.True(s.Grounded && s.GroundId == id, "the test player lands on platform " + id);
             return s;
-        }
-
-        private static double D(Fx v) { return v.Raw / 65536.0; }
-
-        private static void Steps(Sim sim, ref SimState s, int n, int input = 0) { for (int i = 0; i < n; i++) sim.Step(ref s, input); }
-
-        private static List<LoadedLevel> Region5()
-        {
-            string root = ContentLoader.FindRoot();
-            return root == null ? new List<LoadedLevel>() : ContentLoader.LoadRegions(root, 5, 5);
         }
 
         // ------------------------------------------------------------------ identity and sets
@@ -302,7 +272,7 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void Region5OptionsHoldTheFourNewKindsAndNoWallTouchLevelsDropTheTipper()
         {
-            List<LoadedLevel> levels = Region5();
+            List<LoadedLevel> levels = Region(5);
             if (levels.Count == 0) return;
             LevelSpec plain = levels.First(l => l.Spec.Goal.Type != GoalType.NoWallBounce && l.Spec.LevelIndex > 1).Spec;
             PlatformKind[] options = SpecialPlatforms.Options(plain, SignatureKinds.PlatformFor(SignatureKind.SwingingGongs));
@@ -325,7 +295,7 @@ namespace FluffyClimbers.Simulation.Tests
             List<string> bad = new List<string>();
             Dictionary<PlatformKind, int> seen = new Dictionary<PlatformKind, int>();
             Dictionary<PlatformKind, HashSet<int>> widths = new Dictionary<PlatformKind, HashSet<int>>();
-            foreach (LoadedLevel ll in Region5())
+            foreach (LoadedLevel ll in Region(5))
             {
                 for (int i = 0; i < 20; i++)
                 {
@@ -384,7 +354,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void BotSolvesEveryRegion5LevelWithTheNewKinds_BaseLayoutAnd12RandomSeeds()
         {
             SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region5();
+            List<LoadedLevel> levels = Region(5);
             string[][] failures = new string[levels.Count][];
             int[] withNew = new int[levels.Count];
             Parallel.For(0, levels.Count, li =>
