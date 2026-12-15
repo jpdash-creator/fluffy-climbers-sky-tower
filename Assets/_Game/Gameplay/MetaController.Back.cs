@@ -63,8 +63,7 @@ namespace FluffyClimbers.Gameplay
             if (updatePopup != null && overlay == updatePopup) { QuitGame(); return; }   // forced update: Back closes the game
             if (exitPopup != null && overlay == exitPopup) { CloseExitPopup(); return; }   // Back again = Stay
             if (CurrentHelp != null && CurrentHelp.Root == overlay) { CurrentHelp.Dismiss(); return; }
-            var marker = overlay.GetComponent<GoogleConnectPrompt.BackKey>();   // the sign-in notice: Back = Not now
-            if (marker != null && marker.OnBack != null) { marker.OnBack(); return; }
+            if (PopupShell.TryBack(overlay)) return;   // a pop-up with its own Back action (the sign-in notice: Back = Not now)
             // the X first; a card without one has its own safe button (leaderboard consent "Not now"; "OK" of an info or result card, where everything is already saved; the chest "Collect")
             if (PressFirst(overlay, "CloseX", LeaderboardConsentPopup.NotNowName, "Cancel", "Close", "OK", "Collect")) return;
             ShowExitPopup();   // login or "choose your save": Back never chooses for the player
@@ -90,10 +89,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The "Exit game?" pop-up (content sized): Exit above, Stay below in the thumb area. It sits on its own layer so it never removes a pop-up under it.</summary>
         void ShowExitPopup()
         {
-            exitPopup = UiKit.Rect(canvas.transform, LoginScreen.ConflictRootName);
-            UiKit.Stretch(exitPopup);
-            var dim = exitPopup.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.65f);
+            exitPopup = PopupShell.NewLayer(canvas.transform, PopupShell.DimNormal, LoginScreen.ConflictRootName);
 
             const float W = 760f, pad = 40f, gap = 24f;
             float btnH = Mathf.Max(150f, UiKit.MinTouchRef);
@@ -106,7 +102,7 @@ namespace FluffyClimbers.Gameplay
             Button stay = UiKit.AddButton(panel, StayName, "Stay", ToyKit.Button(1), Color.white, size, CloseExitPopup, 46);
             UiKit.Place((RectTransform)stay.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Fit(panel, y);
         }
 
         void CloseExitPopup()

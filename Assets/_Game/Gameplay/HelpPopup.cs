@@ -87,10 +87,7 @@ namespace FluffyClimbers.Gameplay
         {
             if (pages == null || pages.Count == 0) return null;
             int n = Mathf.Min(pages.Count, MaxPages);
-            RectTransform root = UiKit.Rect(canvasTransform, RootName);
-            UiKit.Stretch(root);
-            var dim = root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.65f);   // blocks the screen under it; a tap outside the card does nothing (X or Got it close)
+            RectTransform root = PopupShell.NewLayer(canvasTransform, PopupShell.DimNormal, RootName);   // blocks the screen under it; a tap outside the card does nothing (X or Got it close)
             RectTransform safe = UiKit.SafeArea(root);
 
             // the REAL size of the safe area (what the canvas lays out now, whatever the screen or the test aspect); the screen-size estimate is only the fallback before a first layout

@@ -18,10 +18,7 @@ namespace FluffyClimbers.Gameplay
         public static RectTransform Ask(Transform canvas, ArtCatalog art, Action agree, Action cancel)
         {
             if (canvas == null) { if (cancel != null) cancel(); return null; }
-            RectTransform root = UiKit.Rect(canvas, LeaderboardConsentPopup.RootName);
-            UiKit.Stretch(root);
-            var dim = root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.8f);
+            RectTransform root = PopupShell.NewLayer(canvas, PopupShell.DimStrong, LeaderboardConsentPopup.RootName);
 
             bool answered = false;
             Action<Action> answer = then =>
@@ -58,8 +55,8 @@ namespace FluffyClimbers.Gameplay
             Button later = UiKit.AddButton(panel, NotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, new Vector2(700f, btnH), () => answer(cancel), 46);
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
-            root.gameObject.AddComponent<GoogleConnectPrompt.BackKey>().OnBack = () => answer(cancel);
+            PopupShell.Fit(panel, y);
+            PopupShell.SetBack(root, () => answer(cancel));
             return root;
         }
     }
@@ -80,10 +77,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Builds the popup on its own dim layer under <paramref name="canvas"/>. The caller keeps the returned root (and destroys it when an action ran).</summary>
         public static RectTransform Build(Transform canvas, ArtCatalog art, Action onJoin, Action onNotNow, Action onPolicy)
         {
-            RectTransform root = UiKit.Rect(canvas, RootName);
-            UiKit.Stretch(root);
-            var dim = root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.65f);
+            RectTransform root = PopupShell.NewLayer(canvas, PopupShell.DimNormal, RootName);
 
             const float W = 860f, pad = 40f;
             float btnH = Mathf.Max(130f, UiKit.MinTouchRef);
@@ -112,7 +106,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
             y += btnH + pad;
 
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Fit(panel, y);
             return root;
         }
     }

@@ -47,11 +47,9 @@ namespace FluffyClimbers.Gameplay
         void OpenCrownCalc(string title, CrownBreakdown b, bool endless, CrownCalcMedal[] medals, Action back)
         {
             ClosePopup();
-            popup = UiKit.Rect(canvas.transform, "Popup");
-            UiKit.Stretch(popup);
-            var dim = popup.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.65f);
-            RectTransform panel = UiKit.BuildPopupFrame(popup, title, art, new Vector2(860f, 1200f), back);
+            PopupShell.Card card = PopupShell.Open(canvas.transform, title, art, new Vector2(860f, 1200f), back);
+            popup = card.Root;
+            RectTransform panel = card.Panel;
             CrownInfoUi.BuildCalc(panel, b, GameSettings.DifficultyNames[Mathf.Clamp(b.Mode, 0, GameSettings.DifficultyNames.Length - 1)], endless, medals);
         }
     }
