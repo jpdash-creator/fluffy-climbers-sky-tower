@@ -31,13 +31,10 @@ namespace FluffyClimbers.Gameplay
         Transform player;
         SpriteRenderer playerSr;
         float playerHeight = 1.5f;
-        SpriteRenderer[] platformSr;
-        Transform[] platformTf;
-        float[] platformBaseScaleX;
-        int[] platformPose;   // Spore Pop painted pose in use (-1 calm, 1 swollen, 2 flat; 0 = not a painted spore pop)
-        float[] platformOffX, platformOffY;   // sprite offset that puts the island's walking surface on the platform line
+        PlatformViewSlot[] slots;   // per platform index: renderer, transform, base scale, painted pose in use (-1 calm, 1 swollen, 2 flat; 0 = not posed), sprite offset onto the walking line, attached roof
         SpriteRenderer[] pickupSr;
         bool[] pickupSeen;
+        PickupStyle[] pickupStyle;   // drawn size, picture, tint, sound and collect effect of every pickup, from the style table (PickupStyles.Of), built once
         Transform[] hazardTf;
         SpriteRenderer[] hazardSr;
         SpriteRenderer backdrop, backdropVeil;   // the one still picture of this attempt and the calm veil over it
@@ -63,16 +60,14 @@ namespace FluffyClimbers.Gameplay
         readonly Stack<SpriteRenderer> platPool = new Stack<SpriteRenderer>();
         readonly Stack<SpriteRenderer> gongPool = new Stack<SpriteRenderer>();
         Sprite gongSprite;
-        static Sprite hazardSpikes;
-        static Sprite HazardSpikes() { if (hazardSpikes == null) hazardSpikes = MakeHazardSpikes(); return hazardSpikes; }
-        // Procedural sprites are baked ONCE per app run and reused by every run and retry (owner refactor RUN-8): they used to be rebuilt, with a new texture each, on every retry and never destroyed.
-        static Sprite galaxySprite, whiteSprite, ringSprite;
+        // Procedural sprites are baked ONCE per app run and reused by every run and retry (owner refactor RUN-8, ProceduralSprites): they used to be rebuilt, with a new texture each, on every retry and never destroyed.
+        static Sprite HazardSpikes() { return ProceduralSprites.Get("run.hazard_spikes", MakeHazardSpikes); }
         /// <summary>The shared galaxy swirl of the goal portal (baked once). Public for tests.</summary>
-        public static Sprite SharedGalaxy() { if (galaxySprite == null) galaxySprite = MakeGalaxy(); return galaxySprite; }
+        public static Sprite SharedGalaxy() { return ProceduralSprites.Get("run.galaxy", MakeGalaxy); }
         /// <summary>The shared 1 x 1 unit white sprite (baked once). Public for tests.</summary>
-        public static Sprite SharedWhite() { if (whiteSprite == null) whiteSprite = MakeWhite(); return whiteSprite; }
+        public static Sprite SharedWhite() { return ProceduralSprites.Get("run.white", MakeWhite); }
         /// <summary>The shared power ring sprite (baked once). Public for tests.</summary>
-        public static Sprite SharedRing() { if (ringSprite == null) ringSprite = MakeRing(); return ringSprite; }
+        public static Sprite SharedRing() { return ProceduralSprites.Get("run.ring", MakeRing); }
         /// <summary>Views kept below / above the screen edges in endless mode, world units.</summary>
         const float WindowBelow = 3f, WindowAbove = 8f;
 
@@ -107,32 +102,28 @@ namespace FluffyClimbers.Gameplay
 
         static Sprite MakeGalaxy()
         {
-            const int n = 192;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (r >= 1f) { px[y * n + x] = new Color32(0, 0, 0, 0); continue; }
-                    float ang = Mathf.Atan2(dy, dx);
-                    // two logarithmic spiral arms
-                    float arm = Mathf.Cos(2f * (ang - 3.2f * Mathf.Log(r + 0.08f)));
-                    float arms = Mathf.Clamp01(arm * 0.5f + 0.5f);
-                    float core = Mathf.Clamp01(1f - r * 1.6f);
-                    float edge = Mathf.Clamp01((1f - r) * 4f);
-                    Color c = Color.Lerp(new Color(0.18f, 0.10f, 0.45f), new Color(0.85f, 0.45f, 0.95f), arms * (1f - r * 0.5f));
-                    c = Color.Lerp(c, new Color(0.45f, 0.85f, 1f), Mathf.Pow(arms, 4f) * 0.6f);
-                    c = Color.Lerp(c, Color.white, core * core);
-                    float a = Mathf.Clamp01((0.35f + arms * 0.65f + core) * edge);
-                    px[y * n + x] = new Color(c.r, c.g, c.b, a);
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 64f);
+            return ProceduralSprites.Bake(GalaxySize, GalaxySize, GalaxyPixel, new Vector2(0.5f, 0.5f), 64f, FilterMode.Bilinear, TextureWrapMode.Clamp);
+        }
+
+        const int GalaxySize = 192;
+
+        static Color32 GalaxyPixel(int x, int y)
+        {
+            const int n = GalaxySize;
+            float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            if (r >= 1f) return new Color32(0, 0, 0, 0);
+            float ang = Mathf.Atan2(dy, dx);
+            // two logarithmic spiral arms
+            float arm = Mathf.Cos(2f * (ang - 3.2f * Mathf.Log(r + 0.08f)));
+            float arms = Mathf.Clamp01(arm * 0.5f + 0.5f);
+            float core = Mathf.Clamp01(1f - r * 1.6f);
+            float edge = Mathf.Clamp01((1f - r) * 4f);
+            Color c = Color.Lerp(new Color(0.18f, 0.10f, 0.45f), new Color(0.85f, 0.45f, 0.95f), arms * (1f - r * 0.5f));
+            c = Color.Lerp(c, new Color(0.45f, 0.85f, 1f), Mathf.Pow(arms, 4f) * 0.6f);
+            c = Color.Lerp(c, Color.white, core * core);
+            float a = Mathf.Clamp01((0.35f + arms * 0.65f + core) * edge);
+            return new Color(c.r, c.g, c.b, a);
         }
 
         void BuildPortal()
@@ -250,37 +241,30 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Red spiky ball with a dark outline (CUX-6: a hazard differs from every platform by shape, not by colour alone). 1 world unit wide, scaled by SetupHazard.</summary>
         static Sprite MakeHazardSpikes()
         {
-            const int n = 96;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
-            var px = new Color32[n * n];
+            return ProceduralSprites.Bake(SpikesSize, SpikesSize, SpikesPixel, new Vector2(0.5f, 0.5f), SpikesSize, FilterMode.Bilinear, TextureWrapMode.Repeat);
+        }
+
+        const int SpikesSize = 96;
+
+        static Color32 SpikesPixel(int x, int y)
+        {
+            const int n = SpikesSize;
             const float spikes = 10f, baseR = 28f, tipR = 46f, outline = 4f;
-            for (int y = 0; y < n; y++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = x - (n - 1) * 0.5f, dy = y - (n - 1) * 0.5f;
-                    float rho = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.Atan2(dy, dx) / (2f * Mathf.PI) * spikes;
-                    float tri = 1f - Mathf.Abs(2f * (a - Mathf.Floor(a)) - 1f);   // 0 between spikes, 1 at a tip
-                    float edge = baseR + (tipR - baseR) * tri;
-                    Color32 c = new Color32(0, 0, 0, 0);
-                    if (rho <= edge) c = rho > edge - outline ? new Color32(40, 10, 20, 255) : (rho < 10f ? new Color32(255, 235, 150, 255) : new Color32(235, 55, 45, 255));
-                    px[y * n + x] = c;
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            float dx = x - (n - 1) * 0.5f, dy = y - (n - 1) * 0.5f;
+            float rho = Mathf.Sqrt(dx * dx + dy * dy);
+            float a = Mathf.Atan2(dy, dx) / (2f * Mathf.PI) * spikes;
+            float tri = 1f - Mathf.Abs(2f * (a - Mathf.Floor(a)) - 1f);   // 0 between spikes, 1 at a tip
+            float edge = baseR + (tipR - baseR) * tri;
+            if (rho > edge) return new Color32(0, 0, 0, 0);
+            return rho > edge - outline ? new Color32(40, 10, 20, 255) : (rho < 10f ? new Color32(255, 235, 150, 255) : new Color32(235, 55, 45, 255));
         }
 
         static Sprite MakeWhite()
         {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
-            tex.Apply();
-            tex.filterMode = FilterMode.Bilinear;
-            return Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2f);   // 1x1 world unit
+            return ProceduralSprites.Bake(2, 2, WhitePixel, new Vector2(0.5f, 0.5f), 2f, FilterMode.Bilinear, TextureWrapMode.Repeat);   // 1x1 world unit
         }
+
+        static Color32 WhitePixel(int x, int y) { return new Color32(255, 255, 255, 255); }
 
         SpriteRenderer NewSprite(string name, Sprite sprite, int order, Transform parent = null)
         {
@@ -350,11 +334,10 @@ namespace FluffyClimbers.Gameplay
         void FitBackground()
         {
             if (backdrop == null) return;
-            Vector2 size = backdrop.sprite.bounds.size;
-            float scale = Mathf.Max(camHalfW * 2f / size.x, camHalfH * 2f / size.y) * 1.002f;   // a hair over, so no edge pixel row can show
-            backdrop.transform.localScale = new Vector3(scale, scale, 1f);
+            float scale = SpriteFit.ScaleToCover(backdrop.sprite, camHalfW * 2f, camHalfH * 2f, 1.002f);   // a hair over, so no edge pixel row can show
+            SpriteFit.SetUniform(backdrop.transform, scale);
             float veilScale = Mathf.Max(camHalfW, camHalfH) * 2.1f / white.bounds.size.x;   // flat colour, kept square
-            backdropVeil.transform.localScale = new Vector3(veilScale, veilScale, 1f);
+            SpriteFit.SetUniform(backdropVeil.transform, veilScale);
         }
 
         /// <summary>Keeps the picture at the same place on screen: it moves exactly with the camera, in the same call.</summary>
@@ -403,68 +386,50 @@ namespace FluffyClimbers.Gameplay
             return sr;
         }
 
-        static readonly System.Collections.Generic.Dictionary<int, Sprite> slabs = new System.Collections.Generic.Dictionary<int, Sprite>();
-
-        /// <summary>A clean rounded slab: dark outline, light top band, darker body. 9-sliced, so it is never stretched out of shape.</summary>
+        /// <summary>A clean rounded slab: dark outline, light top band, darker body. 9-sliced, so it is never stretched out of shape. Cached per colour pair (ProceduralSprites).</summary>
         static Sprite MakeSlab(Color top, Color side)
         {
             int key = ((Color32)top).GetHashCode() * 31 + ((Color32)side).GetHashCode();
             Sprite cached;
-            if (slabs.TryGetValue(key, out cached) && cached != null) return cached;
+            if (ProceduralSprites.TryGet(key, out cached)) return cached;
             const int w = 64, h = 32, r = 10;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            tex.filterMode = FilterMode.Bilinear;
-            tex.wrapMode = TextureWrapMode.Clamp;
-            var px = new Color32[w * h];
             Color outline = new Color(0.08f, 0.07f, 0.14f, 1f);
             Color hi = Color.Lerp(top, Color.white, 0.45f);
-            for (int y = 0; y < h; y++)
+            Sprite sp = ProceduralSprites.Bake(w, h, (x, y) =>
             {
-                for (int x = 0; x < w; x++)
-                {
-                    // distance to the rounded rectangle edge (0 at the border, growing inwards)
-                    float dx = Mathf.Min(x + 0.5f, w - x - 0.5f), dy = Mathf.Min(y + 0.5f, h - y - 0.5f);
-                    float inset;
-                    if (dx < r && dy < r) inset = r - Mathf.Sqrt((r - dx) * (r - dx) + (r - dy) * (r - dy));
-                    else inset = Mathf.Min(dx, dy);
-                    if (inset < 0f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
-                    Color c;
-                    float fromTop = h - 1 - y;     // y grows upwards in texture space
-                    if (inset < 2.2f) c = outline;
-                    else if (fromTop < 3.5f) c = outline;
-                    else if (fromTop < 6f) c = hi;
-                    else if (fromTop < 13f) c = top;
-                    else c = Color.Lerp(side, side * 0.78f, Mathf.Clamp01((fromTop - 13f) / 16f));
-                    c.a = 1f;
-                    px[y * w + x] = c;
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 64f, 0, SpriteMeshType.FullRect, new Vector4(14, 10, 14, 10));
-            slabs[key] = sp;
-            return sp;
+                // distance to the rounded rectangle edge (0 at the border, growing inwards)
+                float dx = Mathf.Min(x + 0.5f, w - x - 0.5f), dy = Mathf.Min(y + 0.5f, h - y - 0.5f);
+                float inset;
+                if (dx < r && dy < r) inset = r - Mathf.Sqrt((r - dx) * (r - dx) + (r - dy) * (r - dy));
+                else inset = Mathf.Min(dx, dy);
+                if (inset < 0f) return new Color32(0, 0, 0, 0);
+                Color c;
+                float fromTop = h - 1 - y;     // y grows upwards in texture space
+                if (inset < 2.2f) c = outline;
+                else if (fromTop < 3.5f) c = outline;
+                else if (fromTop < 6f) c = hi;
+                else if (fromTop < 13f) c = top;
+                else c = Color.Lerp(side, side * 0.78f, Mathf.Clamp01((fromTop - 13f) / 16f));
+                c.a = 1f;
+                return c;
+            }, new Vector2(0.5f, 0.5f), 64f, FilterMode.Bilinear, TextureWrapMode.Clamp, null, SpriteMeshType.FullRect, new Vector4(14, 10, 14, 10));
+            return ProceduralSprites.Store(key, sp);
         }
 
         /// <summary>Index into region.Pieces (long, medium, short, crumble, moving, bounce), or -1 when the region has no piece art.</summary>
         int PieceIndex(Platform p, float width)
         {
             if (region == null || region.Pieces == null || region.Pieces.Length < 6 || region.Pieces[0] == null) return -1;
-            switch (p.Kind)
-            {
-                case PlatformKind.Crumble: return 3;
-                case PlatformKind.Moving: return 4;
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap: return 5;
-                default: return width < 2.4f ? 2 : (width < 4f ? 1 : 0);
-            }
+            PlatformArtFamily family = FluffyPlatformViews.Of(p.Kind).Family;
+            if (family != PlatformArtFamily.Plain) return 2 + (int)family;   // crumble 3, moving 4, bounce 5
+            return width < 2.4f ? 2 : (width < 4f ? 1 : 0);
         }
 
         /// <summary>Index of the painted piece for this kind and width, or -1 when the region has none (the older pieces or code-drawn slab are used then).</summary>
         int WidthPieceIndex(Platform p, float width)
         {
             if (region == null || region.WidthPieces == null || region.WidthPieces.Length == 0) return -1;
-            int kind = p.Kind == PlatformKind.Crumble ? 1 : p.Kind == PlatformKind.Moving ? 2 : (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap) ? 3 : 0;
+            int kind = (int)FluffyPlatformViews.Of(p.Kind).Family;
             int best = -1;
             float bestDist = 0.26f;
             for (int k = 0; k < region.WidthUnits.Length; k++)
@@ -475,99 +440,12 @@ namespace FluffyClimbers.Gameplay
             return best;
         }
 
-        static int WidthKindOf(Platform p)
-        {
-            return p.Kind == PlatformKind.Crumble ? 1 : p.Kind == PlatformKind.Moving ? 2 : (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap) ? 3 : 0;
-        }
-
         /// <summary>Index into region.KindPieces of the painted piece of a region 1 special platform (kind, thorny side Platform.Dir, nearest baked width), or -1 (no art yet: tinted normal platform, no drawn cues).</summary>
         int KindPieceIndexFor(Platform p, float width)
         {
             if (region == null || !SpecialPlatformFx.Handles(p.Kind)) return -1;
             if (p.Kind == PlatformKind.SplittingPier) return region.KindPieceIndex(p.Kind, -1, width * 0.5f);   // Final Change 6: the painted pier is two halves (left piece = pose -1, its mirror = pose 1), each half the width of the pier
-            return region.KindPieceIndex(p.Kind, PosedKind(p.Kind) ? -1 : (p.Dir < 0 ? -1 : 1), width);   // posed kinds start on pose -1; the pose is swapped per frame (see PoseOf)
-        }
-
-        /// <summary>
-        /// Kinds whose painted pieces are poses chosen by the Sim state (piece Dir = pose): Spore Pop (calm -1, swollen 1, flat 2), Clam Shell Pad (open -1, shut 1), Pufferfish Pad (calm -1, swelling 1, puffed 2),
-        /// region 4: Licorice Belt (tread frame A -1, B 1), Taffy Stretch (4 widths: narrow -1, 2nd 1, 3rd 2, wide 3), Jelly Wobble (calm -1, squashed 1), Pinwheel Gust (whole pinwheel -1, base without the wheel 1).
-        /// </summary>
-        static bool PosedKind(PlatformKind k)
-        {
-            return k == PlatformKind.SporePop || k == PlatformKind.ClamShellPad || k == PlatformKind.PufferfishPad
-                || k == PlatformKind.LicoriceBelt || k == PlatformKind.TaffyStretch || k == PlatformKind.JellyWobble || k == PlatformKind.PinwheelGust
-                || k == PlatformKind.BambooFlick || k == PlatformKind.MalletSmash
-                // Final Change 6 painted poses (Tools/art_pipeline/bake_region{1..5}_fc6_platforms.py): mirror leaf normal / shimmer, moon jelly unarmed / armed, melting scoop full / melted / core,
-                // sugar glass intact / cracked left / cracked right, sprinkler closed / lid / firing, tipper empty / full / tipped / pour, prayer scroll open / half / rolled
-                || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.MoonJellyChain || k == PlatformKind.MeltingScoop
-                || k == PlatformKind.CloverSwap   // 2026-11-26: clover leaf calm (-1) / swap (1), baked by bake_region1_fc6b_platforms.py (tiles/cloverswap_widths)
-                || k == PlatformKind.SugarGlassLedge || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.WaterBambooTipper || k == PlatformKind.PrayerScrollRunner;
-        }
-
-        /// <summary>Walkable width the painted pose of a Taffy Stretch shows (four steps from the narrow 2.4 u to the wide 5.2 u: 2.4, 3.3, 4.3, 5.2); every other kind keeps its Platform.Width.</summary>
-        static float PoseWidth(Platform p, int pose)
-        {
-            if (p.Kind == PlatformKind.MeltingScoop) return pose == 1 ? Mathf.Floor(p.Width.F() * 6.6f + 0.5f) / 10f : (pose == 2 ? 1f : p.Width.F());   // full, melted (66 percent) and the 1 u core are separate painted pieces
-            if (p.Kind == PlatformKind.PrayerScrollRunner) return pose == 1 ? Mathf.Floor((p.Width.F() + 1.2f) * 5f + 0.5f) / 10f : (pose == 2 ? 1.2f : p.Width.F());   // open, half rolled, the 1.2 u roll
-            if (p.Kind != PlatformKind.TaffyStretch) return p.Width.F();
-            float narrow = p.Width.F(), span = 2f * p.Amplitude.F();
-            return narrow + span * (pose < 0 ? 0 : pose) / 3f;
-        }
-
-        /// <summary>Pose number of a posed platform at a tick (the Sim clocks: Spore Pop landing clock, Clam (tick + Phase) % 144 &lt; 72 = open, Pufferfish (tick + Phase) % 180: 0..95 calm, 96..131 swelling, 132..179 puffed).</summary>
-        int PoseOf(Platform p, int tick, in SimState s)
-        {
-            switch (p.Kind)
-            {
-                case PlatformKind.SporePop: { int ph = session.Sim.SporePopPhase(p.Id, tick, s.CrumbleTick); return ph == 0 ? -1 : (ph == 1 ? 1 : 2); }
-                case PlatformKind.ClamShellPad: return session.Sim.ClamOpen(p.Id, tick) ? -1 : 1;
-                case PlatformKind.PufferfishPad: { int ph = session.Sim.PufferPhase(p.Id, tick); return ph == 0 ? -1 : (ph == 1 ? 1 : 2); }
-                // Region 4: the belt and the pinwheel alternate two loop frames (reduced motion: still); the taffy picks the painted width nearest its Sim width; the jelly is squashed for the first
-                // 24 ticks of a wobble (the wobble itself is the Sim movement of the cube)
-                case PlatformKind.LicoriceBelt: return reduced ? -1 : ((tick / 6) % 2 == 0 ? -1 : 1);
-                case PlatformKind.PinwheelGust: return specialFx != null && specialFx.HasPinwheelWheel ? 1 : -1;   // pose 1 = the base without its wheel (the wheel is its own turning sprite); without the part the whole painted pinwheel
-                case PlatformKind.TaffyStretch:
-                    {
-                        float span = 2f * p.Amplitude.F();
-                        int step = span < 0.01f ? 0 : Mathf.RoundToInt((session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() - p.Width.F()) / span * 3f);   // nearest of the four painted widths
-                        return step <= 0 ? -1 : step;
-                    }
-                case PlatformKind.JellyWobble: return !reduced && (tick / (session.Sim.Cfg.JellyWaveTicks / 2)) % 2 == 0 ? 1 : -1;   // it shakes all the time (owner 2026-11-30)
-                // Region 5: the Bamboo Flick is sprung for the half second after it flicked the player (rest -1, sprung 1); the Mallet Smash is down from the smash until it lifts again (raised -1, smashed 1); both read the Sim clocks
-                case PlatformKind.BambooFlick: return s.GroundId == p.Id && tick - s.LandTick < 30 ? 1 : -1;
-                case PlatformKind.MalletSmash: return session.Sim.MalletDown(p.Id, tick) ? 1 : -1;
-                // Final Change 6: the painted state of the new kinds follows the Sim clocks (mirror motion, chain arm window, melt width, glass crack, sprinkler lid, tipper fill, scroll length)
-                case PlatformKind.DewdropMirrorLeaf: return session.Sim.WanderMoving(p.Id, tick) ? 1 : -1;
-                case PlatformKind.CloverSwap: return p.Mode == 0 && p.Amplitude.Raw != 0 && session.Sim.CloverTelegraph(tick) ? 1 : -1;   // the swap pose while the pair passes (the Sim clock)
-                case PlatformKind.MoonJellyChain:
-                    {
-                        int k = session.Sim.JellyIndexOf(p.Id);
-                        return k >= 1 && s.JellyArm == k && s.Tick - s.JellyTick <= session.Sim.Cfg.JellyChainWindowTicks ? 1 : -1;
-                    }
-                case PlatformKind.MeltingScoop:
-                    {
-                        float bw = p.Width.F(), cw = session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F();
-                        float mw = PoseWidth(p, 1);
-                        return Mathf.Abs(cw - bw) <= Mathf.Abs(cw - mw) && Mathf.Abs(cw - bw) <= Mathf.Abs(cw - 1f) ? -1 : (Mathf.Abs(cw - mw) <= Mathf.Abs(cw - 1f) ? 1 : 2);
-                    }
-                case PlatformKind.SugarGlassLedge: { int side = session.Sim.GlassCrackedSide(p.Id, tick, s.CrumbleTick); return side == 0 ? -1 : (side < 0 ? 1 : 2); }
-                case PlatformKind.SourSprinklerCannon: { int sp = session.Sim.SprinklerPose(in p, tick); return sp == 0 ? -1 : sp; }
-                case PlatformKind.WaterBambooTipper:
-                    {
-                        // its own cycle: empty, full (second half of the fill), tipped, pouring while it rights itself, empty again
-                        int ph = session.Sim.TipperPhase(p.Id, tick, s.CrumbleTick);
-                        if (ph == 1) return 2;
-                        if (ph == 2) return 3;
-                        return session.Sim.TipperClock(in p, tick) >= session.Sim.Cfg.TipperFillTicks / 2 ? 1 : -1;
-                    }
-                case PlatformKind.PrayerScrollRunner:
-                    {
-                        float len = session.Sim.ScrollLength(in p, p.Id, tick, s.CrumbleTick).F();
-                        float full = p.Width.F(), half = PoseWidth(p, 1), roll = 1.2f;
-                        return Mathf.Abs(len - full) <= Mathf.Abs(len - half) && Mathf.Abs(len - full) <= Mathf.Abs(len - roll) ? -1 : (Mathf.Abs(len - half) <= Mathf.Abs(len - roll) ? 1 : 2);
-                    }
-                default: return 0;
-            }
+            return region.KindPieceIndex(p.Kind, FluffyPlatformViews.Of(p.Kind).Posed ? -1 : (p.Dir < 0 ? -1 : 1), width);   // posed kinds start on pose -1; the pose is swapped per frame (PlatformViewDef.Pose)
         }
 
         Sprite PlatformSprite(Platform p)
@@ -575,25 +453,19 @@ namespace FluffyClimbers.Gameplay
             if (region == null) return null;
             // Art hook (doc 24): a painted sprite for a special platform kind (RegionArt.KindSprite, from the OpenArt width sheets) wins; until then the normal platform is tinted.
             if (SpecialPlatformFx.Handles(p.Kind)) { Sprite ks = region.KindSprite(p.Kind); if (ks != null) return ks; }
-            switch (p.Kind)
+            switch (FluffyPlatformViews.Of(p.Kind).Family)
             {
-                case PlatformKind.Moving: return region.Moving ?? region.Normal;
-                case PlatformKind.Crumble: return region.Crumble ?? region.Normal;
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap: return region.Bounce ?? region.Normal;
+                case PlatformArtFamily.Moving: return region.Moving ?? region.Normal;
+                case PlatformArtFamily.Crumble: return region.Crumble ?? region.Normal;
+                case PlatformArtFamily.Bounce: return region.Bounce ?? region.Normal;
                 default: return (p.Width.F() < 3.2f && region.Narrow != null) ? region.Narrow : region.Normal;
             }
         }
 
+        /// <summary>Placeholder tint of a kind (from its view definition); white for kinds without one.</summary>
         static Color PlatformTint(PlatformKind kind)
         {
-            switch (kind)
-            {
-                case PlatformKind.Sticky: return new Color(1f, 0.7f, 0.9f, 1f);
-                case PlatformKind.Slippery: return new Color(0.7f, 0.9f, 1f, 1f);
-                case PlatformKind.Vanishing: return new Color(0.8f, 0.7f, 1f, 1f);
-                default: return SpecialPlatformFx.Handles(kind) ? SpecialPlatformFx.Tint(kind) : Color.white;
-            }
+            return FluffyPlatformViews.Of(kind).Tint;
         }
 
         void BuildPlatforms()
@@ -609,24 +481,7 @@ namespace FluffyClimbers.Gameplay
         void ResizePlatformArrays(int n)
         {
             if (specialFx != null) specialFx.Resize(n);
-            if (platformSr == null)
-            {
-                platformSr = new SpriteRenderer[n];
-                platformTf = new Transform[n];
-                platformBaseScaleX = new float[n];
-                platformPose = new int[n];
-                platformOffX = new float[n];
-                platformOffY = new float[n];
-                shelterRoofSr = new SpriteRenderer[n];
-                return;
-            }
-            System.Array.Resize(ref platformSr, n);
-            System.Array.Resize(ref platformTf, n);
-            System.Array.Resize(ref platformBaseScaleX, n);
-            System.Array.Resize(ref platformPose, n);
-            System.Array.Resize(ref platformOffX, n);
-            System.Array.Resize(ref platformOffY, n);
-            System.Array.Resize(ref shelterRoofSr, n);
+            ViewSlots.Resize(ref slots, n);
         }
 
         bool wideView;   // Wide Platforms running: every platform view is built x1.2 wide (the Sim lands them x1.2 wide)
@@ -642,7 +497,7 @@ namespace FluffyClimbers.Gameplay
             Platform[] plats = session.Data.Platforms;
             for (int i = actLo; i < actHi && i < plats.Length; i++)
             {
-                if (platformSr[i] != null) SetupPlatform(i, plats[i], platformSr[i]);
+                if (slots[i].Sr != null) SetupPlatform(i, plats[i], slots[i].Sr);
             }
         }
 
@@ -660,9 +515,10 @@ namespace FluffyClimbers.Gameplay
             }
             float baseWidth = p.Width.F();
             float width = baseWidth * WideScale;   // Wide Platforms: the Sim lands the platform x1.2 wide; only the code-drawn slab and bar are drawn exactly that wide
-            platformOffX[i] = 0f;
+            slots[i].OffX = 0f;
             // Wide Platforms (owner Bug List 7): only the WIDTH grows. The scale s is always the one of the NORMAL width piece (so thickness, caps and features keep their size) and the sprite
             // is swapped for the NEXT WIDER painted piece (nearest painted width at or above width x 1.2). Nothing is stretched (CUX-9): same uniform scale, a real wider piece.
+            PlatformViewDef def = FluffyPlatformViews.Of(p.Kind);
             int piece = PieceIndex(p, baseWidth);
             int wp = WidthPieceIndex(p, baseWidth);
             int kp = KindPieceIndexFor(p, baseWidth);
@@ -670,38 +526,23 @@ namespace FluffyClimbers.Gameplay
             if (wideView)
             {
                 float target = baseWidth * WideScale;
-                if (kp >= 0 && !PosedKind(p.Kind) && p.Kind != PlatformKind.SplittingPier) kpDraw = region.KindPieceIndexAtOrAbove(p.Kind, p.Dir < 0 ? -1 : 1, target, baseWidth);
+                if (kp >= 0 && !def.Posed && p.Kind != PlatformKind.SplittingPier) kpDraw = region.KindPieceIndexAtOrAbove(p.Kind, p.Dir < 0 ? -1 : 1, target, baseWidth);
                 if (kpDraw < 0) kpDraw = kp;
-                if (wp >= 0) { wpDraw = region.WidthPieceIndexAtOrAbove(WidthKindOf(p), target); if (wpDraw < 0) wpDraw = wp; }
+                if (wp >= 0) { wpDraw = region.WidthPieceIndexAtOrAbove((int)def.Family, target); if (wpDraw < 0) wpDraw = wp; }
             }
             if (kp >= 0)
             {
                 // Painted special platform (doc 24) for this kind and width (Thorn Bush: the baked piece of its thorny side, Platform.Dir): ONE uniform scale, never stretched.
                 KindPiece kpn = region.KindPieces[kp];
                 KindPiece kpc = region.KindPieces[kpDraw];
-                Sprite sp = kpc.Sprite;
-                PlatformMetric m = kpc.Metric;
-                float ppu = sp.pixelsPerUnit;
-                float s = (p.Kind == PlatformKind.SplittingPier ? baseWidth * 0.5f : baseWidth) / ((kpn.Metric.BodyRight - kpn.Metric.BodyLeft) / kpn.Sprite.pixelsPerUnit);   // a pier piece is one half
-                sr.sprite = sp;
-                sr.drawMode = SpriteDrawMode.Simple;
-                sr.transform.localScale = new Vector3(s, s, 1f);
-                platformBaseScaleX[i] = s;
-                platformOffY[i] = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
+                float s = SpriteFit.ScaleToBody(in kpn.Metric, kpn.Sprite.pixelsPerUnit, p.Kind == PlatformKind.SplittingPier ? baseWidth * 0.5f : baseWidth);   // a pier piece is one half
+                slots[i].PlacePiece(sr, kpc.Sprite, in kpc.Metric, s, SpriteDrawMode.Simple);
             }
             else if (wp >= 0)
             {
                 // A real painted piece for exactly this width: ONE uniform scale, never stretched (owner rule, CUX-9 addendum).
-                Sprite sp = region.WidthPieces[wpDraw];
-                PlatformMetric m = region.WidthMetrics[wpDraw];
-                PlatformMetric mn = region.WidthMetrics[wp];
-                float ppu = sp.pixelsPerUnit;
-                float s = baseWidth / ((mn.BodyRight - mn.BodyLeft) / region.WidthPieces[wp].pixelsPerUnit);
-                sr.sprite = sp;
-                sr.drawMode = SpriteDrawMode.Simple;
-                sr.transform.localScale = new Vector3(s, s, 1f);
-                platformBaseScaleX[i] = s;
-                platformOffY[i] = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
+                float s = SpriteFit.ScaleToBody(in region.WidthMetrics[wp], region.WidthPieces[wp].pixelsPerUnit, baseWidth);
+                slots[i].PlacePiece(sr, region.WidthPieces[wpDraw], in region.WidthMetrics[wpDraw], s, SpriteDrawMode.Simple);
             }
             else if (piece >= 0)
             {
@@ -712,12 +553,8 @@ namespace FluffyClimbers.Gameplay
                 float ppu = sp.pixelsPerUnit;
                 float bodyW = (m.BodyRight - m.BodyLeft) / ppu;
                 float s = Mathf.Min(1f, baseWidth / bodyW);   // uniform; Wide Platforms only lengthens the 9-slice middle (this older piece set has no wider painted piece), thickness unchanged
-                sr.sprite = sp;
-                sr.drawMode = SpriteDrawMode.Sliced;
+                slots[i].PlacePiece(sr, sp, in m, s, SpriteDrawMode.Sliced);   // the sprite centre sits (H/2 - surface) below the walking line
                 sr.size = new Vector2((baseWidth * WideScale / s) * (m.W / (m.BodyRight - m.BodyLeft)), m.H / ppu);
-                sr.transform.localScale = new Vector3(s, s, 1f);
-                platformBaseScaleX[i] = s;
-                platformOffY[i] = -(m.H * 0.5f - m.SurfaceY) / ppu * s;   // the sprite centre sits (H/2 - surface) below the walking line
             }
             else if (region != null && region.PlatSide.a > 0f)
             {
@@ -729,26 +566,26 @@ namespace FluffyClimbers.Gameplay
                 sr.drawMode = SpriteDrawMode.Sliced;
                 sr.size = new Vector2(width + 0.3f, 0.6f);
                 sr.transform.localScale = Vector3.one;
-                platformBaseScaleX[i] = 1f;
-                platformOffY[i] = -0.3f;
+                slots[i].BaseScaleX = 1f;
+                slots[i].OffY = -0.3f;
             }
             else
             {
                 sr.transform.localScale = new Vector3(width, 0.4f, 1f);   // fallback bar
-                platformBaseScaleX[i] = width;
-                platformOffY[i] = -0.2f;
+                slots[i].BaseScaleX = width;
+                slots[i].OffY = -0.2f;
             }
             sr.color = kp >= 0 ? Color.white : PlatformTint(p.Kind);   // painted art keeps its own colours; the tint is only the placeholder
             bool shelter = session.Sim.IsShelter(p.Id);
             if (shelter && !AttachShelterRoof(i, p)) sr.color = ShelterTint;   // Sprint and Rest shelter (owner Final Change 6): the painted roof of the region stands on it; without the art the platform is a mint tint (the 8 u width and the HUD cue tell it too)
-            else if (!shelter && shelterRoofSr != null && i < shelterRoofSr.Length && shelterRoofSr[i] != null) shelterRoofSr[i].gameObject.SetActive(false);
+            else if (!shelter && slots[i].Attached != null) slots[i].Attached.gameObject.SetActive(false);
             sr.flipX = false;                                          // a pooled ladybug view may still be mirrored
             sr.transform.rotation = Quaternion.identity;   // a pooled seesaw view may still be tilted
-            // Clover Swap pair: the members pass through each other, the right one is drawn in front (reset for a pooled renderer)
-            sr.sortingOrder = p.Kind == PlatformKind.CloverSwap && p.Mode != Movers.Circle && p.Phase == 1 ? 1 : 0;
-            platformSr[i] = sr;
-            platformTf[i] = sr.transform;
-            platformPose[i] = kp >= 0 && PosedKind(p.Kind) ? -1 : 0;
+            // Clover Swap pair: the members pass through each other, the right one is drawn in front (reset for a pooled renderer; PlatformViewDef.BaseOrder)
+            sr.sortingOrder = def.BaseOrder(in p);
+            slots[i].Sr = sr;
+            slots[i].Tf = sr.transform;
+            slots[i].Pose = kp >= 0 && def.Posed ? -1 : 0;
             if (SpecialPlatformFx.Handles(p.Kind))
             {
                 if (region != null) { specialFx.SetRegion(region); specialFx.SetKnob(region.SeesawKnob, region.SeesawKnobTopDropPx); specialFx.SetStem(region.SproutStem, region.SproutStemTopDropPx); specialFx.SetLog(region.RollingLog, white); }
@@ -761,28 +598,20 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Swaps the painted piece of a posed platform to another pose (same width, same uniform scale rule as SetupPlatform); keeps the current one when the pose has no piece.</summary>
         void SwapPosePiece(int i, Platform p, SpriteRenderer sr, int pose)
         {
-            platformPose[i] = pose;
+            slots[i].Pose = pose;
             if (region == null) return;
-            float poseWidth = PoseWidth(p, pose);
+            float poseWidth = FluffyPlatformViews.Of(p.Kind).PoseWidth(in p, pose);
             int kp = region.KindPieceIndex(p.Kind, pose, poseWidth);   // posed pieces are animation frames, not widths: Wide Platforms keeps their normal painted frame (no stretch, no scale)
             if (kp < 0) return;
             KindPiece kpc = region.KindPieces[kp];
-            float ppu = kpc.Sprite.pixelsPerUnit;
-            float sc = poseWidth / ((kpc.Metric.BodyRight - kpc.Metric.BodyLeft) / ppu);
-            sr.sprite = kpc.Sprite;
-            sr.transform.localScale = new Vector3(sc, sc, 1f);
-            platformBaseScaleX[i] = sc;
-            platformOffY[i] = -(kpc.Metric.H * 0.5f - kpc.Metric.SurfaceY) / ppu * sc;
+            float sc = SpriteFit.ScaleToBody(in kpc.Metric, kpc.Sprite.pixelsPerUnit, poseWidth);
+            slots[i].PlacePiece(sr, kpc.Sprite, in kpc.Metric, sc, SpriteDrawMode.Simple);
         }
 
         void ReleasePlatform(int i)
         {
-            if (platformSr[i] == null) return;
-            platformSr[i].gameObject.SetActive(false);
-            platPool.Push(platformSr[i]);
-            platformSr[i] = null;
-            platformTf[i] = null;
-            if (shelterRoofSr != null && i < shelterRoofSr.Length && shelterRoofSr[i] != null) shelterRoofSr[i].gameObject.SetActive(false);
+            if (!slots[i].Release(platPool)) return;
+            if (slots[i].Attached != null) slots[i].Attached.gameObject.SetActive(false);
             specialFx.Release(i);
         }
 
@@ -809,15 +638,6 @@ namespace FluffyClimbers.Gameplay
             return lo;
         }
 
-        /// <summary>Moves the contents of a view array down by k slots (the first k are dropped) and clears the tail. In place, no allocation.</summary>
-        static void ShiftDown<T>(T[] a, int k)
-        {
-            if (a == null || k <= 0) return;
-            if (k >= a.Length) { System.Array.Clear(a, 0, a.Length); return; }
-            System.Array.Copy(a, k, a, 0, a.Length - k);
-            System.Array.Clear(a, a.Length - k, k);
-        }
-
         /// <summary>
         /// Endless re-base, called at the start of OnTick and Render (a single integer compare when nothing happened). When the world was re-based the Sim lowered all heights
         /// by one amount and renumbered platforms and gongs: this lowers every height the view stored by the same amount in the same frame (previous / current player and kill
@@ -832,16 +652,10 @@ namespace FluffyClimbers.Gameplay
             double newOrigin = session.OriginYRaw / 65536.0;
             float d = (float)(newOrigin - originY);
 
-            if (dropP > 0 && platformSr != null)
+            if (dropP > 0 && slots != null)
             {
-                for (int i = 0; i < dropP && i < platformSr.Length; i++) ReleasePlatform(i);   // (already below the window in practice)
-                ShiftDown(platformSr, dropP);
-                ShiftDown(platformTf, dropP);
-                ShiftDown(platformBaseScaleX, dropP);
-                ShiftDown(platformPose, dropP);
-                ShiftDown(platformOffX, dropP);
-                ShiftDown(platformOffY, dropP);
-                ShiftDown(shelterRoofSr, dropP);
+                for (int i = 0; i < dropP && i < slots.Length; i++) ReleasePlatform(i);   // (already below the window in practice)
+                ViewSlots.ShiftDown(slots, dropP);
                 specialFx.ShiftDown(dropP);
                 actLo = actLo > dropP ? actLo - dropP : 0;
                 actHi = actHi > dropP ? actHi - dropP : 0;
@@ -849,8 +663,8 @@ namespace FluffyClimbers.Gameplay
             if (dropH > 0 && hazardSr != null)
             {
                 for (int i = 0; i < dropH && i < hazardSr.Length; i++) ReleaseHazard(i);
-                ShiftDown(hazardSr, dropH);
-                ShiftDown(hazardTf, dropH);
+                ViewSlots.ShiftDown(hazardSr, dropH);
+                ViewSlots.ShiftDown(hazardTf, dropH);
                 hazLo = hazLo > dropH ? hazLo - dropH : 0;
                 hazHi = hazHi > dropH ? hazHi - dropH : 0;
             }
@@ -896,7 +710,7 @@ namespace FluffyClimbers.Gameplay
             int hi = FirstPlatformAtOrAbove(plats, top);
             for (int i = actLo; i < actHi && i < plats.Length; i++) if (i < lo || i >= hi) ReleasePlatform(i);
             for (int i = lo; i < hi; i++)
-                if (platformSr[i] == null) SetupPlatform(i, plats[i], platPool.Count > 0 ? platPool.Pop() : null);
+                if (slots[i].Sr == null) SetupPlatform(i, plats[i], platPool.Count > 0 ? platPool.Pop() : null);
             actLo = lo;
             actHi = hi;
 
@@ -910,33 +724,27 @@ namespace FluffyClimbers.Gameplay
             hazHi = hhi;
         }
 
-        /// <summary>Drawn size in world units (the Simulation radius is only the collection zone). Rarer gems are drawn bigger.</summary>
-        static float VisualDiameter(Pickup pk)
-        {
-            switch (pk.Kind)
-            {
-                case PickupKind.Star: return 1.0f;
-                case PickupKind.Gem: return pk.Tag == SimConfig.DoubleGemTag ? 1.3f : 0.75f + 0.1f * Mathf.Clamp(pk.Tag, 0, 3);   // a double gem (worth 2) is drawn clearly bigger: size, not only colour (CUX-6)
-                case PickupKind.HiddenGem: return pk.Tag == 1 ? 1.35f : 1.1f;
-                case PickupKind.Ring: return RingDiameter;   // Sky Hoops ring (Final Change 6): drawn big, about the size of its 1.1 u collection radius
-                default: return 0.7f;
-            }
-        }
-
         /// <summary>Draw height of a pickup: always its Sim position (the builder keeps pickups in clear air), so what you touch is what you collect.</summary>
         float PickupVisualY(Pickup pk)
         {
             return pk.Y.F();
         }
 
-        static readonly Color[] RarityTint =
+        /// <summary>The sprite of a pickup picture family for this region's art (null without art). Used for the drawn pickup and its collect effect.</summary>
+        Sprite PictureOf(PickupPicture picture, int index)
         {
-            Color.white, new Color(0.65f, 0.9f, 1f), new Color(0.9f, 0.6f, 1f), new Color(1f, 0.85f, 0.3f)
-        };
+            if (art == null) return null;
+            switch (picture)
+            {
+                case PickupPicture.Star: return art.StarFilled;
+                case PickupPicture.Gem: return ArtCatalog.Pick(art.GemSizes, index);
+                default: return ArtCatalog.Pick(art.Sparkles, index);
+            }
+        }
 
         // ---- Sky Hoops ring art (owner Final Change 6, batch 7: Art/Fc6/rings). One uniform scale for every frame (ring_idle is RingDiameter u wide). Idle and pulse swap slowly, a collected ring plays burst 1-3 then hides,
         // a ring the danger line left behind turns into ring_spent. Reduced motion: no pulse and no burst, a collected ring just becomes the spent ring. Missing art: the tinted star placeholder.
-        public const float RingDiameter = 2.2f, RingBurstFrameSeconds = 0.12f;
+        public const float RingDiameter = PickupStyles.RingDiameter, RingBurstFrameSeconds = 0.12f;
         public const int RingPulseTicks = 48;
         Sprite ringIdle, ringPulse, ringSpent;
         Sprite[] ringBurst;
@@ -1001,33 +809,24 @@ namespace FluffyClimbers.Gameplay
             LoadRingArt(picks.Length);
             pickupSr = new SpriteRenderer[picks.Length];
             pickupSeen = new bool[picks.Length];
+            pickupStyle = new PickupStyle[picks.Length];
             for (int i = 0; i < picks.Length; i++)
             {
                 Pickup pk = picks[i];
-                Sprite sprite = null;
-                if (art != null)
-                {
-                    if (pk.Kind == PickupKind.Star || pk.Kind == PickupKind.Ring) sprite = art.StarFilled;
-                    else sprite = ArtCatalog.Pick(art.GemSizes, pk.Kind == PickupKind.HiddenGem ? 2 : Mathf.Min(pk.Tag, 2));   // Tag 4 (double) uses the biggest gem
-                }
+                PickupStyle style = PickupStyles.Of(in pk);
+                pickupStyle[i] = style;
+                Sprite sprite = PictureOf(style.Picture, style.PictureIndex);   // Tag 4 (double) uses the biggest gem
                 var sr = NewSprite("pick" + pk.Id, sprite, 5);
-                float diameter = VisualDiameter(pk);
-                if (sprite != null)
-                {
-                    Vector2 size = sprite.bounds.size;
-                    float s = diameter / Mathf.Max(size.x, size.y);
-                    sr.transform.localScale = new Vector3(s, s, 1f);
-                }
-                else sr.transform.localScale = new Vector3(diameter, diameter, 1f);
+                float diameter = style.Diameter;
+                if (sprite != null) SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(sprite, diameter));
+                else SpriteFit.SetUniform(sr.transform, diameter);
                 if (pk.Kind == PickupKind.Ring && ringIdle != null)
                 {
                     sr.sprite = ringIdle;
                     sr.color = ringTint;
-                    sr.transform.localScale = new Vector3(ringScale, ringScale, 1f);
+                    SpriteFit.SetUniform(sr.transform, ringScale);
                 }
-                else if (pk.Kind == PickupKind.Ring) sr.color = new Color(0.35f, 0.9f, 1f, 0.9f);
-                else if (pk.Kind == PickupKind.HiddenGem) sr.color = new Color(1f, 0.6f, 1f, 1f);
-                else if (pk.Kind == PickupKind.Gem) sr.color = pk.Tag == SimConfig.DoubleGemTag ? new Color(1f, 0.95f, 0.55f, 1f) : RarityTint[Mathf.Clamp(pk.Tag, 0, 3)];
+                else if (style.HasTint) sr.color = style.Tint;
                 sr.transform.position = new Vector3(pk.X.F(), PickupVisualY(pk), 0f);
                 pickupSr[i] = sr;
             }
@@ -1053,15 +852,10 @@ namespace FluffyClimbers.Gameplay
             SpriteRenderer sr = reuse != null ? reuse : NewSprite("gong" + h.Id, gong, 6);
             if (reuse != null) sr.gameObject.SetActive(true);
             float diameter = h.Radius.F() * 2.4f;
-            if (gong != null)
-            {
-                Vector2 size = gong.bounds.size;
-                float s = diameter / Mathf.Max(size.x, size.y);
-                sr.transform.localScale = new Vector3(s, s, 1f);
-            }
+            if (gong != null) SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(gong, diameter));
             else
             {
-                sr.transform.localScale = new Vector3(diameter, diameter, 1f);
+                SpriteFit.SetUniform(sr.transform, diameter);
                 sr.color = new Color(1f, 0.75f, 0.2f, 1f);
             }
             hazardTf[i] = sr.transform;
@@ -1099,6 +893,32 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The character this run draws (read by tests).</summary>
         public CharacterDef Character { get { return who; } }
 
+        /// <summary>The dust puff of the region art (null without art): landings and the Floss Glide trail.</summary>
+        Sprite DustPuffSprite()
+        {
+            return ArtCatalog.Pick(art != null ? art.DustPuff : null, 0);
+        }
+
+        /// <summary>The selected hero's parts as children of <paramref name="parent"/>, each on the canvas rectangle the rig gives it (hero and rival ghost share this). The first part sets the canvas size when <paramref name="measureBody"/>.</summary>
+        SpriteRenderer[] BuildParts(Transform parent, string namePrefix, bool measureBody, bool tinted, Color tint)
+        {
+            List<PartDraw> draws = PartsAssembler.Build(who, art);
+            var all = new SpriteRenderer[draws.Count];
+            for (int i = 0; i < draws.Count; i++)
+            {
+                PartDraw d = draws[i];
+                SpriteRenderer sr = NewSprite(namePrefix + d.Name, d.Sprite, i, parent);
+                if (measureBody && i == 0) bodySize = d.Sprite.bounds.size;
+                Vector3 pos, scale;
+                d.LocalTransform(bodySize, out pos, out scale);
+                sr.transform.localScale = scale;
+                sr.transform.localPosition = pos;
+                if (tinted) sr.color = tint;
+                all[i] = sr;
+            }
+            return all;
+        }
+
         /// <summary>
         /// The player is the selected character built from its parts (docs/18): the same <see cref="PartsAssembler"/> list the character screens draw, every part a
         /// child of the player transform placed on the canvas rectangle the rig gives it, so the run looks exactly like the character screen. The parts share one sorting group.
@@ -1111,21 +931,7 @@ namespace FluffyClimbers.Gameplay
             player = go.transform;
             var group = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
             group.sortingOrder = 10;
-            List<PartDraw> draws = PartsAssembler.Build(who, art);
-            var all = new List<SpriteRenderer>(draws.Count);
-            for (int i = 0; i < draws.Count; i++)
-            {
-                PartDraw d = draws[i];
-                SpriteRenderer sr = NewSprite("Part" + d.Name, d.Sprite, i, player);
-                Vector2 size = d.Sprite.bounds.size;
-                if (i == 0) bodySize = size;
-                Vector3 pos, scale;
-                d.LocalTransform(bodySize, out pos, out scale);
-                sr.transform.localScale = scale;
-                sr.transform.localPosition = pos;
-                all.Add(sr);
-            }
-            partSr = all.ToArray();
+            partSr = BuildParts(player, "Part", true, false, default(Color));
             playerSr = partSr.Length > 0 ? partSr[0] : NewSprite("Momo", null, 10, player);
             float s = playerHeight / bodySize.y;
             player.localScale = partSr.Length > 0 ? new Vector3(s, s, 1f) : new Vector3(0.9f, playerHeight, 1f);
@@ -1141,22 +947,9 @@ namespace FluffyClimbers.Gameplay
             rivalGhost = go.transform;
             var group = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
             group.sortingOrder = 9;   // just behind the hero (10)
-            List<PartDraw> draws = PartsAssembler.Build(who, art);
-            var all = new List<SpriteRenderer>(draws.Count);
-            for (int i = 0; i < draws.Count; i++)
-            {
-                PartDraw d = draws[i];
-                SpriteRenderer sr = NewSprite("GhostPart" + d.Name, d.Sprite, i, rivalGhost);
-                Vector3 pos, scale;
-                d.LocalTransform(bodySize, out pos, out scale);
-                sr.transform.localScale = scale;
-                sr.transform.localPosition = pos;
-                sr.color = RivalGhostColor;
-                all.Add(sr);
-            }
-            rivalParts = all.ToArray();
+            rivalParts = BuildParts(rivalGhost, "GhostPart", false, true, RivalGhostColor);
             float s = playerHeight / bodySize.y;
-            rivalGhost.localScale = new Vector3(s, s, 1f);   // uniform scale, never stretched
+            SpriteFit.SetUniform(rivalGhost, s);   // uniform scale, never stretched
         }
 
         Vector2 ghostPrev, ghostCur;   // the ghost at the previous and the current tick (interpolated like the hero, Final Bugs 2 #42)
@@ -1211,24 +1004,20 @@ namespace FluffyClimbers.Gameplay
 
         static Sprite MakeRing()
         {
-            const int n = 128;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.92f) / 0.06f);   // a 0.06 wide band near the rim
-                    float fill = r < 0.92f ? 0.10f : 0f;                             // a faint tint inside
-                    float a = Mathf.Max(ring, fill);
-                    px[y * n + x] = new Color(1f, 1f, 1f, a);
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 64f);   // 2 world units across
+            return ProceduralSprites.Bake(RingSize, RingSize, RingPixel, new Vector2(0.5f, 0.5f), 64f, FilterMode.Bilinear, TextureWrapMode.Clamp);   // 2 world units across
+        }
+
+        const int RingSize = 128;
+
+        static Color32 RingPixel(int x, int y)
+        {
+            const int n = RingSize;
+            float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.92f) / 0.06f);   // a 0.06 wide band near the rim
+            float fill = r < 0.92f ? 0.10f : 0f;                             // a faint tint inside
+            float a = Mathf.Max(ring, fill);
+            return new Color(1f, 1f, 1f, a);
         }
 
         void BuildPowerFx()
@@ -1314,12 +1103,12 @@ namespace FluffyClimbers.Gameplay
             if (st.PwUsed > prevPwUsed)
             {
                 AudioManager.Play(Sfx.PowerUp);
-                Spawn(cx, cy, 2.4f, new Color(1f, 0.95f, 0.5f, 0.9f), 0.45f, 0.4f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 1));
+                Spawn(cx, cy, 2.4f, new Color(1f, 0.95f, 0.5f, 0.9f), 0.45f, 0.4f, PictureOf(PickupPicture.Sparkle, 1));
             }
             else if (st.ShieldSaves != prevShieldSaves)
             {
                 AudioManager.Play(Sfx.PowerUp);   // the shield took a hit or caught a fall
-                Spawn(cx, cy, 2.6f, new Color(0.6f, 0.95f, 0.95f, 0.9f), 0.5f, 0.3f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 0));
+                Spawn(cx, cy, 2.6f, new Color(0.6f, 0.95f, 0.95f, 0.9f), 0.5f, 0.3f, PictureOf(PickupPicture.Sparkle, 0));
             }
             else if ((prevPwMask & ~mask) != 0) AudioManager.Play(Sfx.PowerEnd);
             prevPwMask = mask;
@@ -1333,7 +1122,7 @@ namespace FluffyClimbers.Gameplay
             SimState st = session.State;
             bool shield = st.ShieldTicks > 0;   // the Glide draws NO cape and no ring on the hero (owner), only a small air swirl trail below while the slow-mo runs
             if (!reduced && session.Sim.GlideSlowed(in st) && st.Tick % 9 == 0)
-                Spawn(cx - (st.Vx.Raw >= 0 ? 0.35f : -0.35f), cy + 0.15f, 0.5f, new Color(0.85f, 0.95f, 1f, 0.35f), 0.4f, 0.2f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 2));   // subtle, small, low contrast, pooled; off with reduced motion   // the old ring is gone: Flight shows wings and Rocket a rocket pack
+                Spawn(cx - (st.Vx.Raw >= 0 ? 0.35f : -0.35f), cy + 0.15f, 0.5f, new Color(0.85f, 0.95f, 1f, 0.35f), 0.4f, 0.2f, PictureOf(PickupPicture.Sparkle, 2));   // subtle, small, low contrast, pooled; off with reduced motion   // the old ring is gone: Flight shows wings and Rocket a rocket pack
             if (fxShield.enabled != shield) fxShield.enabled = shield;
             if (shield)
             {
@@ -1382,7 +1171,7 @@ namespace FluffyClimbers.Gameplay
             {
                 float s = playerHeight * 0.62f / 1.33f;
                 rocketPack.transform.position = new Vector3(cx, cy + playerHeight * 0.05f, 0f);
-                rocketPack.transform.localScale = new Vector3(s, s, 1f);
+                SpriteFit.SetUniform(rocketPack.transform, s);
                 float flick = reduced ? 1f : 0.85f + 0.3f * Mathf.Abs(Mathf.Sin(t * 40f));
                 rocketFlame.transform.position = new Vector3(cx, cy - playerHeight * 0.30f, 0f);
                 rocketFlame.transform.localScale = new Vector3(s * 0.9f, s * flick, 1f);
@@ -1430,10 +1219,10 @@ namespace FluffyClimbers.Gameplay
             SampleRivalGhost();
             DeriveAudio(grounded);
             DerivePowerFx();
-            if (grounded && !wasGrounded) { squash = 1f; Spawn(curX, curY + 0.1f, 0.9f, new Color(1f, 1f, 1f, 0.6f), 0.25f, 0.2f, ArtCatalog.Pick(art != null ? art.DustPuff : null, 0)); }
+            if (grounded && !wasGrounded) { squash = 1f; Spawn(curX, curY + 0.1f, 0.9f, new Color(1f, 1f, 1f, 0.6f), 0.25f, 0.2f, DustPuffSprite()); }
             wasGrounded = grounded;
             // Floss Glide (owner 2026-11-30): a pink fur trail while its slow fall lasts (pooled effects, none with reduced motion)
-            if (!grounded && session.State.GlideTicks > 0 && session.State.Tick % 4 == 0) Spawn(curX, curY + 0.4f, 0.55f, new Color(1f, 0.55f, 0.82f, 0.75f), 0.35f, 0.1f, ArtCatalog.Pick(art != null ? art.DustPuff : null, 0));
+            if (!grounded && session.State.GlideTicks > 0 && session.State.Tick % 4 == 0) Spawn(curX, curY + 0.4f, 0.55f, new Color(1f, 0.55f, 0.82f, 0.75f), 0.35f, 0.1f, DustPuffSprite());
             if (coinTaken) SpawnPickupEffects();
         }
 
@@ -1474,21 +1263,12 @@ namespace FluffyClimbers.Gameplay
                 pickupSeen[i] = true;
                 Pickup pk = picks[i];
                 float x = pk.X.F(), y = pk.Y.F();
-                AudioManager.Play(pk.Kind == PickupKind.Star || pk.Kind == PickupKind.Ring ? Sfx.Star : (pk.Kind == PickupKind.Gem || pk.Kind == PickupKind.HiddenGem) ? Sfx.Gem : Sfx.Coin);
-                if (pk.Kind == PickupKind.Gem || pk.Kind == PickupKind.HiddenGem)
-                {
-                    Sprite gem = art != null ? ArtCatalog.Pick(art.GemSizes, pk.Kind == PickupKind.HiddenGem ? 2 : Mathf.Min(pk.Tag, 2)) : null;
-                    Color tint = pk.Kind == PickupKind.HiddenGem ? new Color(1f, 0.6f, 1f, 1f) : RarityTint[Mathf.Clamp(pk.Tag, 0, 3)];
-                    SpawnBehindHero(x, y, 0.9f, tint, 0.45f, 1.1f, gem);
-                }
-                else if (pk.Kind == PickupKind.Ring)
-                {
-                    if (ringIdle == null) Spawn(x, y, 2.4f, new Color(0.35f, 0.9f, 1f, 1f), 0.45f, 0.6f, art != null ? art.StarFilled : null);   // the painted ring plays its own burst frames instead
-                }
-                else if (pk.Kind == PickupKind.Star)
-                    SpawnBehindHero(x, y, 1.1f, Color.white, 0.5f, 0.9f, art != null ? art.StarFilled : null);
-                else
-                    SpawnBehindHero(x, y, 0.7f, new Color(1f, 0.9f, 0.3f, 1f), 0.3f, 0.8f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 0));
+                PickupStyle style = pickupStyle[i];
+                AudioManager.Play(style.Sound);
+                if (style.FxOnlyWithoutPaintedArt && ringIdle != null) continue;   // the painted ring plays its own burst frames instead
+                Sprite fxSprite = PictureOf(style.FxPicture, style.FxPictureIndex);
+                if (style.FxBehindHero) SpawnBehindHero(x, y, style.FxSize, style.FxTint, style.FxLife, style.FxRise, fxSprite);
+                else Spawn(x, y, style.FxSize, style.FxTint, style.FxLife, style.FxRise, fxSprite);
             }
         }
 
@@ -1520,13 +1300,8 @@ namespace FluffyClimbers.Gameplay
             p.Sr.color = color;
             p.Sr.enabled = true;
             p.Tf.position = new Vector3(x, y, 0f);
-            if (sprite != null)
-            {
-                Vector2 sz = sprite.bounds.size;
-                float s = size / Mathf.Max(sz.x, sz.y);
-                p.Tf.localScale = new Vector3(s, s, 1f);
-            }
-            else p.Tf.localScale = new Vector3(size * 0.4f, size * 0.4f, 1f);
+            if (sprite != null) SpriteFit.SetUniform(p.Tf, SpriteFit.ScaleToBox(sprite, size));
+            else SpriteFit.SetUniform(p.Tf, size * 0.4f);
         }
 
         float stretchSmooth = 1f;   // eased squash/stretch of the player
@@ -1589,10 +1364,11 @@ namespace FluffyClimbers.Gameplay
             // Platforms (moving ones follow the sim, vanishing ones blink, crumbling ones fade).
             RefreshWideViews(s.WideTicks > 0);
             if (endless) UpdateEndlessWindow();
+            var env = new PlatformViewEnv(session.Sim, reduced, specialFx.HasPinwheelWheel);   // what the pose hooks read; a plain struct, built once per frame
             Platform[] plats = session.Data.Platforms;
             for (int i = actLo; i < actHi; i++)
             {
-                if (platformSr[i] == null) continue;
+                if (slots[i].Sr == null) continue;
                 Platform p = plats[i];
                 float x = p.Kind == PlatformKind.Moving ? session.Sim.PlatformX(p.Id, tick).F() : p.X.F();
                 float y = p.Y.F();
@@ -1602,30 +1378,32 @@ namespace FluffyClimbers.Gameplay
                     x = session.Sim.PlatformX(p.Id, tick, s.CrumbleTick).F();
                     y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F();
                 }
-                var sr = platformSr[i];
-                if (platformPose[i] != 0)
+                var sr = slots[i].Sr;
+                PlatformViewDef def = FluffyPlatformViews.Of(p.Kind);
+                if (slots[i].Pose != 0)
                 {
                     // Painted poses chosen by the Sim state: Spore Pop calm / swollen / flat, Clam Shell Pad open / shut, Pufferfish Pad calm / swelling / puffed
-                    int pose = PoseOf(p, tick, in s);
-                    if (pose != platformPose[i]) SwapPosePiece(i, p, sr, pose);
+                    int pose = def.Pose(in env, in p, tick, in s);
+                    if (pose != slots[i].Pose) SwapPosePiece(i, p, sr, pose);
                 }
-                if ((p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.MeltingScoop || p.Kind == PlatformKind.PrayerScrollRunner) && platformPose[i] == 0)   // Melting Scoop (Final Change 6): the placeholder melts with the Sim width until its three baked poses exist
+                if (def.WidthPlaceholder && slots[i].Pose == 0)   // Melting Scoop (Final Change 6): the placeholder melts with the Sim width until its three baked poses exist
                 {
                     // No painted pieces yet: the tinted normal platform breathes with the Sim width (a placeholder animation; the painted poses replace it)
-                    Vector3 ts = platformTf[i].localScale;
+                    Vector3 ts = slots[i].Tf.localScale;
                     float baseW = Mathf.Max(0.1f, p.Width.F());
-                    platformTf[i].localScale = new Vector3(platformBaseScaleX[i] * session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() / baseW, ts.y, ts.z);
+                    slots[i].Tf.localScale = new Vector3(slots[i].BaseScaleX * session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() / baseW, ts.y, ts.z);
                 }
-                platformTf[i].position = new Vector3(x + platformOffX[i], y + platformOffY[i], 0f);
-                if (shelterRoofSr[i] != null) shelterRoofSr[i].transform.position = new Vector3(x, y + shelterRoofLift, 0f);   // the roof follows its shelter (poles on the walking line)
+                slots[i].Tf.position = new Vector3(x + slots[i].OffX, y + slots[i].OffY, 0f);
+                if (slots[i].Attached != null) SpriteFit.AnchorOnSurface(slots[i].Attached.transform, x, y, shelterRoofLift);   // the roof follows its shelter (poles on the walking line)
                 if (SpecialPlatformFx.Handles(p.Kind)) specialFx.Update(i, p, session.Sim, in s, tick, x, y, sr);
-                if (p.Kind == PlatformKind.Vanishing || p.Kind == PlatformKind.Crumble)
+                if (def.Fade != PlatformFadeMode.None)
                 {
                     bool solid = session.Sim.IsSolid(p.Id, tick, s.CrumbleTick);
-                    Color c = PlatformTint(p.Kind);
+                    bool crumble = def.Fade == PlatformFadeMode.Crumble;
+                    Color c = def.Tint;
                     // A crumbled platform is gone for good (no ghost to walk onto); a vanishing one comes back, so it stays a faint ghost.
-                    c.a = solid ? 1f : (p.Kind == PlatformKind.Crumble ? 0f : 0.2f);
-                    if (p.Kind == PlatformKind.Crumble && s.CrumbleTick[i] >= 0 && solid) c.a = reduced ? 0.7f : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(tick * 0.3f));
+                    c.a = solid ? 1f : (crumble ? 0f : 0.2f);
+                    if (crumble && s.CrumbleTick[i] >= 0 && solid) c.a = reduced ? 0.7f : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(tick * 0.3f));
                     sr.color = c;
                 }
             }
@@ -1641,10 +1419,8 @@ namespace FluffyClimbers.Gameplay
                 if (s.PickupTaken != null && s.PickupTaken[i]) { if (sr.enabled) sr.enabled = false; continue; }
                 if (picks[i].Kind == PickupKind.Star)
                 {
-                    float d0 = VisualDiameter(picks[i]);
-                    Vector2 sz = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
-                    float k = d0 / Mathf.Max(sz.x, sz.y) * pulse;
-                    sr.transform.localScale = new Vector3(k, k, 1f);
+                    float d0 = pickupStyle[i].Diameter;
+                    SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(sr.sprite, d0) * pulse);
                 }
             }
 
@@ -1727,7 +1503,6 @@ namespace FluffyClimbers.Gameplay
         /// (8 u) but never taller than <see cref="ShelterRoofMaxHeight"/> (the tall pagoda is scaled down as a whole), centred on the platform, its pole bottoms on the walking line (sunk <see cref="ShelterRoofSink"/>).</summary>
         public const string ShelterRoofName = "ShelterRoof";
         public const float ShelterRoofMaxHeight = 5f, ShelterRoofSink = 0.05f;
-        SpriteRenderer[] shelterRoofSr;
         Sprite shelterRoofSprite;
         bool shelterRoofLoaded;
         float shelterRoofLift, shelterRoofScale;
@@ -1746,16 +1521,16 @@ namespace FluffyClimbers.Gameplay
                     shelterRoofLift = b.y * shelterRoofScale * 0.5f - ShelterRoofSink;
                 }
             }
-            if (shelterRoofSprite == null || shelterRoofSr == null || i >= shelterRoofSr.Length) return false;
-            SpriteRenderer rr = shelterRoofSr[i];
+            if (shelterRoofSprite == null || slots == null || i >= slots.Length) return false;
+            SpriteRenderer rr = slots[i].Attached;
             if (rr == null)
             {
                 rr = NewSprite(ShelterRoofName + i, shelterRoofSprite, -1);
-                rr.transform.localScale = new Vector3(shelterRoofScale, shelterRoofScale, 1f);
-                shelterRoofSr[i] = rr;
+                SpriteFit.SetUniform(rr.transform, shelterRoofScale);
+                slots[i].Attached = rr;
             }
             rr.gameObject.SetActive(true);
-            rr.transform.position = new Vector3(p.X.F(), p.Y.F() + shelterRoofLift, 0f);
+            SpriteFit.AnchorOnSurface(rr.transform, p.X.F(), p.Y.F(), shelterRoofLift);
             return true;
         }
 
