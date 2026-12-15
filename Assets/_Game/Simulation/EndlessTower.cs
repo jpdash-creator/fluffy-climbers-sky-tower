@@ -137,8 +137,14 @@ namespace FluffyClimbers.Simulation
         private readonly PlatformKind sigKind;
         // Region special platforms (doc 24): own Rng stream, so the base geometry of the tower is independent of them; prefix stable like the rest.
         private Rng specRng;
-        /// <summary>The row-engine rule sets the tower follows: none of the campaign's jelly chain, Kelp and Teeter rules (audit bug B9, SIM-15 flips them with a simulation version).</summary>
-        private static readonly RowRules towerRules = RowRules.Tower;
+        /// <summary>The row-engine rule sets the tower follows: the campaign's (jelly chains, Kelp and Teeter reach, vanish phase; audit bug B9 fixed by SIM-15, simulation version 13).</summary>
+        private static readonly RowRules towerRules = RowRules.Campaign;
+        /// <summary>Position inside a Moon Jelly Chain of the previous spine platform (-1 = none), carried from row to row like the level builder does.</summary>
+        private int jellyRun = -1;
+        private readonly Platform[] gongWindow = new Platform[GongWindowMax];
+        private const int GongWindowMax = 24;
+        private static readonly Fx GongWindowBelow = Fx.FromInt(8);
+        private static readonly Pickup[] noPickups = new Pickup[0];
         /// <summary>Per campaign level 1..15: the layout difficulty (index 0 unused).</summary>
         private readonly Fx[] levelD = new Fx[MaxLevel + 1];
         /// <summary>Per campaign level: the kinds a special row may draw (the region's level-N list).</summary>
@@ -434,7 +440,8 @@ namespace FluffyClimbers.Simulation
             int pos = PositionInLevel(rampFloor);   // a block of 100 floors plays like its level: width blocks and gap curve over the block
             bool shared = ramped && layout.SpecialPercent >= 0 && levelOptions[level].Length > 0;
             if (shared && (rampFloor - 1) / FloorsPerLevel != planBlock) PlanBlock((rampFloor - 1) / FloorsPerLevel, level, layout);
-            RowState st = RowEngine.Start(screen);   // the previous spine platform (JellyRun stays -1: the tower follows no jelly chain rules)
+            RowState st = RowEngine.Start(screen);   // the previous spine platform (JellyRun is carried in the field: the tower follows the campaign's jelly chain rules)
+            st.JellyRun = jellyRun;
             st.PrevX = prevX; st.PrevW = prevW; st.PrevY = prevY; st.PrevKind = prevKind; st.PrevDir = prevDir; st.PrevAmp = prevAmp;
             RowDraw rd = new RowDraw();
             rd.D = d; rd.Layout = layout; rd.Pos = pos; rd.PosRows = FloorsPerLevel; rd.RowPattern = rowPattern; rd.LevelIndex = level; rd.Signature = signature;
@@ -465,6 +472,7 @@ namespace FluffyClimbers.Simulation
             w = RowEngine.ClampWidth(cfg, kind, w, level);
             w = RowEngine.SnapRow(cfg, towerRules, kind, w);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
             gap = RowEngine.FitGap(cfg, towerRules, ref st, ramped, maxGap, kind, w, gap);
+            jellyRun = st.JellyRun;
             Fx y = prevY + gap;
 
             // the spine platform (RowEngine.Place): a Clover Swap pair needs room in the stack window; region kinds draw from their own stream
@@ -672,7 +680,17 @@ namespace FluffyClimbers.Simulation
             Fx mx = (prevX + x) / 2;
             Fx my = prevY + (y - prevY) / 2;   // not (prevY + y) / 2: that sum wraps past 16384 u (about floor 4500) and misplaced the gongs high in a very tall tower
             Hazard h;
-            GongFactory.TryMake(cfg, ref hazRng, mx, my, side, false, d, 1, null, out h);   // no conflict filter in the endless tower: the first draw stands
+            // the level rule (SIM-15): a gong must not sweep a standing spot, cut a platform slab or sit on a pickup, so it is redrawn up to the level's tries, else dropped.
+            // Only the platforms near the corridor exist yet; the row above is too far for the swing to reach (gap at least 1.8 u, swing reach about 1.3 u above the gong).
+            int n = 0;
+            for (int i = plats.Count - 1; i >= 0 && n < GongWindowMax; i--)
+            {
+                if (plats[i].Y < my - GongWindowBelow) break;
+                n++;
+            }
+            for (int i = 0; i < n; i++) gongWindow[i] = plats[plats.Count - n + i];
+            Func<Hazard, bool> conflicts = g => LevelBuilder.GongConflicts(cfg, g, gongWindow, n, noPickups);
+            if (!GongFactory.TryMake(cfg, ref hazRng, mx, my, side, false, d, LevelBuilder.GongPlacementTries, conflicts, out h)) return;
             h.Id = hazards.Count;
             hazards.Add(h);
             MixFp(-r); MixFp(h.X.Raw); MixFp(OriginYRaw + h.Y.Raw); MixFp(h.Radius.Raw); MixFp(h.Amplitude.Raw); MixFp(h.Period); MixFp(h.Phase);

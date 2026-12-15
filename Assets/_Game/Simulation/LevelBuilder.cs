@@ -919,7 +919,7 @@ namespace FluffyClimbers.Simulation
         {
             Fx mx = (ctx.X[row - 1] + ctx.X[row]) / 2;
             Fx my = (ctx.Y[row - 1] + ctx.Y[row]) / 2;
-            Func<Hazard, bool> conflicts = spec.Signature == SignatureKind.SwingingGongs ? (Func<Hazard, bool>)(g => GongConflicts(cfg, g, platforms, pickups)) : null;
+            Func<Hazard, bool> conflicts = spec.Signature == SignatureKind.SwingingGongs ? (Func<Hazard, bool>)(g => GongConflicts(cfg, g, platforms, platforms.Length, pickups)) : null;
             Hazard h;
             if (GongFactory.TryMake(cfg, ref r, mx, my, side, inWave, d, GongPlacementTries, conflicts, out h)) list.Add(h);
         }
@@ -977,7 +977,15 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>Redraws of one gong before it is dropped (region 5 placement filter).</summary>
-        private const int GongPlacementTries = 48;
+        internal const int GongPlacementTries = 48;
+
+        /// <summary>Squared distance between two axis-aligned boxes (0 when they touch or overlap).</summary>
+        private static long BoxDist2(Fx ax0, Fx ax1, Fx ay0, Fx ay1, Fx bx0, Fx bx1, Fx by0, Fx by1)
+        {
+            long dx = Math.Max(0L, Math.Max((long)ax0.Raw - bx1.Raw, (long)bx0.Raw - ax1.Raw));
+            long dy = Math.Max(0L, Math.Max((long)ay0.Raw - by1.Raw, (long)by0.Raw - ay1.Raw));
+            return dx * dx + dy * dy;
+        }
 
         private static long Dist2ToRect(Fx px, Fx py, Fx x0, Fx x1, Fx y0, Fx y1)
         {
@@ -990,7 +998,7 @@ namespace FluffyClimbers.Simulation
         /// True when the swing of a gong (same triangle wave and arc as Sim.HazardPosition) hits a player standing anywhere on a platform surface,
         /// cuts through a platform slab, or covers a star or gem. Only platforms and pickups near the gong's height are sampled.
         /// </summary>
-        private static bool GongConflicts(SimConfig cfg, Hazard h, Platform[] plats, Pickup[] picks)
+        internal static bool GongConflicts(SimConfig cfg, Hazard h, Platform[] plats, int platCount, Pickup[] picks)
         {
             Fx reach = h.Amplitude + h.Radius + cfg.PlayerHitRadius + Fx.FromInt(2);
             Fx lo = h.Y - reach, hi = h.Y + reach;
@@ -1001,6 +1009,26 @@ namespace FluffyClimbers.Simulation
             Fx pickR = hitR + Fx.FromRatio(3, 10);
             long pickR2 = (long)pickR.Raw * pickR.Raw;
             Fx slab = Fx.FromRatio(3, 10);
+            // the platforms inside the swing's height band and their sideways extent do not depend on the tick: find them once (same result as testing every platform every tick)
+            Fx bx0 = h.X - h.Amplitude, bx1 = h.X + h.Amplitude, by0 = h.Y, by1 = h.Y + h.Amplitude * cfg.GongArcRisePercent / 100;
+            int nearCount = 0;
+            System.Span<int> near = platCount <= 256 ? stackalloc int[256] : new int[platCount];
+            System.Span<Fx> nearExt = platCount <= 256 ? stackalloc Fx[256] : new Fx[platCount];
+            for (int i = 0; i < platCount; i++)
+            {
+                Platform p = plats[i];
+                if (p.Y < lo) continue;
+                if (p.Y > hi) break;
+                Fx left, right, up, down;
+                Movers.Extent(cfg, in p, out left, out right, out up, out down);
+                Fx pe = Fx.Max(p.X - left, right - p.X);
+                // conservative cut: the whole swing lies inside a box; a platform farther from that box than the hit radii can never be hit
+                if (BoxDist2(bx0, bx1, by0, by1, p.X - pe - cfg.LandingMargin, p.X + pe + cfg.LandingMargin, p.Y + cfg.PlayerCenterY, p.Y + cfg.PlayerCenterY) >= hitR2
+                    && BoxDist2(bx0, bx1, by0, by1, p.X - pe, p.X + pe, p.Y - slab, p.Y) >= slabR2) continue;
+                near[nearCount] = i;
+                nearExt[nearCount] = pe;
+                nearCount++;
+            }
             int half = h.Period / 2;
             for (int t = 0; t < h.Period; t++)
             {
@@ -1009,14 +1037,10 @@ namespace FluffyClimbers.Simulation
                 Fx sway = Fx.FromRatio(tri, half) * 2 - Fx.One;
                 Fx gx = h.X + sway * h.Amplitude;
                 Fx gy = h.Y + Fx.Abs(sway) * h.Amplitude * cfg.GongArcRisePercent / 100;
-                for (int i = 0; i < plats.Length; i++)
+                for (int c = 0; c < nearCount; c++)
                 {
-                    Platform p = plats[i];
-                    if (p.Y < lo) continue;
-                    if (p.Y > hi) break;
-                    Fx left, right, up, down;
-                    Movers.Extent(cfg, in p, out left, out right, out up, out down);
-                    Fx ext = Fx.Max(p.X - left, right - p.X);
+                    Platform p = plats[near[c]];
+                    Fx ext = nearExt[c];
                     if (Dist2ToRect(gx, gy, p.X - ext - cfg.LandingMargin, p.X + ext + cfg.LandingMargin, p.Y + cfg.PlayerCenterY, p.Y + cfg.PlayerCenterY) < hitR2) return true;
                     if (Dist2ToRect(gx, gy, p.X - ext, p.X + ext, p.Y - slab, p.Y) < slabR2) return true;
                 }
