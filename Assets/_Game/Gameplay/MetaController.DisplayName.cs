@@ -37,24 +37,8 @@ namespace FluffyClimbers.Gameplay
             if (emptyBody != null) Destroy(emptyBody.gameObject);
 
             float fieldH = Mathf.Max(132f, UiKit.MinTouchRef);
-            RectTransform fieldRt = UiKit.Rect(panel, "NameField");
-            UiKit.Place(fieldRt, new Vector2(0.5f, 1f), new Vector2(0f, -230f), new Vector2(700f, fieldH));
-            var bg = fieldRt.gameObject.AddComponent<Image>();
-            bg.color = Theme.SurfaceDim;
-            Text input = UiKit.AddText(fieldRt, "Text", "", 52, Theme.Ink, TextAnchor.MiddleCenter);
-            UiText.Plain(input);
-            input.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Stretch((RectTransform)input.transform);
-            Text hint = UiKit.AddText(fieldRt, "Placeholder", "your name", 44, Theme.InkSoft, TextAnchor.MiddleCenter);
-            UiText.Plain(hint);
-            UiKit.Stretch((RectTransform)hint.transform);
-            nameField = fieldRt.gameObject.AddComponent<InputField>();
-            nameField.textComponent = input;
-            nameField.placeholder = hint;
-            nameField.characterLimit = LeaderboardNameRules.MaxLength + 8;   // a little over, so the "too long" message can be shown
-            nameField.contentType = InputField.ContentType.Standard;
+            nameField = ControlKit.InputBox(panel, "NameField", "your name", "Display name", 230f, 700f, fieldH, LeaderboardNameRules.MaxLength + 8);   // a little over, so the "too long" message can be shown
             nameField.text = progress != null ? progress.LeaderboardDisplayName : "";
-            fieldRt.gameObject.AddComponent<A11yLabel>().Text = "Display name";
 
             float textH = UiText.LinesH(40f, 1);
             Text rule = UiKit.AddText(panel, "Rule", "3 to 16 letters, numbers, spaces or _.\nEmpty = your Google Play Games name.", 40, Color.white);
