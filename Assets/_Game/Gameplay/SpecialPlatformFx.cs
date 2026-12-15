@@ -340,7 +340,7 @@ namespace FluffyClimbers.Gameplay
             Transform t = ov.transform;
             switch (p.Kind)
             {
-                case PlatformKind.DewdropMirrorLeaf: Place(ov, a1, 0.9f, x, y + 0.02f, false); break;
+                case PlatformKind.DewdropMirrorLeaf: SpriteFit.PlaceOnBottom(ov, a1, 0.9f, x, y + 0.02f, false); break;
                 case PlatformKind.DragonflyDart:
                     {
                         int ph = sim.DartPhase(p.Id, tick, s.CrumbleTick);
@@ -350,7 +350,7 @@ namespace FluffyClimbers.Gameplay
                         // the art looks left: mirrored while it flies (or is about to fly) to the right; on the way back and at the far end it faces back
                         int heading = (p.Dir == 0 ? 1 : p.Dir) * (ph >= 3 ? -1 : 1);
                         ov.flipX = heading > 0;
-                        Place(ov, pic, 1.3f, x, y + 0.02f, false);
+                        SpriteFit.PlaceOnBottom(ov, pic, 1.3f, x, y + 0.02f, false);
                         break;
                     }
                 case PlatformKind.FogPuffDrift: PlaceCloud(i, ov, a1, sim.Cfg.FogCloudWidth.F(), sim.Cfg.FogHeight.F(), sim.FogX(p.Id, tick).F(), y); break;
@@ -360,14 +360,14 @@ namespace FluffyClimbers.Gameplay
                         if (s.GroundId == p.Id) fade = Mathf.Clamp01((float)(s.Tick - s.LandTick) / Mathf.Max(1, sim.Cfg.FoamFadeTicks));   // the heap swells while the footing fades
                         Sprite f = (a2 != null && p.Width.F() >= 6f && p.Id % 2 == 1) ? a2 : Part("foam_heap_1");
                         float off = (p.Id % 2 == 0 ? -0.22f : 0.22f) * p.Width.F();
-                        Place(ov, f != null ? f : a1, 1.1f + 0.9f * fade, x + off, y - 0.02f, false);
+                        SpriteFit.PlaceOnBottom(ov, f != null ? f : a1, 1.1f + 0.9f * fade, x + off, y - 0.02f, false);
                         break;
                     }
                 case PlatformKind.CaramelMagnet:
                     {
                         // a solid icon in front of its platform (behind the hero) with a gentle size pulse (about once a second; none with reduced motion)
                         float pulse = reduced ? 1f : 1f + 0.08f * Mathf.Sin(tick * 0.105f + p.Id);
-                        Place(ov, a1, MagnetIconWidth * pulse, x, y - 0.1f, false);
+                        SpriteFit.PlaceOnBottom(ov, a1, MagnetIconWidth * pulse, x, y - 0.1f, false);
                         break;
                     }
                 case PlatformKind.PinwheelGust:
@@ -378,7 +378,7 @@ namespace FluffyClimbers.Gameplay
                         float ks = baseSr.transform.localScale.x, ppu = baseSr.sprite.pixelsPerUnit;
                         int dir = p.Dir < 0 ? -1 : 1;
                         float ws = PinwheelWheelScale(ks, ppu, a1.pixelsPerUnit);
-                        t.localScale = new Vector3(ws, ws, 1f);
+                        SpriteFit.SetUniform(t, ws);
                         t.position = new Vector3(x + dir * PinwheelHubPx[k].x / ppu * ks, y + PinwheelHubPx[k].y / ppu * ks, 0f);
                         ov.flipX = dir < 0;
                         t.rotation = Quaternion.Euler(0f, 0f, reduced ? 0f : -dir * (tick % 3600) * (360f * PinwheelTurnsPerSecond / SimConfig.TicksPerSecond));
@@ -388,15 +388,14 @@ namespace FluffyClimbers.Gameplay
                     {
                         bool fire = sim.SprinklerFiring(in p, tick);
                         ov.enabled = fire;
-                        if (fire) Place(ov, (!reduced && a2 != null && (tick / 5) % 2 == 1) ? a2 : Part("sour_burst_a"), SprinklerBurstWidth, x, y + 0.35f, true);
+                        if (fire) SpriteFit.PlaceOnBottom(ov, (!reduced && a2 != null && (tick / 5) % 2 == 1) ? a2 : Part("sour_burst_a"), SprinklerBurstWidth, x, y + 0.35f, true);
                         break;
                     }
                 case PlatformKind.ToriiLintel:
                     {
-                        Vector2 sz = a1.bounds.size;
-                        float sc = 2.9f / Mathf.Max(0.01f, sz.y);   // underside of the lintel sits LintelHeight (2.6 u) above the slab
-                        t.localScale = new Vector3(sc, sc, 1f);
-                        t.position = new Vector3(x, y + sz.y * sc * 0.5f, 0f);
+                        float sc = SpriteFit.ScaleToHeight(a1, 2.9f);   // underside of the lintel sits LintelHeight (2.6 u) above the slab
+                        SpriteFit.SetUniform(t, sc);
+                        t.position = new Vector3(x, y + a1.bounds.size.y * sc * 0.5f, 0f);
                         break;
                     }
                 case PlatformKind.IncenseMistBank:
@@ -414,7 +413,7 @@ namespace FluffyClimbers.Gameplay
                         float half = sim.PierHalfGap(in p, tick).F();
                         float hw = p.Width.F() * 0.5f;
                         float sc = baseSr != null ? baseSr.transform.localScale.x : 1f;
-                        t.localScale = new Vector3(sc, sc, 1f);
+                        SpriteFit.SetUniform(t, sc);
                         float by = baseSr != null ? baseSr.transform.position.y : y;
                         if (baseSr != null) { Vector3 bp = baseSr.transform.position; bp.x = x - half - hw * 0.5f; baseSr.transform.position = bp; }
                         t.position = new Vector3(x + half + hw * 0.5f, by, 0f);
@@ -434,23 +433,8 @@ namespace FluffyClimbers.Gameplay
         static void PlaceLayer(SpriteRenderer sr, Sprite sprite, float width, float x, float y, float height, float at)
         {
             if (sprite == null) return;
-            float h = sprite.bounds.size.y * width / Mathf.Max(0.01f, sprite.bounds.size.x);
-            Place(sr, sprite, width, x, y + at * Mathf.Max(0f, height - h), true);
-        }
-
-        /// <summary>Draws a part uniformly scaled to a world width, centred on x, its bottom edge at yBottom (soft fields get a little transparency).</summary>
-        static void Place(SpriteRenderer sr, Sprite sprite, float worldWidth, float x, float yBottom, bool soft)
-        {
-            if (sprite == null) return;
-            sr.sprite = sprite;
-            Vector2 sz = sprite.bounds.size;
-            float sc = worldWidth / Mathf.Max(0.01f, sz.x);
-            Transform t = sr.transform;
-            t.localScale = new Vector3(sc, sc, 1f);
-            t.position = new Vector3(x, yBottom + sz.y * sc * 0.5f, 0f);
-            Color c = sr.color;
-            c.a = soft ? 0.75f : 1f;
-            sr.color = c;
+            float h = SpriteFit.HeightAtWidth(sprite, width);
+            SpriteFit.PlaceOnBottom(sr, sprite, width, x, y + at * Mathf.Max(0f, height - h), true);
         }
 
         /// <summary>Drawn rotation of a Seesaw Leaf, degrees (positive = counterclockwise): 0 empty, up to SeesawTiltDegrees toward the low side under the hero, eased over 8 ticks.</summary>
@@ -544,7 +528,7 @@ namespace FluffyClimbers.Gameplay
                             float ks = (baseSr != null ? baseSr.transform.localScale.x : 1f) * sim.Cfg.LogWidth.F() / 1.2f;   // the log is a quarter bigger (uniform scale)
                             float lh = logArt.rect.height / logArt.pixelsPerUnit * ks;
                             lt.position = new Vector3(lx, y + lh * 0.5f, 0f);
-                            lt.localScale = new Vector3(ks, ks, 1f);
+                            SpriteFit.SetUniform(lt, ks);
                         }
                         else
                         {
@@ -566,7 +550,7 @@ namespace FluffyClimbers.Gameplay
                             float sh = stem.rect.height / sppu * ks;
                             Transform t = st.transform;
                             t.position = new Vector3(x, y - stemTopDropPx / sppu * ks - sh * 0.5f, 0f);
-                            t.localScale = new Vector3(ks, ks, 1f);
+                            SpriteFit.SetUniform(t, ks);
                         }
                         break;
                     }
@@ -584,7 +568,7 @@ namespace FluffyClimbers.Gameplay
                             float kh = knob.rect.height / kppu * ks;
                             Transform t = kn.transform;
                             t.position = new Vector3(x, y - knobTopDropPx / kppu * ks - kh * 0.5f, 0f);
-                            t.localScale = new Vector3(ks, ks, 1f);
+                            SpriteFit.SetUniform(t, ks);
                         }
                         break;
                     }

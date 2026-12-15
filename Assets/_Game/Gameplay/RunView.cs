@@ -346,11 +346,10 @@ namespace FluffyClimbers.Gameplay
         void FitBackground()
         {
             if (backdrop == null) return;
-            Vector2 size = backdrop.sprite.bounds.size;
-            float scale = Mathf.Max(camHalfW * 2f / size.x, camHalfH * 2f / size.y) * 1.002f;   // a hair over, so no edge pixel row can show
-            backdrop.transform.localScale = new Vector3(scale, scale, 1f);
+            float scale = SpriteFit.ScaleToCover(backdrop.sprite, camHalfW * 2f, camHalfH * 2f, 1.002f);   // a hair over, so no edge pixel row can show
+            SpriteFit.SetUniform(backdrop.transform, scale);
             float veilScale = Mathf.Max(camHalfW, camHalfH) * 2.1f / white.bounds.size.x;   // flat colour, kept square
-            backdropVeil.transform.localScale = new Vector3(veilScale, veilScale, 1f);
+            SpriteFit.SetUniform(backdropVeil.transform, veilScale);
         }
 
         /// <summary>Keeps the picture at the same place on screen: it moves exactly with the camera, in the same call.</summary>
@@ -658,29 +657,14 @@ namespace FluffyClimbers.Gameplay
                 // Painted special platform (doc 24) for this kind and width (Thorn Bush: the baked piece of its thorny side, Platform.Dir): ONE uniform scale, never stretched.
                 KindPiece kpn = region.KindPieces[kp];
                 KindPiece kpc = region.KindPieces[kpDraw];
-                Sprite sp = kpc.Sprite;
-                PlatformMetric m = kpc.Metric;
-                float ppu = sp.pixelsPerUnit;
-                float s = (p.Kind == PlatformKind.SplittingPier ? baseWidth * 0.5f : baseWidth) / ((kpn.Metric.BodyRight - kpn.Metric.BodyLeft) / kpn.Sprite.pixelsPerUnit);   // a pier piece is one half
-                sr.sprite = sp;
-                sr.drawMode = SpriteDrawMode.Simple;
-                sr.transform.localScale = new Vector3(s, s, 1f);
-                slots[i].BaseScaleX = s;
-                slots[i].OffY = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
+                float s = SpriteFit.ScaleToBody(in kpn.Metric, kpn.Sprite.pixelsPerUnit, p.Kind == PlatformKind.SplittingPier ? baseWidth * 0.5f : baseWidth);   // a pier piece is one half
+                slots[i].PlacePiece(sr, kpc.Sprite, in kpc.Metric, s, SpriteDrawMode.Simple);
             }
             else if (wp >= 0)
             {
                 // A real painted piece for exactly this width: ONE uniform scale, never stretched (owner rule, CUX-9 addendum).
-                Sprite sp = region.WidthPieces[wpDraw];
-                PlatformMetric m = region.WidthMetrics[wpDraw];
-                PlatformMetric mn = region.WidthMetrics[wp];
-                float ppu = sp.pixelsPerUnit;
-                float s = baseWidth / ((mn.BodyRight - mn.BodyLeft) / region.WidthPieces[wp].pixelsPerUnit);
-                sr.sprite = sp;
-                sr.drawMode = SpriteDrawMode.Simple;
-                sr.transform.localScale = new Vector3(s, s, 1f);
-                slots[i].BaseScaleX = s;
-                slots[i].OffY = -(m.H * 0.5f - m.SurfaceY) / ppu * s;
+                float s = SpriteFit.ScaleToBody(in region.WidthMetrics[wp], region.WidthPieces[wp].pixelsPerUnit, baseWidth);
+                slots[i].PlacePiece(sr, region.WidthPieces[wpDraw], in region.WidthMetrics[wpDraw], s, SpriteDrawMode.Simple);
             }
             else if (piece >= 0)
             {
@@ -691,12 +675,8 @@ namespace FluffyClimbers.Gameplay
                 float ppu = sp.pixelsPerUnit;
                 float bodyW = (m.BodyRight - m.BodyLeft) / ppu;
                 float s = Mathf.Min(1f, baseWidth / bodyW);   // uniform; Wide Platforms only lengthens the 9-slice middle (this older piece set has no wider painted piece), thickness unchanged
-                sr.sprite = sp;
-                sr.drawMode = SpriteDrawMode.Sliced;
+                slots[i].PlacePiece(sr, sp, in m, s, SpriteDrawMode.Sliced);   // the sprite centre sits (H/2 - surface) below the walking line
                 sr.size = new Vector2((baseWidth * WideScale / s) * (m.W / (m.BodyRight - m.BodyLeft)), m.H / ppu);
-                sr.transform.localScale = new Vector3(s, s, 1f);
-                slots[i].BaseScaleX = s;
-                slots[i].OffY = -(m.H * 0.5f - m.SurfaceY) / ppu * s;   // the sprite centre sits (H/2 - surface) below the walking line
             }
             else if (region != null && region.PlatSide.a > 0f)
             {
@@ -746,12 +726,8 @@ namespace FluffyClimbers.Gameplay
             int kp = region.KindPieceIndex(p.Kind, pose, poseWidth);   // posed pieces are animation frames, not widths: Wide Platforms keeps their normal painted frame (no stretch, no scale)
             if (kp < 0) return;
             KindPiece kpc = region.KindPieces[kp];
-            float ppu = kpc.Sprite.pixelsPerUnit;
-            float sc = poseWidth / ((kpc.Metric.BodyRight - kpc.Metric.BodyLeft) / ppu);
-            sr.sprite = kpc.Sprite;
-            sr.transform.localScale = new Vector3(sc, sc, 1f);
-            slots[i].BaseScaleX = sc;
-            slots[i].OffY = -(kpc.Metric.H * 0.5f - kpc.Metric.SurfaceY) / ppu * sc;
+            float sc = SpriteFit.ScaleToBody(in kpc.Metric, kpc.Sprite.pixelsPerUnit, poseWidth);
+            slots[i].PlacePiece(sr, kpc.Sprite, in kpc.Metric, sc, SpriteDrawMode.Simple);
         }
 
         void ReleasePlatform(int i)
@@ -972,18 +948,13 @@ namespace FluffyClimbers.Gameplay
                 }
                 var sr = NewSprite("pick" + pk.Id, sprite, 5);
                 float diameter = VisualDiameter(pk);
-                if (sprite != null)
-                {
-                    Vector2 size = sprite.bounds.size;
-                    float s = diameter / Mathf.Max(size.x, size.y);
-                    sr.transform.localScale = new Vector3(s, s, 1f);
-                }
-                else sr.transform.localScale = new Vector3(diameter, diameter, 1f);
+                if (sprite != null) SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(sprite, diameter));
+                else SpriteFit.SetUniform(sr.transform, diameter);
                 if (pk.Kind == PickupKind.Ring && ringIdle != null)
                 {
                     sr.sprite = ringIdle;
                     sr.color = ringTint;
-                    sr.transform.localScale = new Vector3(ringScale, ringScale, 1f);
+                    SpriteFit.SetUniform(sr.transform, ringScale);
                 }
                 else if (pk.Kind == PickupKind.Ring) sr.color = new Color(0.35f, 0.9f, 1f, 0.9f);
                 else if (pk.Kind == PickupKind.HiddenGem) sr.color = new Color(1f, 0.6f, 1f, 1f);
@@ -1013,15 +984,10 @@ namespace FluffyClimbers.Gameplay
             SpriteRenderer sr = reuse != null ? reuse : NewSprite("gong" + h.Id, gong, 6);
             if (reuse != null) sr.gameObject.SetActive(true);
             float diameter = h.Radius.F() * 2.4f;
-            if (gong != null)
-            {
-                Vector2 size = gong.bounds.size;
-                float s = diameter / Mathf.Max(size.x, size.y);
-                sr.transform.localScale = new Vector3(s, s, 1f);
-            }
+            if (gong != null) SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(gong, diameter));
             else
             {
-                sr.transform.localScale = new Vector3(diameter, diameter, 1f);
+                SpriteFit.SetUniform(sr.transform, diameter);
                 sr.color = new Color(1f, 0.75f, 0.2f, 1f);
             }
             hazardTf[i] = sr.transform;
@@ -1116,7 +1082,7 @@ namespace FluffyClimbers.Gameplay
             }
             rivalParts = all.ToArray();
             float s = playerHeight / bodySize.y;
-            rivalGhost.localScale = new Vector3(s, s, 1f);   // uniform scale, never stretched
+            SpriteFit.SetUniform(rivalGhost, s);   // uniform scale, never stretched
         }
 
         Vector2 ghostPrev, ghostCur;   // the ghost at the previous and the current tick (interpolated like the hero, Final Bugs 2 #42)
@@ -1342,7 +1308,7 @@ namespace FluffyClimbers.Gameplay
             {
                 float s = playerHeight * 0.62f / 1.33f;
                 rocketPack.transform.position = new Vector3(cx, cy + playerHeight * 0.05f, 0f);
-                rocketPack.transform.localScale = new Vector3(s, s, 1f);
+                SpriteFit.SetUniform(rocketPack.transform, s);
                 float flick = reduced ? 1f : 0.85f + 0.3f * Mathf.Abs(Mathf.Sin(t * 40f));
                 rocketFlame.transform.position = new Vector3(cx, cy - playerHeight * 0.30f, 0f);
                 rocketFlame.transform.localScale = new Vector3(s * 0.9f, s * flick, 1f);
@@ -1480,13 +1446,8 @@ namespace FluffyClimbers.Gameplay
             p.Sr.color = color;
             p.Sr.enabled = true;
             p.Tf.position = new Vector3(x, y, 0f);
-            if (sprite != null)
-            {
-                Vector2 sz = sprite.bounds.size;
-                float s = size / Mathf.Max(sz.x, sz.y);
-                p.Tf.localScale = new Vector3(s, s, 1f);
-            }
-            else p.Tf.localScale = new Vector3(size * 0.4f, size * 0.4f, 1f);
+            if (sprite != null) SpriteFit.SetUniform(p.Tf, SpriteFit.ScaleToBox(sprite, size));
+            else SpriteFit.SetUniform(p.Tf, size * 0.4f);
         }
 
         float stretchSmooth = 1f;   // eased squash/stretch of the player
@@ -1602,9 +1563,7 @@ namespace FluffyClimbers.Gameplay
                 if (picks[i].Kind == PickupKind.Star)
                 {
                     float d0 = VisualDiameter(picks[i]);
-                    Vector2 sz = sr.sprite != null ? (Vector2)sr.sprite.bounds.size : Vector2.one;
-                    float k = d0 / Mathf.Max(sz.x, sz.y) * pulse;
-                    sr.transform.localScale = new Vector3(k, k, 1f);
+                    SpriteFit.SetUniform(sr.transform, SpriteFit.ScaleToBox(sr.sprite, d0) * pulse);
                 }
             }
 
@@ -1710,7 +1669,7 @@ namespace FluffyClimbers.Gameplay
             if (rr == null)
             {
                 rr = NewSprite(ShelterRoofName + i, shelterRoofSprite, -1);
-                rr.transform.localScale = new Vector3(shelterRoofScale, shelterRoofScale, 1f);
+                SpriteFit.SetUniform(rr.transform, shelterRoofScale);
                 slots[i].Attached = rr;
             }
             rr.gameObject.SetActive(true);

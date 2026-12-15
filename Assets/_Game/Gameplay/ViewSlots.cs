@@ -49,6 +49,19 @@ namespace FluffyClimbers.Gameplay
         public float OffX, OffY;
         public SpriteRenderer Attached;
 
+        /// <summary>
+        /// Puts a painted piece on this platform: the sprite, the draw mode, ONE uniform scale (never stretched, CUX-9) and the offset that puts the piece's walking surface on the platform line.
+        /// <paramref name="metric"/> is the measured island of the DRAWN sprite (its pixels per unit are read from the sprite).
+        /// </summary>
+        public void PlacePiece(SpriteRenderer sr, Sprite sprite, in PlatformMetric metric, float scale, SpriteDrawMode mode)
+        {
+            sr.sprite = sprite;
+            sr.drawMode = mode;
+            SpriteFit.SetUniform(sr.transform, scale);
+            BaseScaleX = scale;
+            OffY = SpriteFit.SurfaceOffsetY(in metric, sprite.pixelsPerUnit, scale);
+        }
+
         /// <summary>True while a renderer is assigned (the platform is inside the window).</summary>
         public bool Live { get { return Sr != null; } }
 
