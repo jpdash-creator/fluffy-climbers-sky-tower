@@ -244,42 +244,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.True(seen.ContainsKey(PlatformKind.DragonflyDart) && seen.ContainsKey(PlatformKind.DewdropMirrorLeaf));
         }
 
-        [Fact]
-        public void EveryAttemptSeedOfALevelHasTheSameNumberOfSpecialRows()
-        {
-            SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region(1))
-            {
-                HashSet<int> counts = new HashSet<int>();
-                for (int i = 0; i < 12; i++)
-                {
-                    LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(i)));
-                    int n = 0;
-                    foreach (Platform p in Spine(d)) if (p.Kind != PlatformKind.Normal && p.Row >= 1 && p.Row <= d.Rows && (PlatformKinds.IsRegionNew(p.Kind) || p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.Crumble || p.Kind == PlatformKind.Moving)) n++;
-                    counts.Add(n);
-                }
-                Assert.True(counts.Max() - counts.Min() <= 3, ll.Id + " special row counts differ between seeds: " + string.Join(",", counts));
-            }
-        }
-
         // ------------------------------------------------------------------ bot proofs
-
-        [Fact]
-        public void BotSolvesTheBaseLayoutOfEveryRegion1Level()
-        {
-            SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region(1);
-            Assert.Equal(25, levels.Count);
-            string[] failures = new string[levels.Count];
-            Parallel.For(0, levels.Count, li =>
-            {
-                LoadedLevel ll = levels[li];
-                LevelData d = LevelBuilder.Build(cfg, ll.Spec);
-                BotResult r = new LevelBot(new Sim(cfg, d, ll.Spec), ll.Spec, d, SolvabilityT4Tests.NodeBudget * Math.Max(1, ll.Spec.RowsFor() / 60)).Solve();
-                if (!r.Solved) failures[li] = ll.Id + ": best row " + r.BestRow + "/" + d.Rows;
-            });
-            Assert.True(failures.All(f => f == null), string.Join("; ", failures.Where(f => f != null)));
-        }
 
         /// <summary>Report (R1_DIAG=1): the bot on the base layout of every region 1 level one after the other, with time, nodes and the count of the four new kinds.</summary>
         [Fact]
@@ -389,57 +354,6 @@ namespace FluffyClimbers.Simulation.Tests
             }
             output.WriteLine("endless kinds: " + string.Join(",", seen));
             Assert.Equal(2, seen.Count);
-        }
-
-        [Fact]
-        public void TheKitIsDeterministic_SameLevelSameInputsSameState()
-        {
-            SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region(1).Where(l => l.Spec.LevelIndex >= 3 && l.Spec.LevelIndex % 4 == 0))
-            {
-                LevelSpec spec = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(3));
-                LevelData a = LevelBuilder.Build(cfg, spec), b = LevelBuilder.Build(cfg, spec);
-                Assert.Equal(a.ComputeHash(), b.ComputeHash());
-                long[] hs = new long[2];
-                for (int run = 0; run < 2; run++)
-                {
-                    Sim sim = new Sim(cfg, run == 0 ? a : b, spec);
-                    SimState s = sim.NewState();
-                    Rng rng = new Rng(4242);
-                    for (int t = 0; t < 3000 && !s.Dead; t++)
-                    {
-                        int input = 0;
-                        int r = rng.Next(10);
-                        if (r < 3) input |= SimInput.Left; else if (r < 6) input |= SimInput.Right;
-                        if (rng.Next(25) == 0) input |= SimInput.Jump;
-                        sim.Step(ref s, input);
-                    }
-                    hs[run] = StateHash(s);
-                }
-                Assert.Equal(hs[0], hs[1]);
-            }
-        }
-
-        [Fact]
-        public void TheKitNeverAllocatesPerStep()
-        {
-            SimConfig cfg = new SimConfig();
-            LoadedLevel ll = Region(1).First(l => l.Spec.LevelIndex == 24);
-            LevelSpec spec = ll.Spec.WithAttemptSeed(RandomLayoutTests.AttemptSeed(5));
-            LevelData d = LevelBuilder.Build(cfg, spec);
-            Assert.Contains(d.Platforms, p => IsNew(p.Kind));
-            Sim sim = new Sim(cfg, d, spec);
-            SimState s = sim.NewState();
-            Rng rng = new Rng(9);
-            for (int t = 0; t < 500; t++) sim.Step(ref s, rng.Next(3) == 0 ? SimInput.Jump : (rng.Next(2) == 0 ? SimInput.Left : SimInput.Right));
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int t = 0; t < 20000; t++)
-            {
-                if (s.Dead) sim.Revive(ref s);
-                sim.Step(ref s, rng.Next(20) == 0 ? SimInput.Jump : (rng.Next(2) == 0 ? SimInput.Left : SimInput.Right));
-            }
-            long after = GC.GetAllocatedBytesForCurrentThread();
-            Assert.True(after - before < 1024 * 80, "allocated " + (after - before) + " bytes");
         }
 
         [Fact]

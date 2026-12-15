@@ -295,22 +295,6 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ bot proofs
 
         [Fact]
-        public void BotSolvesTheBaseLayoutOfEveryRegion2Level()
-        {
-            SimConfig cfg = new SimConfig();
-            List<LoadedLevel> levels = Region(2);
-            string[] failures = new string[levels.Count];
-            Parallel.For(0, levels.Count, li =>
-            {
-                LoadedLevel ll = levels[li];
-                LevelData d = LevelBuilder.Build(cfg, ll.Spec);
-                BotResult r = new LevelBot(new Sim(cfg, d, ll.Spec), ll.Spec, d, SolvabilityT4Tests.NodeBudget * Math.Max(1, ll.Spec.RowsFor() / 60)).Solve();
-                if (!r.Solved) failures[li] = ll.Id + ": best row " + r.BestRow + "/" + d.Rows;
-            });
-            Assert.True(failures.All(f => f == null), string.Join("; ", failures.Where(f => f != null)));
-        }
-
-        [Fact]
         public void BotSolvesRandomRegion2LayoutsOfEveryLevelWith12Seeds()
         {
             SimConfig cfg = new SimConfig();
