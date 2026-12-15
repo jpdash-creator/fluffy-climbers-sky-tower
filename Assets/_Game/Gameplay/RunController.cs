@@ -256,7 +256,7 @@ namespace FluffyClimbers.Gameplay
                 {
                     int bits = Input.ReadTick();
                     Session.Step(bits);
-                    int picked = Session.State.Stars + Session.State.Gems + Session.State.HiddenGems + Session.State.Coins;
+                    int picked = PickedCount(in Session.State);
                     bool got = picked > lastPicked;
                     lastPicked = picked;
                     View.OnTick(got, Session.State.X.F(), Session.State.Y.F() + 0.5f);
@@ -280,6 +280,9 @@ namespace FluffyClimbers.Gameplay
                 else HandleEnd();
             }
         }
+
+        /// <summary>Everything the hero has taken so far (stars, gems, hidden gems, coins and Sky Hoops rings): a rise between two ticks plays the pickup effect and sound.</summary>
+        public static int PickedCount(in SimState s) => s.Stars + s.Gems + s.HiddenGems + s.Coins + s.Rings;
 
         void HandleEnd()
         {

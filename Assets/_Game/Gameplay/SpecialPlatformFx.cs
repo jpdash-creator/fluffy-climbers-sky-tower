@@ -210,6 +210,8 @@ namespace FluffyClimbers.Gameplay
         {
             if (k <= 0) return;
             for (int i = 0; i < k && i < parts.Length; i++) Release(i);
+            if (k >= alt.Length) System.Array.Clear(alt, 0, alt.Length);
+            else { System.Array.Copy(alt, k, alt, 0, alt.Length - k); System.Array.Clear(alt, alt.Length - k, k); }   // the second animation frame moves with its platform
             if (k >= parts.Length) return;   // everything was released (and the slots are empty)
             System.Array.Copy(parts, k, parts, 0, parts.Length - k);
             System.Array.Clear(parts, parts.Length - k, k);
@@ -301,6 +303,18 @@ namespace FluffyClimbers.Gameplay
             Free(cloudMid, i);
             Free(cloudTop, i);
             painted[i] = false;
+            if (i < alt.Length) alt[i] = null;
+        }
+
+        /// <summary>The second animation frame stored for platform i (null = none). Read by tests.</summary>
+        public Sprite AltFrameOf(int i) { return i >= 0 && i < alt.Length ? alt[i] : null; }
+
+        /// <summary>Test hook: stores a second animation frame for platform i.</summary>
+        public void SetAltFrameForTest(int i, Sprite frame)
+        {
+            Resize(i + 1);
+            if (alt.Length < parts.Length) System.Array.Resize(ref alt, parts.Length);
+            alt[i] = frame;
         }
 
         // ------------------------------------------------------------------ per frame
