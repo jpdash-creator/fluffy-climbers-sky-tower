@@ -18,7 +18,7 @@ namespace FluffyCore.Tests
         [Serializable]
         class AsmdefFile { public string name; public string[] references; }
 
-        static readonly string[] AllowedExternal = { "Unity.Nuget.Newtonsoft-Json", "Unity.InputSystem", "UnityEngine.UI" };
+        static readonly string[] AllowedExternal = { "Unity.Nuget.Newtonsoft-Json", "Unity.InputSystem", "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner" };   // the last two are the test assembly's own test-framework references
 
         [Test]
         public void CoreAsmdefsReferenceOnlyCoreAndEngineAssemblies()
