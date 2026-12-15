@@ -25,6 +25,8 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
+import art_cut as ac  # noqa: E402
+
 ROOT = toolpaths.ROOT
 KEY_TOL = 24          # colour distance treated as pure background
 GLOW_SOFT = 46        # distance over which alpha ramps from 0 to 1 near the background
@@ -56,8 +58,7 @@ def key_image(rgb, global_key=False):
     """Returns RGBA uint8 with the background removed, plus the key colour."""
     arr = rgb.astype(np.float32)
     h, w, _ = arr.shape
-    border = np.concatenate([arr[:4].reshape(-1, 3), arr[-4:].reshape(-1, 3), arr[:, :4].reshape(-1, 3), arr[:, -4:].reshape(-1, 3)])
-    bg = np.median(border, axis=0)
+    bg = ac.border_median(arr, 4)
     dist = np.sqrt(((arr - bg) ** 2).sum(axis=2))
 
     near = dist < KEY_TOL
