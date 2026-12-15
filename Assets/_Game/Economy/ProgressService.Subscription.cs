@@ -242,30 +242,24 @@ namespace FluffyClimbers.Economy
                 claim.Chests.Add(new SubscriptionChestResult { Kind = g.ChestKind, Contents = c });
             }
 
-            Data.Gems = SaturatingAdd(Data.Gems, claim.Gems);
-            Data.Coins = SaturatingAdd(Data.Coins, claim.Coins);
-            if (claim.PowerUpId != null)
-            {
-                int have = PowerUpCount(claim.PowerUpId);
-                Data.Inventory.Powerups[claim.PowerUpId] = (int)Math.Min((long)have + claim.PowerUpCount, int.MaxValue);
-            }
+            var grant = new Grant { Gems = claim.Gems, Coins = claim.Coins };   // free content: not in the purchase ledger
+            if (claim.PowerUpId != null) grant.AddPowerUp(claim.PowerUpId, claim.PowerUpCount);
             for (int i = 0; i < claim.Chests.Count; i++)
             {
                 ChestContents c = claim.Chests[i].Contents;
-                foreach (string pid in c.PowerUps) Data.Inventory.Powerups[pid] = SaturatingAdd(PowerUpCount(pid), 1);   // like a bought chest: no stock cap
-                Data.Coins = SaturatingAdd(Data.Coins, c.Coins);
+                foreach (string pid in c.PowerUps) grant.AddPowerUp(pid);   // like a bought chest: no stock cap
+                grant.Coins = SaturatingAdd(grant.Coins, c.Coins);
             }
             s.MonthlyClaims = monthlyClaims;
             s.ClaimsLeft--;
             s.LastClaimDay = today;
             claim.Result = SubscriptionClaimResult.Ok;
-            bool saved = false;
             for (int i = 0; i < claim.Chests.Count; i++)
             {
                 CharacterSpec hero = claim.Chests[i].Contents.Hero;
-                if (hero != null && CharacterInventory.Exists(hero.Id)) { AddCopies(hero.Id, 1); saved = true; }   // its first save also holds everything above
+                if (hero != null) grant.AddCard(hero.Id);
             }
-            if (!saved) Commit();
+            ApplyGrant(grant);   // ONE save: the claim bookkeeping above, the wallet, power-ups and every hero card (audit B4)
             return claim;
         }
 

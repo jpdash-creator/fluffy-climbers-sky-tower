@@ -35,6 +35,13 @@ namespace FluffyClimbers.Economy
             return false;
         }
 
+        /// <summary>The pack whose store product id (Sku) is this one. Content may change a pack's gem amount; the product id never changes (audit B6).</summary>
+        GemPackDef FindGemPackBySku(string productId)
+        {
+            foreach (GemPackDef g in ShopCatalog.FromRepository(repo).GemPacks) if (g.Sku == productId) return g;
+            return null;
+        }
+
         GemPackDef FindGemPack(int gems)
         {
             foreach (GemPackDef g in ShopCatalog.FromRepository(repo).GemPacks) if (g.Gems == gems) return g;
@@ -53,7 +60,7 @@ namespace FluffyClimbers.Economy
             string tx = string.IsNullOrEmpty(transactionId) ? "" : transactionId;
             if (def.Kind == ProductKind.Consumable)
             {
-                GemPackDef pack = def.Coins == 0 ? FindGemPack(def.Gems) : null;
+                GemPackDef pack = def.Coins == 0 ? (FindGemPackBySku(productId) ?? FindGemPack(def.Gems)) : null;   // by product id first: a content amount that differs from the hardcoded one still pays (B6)
                 if (pack == null) return StorePurchaseOutcome.UnknownProduct;
                 ShopResult r = GrantWithRecord(productId, PurchaseRecord.KindConsumable, tx, nowUtc, 0, () => CreditGemPack(pack), x => x == ShopResult.Ok);
                 return r == ShopResult.Ok ? StorePurchaseOutcome.Granted : StorePurchaseOutcome.NotGranted;

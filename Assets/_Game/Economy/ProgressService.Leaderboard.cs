@@ -278,8 +278,9 @@ namespace FluffyClimbers.Economy
             lb.GrantedClaims.Add(claimId);
             while (lb.GrantedClaims.Count > MaxGrantedClaims) lb.GrantedClaims.RemoveAt(0);
             for (int i = 0; i < cards.Count; i++) outcome.HeroIds.Add(cards[i].Id);
-            for (int i = 0; i < cards.Count; i++) AddCopies(cards[i].Id, 1);   // the existing API; its first save also holds everything above
-            if (cards.Count == 0) Commit();
+            var grant = new Grant();   // coins and power-ups are already in the save above; the cards go in with the one save (audit B4)
+            for (int i = 0; i < cards.Count; i++) grant.AddCard(cards[i].Id);
+            ApplyGrant(grant);
             outcome.Result = RewardClaimResult.Ok;
             return outcome;
         }
