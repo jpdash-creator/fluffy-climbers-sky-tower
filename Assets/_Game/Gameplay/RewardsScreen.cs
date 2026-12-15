@@ -95,16 +95,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
-        /// <summary>Short number for the small reward plates: 1,000 becomes 1K, 1,500 becomes 1.5K, 1,050 becomes 1.05K (exact for multiples of 10 below 10,000).</summary>
-        static string Compact(int n)
-        {
-            if (n < 1000) return n.ToString(CultureInfo.InvariantCulture);
-            double k = n / 1000.0;
-            return k.ToString(n < 10000 ? "0.##" : "0.#", CultureInfo.InvariantCulture) + "K";
-        }
-
         static Text Head(Text t) { t.fontStyle = FontStyle.Italic; return t; }
 
         /// <summary>Height of one line of text at <paramref name="px"/> (raised to the 16 sp floor and scaled by the accessibility text size).</summary>
@@ -430,8 +420,8 @@ namespace FluffyClimbers.Gameplay
         List<ClaimChip> ClaimChips(RewardClaimOutcome res)
         {
             var chips = new List<ClaimChip>(6);
-            if (res.Gems > 0) chips.Add(new ClaimChip { Icon = GemSprite, Amount = Compact(res.Gems), Spoken = Num(res.Gems) + " gems" });
-            if (res.Coins > 0) chips.Add(new ClaimChip { Icon = CoinSprite, Amount = Compact(res.Coins), Spoken = Num(res.Coins) + " coins" });
+            if (res.Gems > 0) chips.Add(new ClaimChip { Icon = GemSprite, Amount = UiNumber.Short(res.Gems), Spoken = UiNumber.Full(res.Gems) + " gems" });
+            if (res.Coins > 0) chips.Add(new ClaimChip { Icon = CoinSprite, Amount = UiNumber.Short(res.Coins), Spoken = UiNumber.Full(res.Coins) + " coins" });
             var counts = new Dictionary<string, int>();
             var order = new List<string>();
             foreach (string pid in res.PowerUpIds)
@@ -545,8 +535,8 @@ namespace FluffyClimbers.Gameplay
         static string Describe(RewardEntry e)
         {
             var parts = new List<string>();
-            if (e.Gems > 0) parts.Add(Num(e.Gems) + " gems");
-            if (e.Coins > 0) parts.Add(Num(e.Coins) + " coins");
+            if (e.Gems > 0) parts.Add(UiNumber.Full(e.Gems) + " gems");
+            if (e.Coins > 0) parts.Add(UiNumber.Full(e.Coins) + " coins");
             if (e.PowerUps > 0) parts.Add(e.PowerUps + (e.PowerUps == 1 ? " power-up" : " power-ups"));
             if (e.HeroCards > 0)
             {

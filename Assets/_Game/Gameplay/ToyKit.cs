@@ -316,8 +316,7 @@ namespace FluffyClimbers.Gameplay
                 float fit = Mathf.Min(desired, PopupMaxHeight(h, UiKit.SafeAreaNormalized()));
                 if (Mathf.Abs(panel.sizeDelta.y - fit) > 0.5f) panel.sizeDelta = new Vector2(panel.sizeDelta.x, fit);
             };
-            var watch = overlay.gameObject.AddComponent<LeaderboardFitter>();
-            watch.OnSize = (w, h) => apply();
+            UiKit.WatchSize(overlay, (w, h) => apply());
             apply();
         }
 

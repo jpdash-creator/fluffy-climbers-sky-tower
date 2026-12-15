@@ -84,18 +84,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Full-screen cover-fit background (first sibling of <paramref name="root"/>), named "Bg" like on Home.</summary>
         public static Image AddMeadow(RectTransform root, Sprite sprite)
         {
-            Image bg = UiKit.AddImage(root, "Bg", sprite, sprite != null ? Color.white : new Color(0.08f, 0.09f, 0.16f, 1f));
-            bg.preserveAspect = false;
-            UiKit.Stretch(bg.rectTransform);
-            bg.transform.SetAsFirstSibling();
-            bg.raycastTarget = false;
-            if (sprite != null)
-            {
-                var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = sprite.rect.width / sprite.rect.height;
-            }
-            return bg;
+            return UiKit.AddCoverBackground(root, "Bg", sprite, new Color(0.08f, 0.09f, 0.16f, 1f));
         }
 
         /// <summary>The title banner (logo art with the small Momo on it) at the shared position and size; parent must be a safe-area rect. Falls back to a text title without art.</summary>
@@ -138,15 +127,13 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- choose your save ----------------
 
-        public static string N0(int v) { return v.ToString("N0", CultureInfo.InvariantCulture); }
-
         /// <summary>The summary as the card shows it: four short lines (levels, gems, coins, heroes and date) (none can wrap at 130 percent text).</summary>
         public static string SummaryText(SaveSummary s)
         {
-            return N0(s.LevelsCleared) + (s.LevelsCleared == 1 ? " level cleared" : " levels cleared") + "\n"
-                 + "Gems: " + N0(s.Gems) + "\n"
-                 + "Coins: " + N0(s.Coins) + "\n"
-                 + N0(s.HeroCopies) + (s.HeroCopies == 1 ? " hero, " : " heroes, ") + SaveSync.LastPlayedShort(s);
+            return UiNumber.Full(s.LevelsCleared) + (s.LevelsCleared == 1 ? " level cleared" : " levels cleared") + "\n"
+                 + "Gems: " + UiNumber.Full(s.Gems) + "\n"
+                 + "Coins: " + UiNumber.Full(s.Coins) + "\n"
+                 + UiNumber.Full(s.HeroCopies) + (s.HeroCopies == 1 ? " hero, " : " heroes, ") + SaveSync.LastPlayedShort(s);
         }
 
         /// <summary>Height a block of text needs: lines times the scaled font size times a generous line factor (measured: Unity's line is about 1.4 times the font size).</summary>

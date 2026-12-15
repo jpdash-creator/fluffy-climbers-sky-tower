@@ -150,17 +150,7 @@ namespace FluffyClimbers.Gameplay
 
         void Background(Sprite sprite, Color fallback)
         {
-            Image bg = UiKit.AddImage(screenRoot, "Bg", sprite, sprite != null ? Color.white : fallback);
-            bg.preserveAspect = false;
-            UiKit.Stretch(bg.rectTransform);
-            bg.transform.SetAsFirstSibling();
-            // A cover-fit background: scales to fill any aspect without stretching the art.
-            if (sprite != null)
-            {
-                var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = sprite.rect.width / sprite.rect.height;
-            }
+            UiKit.AddCoverBackground(screenRoot, "Bg", sprite, fallback);   // cover-fit: fills any aspect without stretching the art
         }
 
         Text starText;

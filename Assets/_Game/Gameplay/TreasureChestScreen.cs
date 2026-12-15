@@ -61,8 +61,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
         public static string ChestName(ChestKind kind) { return kind == ChestKind.Iron ? "Iron Chest" : "Gold Chest"; }
 
         static readonly Dictionary<ChestKind, Sprite> chestSprites = new Dictionary<ChestKind, Sprite>();
@@ -82,14 +80,14 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The coin range as a chip shows it: "800-1,200".</summary>
         public static string CoinRangeText(ChestKind kind)
         {
-            return Num(ChestRolls.MinCoins(kind)) + "-" + Num(ChestRolls.MaxCoins(kind));
+            return UiNumber.Full(ChestRolls.MinCoins(kind)) + "-" + UiNumber.Full(ChestRolls.MaxCoins(kind));
         }
 
         /// <summary>What a chest gives, as plain text (accessibility label and tests): "800 to 1,200 coins, 1 power-up, 1 hero card".</summary>
         public static string DescriptionText(ChestKind kind)
         {
             int pu = ChestRolls.PowerUpCount(kind);
-            return Num(ChestRolls.MinCoins(kind)) + " to " + Num(ChestRolls.MaxCoins(kind)) + " coins, " + pu + (pu == 1 ? " power-up" : " power-ups") + ", 1 hero card";
+            return UiNumber.Full(ChestRolls.MinCoins(kind)) + " to " + UiNumber.Full(ChestRolls.MaxCoins(kind)) + " coins, " + pu + (pu == 1 ? " power-up" : " power-ups") + ", 1 hero card";
         }
 
         /// <summary>The worth tag of a chest, for example "Worth x3.7" (see <see cref="ChestRolls.Worth"/>).</summary>
@@ -247,7 +245,7 @@ namespace FluffyClimbers.Gameplay
             int price = ChestRolls.Price(kind, opens);
             string chests = opens == 1 ? "1 " + ChestName(kind) : "10 " + ChestName(kind) + "s";
             Button b = UiKit.AddButton(card, "Open" + opens, "", ToyKit.Button(opens == 1 ? 1 : 0), Color.white, new Vector2(280f, BuyH), () => TapBuy(kind, opens), 40);
-            b.GetComponent<A11yLabel>().Text = "Open " + chests + " for " + Num(price) + " gems";
+            b.GetComponent<A11yLabel>().Text = "Open " + chests + " for " + UiNumber.Full(price) + " gems";
             b.GetComponent<Image>().raycastTarget = true;
             var rt = (RectTransform)b.transform;
             rt.anchorMin = new Vector2(x0, 0f);
@@ -276,7 +274,7 @@ namespace FluffyClimbers.Gameplay
             Image gem = UiKit.AddImage(line, "Gem", art != null ? art.GemIcon : null, Color.white);
             var gle = gem.gameObject.AddComponent<LayoutElement>();
             gle.preferredWidth = gle.preferredHeight = 52f;
-            Text cost = UiKit.AddText(line, "Cost", Num(price), 44, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
+            Text cost = UiKit.AddText(line, "Cost", UiNumber.Full(price), 44, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
             cost.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiText.Plain(cost);
         }
@@ -294,7 +292,7 @@ namespace FluffyClimbers.Gameplay
             int regions = progress.BundleOpenRegionCount();
             const float panelW = 860f, W = 780f, gap = 14f, chipsY = 215f, colW = 250f, colGap = 15f, popupChipH = 96f;
             string heroText = "Only heroes of your open regions (" + regions + ")";
-            string worthLine = WorthText(kind) + " for " + Num(ChestRolls.Price(kind, 1)) + " gems";
+            string worthLine = WorthText(kind) + " for " + UiNumber.Full(ChestRolls.Price(kind, 1)) + " gems";
             float chipsH = 2f * popupChipH + gap;
             float heroY = chipsY + chipsH + gap * 2f, heroH = Mathf.Max(80f, BundlesScreen.TextHeight(heroText, 40f, W - 100f));
             float chanceY = heroY + heroH + gap, chanceH = BundlesScreen.TextHeight("Uncommon\n30%", 40f, colW);
@@ -376,13 +374,13 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform overlay = host.NewOverlay();
             RectTransform panel = UiKit.BuildPopupFrame(overlay, "Open chests?", art, new Vector2(860f, 1100f), host.CloseOverlay);
-            string body = "Open " + (opens == 1 ? "1 " + ChestName(kind) : "10 " + ChestName(kind) + "s") + " for " + Num(price) + " gems?\n"
+            string body = "Open " + (opens == 1 ? "1 " + ChestName(kind) : "10 " + ChestName(kind) + "s") + " for " + UiNumber.Full(price) + " gems?\n"
                 + WorthText(kind) + "\n" + "Includes 1 hero card (?)" + "\n"
-                + "You have " + Num(progress.Gems) + " gems.";
+                + "You have " + UiNumber.Full(progress.Gems) + " gems.";
             Text t = UiKit.AddText(panel, "Body", body, 44, Theme.Ink);
             UiKit.OnPanel(t);
             UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, 520f));
-            Button go = UiKit.AddButton(panel, "ConfirmOpen", "Open for " + Num(price) + " gems", ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { host.CloseOverlay(); OpenNow(kind, opens); }, 44);
+            Button go = UiKit.AddButton(panel, "ConfirmOpen", "Open for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { host.CloseOverlay(); OpenNow(kind, opens); }, 44);
             UiKit.Place((RectTransform)go.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
             ToyKit.PopupAction(panel, "Cancel", null, Color.white, 60f, host.CloseOverlay);
         }
@@ -405,14 +403,14 @@ namespace FluffyClimbers.Gameplay
             RectTransform overlay = host.NewOverlay();
             RectTransform panel = UiKit.BuildPopupFrame(overlay, "Need more gems", art, new Vector2(860f, 1180f), host.CloseOverlay);
             int shortfall = Mathf.Max(1, price - progress.Gems);
-            Text t = UiKit.AddText(panel, "Body", "You need " + Num(price) + " gems and have " + Num(progress.Gems) + ".\nYou are " + Num(shortfall) + " short.", 44, Theme.Ink);
+            Text t = UiKit.AddText(panel, "Body", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nYou are " + UiNumber.Full(shortfall) + " short.", 44, Theme.Ink);
             UiKit.OnPanel(t);
             UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, 520f));
             int idx = PackIndexFor(shortfall);
             if (idx >= 0)
             {
                 GemPackDef pack = catalog.GemPacks[idx];
-                string label = "Get " + Num(pack.Gems) + " gems (" + ShopScreen.GemPackPriceText(pack, progress.LaunchPromoActive) + ")";
+                string label = "Get " + UiNumber.Full(pack.Gems) + " gems (" + ShopScreen.GemPackPriceText(pack, progress.LaunchPromoActive) + ")";
                 Button buy = UiKit.AddButton(panel, "GetGems", label, ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { if (host.BuyGemPack != null) host.BuyGemPack(idx); }, 44);
                 UiKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
             }
@@ -508,8 +506,8 @@ namespace FluffyClimbers.Gameplay
                 RectTransform chip;
                 if (i == 0)
                 {
-                    chip = AddChip(chipArea, "CoinsChip", xs[r], r * (chipH + chipGap), coinW, chipH, art != null ? art.CoinIcon : null, false, "+" + BundlesScreen.Compact(coins));
-                    chip.gameObject.AddComponent<A11yLabel>().Text = Num(coins) + " coins";
+                    chip = AddChip(chipArea, "CoinsChip", xs[r], r * (chipH + chipGap), coinW, chipH, art != null ? art.CoinIcon : null, false, "+" + UiNumber.Short(coins));
+                    chip.gameObject.AddComponent<A11yLabel>().Text = UiNumber.Full(coins) + " coins";
                 }
                 else
                 {

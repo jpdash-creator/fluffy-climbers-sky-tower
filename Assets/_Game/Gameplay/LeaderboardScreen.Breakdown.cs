@@ -36,10 +36,8 @@ namespace FluffyClimbers.Gameplay
         /// <summary>"Level 6  Easy  1,098": one line as the popup writes it (tests and the accessibility text).</summary>
         public static string LineText(BreakdownLine l)
         {
-            return l.Setting.Length > 0 ? l.Label + "  " + l.Setting + "  " + N0(l.Crown) : l.Label + "  " + N0(l.Crown);
+            return l.Setting.Length > 0 ? l.Label + "  " + l.Setting + "  " + UiNumber.Full(l.Crown) : l.Label + "  " + UiNumber.Full(l.Crown);
         }
-
-        static string N0(long v) { return v.ToString("N0", CultureInfo.InvariantCulture); }
 
         /// <summary>
         /// "3,000 + 2,000 + 1,495": the counted runs of an Endless / Time Attack line (owner 2026-11-22: the three best runs of the week are added up), written under the line whose crown is their sum.
@@ -52,7 +50,7 @@ namespace FluffyClimbers.Gameplay
             for (int i = 0; i < l.Runs.Length; i++)
             {
                 if (i > 0) sb.Append(" + ");
-                sb.Append(N0(l.Runs[i]));
+                sb.Append(UiNumber.Full(l.Runs[i]));
             }
             return sb.ToString();
         }
@@ -79,7 +77,7 @@ namespace FluffyClimbers.Gameplay
             if (slotsData == null) { slotsFailed = false; slotsLoading = true; }
             BuildBreakdown(breakdownOverlay);
             float lw = breakdownOverlay.rect.width, lh = breakdownOverlay.rect.height;
-            var fit = breakdownOverlay.gameObject.AddComponent<LeaderboardFitter>();
+            var fit = breakdownOverlay.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) =>
             {
                 if (!breakdownOpen || (Mathf.Abs(w - lw) <= 0.5f && Mathf.Abs(h - lh) <= 0.5f)) return;
@@ -119,12 +117,7 @@ namespace FluffyClimbers.Gameplay
 
         void BuildBreakdown(RectTransform overlay)
         {
-            for (int i = overlay.childCount - 1; i >= 0; i--)
-            {
-                Transform c = overlay.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject); else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(overlay);
             float ow = overlay.rect.width > 1f ? overlay.rect.width : 1080f, oh = overlay.rect.height > 1f ? overlay.rect.height : 1920f;
             Rect sa = UiKit.SafeAreaNormalized();
             float availH = oh * sa.height - 48f, availW = ow * sa.width - 2f * Side;
@@ -218,13 +211,13 @@ namespace FluffyClimbers.Gameplay
         static float NumberW(long v, int px, bool display)
         {
             int fontPx = Mathf.RoundToInt(Mathf.Max(px, UiKit.MinBodyTextPx) * UiKit.TextScale);
-            return MeasureWidth(N0(v), fontPx, display || px >= UiKit.DisplayFromSize ? UiKit.DisplayFont : UiKit.DefaultFont);
+            return MeasureWidth(UiNumber.Full(v), fontPx, display || px >= UiKit.DisplayFromSize ? UiKit.DisplayFont : UiKit.DefaultFont);
         }
 
         /// <summary>A crown number in its column: one line, never wrapped.</summary>
         static float PopupNumber(RectTransform parent, string name, long v, int px, float x, float y, float w, bool display)
         {
-            float h = PopupText(parent, name, N0(v), px, TextAnchor.UpperRight, x, y, w, display);
+            float h = PopupText(parent, name, UiNumber.Full(v), px, TextAnchor.UpperRight, x, y, w, display);
             parent.GetChild(parent.childCount - 1).GetComponent<Text>().horizontalOverflow = HorizontalWrapMode.Overflow;
             return h;
         }
@@ -240,7 +233,7 @@ namespace FluffyClimbers.Gameplay
             float iconS = Mathf.Min(bigH, 120f) * 0.9f;
             Image crown = Painted(pc, "TotalCrown", "lb_icon_crown");
             UiKit.Place(crown.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -(y + (bigH - iconS) * 0.5f)), new Vector2(iconS * 1.2f, iconS));
-            Text big = UiKit.AddText(pc, "TotalNumber", N0(br.Total), 84, Ink, TextAnchor.MiddleCenter, true);
+            Text big = UiKit.AddText(pc, "TotalNumber", UiNumber.Full(br.Total), 84, Ink, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(big);
             big.horizontalOverflow = HorizontalWrapMode.Wrap; big.verticalOverflow = VerticalWrapMode.Truncate;
             UiText.Shrink(big);

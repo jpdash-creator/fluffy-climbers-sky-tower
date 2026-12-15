@@ -56,16 +56,6 @@ namespace FluffyClimbers.Gameplay
             return ToyKit.Get("icon_bundle_bag") ?? ToyKit.Get("icon_bundle") ?? (art != null ? art.GemIcon : null);
         }
 
-        public static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
-        /// <summary>Counts for a chip: 2,700 as is, 12,900 as 12.9K (never wider than 5 characters).</summary>
-        public static string Compact(int n)
-        {
-            if (n < 10000) return Num(n);
-            int tenths = n / 100;
-            return tenths % 10 == 0 ? (tenths / 10) + "K" : (tenths / 10) + "." + (tenths % 10) + "K";
-        }
-
         sealed class Chip
         {
             public Sprite Icon;
@@ -110,7 +100,7 @@ namespace FluffyClimbers.Gameplay
         static List<Chip> MakeChips(BundleDef def, ArtCatalog art, bool compact = true, bool withHero = true)
         {
             var chips = new List<Chip>(7);
-            if (def.Coins > 0) chips.Add(new Chip { Icon = art != null ? art.CoinIcon : null, Text = Compact(def.Coins), Width = CoinChipW });
+            if (def.Coins > 0) chips.Add(new Chip { Icon = art != null ? art.CoinIcon : null, Text = UiNumber.Short(def.Coins), Width = CoinChipW });
             // no gem chip: bundles contain only coins and power-ups and the hero card
             foreach (BundlePowerUp p in def.PowerUps)
             {
@@ -348,7 +338,7 @@ namespace FluffyClimbers.Gameplay
         public static string Describe(BundleDef def, string separator, bool withCardHint)
         {
             var sb = new StringBuilder(96);
-            if (def.Coins > 0) sb.Append(Num(def.Coins)).Append(" coins");
+            if (def.Coins > 0) sb.Append(UiNumber.Full(def.Coins)).Append(" coins");
             foreach (BundlePowerUp p in def.PowerUps)
             {
                 if (sb.Length > 0) sb.Append(separator);
@@ -556,13 +546,13 @@ namespace FluffyClimbers.Gameplay
             // top right: "Worth x2.1" as italic text in the name font (no star, no pill); it ends where the right edge of the name starts, so it never meets the name or the "i"
             AddWorthText(card, worthText, new Vector2(1f, 1f), new Vector2(-RowPad, -(InfoPad + Mathf.Max(0f, (rowH - WorthTextH()) * 0.5f))), PriceReserve - RowPad - 12f);   // same centre line as the name and the "i"
 
-            string a11y = "Buy " + def.Name + " for " + Num(price) + " gems: " + Describe(def, ", ") + ". " + worthText;
+            string a11y = "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems: " + Describe(def, ", ") + ". " + worthText;
             // E1: brown rounded frame plate (like the Gems/Coins price strip) at the bottom right, the green button inside it
             Image frame = ToyKit.Sliced(card, "BuyFrame", Theme.RoundSprite, 26f);
             frame.color = BuyFrameColor;
             frame.raycastTarget = false;
             UiKit.Place(frame.rectTransform, new Vector2(1f, 0f), new Vector2(-FrameEdge, FrameEdge), new Vector2(FrameW, FrameH));
-            Button buy = ShopChrome.PriceButton(frame.transform, "Buy", 1, art != null ? art.GemIcon : null, Num(price), a11y, onBuy, 44);
+            Button buy = ShopChrome.PriceButton(frame.transform, "Buy", 1, art != null ? art.GemIcon : null, UiNumber.Full(price), a11y, onBuy, 44);
             UiKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PriceW, PriceH));
             return h;
         }
@@ -575,7 +565,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         public static void Build(RectTransform body, ProgressService progress, ArtCatalog art, ShopScreen.Host host, Action refreshWallet)
         {
-            ClearNow(body);
+            UiKit.ClearNow(body);
             // real row width when the canvas is laid out; the narrowest supported content (about 880 px) otherwise. Never wider than the room
             // between the bag and the price button, so chips wrap to a second row (and the row grows) instead of reaching the button.
             // The rect is often not laid out yet while the page is built, so the width is also computed the way CanvasScaler does it (match 0.5:
@@ -672,17 +662,6 @@ namespace FluffyClimbers.Gameplay
             rl.Rebuild = () => Build(body, progress, art, host, refreshWallet);
         }
 
-        /// <summary>Removes the old children at once (Destroy alone leaves them alive until the end of the frame, so old and new would overlap for a frame).</summary>
-        static void ClearNow(Transform parent)
-        {
-            for (int i = parent.childCount - 1; i >= 0; i--)
-            {
-                Transform t = parent.GetChild(i);
-                t.gameObject.SetActive(false);
-                UnityEngine.Object.Destroy(t.gameObject);
-            }
-        }
-
         // ---------------- buying ----------------
 
         static void Info(ShopScreen.Host host, string title, string body, float height = 860f)
@@ -696,14 +675,14 @@ namespace FluffyClimbers.Gameplay
             int price = def.PriceGems;
             if (progress.Gems < price)
             {
-                host.OpenPopup("Not enough gems", "You need " + Num(price) + " gems and have " + Num(progress.Gems) + ".\nOpen the Gems tab to get more.", 1180f);
+                host.OpenPopup("Not enough gems", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nOpen the Gems tab to get more.", 1180f);
                 host.PopupButton("Close", false, 60f, host.ClosePopup);
                 return;
             }
             if (price > ProgressService.BundleConfirmAboveGems)
             {
-                host.OpenPopup("Confirm purchase", "Buy " + def.Name + " for " + Num(price) + " gems?\nYou have " + Num(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), 1180f);
-                host.PopupButton("Buy for " + Num(price) + " gems", true, 230f, () => CompleteBuy(body, progress, art, host, refreshWallet, def));
+                host.OpenPopup("Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), 1180f);
+                host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, () => CompleteBuy(body, progress, art, host, refreshWallet, def));
                 host.PopupButton("Cancel", false, 60f, host.ClosePopup);
                 return;
             }

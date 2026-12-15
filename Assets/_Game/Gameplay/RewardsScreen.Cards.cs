@@ -230,8 +230,8 @@ namespace FluffyClimbers.Gameplay
         {
             var l = new List<RItem>(4);
             if (pointsOnly) { l.Add(new RItem { Icon = StarSprite, Text = "+" + e.Points }); return l; }
-            if (e.Gems > 0) l.Add(new RItem { Icon = GemSprite, Text = Compact(e.Gems) });
-            if (e.Coins > 0) l.Add(new RItem { Icon = CoinSprite, Text = Compact(e.Coins) });
+            if (e.Gems > 0) l.Add(new RItem { Icon = GemSprite, Text = UiNumber.Short(e.Gems) });
+            if (e.Coins > 0) l.Add(new RItem { Icon = CoinSprite, Text = UiNumber.Short(e.Coins) });
             if (e.PowerUps > 0) l.Add(new RItem { Icon = BoltSprite, Text = "x" + e.PowerUps });
             if (e.HeroCards > 0) l.Add(new RItem { Icon = HeroCardSprite, Text = "x" + e.HeroCards });
             return l;
@@ -532,7 +532,7 @@ namespace FluffyClimbers.Gameplay
             }
 
             int shown = Mathf.Min(value, target);
-            string label = (e.Stat == RewardStat.PlaySeconds) ? (shown / 60) + "/" + (target / 60) : Num(shown) + "/" + Num(target);
+            string label = (e.Stat == RewardStat.PlaySeconds) ? (shown / 60) + "/" + (target / 60) : UiNumber.Full(shown) + "/" + UiNumber.Full(target);
             Color fill = claimed || ready ? BarGreen : BarBlue;
             RectTransform bar = Bar(card, label, target > 0 ? Mathf.Clamp01(value / (float)target) : 0f, fill, CardBarH);
             bar.anchorMin = new Vector2(0f, 1f);

@@ -54,8 +54,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
         /// <summary>Once per second (menu only): refreshes the countdown, and rebuilds the page when the state changed (midnight passed, the plan ended).</summary>
         void OnSecond()
         {
@@ -537,7 +535,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (!ShopScreen.TestPurchasesEnabled) { BuyWithStore(def); return; }   // the real store (Services.Payments); the Google sheet is the confirmation
             string extend = running != null ? "\nThis adds " + def.Days + " days to your current time." : "";
-            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + def.Name + " for " + SubscriptionCatalog.AmountText(def) + ".\nYou get " + Num(def.InstantGems) + " gems now and a daily reward for " + def.Days + " days." + (def.Chests.Count > 0 ? "\nIncludes chests on set days." : "") + extend + "\nNo money is charged.", 1180f);
+            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + def.Name + " for " + SubscriptionCatalog.AmountText(def) + ".\nYou get " + UiNumber.Full(def.InstantGems) + " gems now and a daily reward for " + def.Days + " days." + (def.Chests.Count > 0 ? "\nIncludes chests on set days." : "") + extend + "\nNo money is charged.", 1180f);
             host.PopupButton("Confirm", true, 230f, () => CompleteBuy(def));
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
@@ -564,7 +562,7 @@ namespace FluffyClimbers.Gameplay
                 if (r.Status == PurchaseStatus.Success)
                 {
                     StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted) { title = "Subscription active"; text = "+" + Num(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day."; }
+                    if (o == StorePurchaseOutcome.Granted) { title = "Subscription active"; text = "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day."; }
                     else if (o == StorePurchaseOutcome.Duplicate) { title = "Already added"; text = "This purchase was already added."; }
                     else { r.Reject = true; title = "Could not start the plan"; text = "Your purchase could not be added. Google Play refunds it if this keeps happening."; }
                 }
@@ -586,7 +584,7 @@ namespace FluffyClimbers.Gameplay
                 case SubscriptionBuyResult.Ok:
                     AudioManager.Play(Sfx.PowerUp);
                     Refresh();   // days left, Claim button and the wallet follow
-                    Info("Subscription active", "+" + Num(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day.\nThis was a test purchase.");
+                    Info("Subscription active", "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day.\nThis was a test purchase.");
                     break;
                 case SubscriptionBuyResult.NotAvailableYet:
                     Info("Not available yet", "Buying a subscription with real money is not open yet. It arrives with the store release.");
@@ -604,7 +602,7 @@ namespace FluffyClimbers.Gameplay
         string ChestText(SubscriptionChestResult r)
         {
             ChestContents c = r.Contents;
-            string text = (r.Kind == ChestKind.Golden ? "Gold" : "Iron") + " chest opened:\n+" + Num(c.Coins) + " coins";
+            string text = (r.Kind == ChestKind.Golden ? "Gold" : "Iron") + " chest opened:\n+" + UiNumber.Full(c.Coins) + " coins";
             for (int i = 0; i < c.PowerUps.Count; i++)
             {
                 PowerUpDef pw = progress.PowerUpDefs.Get(c.PowerUps[i]);
@@ -623,7 +621,7 @@ namespace FluffyClimbers.Gameplay
                 case SubscriptionClaimResult.Ok:
                     AudioManager.Play(Sfx.PowerUp);
                     Refresh();
-                    string text = "+" + Num(claim.Gems) + " gems\n+" + Num(claim.Coins) + " coins";
+                    string text = "+" + UiNumber.Full(claim.Gems) + " gems\n+" + UiNumber.Full(claim.Coins) + " coins";
                     if (claim.PowerUpId != null)
                     {
                         PowerUpDef pw = progress.PowerUpDefs.Get(claim.PowerUpId);

@@ -164,8 +164,8 @@ namespace FluffyClimbers.Gameplay
             string title = progress.TimerOfferPercent(now) + "% OFF!";
             if (host.NewOverlay == null)
             {
-                host.OpenPopup(title, def.Name + "\n" + BundlesScreen.Describe(def, ", ") + "\n" + BundleWorth.Text(def) + "\nNow " + BundlesScreen.Num(price) + " gems, was " + BundlesScreen.Num(def.PriceGems) + ".", 1180f);
-                host.PopupButton("Buy for " + BundlesScreen.Num(price) + " gems", true, 230f, Buy);
+                host.OpenPopup(title, def.Name + "\n" + BundlesScreen.Describe(def, ", ") + "\n" + BundleWorth.Text(def) + "\nNow " + UiNumber.Full(price) + " gems, was " + UiNumber.Full(def.PriceGems) + ".", 1180f);
+                host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, Buy);
                 host.PopupButton("Close", false, 60f, () => { DismissPopupOffer(); host.ClosePopup(); });
                 return;
             }
@@ -177,7 +177,7 @@ namespace FluffyClimbers.Gameplay
             float bagSize = 150f;
             float canvasH = (overlay.rect.height > 1f ? overlay.rect.height : UiKit.CanvasSizeRef().y) * Mathf.Clamp01(UiKit.SafeAreaNormalized().height);   // the real overlay, the screen size before the first layout pass
             string worthText = BundleWorth.Text(def);   // worth at the LIST price, same as the normal card: the discount shows only in the cheaper gem price
-            string wasText = "Was " + BundlesScreen.Num(def.PriceGems) + " gems. Ends in:";
+            string wasText = "Was " + UiNumber.Full(def.PriceGems) + " gems. Ends in:";
             float bandH = Mathf.Max(bagSize, UiKit.MinTouchPx, BundlesScreen.WorthTextH(50f));
             float nameY = bagTop + bandH + gap, nameH = BundlesScreen.TextHeight(def.Name, 50f, W);
             float chipY = nameY + nameH + gap, chipH = BundlesScreen.ChipBlockHeight(BundlesScreen.ChipRows(def));   // the chips include the hero card icon with its "?"
@@ -228,7 +228,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.TopCentre((RectTransform)popupTime.transform, leftY, W, leftH);
 
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, bagTop - 6f, 372f);   // 372: clear of the Buy button (230 up from the bottom, 130 tall)
-            ToyKit.PopupAction(panel, "Buy for " + BundlesScreen.Num(price) + " gems", ToyKit.Button(1), Color.white, 230f, Buy);
+            ToyKit.PopupAction(panel, "Buy for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, 230f, Buy);
             ToyKit.PopupAction(panel, "Hide offer", ToyKit.Button(0), Color.white, 60f, HideOffer);
         }
 
@@ -248,7 +248,7 @@ namespace FluffyClimbers.Gameplay
             if (progress.Gems < price)
             {
                 host.CloseOverlay();
-                Info("Not enough gems", "You need " + BundlesScreen.Num(price) + " gems and have " + BundlesScreen.Num(progress.Gems) + ".\nOpen the Gems tab in the shop to get more.");
+                Info("Not enough gems", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nOpen the Gems tab in the shop to get more.");
                 return;
             }
             CharacterSpec card;

@@ -374,10 +374,5 @@ namespace FluffyClimbers.Gameplay
         {
             if (t != null && !string.Equals(t.text, value)) t.text = value;
         }
-
-        public static void ClearChildren(Transform parent)
-        {
-            for (int i = parent.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(parent.GetChild(i).gameObject);
-        }
     }
 }

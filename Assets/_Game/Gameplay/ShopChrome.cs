@@ -86,8 +86,6 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- helpers ----------------
 
-        public static string Num(int n) { return n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
-
         /// <summary>
         /// THE one place a real-money price becomes text ("$0.79"). Replace its body with the Google Play localized price once billing exists.
         /// </summary>
@@ -195,12 +193,7 @@ namespace FluffyClimbers.Gameplay
             Image si = UiKit.AddImage(artBox, "SceneArt", sc, sc != null ? Color.white : new Color(0.45f, 0.28f, 0.16f, 1f));
             si.preserveAspect = false;
             UiKit.Stretch(si.rectTransform);
-            if (sc != null)
-            {
-                var fit = si.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = sc.rect.width / sc.rect.height;
-            }
+            UiKit.CoverFit(si, sc);
             Image edge = UiKit.AddImage(scene, "Fill", null, new Color(0.17f, 0.08f, 0.04f, 0.9f));
             edge.rectTransform.anchorMin = new Vector2(0f, 0f);
             edge.rectTransform.anchorMax = new Vector2(1f, 0f);

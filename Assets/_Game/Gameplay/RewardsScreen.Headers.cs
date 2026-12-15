@@ -30,12 +30,7 @@ namespace FluffyClimbers.Gameplay
             Image bg = UiKit.AddImage(clip, "Backdrop", sprite, sprite != null ? Color.white : fallback);
             bg.preserveAspect = false;
             UiKit.Stretch(bg.rectTransform);
-            if (sprite != null)
-            {
-                var arf = bg.gameObject.AddComponent<AspectRatioFitter>();
-                arf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                arf.aspectRatio = sprite.rect.width / sprite.rect.height;
-            }
+            UiKit.CoverFit(bg, sprite);
         }
 
         static readonly Color SceneFallback = new Color(0.25f, 0.42f, 0.70f, 1f);
@@ -211,8 +206,8 @@ namespace FluffyClimbers.Gameplay
             // the reward under the threshold, one line per kind with its own picture and amount: coins first, gems under them
             float top = 4f + ChestSize + 4f + lh + 2f;
             int line = 0;
-            if (e.Coins > 0) TrackRewardLine(cell, line++, top, lh, CoinSprite, Compact(e.Coins), ready);
-            if (e.Gems > 0) TrackRewardLine(cell, line++, top, lh, GemSprite, Compact(e.Gems), ready);
+            if (e.Coins > 0) TrackRewardLine(cell, line++, top, lh, CoinSprite, UiNumber.Short(e.Coins), ready);
+            if (e.Gems > 0) TrackRewardLine(cell, line++, top, lh, GemSprite, UiNumber.Short(e.Gems), ready);
             if (e.PowerUps > 0 && line < 2) TrackRewardLine(cell, line, top, lh, BoltSprite, "x" + e.PowerUps, ready);
         }
 

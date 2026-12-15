@@ -102,9 +102,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(baseImg.rectTransform);
             if (custom != null)
             {
-                var fit = baseImg.gameObject.AddComponent<AspectRatioFitter>();   // cover-fit like every painted background
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = custom.rect.width / custom.rect.height;
+                UiKit.CoverFit(baseImg, custom);   // cover-fit like every painted background
                 return bg;
             }
 

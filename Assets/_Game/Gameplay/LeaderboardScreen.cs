@@ -163,7 +163,7 @@ namespace FluffyClimbers.Gameplay
             LeaderboardHub.Changed += hubHandler;
             var tick = root.gameObject.AddComponent<LeaderboardTicker>();
             tick.OnSecond = OnSecond;
-            var fit = root.gameObject.AddComponent<LeaderboardFitter>();
+            var fit = root.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) => { if (Mathf.Abs(w - lastW) > 0.5f || Mathf.Abs(h - lastH) > 0.5f) Layout(w, h); };
             Layout(screen.rect.width > 1f ? screen.rect.width : 1080f, screen.rect.height > 1f ? screen.rect.height : 1920f);
             if (ComputeState() == State.Ready) LoadData(false);
@@ -182,12 +182,7 @@ namespace FluffyClimbers.Gameplay
         void Layout(float w, float h)
         {
             width = w; height = h; lastW = w; lastH = h;
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform c = root.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject); else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(root);
             pool.Clear(); ownRow = null; content = null; viewport = null; scroll = null; countdown = null; firstShown = -1; pinnedShown = false;
             State st = ComputeState();
             if (st == State.Ready) BuildTopRow();
@@ -431,7 +426,7 @@ namespace FluffyClimbers.Gameplay
             pinCapable = LeaderboardPin.CanPin(ownIdx, standing);
             pinnedShown = false;   // UpdatePin decides from the scroll position
             int pr = ownIdx >= 0 ? data.Entries[ownIdx].Rank : (r != null ? r.Rank : 0);
-            pinnedRankText = pr > 0 ? "#" + pr.ToString("N0", CultureInfo.InvariantCulture) : "--";
+            pinnedRankText = pr > 0 ? "#" + UiNumber.Full(pr) : "--";
         }
 
         // ---------------- the pooled list ----------------
@@ -525,9 +520,8 @@ namespace FluffyClimbers.Gameplay
         public static string CrownString(long v)
         {
             if (v < 0) v = 0;
-            if (v < 10000000L) return v.ToString("N0", CultureInfo.InvariantCulture);
-            if (v < 1000000000L) return (v / 1000000.0).ToString("0.#", CultureInfo.InvariantCulture) + "M";
-            return (v / 1000000000.0).ToString("0.#", CultureInfo.InvariantCulture) + "B";
+            if (v < 10000000L) return UiNumber.Full(v);
+            return UiNumber.Short(v);   // cut off, never rounded up (DEC-3)
         }
 
         /// <summary>Left edge of the name and of the crown icon under it.</summary>
@@ -913,7 +907,7 @@ namespace FluffyClimbers.Gameplay
             prizesOpen = true;
             BuildPrizes(overlay);
             float lw = overlay.rect.width, lh = overlay.rect.height;
-            var fit = overlay.gameObject.AddComponent<LeaderboardFitter>();
+            var fit = overlay.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) =>
             {
                 if (Mathf.Abs(w - lw) <= 0.5f && Mathf.Abs(h - lh) <= 0.5f) return;
@@ -924,12 +918,7 @@ namespace FluffyClimbers.Gameplay
 
         void BuildPrizes(RectTransform overlay)
         {
-            for (int i = overlay.childCount - 1; i >= 0; i--)
-            {
-                Transform c = overlay.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject); else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(overlay);
             string id = LbBoards.All[board];
             float ow = overlay.rect.width > 1f ? overlay.rect.width : 1080f, oh = overlay.rect.height > 1f ? overlay.rect.height : 1920f;
             Rect sa = UiKit.SafeAreaNormalized();
@@ -952,7 +941,7 @@ namespace FluffyClimbers.Gameplay
             BoardRank rank = MyRankFor(id);
             long limit = rank != null ? rank.EntryLimit : 0;
             string note = limit > 0
-                ? "Top 10 are paid at the end of the week. Reach " + limit.ToString("N0", CultureInfo.InvariantCulture) + " crowns to qualify; ranks 1 to 3 need " + (limit * 3 / 2).ToString("N0", CultureInfo.InvariantCulture) + ". Only the top 3 players at the limit get the gold, silver and bronze plates."
+                ? "Top 10 are paid at the end of the week. Reach " + UiNumber.Full(limit) + " crowns to qualify; ranks 1 to 3 need " + UiNumber.Full((limit * 3 / 2)) + ". Only the top 3 players at the limit get the gold, silver and bronze plates."
                 : "Top 10 are paid at the end of the week once you reach the entry limit of the board. Rows stay plain until a player reaches it.";
             float y = 0f;
             float slack = RewardsScreen.LineH(44);
@@ -1024,7 +1013,7 @@ namespace FluffyClimbers.Gameplay
                 fill.rectTransform.anchorMax = new Vector2(Mathf.Max(frac, 0.1f), 1f);
                 fill.rectTransform.offsetMin = new Vector2(6f, 6f); fill.rectTransform.offsetMax = new Vector2(-6f, -6f);
             }
-            string count = crowns.ToString("N0", CultureInfo.InvariantCulture) + " / " + limit.ToString("N0", CultureInfo.InvariantCulture);
+            string count = UiNumber.Full(crowns) + " / " + UiNumber.Full(limit);
             Text ct = Label(bar, "Count", count, 44, Color.white, TextAnchor.MiddleCenter, true, true);
             UiKit.Stretch(ct.rectTransform);
             return labelH + 6f + barH;
@@ -1070,19 +1059,6 @@ namespace FluffyClimbers.Gameplay
         {
             LeaderboardHub.Changed -= hubHandler;
             breakdownOpen = false;
-        }
-    }
-
-    /// <summary>Rebuilds the screen when its rectangle changes (another aspect, a notch, a rotation). OnRectTransformDimensionsChange only reads the rectangle: no per-frame work.</summary>
-    public sealed class LeaderboardFitter : MonoBehaviour
-    {
-        public Action<float, float> OnSize;
-
-        void OnRectTransformDimensionsChange()
-        {
-            if (OnSize == null || !isActiveAndEnabled) return;
-            var rt = (RectTransform)transform;
-            if (rt.rect.width > 1f && rt.rect.height > 1f) OnSize(rt.rect.width, rt.rect.height);
         }
     }
 

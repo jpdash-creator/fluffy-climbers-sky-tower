@@ -101,17 +101,9 @@ namespace FluffyClimbers.Gameplay
             return s;
         }
 
-        // {"card_cream": {"w": 512, "h": 256, "border": [l, b, r, t]}, ...}: read with a small pattern, the Gameplay assembly has no JSON library
-        static readonly Regex Entry = new Regex("\"([^\"]+)\"\\s*:\\s*\\{[^}]*?\"border\"\\s*:\\s*\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]", RegexOptions.Singleline);
-
         static Dictionary<string, Vector4> Borders()
         {
-            if (borders != null) return borders;
-            borders = new Dictionary<string, Vector4>();
-            TextAsset ta = Resources.Load<TextAsset>("Art/Rewards/panel_slices");
-            if (ta == null) return borders;
-            foreach (Match m in Entry.Matches(ta.text))
-                borders[m.Groups[1].Value] = new Vector4(int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
+            if (borders == null) borders = SliceBorders.Load("Art/Rewards/panel_slices");
             return borders;
         }
 

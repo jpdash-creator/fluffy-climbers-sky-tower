@@ -89,7 +89,6 @@ namespace FluffyClimbers.Gameplay
     {
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
         static Dictionary<string, Vector4> borders;
-        static readonly Regex Entry = new Regex("\"([^\"]+)\"\\s*:\\s*\\{[^}]*?\"border\"\\s*:\\s*\\[\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\]", RegexOptions.Singleline);
 
         /// <summary>Art rows of the ribbon plates (131 px high) that belong to the neighbouring plates, cut off when the sprite is made.</summary>
         public const float RibbonCropTop = 10f, RibbonCropBottom = 12f;
@@ -102,12 +101,7 @@ namespace FluffyClimbers.Gameplay
 
         static Dictionary<string, Vector4> Borders()
         {
-            if (borders != null) return borders;
-            borders = new Dictionary<string, Vector4>();
-            TextAsset ta = Resources.Load<TextAsset>("Art/HeroSheet/slices");
-            if (ta == null) return borders;
-            foreach (Match m in Entry.Matches(ta.text))
-                borders[m.Groups[1].Value] = new Vector4(int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value), int.Parse(m.Groups[4].Value), int.Parse(m.Groups[5].Value));
+            if (borders == null) borders = SliceBorders.Load("Art/HeroSheet/slices");
             return borders;
         }
 
@@ -178,18 +172,6 @@ namespace FluffyClimbers.Gameplay
         }
     }
 
-    /// <summary>Re-runs the hero sheet layout when the size of the screen changes (the aspect is known only after the first canvas pass).</summary>
-    sealed class HeroSheetFitter : MonoBehaviour
-    {
-        public Action<float, float> OnSize;
-        RectTransform rt;
-        void OnRectTransformDimensionsChange()
-        {
-            if (rt == null) rt = (RectTransform)transform;
-            if (OnSize != null && rt.rect.width > 1f) OnSize(rt.rect.width, rt.rect.height);
-        }
-    }
-
     /// <summary>
     /// The hero sheet (owner pick sheet_a_wood, Layout A): title bar, a row under it with back (left) and close (right), the hero in the portrait frame, name, rarity banner
     /// (tinted by rarity, with the word), region, then two tabs: "Stats" (six stats in a 3 x 2 table and the "Use this hero" button) and "Details" (three derived numbers
@@ -250,7 +232,7 @@ namespace FluffyClimbers.Gameplay
             root = UiKit.Rect(parent, "HeroSheet");
             UiKit.Stretch(root);
             Rebuild(Mathf.Max(parent.rect.width, 1f) > 1f ? parent.rect.width : 940f, parent.rect.height > 1f ? parent.rect.height : 1920f);
-            var fit = root.gameObject.AddComponent<HeroSheetFitter>();
+            var fit = root.gameObject.AddComponent<ResizeWatcher>();
             fit.OnSize = (w, h) => { float cw = ColumnWidth(w); if (Mathf.Abs(cw - width) > 0.5f || Mathf.Abs(h - height) > 0.5f) Rebuild(w, h); };
         }
 
@@ -268,13 +250,7 @@ namespace FluffyClimbers.Gameplay
             float w = ColumnWidth(screenW);
             width = w;
             height = screenH;
-            for (int i = root.childCount - 1; i >= 0; i--)
-            {
-                Transform c = root.GetChild(i);
-                c.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(c.gameObject);
-                else UnityEngine.Object.DestroyImmediate(c.gameObject);
-            }
+            UiKit.ClearNow(root);
             BuildHeader(w);
             BuildScroll(w);
         }
