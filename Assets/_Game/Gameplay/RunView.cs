@@ -420,21 +420,16 @@ namespace FluffyClimbers.Gameplay
         int PieceIndex(Platform p, float width)
         {
             if (region == null || region.Pieces == null || region.Pieces.Length < 6 || region.Pieces[0] == null) return -1;
-            switch (p.Kind)
-            {
-                case PlatformKind.Crumble: return 3;
-                case PlatformKind.Moving: return 4;
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap: return 5;
-                default: return width < 2.4f ? 2 : (width < 4f ? 1 : 0);
-            }
+            PlatformArtFamily family = FluffyPlatformViews.Of(p.Kind).Family;
+            if (family != PlatformArtFamily.Plain) return 2 + (int)family;   // crumble 3, moving 4, bounce 5
+            return width < 2.4f ? 2 : (width < 4f ? 1 : 0);
         }
 
         /// <summary>Index of the painted piece for this kind and width, or -1 when the region has none (the older pieces or code-drawn slab are used then).</summary>
         int WidthPieceIndex(Platform p, float width)
         {
             if (region == null || region.WidthPieces == null || region.WidthPieces.Length == 0) return -1;
-            int kind = p.Kind == PlatformKind.Crumble ? 1 : p.Kind == PlatformKind.Moving ? 2 : (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap) ? 3 : 0;
+            int kind = (int)FluffyPlatformViews.Of(p.Kind).Family;
             int best = -1;
             float bestDist = 0.26f;
             for (int k = 0; k < region.WidthUnits.Length; k++)
@@ -445,99 +440,12 @@ namespace FluffyClimbers.Gameplay
             return best;
         }
 
-        static int WidthKindOf(Platform p)
-        {
-            return p.Kind == PlatformKind.Crumble ? 1 : p.Kind == PlatformKind.Moving ? 2 : (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap) ? 3 : 0;
-        }
-
         /// <summary>Index into region.KindPieces of the painted piece of a region 1 special platform (kind, thorny side Platform.Dir, nearest baked width), or -1 (no art yet: tinted normal platform, no drawn cues).</summary>
         int KindPieceIndexFor(Platform p, float width)
         {
             if (region == null || !SpecialPlatformFx.Handles(p.Kind)) return -1;
             if (p.Kind == PlatformKind.SplittingPier) return region.KindPieceIndex(p.Kind, -1, width * 0.5f);   // Final Change 6: the painted pier is two halves (left piece = pose -1, its mirror = pose 1), each half the width of the pier
-            return region.KindPieceIndex(p.Kind, PosedKind(p.Kind) ? -1 : (p.Dir < 0 ? -1 : 1), width);   // posed kinds start on pose -1; the pose is swapped per frame (see PoseOf)
-        }
-
-        /// <summary>
-        /// Kinds whose painted pieces are poses chosen by the Sim state (piece Dir = pose): Spore Pop (calm -1, swollen 1, flat 2), Clam Shell Pad (open -1, shut 1), Pufferfish Pad (calm -1, swelling 1, puffed 2),
-        /// region 4: Licorice Belt (tread frame A -1, B 1), Taffy Stretch (4 widths: narrow -1, 2nd 1, 3rd 2, wide 3), Jelly Wobble (calm -1, squashed 1), Pinwheel Gust (whole pinwheel -1, base without the wheel 1).
-        /// </summary>
-        static bool PosedKind(PlatformKind k)
-        {
-            return k == PlatformKind.SporePop || k == PlatformKind.ClamShellPad || k == PlatformKind.PufferfishPad
-                || k == PlatformKind.LicoriceBelt || k == PlatformKind.TaffyStretch || k == PlatformKind.JellyWobble || k == PlatformKind.PinwheelGust
-                || k == PlatformKind.BambooFlick || k == PlatformKind.MalletSmash
-                // Final Change 6 painted poses (Tools/art_pipeline/bake_region{1..5}_fc6_platforms.py): mirror leaf normal / shimmer, moon jelly unarmed / armed, melting scoop full / melted / core,
-                // sugar glass intact / cracked left / cracked right, sprinkler closed / lid / firing, tipper empty / full / tipped / pour, prayer scroll open / half / rolled
-                || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.MoonJellyChain || k == PlatformKind.MeltingScoop
-                || k == PlatformKind.CloverSwap   // 2026-11-26: clover leaf calm (-1) / swap (1), baked by bake_region1_fc6b_platforms.py (tiles/cloverswap_widths)
-                || k == PlatformKind.SugarGlassLedge || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.WaterBambooTipper || k == PlatformKind.PrayerScrollRunner;
-        }
-
-        /// <summary>Walkable width the painted pose of a Taffy Stretch shows (four steps from the narrow 2.4 u to the wide 5.2 u: 2.4, 3.3, 4.3, 5.2); every other kind keeps its Platform.Width.</summary>
-        static float PoseWidth(Platform p, int pose)
-        {
-            if (p.Kind == PlatformKind.MeltingScoop) return pose == 1 ? Mathf.Floor(p.Width.F() * 6.6f + 0.5f) / 10f : (pose == 2 ? 1f : p.Width.F());   // full, melted (66 percent) and the 1 u core are separate painted pieces
-            if (p.Kind == PlatformKind.PrayerScrollRunner) return pose == 1 ? Mathf.Floor((p.Width.F() + 1.2f) * 5f + 0.5f) / 10f : (pose == 2 ? 1.2f : p.Width.F());   // open, half rolled, the 1.2 u roll
-            if (p.Kind != PlatformKind.TaffyStretch) return p.Width.F();
-            float narrow = p.Width.F(), span = 2f * p.Amplitude.F();
-            return narrow + span * (pose < 0 ? 0 : pose) / 3f;
-        }
-
-        /// <summary>Pose number of a posed platform at a tick (the Sim clocks: Spore Pop landing clock, Clam (tick + Phase) % 144 &lt; 72 = open, Pufferfish (tick + Phase) % 180: 0..95 calm, 96..131 swelling, 132..179 puffed).</summary>
-        int PoseOf(Platform p, int tick, in SimState s)
-        {
-            switch (p.Kind)
-            {
-                case PlatformKind.SporePop: { int ph = session.Sim.SporePopPhase(p.Id, tick, s.CrumbleTick); return ph == 0 ? -1 : (ph == 1 ? 1 : 2); }
-                case PlatformKind.ClamShellPad: return session.Sim.ClamOpen(p.Id, tick) ? -1 : 1;
-                case PlatformKind.PufferfishPad: { int ph = session.Sim.PufferPhase(p.Id, tick); return ph == 0 ? -1 : (ph == 1 ? 1 : 2); }
-                // Region 4: the belt and the pinwheel alternate two loop frames (reduced motion: still); the taffy picks the painted width nearest its Sim width; the jelly is squashed for the first
-                // 24 ticks of a wobble (the wobble itself is the Sim movement of the cube)
-                case PlatformKind.LicoriceBelt: return reduced ? -1 : ((tick / 6) % 2 == 0 ? -1 : 1);
-                case PlatformKind.PinwheelGust: return specialFx != null && specialFx.HasPinwheelWheel ? 1 : -1;   // pose 1 = the base without its wheel (the wheel is its own turning sprite); without the part the whole painted pinwheel
-                case PlatformKind.TaffyStretch:
-                    {
-                        float span = 2f * p.Amplitude.F();
-                        int step = span < 0.01f ? 0 : Mathf.RoundToInt((session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() - p.Width.F()) / span * 3f);   // nearest of the four painted widths
-                        return step <= 0 ? -1 : step;
-                    }
-                case PlatformKind.JellyWobble: return !reduced && (tick / (session.Sim.Cfg.JellyWaveTicks / 2)) % 2 == 0 ? 1 : -1;   // it shakes all the time (owner 2026-11-30)
-                // Region 5: the Bamboo Flick is sprung for the half second after it flicked the player (rest -1, sprung 1); the Mallet Smash is down from the smash until it lifts again (raised -1, smashed 1); both read the Sim clocks
-                case PlatformKind.BambooFlick: return s.GroundId == p.Id && tick - s.LandTick < 30 ? 1 : -1;
-                case PlatformKind.MalletSmash: return session.Sim.MalletDown(p.Id, tick) ? 1 : -1;
-                // Final Change 6: the painted state of the new kinds follows the Sim clocks (mirror motion, chain arm window, melt width, glass crack, sprinkler lid, tipper fill, scroll length)
-                case PlatformKind.DewdropMirrorLeaf: return session.Sim.WanderMoving(p.Id, tick) ? 1 : -1;
-                case PlatformKind.CloverSwap: return p.Mode == 0 && p.Amplitude.Raw != 0 && session.Sim.CloverTelegraph(tick) ? 1 : -1;   // the swap pose while the pair passes (the Sim clock)
-                case PlatformKind.MoonJellyChain:
-                    {
-                        int k = session.Sim.JellyIndexOf(p.Id);
-                        return k >= 1 && s.JellyArm == k && s.Tick - s.JellyTick <= session.Sim.Cfg.JellyChainWindowTicks ? 1 : -1;
-                    }
-                case PlatformKind.MeltingScoop:
-                    {
-                        float bw = p.Width.F(), cw = session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F();
-                        float mw = PoseWidth(p, 1);
-                        return Mathf.Abs(cw - bw) <= Mathf.Abs(cw - mw) && Mathf.Abs(cw - bw) <= Mathf.Abs(cw - 1f) ? -1 : (Mathf.Abs(cw - mw) <= Mathf.Abs(cw - 1f) ? 1 : 2);
-                    }
-                case PlatformKind.SugarGlassLedge: { int side = session.Sim.GlassCrackedSide(p.Id, tick, s.CrumbleTick); return side == 0 ? -1 : (side < 0 ? 1 : 2); }
-                case PlatformKind.SourSprinklerCannon: { int sp = session.Sim.SprinklerPose(in p, tick); return sp == 0 ? -1 : sp; }
-                case PlatformKind.WaterBambooTipper:
-                    {
-                        // its own cycle: empty, full (second half of the fill), tipped, pouring while it rights itself, empty again
-                        int ph = session.Sim.TipperPhase(p.Id, tick, s.CrumbleTick);
-                        if (ph == 1) return 2;
-                        if (ph == 2) return 3;
-                        return session.Sim.TipperClock(in p, tick) >= session.Sim.Cfg.TipperFillTicks / 2 ? 1 : -1;
-                    }
-                case PlatformKind.PrayerScrollRunner:
-                    {
-                        float len = session.Sim.ScrollLength(in p, p.Id, tick, s.CrumbleTick).F();
-                        float full = p.Width.F(), half = PoseWidth(p, 1), roll = 1.2f;
-                        return Mathf.Abs(len - full) <= Mathf.Abs(len - half) && Mathf.Abs(len - full) <= Mathf.Abs(len - roll) ? -1 : (Mathf.Abs(len - half) <= Mathf.Abs(len - roll) ? 1 : 2);
-                    }
-                default: return 0;
-            }
+            return region.KindPieceIndex(p.Kind, FluffyPlatformViews.Of(p.Kind).Posed ? -1 : (p.Dir < 0 ? -1 : 1), width);   // posed kinds start on pose -1; the pose is swapped per frame (PlatformViewDef.Pose)
         }
 
         Sprite PlatformSprite(Platform p)
@@ -545,25 +453,19 @@ namespace FluffyClimbers.Gameplay
             if (region == null) return null;
             // Art hook (doc 24): a painted sprite for a special platform kind (RegionArt.KindSprite, from the OpenArt width sheets) wins; until then the normal platform is tinted.
             if (SpecialPlatformFx.Handles(p.Kind)) { Sprite ks = region.KindSprite(p.Kind); if (ks != null) return ks; }
-            switch (p.Kind)
+            switch (FluffyPlatformViews.Of(p.Kind).Family)
             {
-                case PlatformKind.Moving: return region.Moving ?? region.Normal;
-                case PlatformKind.Crumble: return region.Crumble ?? region.Normal;
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap: return region.Bounce ?? region.Normal;
+                case PlatformArtFamily.Moving: return region.Moving ?? region.Normal;
+                case PlatformArtFamily.Crumble: return region.Crumble ?? region.Normal;
+                case PlatformArtFamily.Bounce: return region.Bounce ?? region.Normal;
                 default: return (p.Width.F() < 3.2f && region.Narrow != null) ? region.Narrow : region.Normal;
             }
         }
 
+        /// <summary>Placeholder tint of a kind (from its view definition); white for kinds without one.</summary>
         static Color PlatformTint(PlatformKind kind)
         {
-            switch (kind)
-            {
-                case PlatformKind.Sticky: return new Color(1f, 0.7f, 0.9f, 1f);
-                case PlatformKind.Slippery: return new Color(0.7f, 0.9f, 1f, 1f);
-                case PlatformKind.Vanishing: return new Color(0.8f, 0.7f, 1f, 1f);
-                default: return SpecialPlatformFx.Handles(kind) ? SpecialPlatformFx.Tint(kind) : Color.white;
-            }
+            return FluffyPlatformViews.Of(kind).Tint;
         }
 
         void BuildPlatforms()
@@ -616,6 +518,7 @@ namespace FluffyClimbers.Gameplay
             slots[i].OffX = 0f;
             // Wide Platforms (owner Bug List 7): only the WIDTH grows. The scale s is always the one of the NORMAL width piece (so thickness, caps and features keep their size) and the sprite
             // is swapped for the NEXT WIDER painted piece (nearest painted width at or above width x 1.2). Nothing is stretched (CUX-9): same uniform scale, a real wider piece.
+            PlatformViewDef def = FluffyPlatformViews.Of(p.Kind);
             int piece = PieceIndex(p, baseWidth);
             int wp = WidthPieceIndex(p, baseWidth);
             int kp = KindPieceIndexFor(p, baseWidth);
@@ -623,9 +526,9 @@ namespace FluffyClimbers.Gameplay
             if (wideView)
             {
                 float target = baseWidth * WideScale;
-                if (kp >= 0 && !PosedKind(p.Kind) && p.Kind != PlatformKind.SplittingPier) kpDraw = region.KindPieceIndexAtOrAbove(p.Kind, p.Dir < 0 ? -1 : 1, target, baseWidth);
+                if (kp >= 0 && !def.Posed && p.Kind != PlatformKind.SplittingPier) kpDraw = region.KindPieceIndexAtOrAbove(p.Kind, p.Dir < 0 ? -1 : 1, target, baseWidth);
                 if (kpDraw < 0) kpDraw = kp;
-                if (wp >= 0) { wpDraw = region.WidthPieceIndexAtOrAbove(WidthKindOf(p), target); if (wpDraw < 0) wpDraw = wp; }
+                if (wp >= 0) { wpDraw = region.WidthPieceIndexAtOrAbove((int)def.Family, target); if (wpDraw < 0) wpDraw = wp; }
             }
             if (kp >= 0)
             {
@@ -678,11 +581,11 @@ namespace FluffyClimbers.Gameplay
             else if (!shelter && slots[i].Attached != null) slots[i].Attached.gameObject.SetActive(false);
             sr.flipX = false;                                          // a pooled ladybug view may still be mirrored
             sr.transform.rotation = Quaternion.identity;   // a pooled seesaw view may still be tilted
-            // Clover Swap pair: the members pass through each other, the right one is drawn in front (reset for a pooled renderer)
-            sr.sortingOrder = p.Kind == PlatformKind.CloverSwap && p.Mode != Movers.Circle && p.Phase == 1 ? 1 : 0;
+            // Clover Swap pair: the members pass through each other, the right one is drawn in front (reset for a pooled renderer; PlatformViewDef.BaseOrder)
+            sr.sortingOrder = def.BaseOrder(in p);
             slots[i].Sr = sr;
             slots[i].Tf = sr.transform;
-            slots[i].Pose = kp >= 0 && PosedKind(p.Kind) ? -1 : 0;
+            slots[i].Pose = kp >= 0 && def.Posed ? -1 : 0;
             if (SpecialPlatformFx.Handles(p.Kind))
             {
                 if (region != null) { specialFx.SetRegion(region); specialFx.SetKnob(region.SeesawKnob, region.SeesawKnobTopDropPx); specialFx.SetStem(region.SproutStem, region.SproutStemTopDropPx); specialFx.SetLog(region.RollingLog, white); }
@@ -697,7 +600,7 @@ namespace FluffyClimbers.Gameplay
         {
             slots[i].Pose = pose;
             if (region == null) return;
-            float poseWidth = PoseWidth(p, pose);
+            float poseWidth = FluffyPlatformViews.Of(p.Kind).PoseWidth(in p, pose);
             int kp = region.KindPieceIndex(p.Kind, pose, poseWidth);   // posed pieces are animation frames, not widths: Wide Platforms keeps their normal painted frame (no stretch, no scale)
             if (kp < 0) return;
             KindPiece kpc = region.KindPieces[kp];
@@ -1462,6 +1365,7 @@ namespace FluffyClimbers.Gameplay
             // Platforms (moving ones follow the sim, vanishing ones blink, crumbling ones fade).
             RefreshWideViews(s.WideTicks > 0);
             if (endless) UpdateEndlessWindow();
+            var env = new PlatformViewEnv(session.Sim, reduced, specialFx.HasPinwheelWheel);   // what the pose hooks read; a plain struct, built once per frame
             Platform[] plats = session.Data.Platforms;
             for (int i = actLo; i < actHi; i++)
             {
@@ -1476,13 +1380,14 @@ namespace FluffyClimbers.Gameplay
                     y = session.Sim.PlatformY(p.Id, tick, s.CrumbleTick).F();
                 }
                 var sr = slots[i].Sr;
+                PlatformViewDef def = FluffyPlatformViews.Of(p.Kind);
                 if (slots[i].Pose != 0)
                 {
                     // Painted poses chosen by the Sim state: Spore Pop calm / swollen / flat, Clam Shell Pad open / shut, Pufferfish Pad calm / swelling / puffed
-                    int pose = PoseOf(p, tick, in s);
+                    int pose = def.Pose(in env, in p, tick, in s);
                     if (pose != slots[i].Pose) SwapPosePiece(i, p, sr, pose);
                 }
-                if ((p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.MeltingScoop || p.Kind == PlatformKind.PrayerScrollRunner) && slots[i].Pose == 0)   // Melting Scoop (Final Change 6): the placeholder melts with the Sim width until its three baked poses exist
+                if (def.WidthPlaceholder && slots[i].Pose == 0)   // Melting Scoop (Final Change 6): the placeholder melts with the Sim width until its three baked poses exist
                 {
                     // No painted pieces yet: the tinted normal platform breathes with the Sim width (a placeholder animation; the painted poses replace it)
                     Vector3 ts = slots[i].Tf.localScale;
@@ -1490,15 +1395,16 @@ namespace FluffyClimbers.Gameplay
                     slots[i].Tf.localScale = new Vector3(slots[i].BaseScaleX * session.Sim.WidthAt(p.Id, tick, s.CrumbleTick).F() / baseW, ts.y, ts.z);
                 }
                 slots[i].Tf.position = new Vector3(x + slots[i].OffX, y + slots[i].OffY, 0f);
-                if (slots[i].Attached != null) slots[i].Attached.transform.position = new Vector3(x, y + shelterRoofLift, 0f);   // the roof follows its shelter (poles on the walking line)
+                if (slots[i].Attached != null) SpriteFit.AnchorOnSurface(slots[i].Attached.transform, x, y, shelterRoofLift);   // the roof follows its shelter (poles on the walking line)
                 if (SpecialPlatformFx.Handles(p.Kind)) specialFx.Update(i, p, session.Sim, in s, tick, x, y, sr);
-                if (p.Kind == PlatformKind.Vanishing || p.Kind == PlatformKind.Crumble)
+                if (def.Fade != PlatformFadeMode.None)
                 {
                     bool solid = session.Sim.IsSolid(p.Id, tick, s.CrumbleTick);
-                    Color c = PlatformTint(p.Kind);
+                    bool crumble = def.Fade == PlatformFadeMode.Crumble;
+                    Color c = def.Tint;
                     // A crumbled platform is gone for good (no ghost to walk onto); a vanishing one comes back, so it stays a faint ghost.
-                    c.a = solid ? 1f : (p.Kind == PlatformKind.Crumble ? 0f : 0.2f);
-                    if (p.Kind == PlatformKind.Crumble && s.CrumbleTick[i] >= 0 && solid) c.a = reduced ? 0.7f : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(tick * 0.3f));
+                    c.a = solid ? 1f : (crumble ? 0f : 0.2f);
+                    if (crumble && s.CrumbleTick[i] >= 0 && solid) c.a = reduced ? 0.7f : 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(tick * 0.3f));
                     sr.color = c;
                 }
             }
@@ -1625,7 +1531,7 @@ namespace FluffyClimbers.Gameplay
                 slots[i].Attached = rr;
             }
             rr.gameObject.SetActive(true);
-            rr.transform.position = new Vector3(p.X.F(), p.Y.F() + shelterRoofLift, 0f);
+            SpriteFit.AnchorOnSurface(rr.transform, p.X.F(), p.Y.F(), shelterRoofLift);
             return true;
         }
 

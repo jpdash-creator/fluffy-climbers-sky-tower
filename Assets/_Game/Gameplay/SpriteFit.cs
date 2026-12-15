@@ -60,6 +60,21 @@ namespace FluffyClimbers.Gameplay
             t.localScale = new Vector3(scale, scale, 1f);
         }
 
+        /// <summary>
+        /// THE attached-part anchor rule (owner refactor RUN-10), part 1: a part that STANDS ON the platform's walking surface. Its centre sits <paramref name="centreLift"/> above the surface
+        /// line (half the part's drawn height, plus or minus a small sink), centred on the platform's current x. Used by overlays, the rolling log, the lintel and the shelter roof.
+        /// </summary>
+        public static void AnchorOnSurface(Transform t, float x, float surfaceY, float centreLift)
+        {
+            t.position = new Vector3(x, surfaceY + centreLift, 0f);
+        }
+
+        /// <summary>The attached-part anchor rule, part 2: a part that HANGS UNDER the surface (a stem, a pivot knob). Its top edge is <paramref name="drop"/> below the surface line, so its centre is <paramref name="halfHeight"/> lower still.</summary>
+        public static void AnchorUnderSurface(Transform t, float x, float surfaceY, float drop, float halfHeight)
+        {
+            t.position = new Vector3(x, surfaceY - drop - halfHeight, 0f);
+        }
+
         /// <summary>Draws a part uniformly scaled to a world width, centred on x, its bottom edge at yBottom (soft fields get a little transparency).</summary>
         public static void PlaceOnBottom(SpriteRenderer sr, Sprite sprite, float worldWidth, float x, float yBottom, bool soft)
         {
@@ -69,7 +84,7 @@ namespace FluffyClimbers.Gameplay
             float sc = worldWidth / Mathf.Max(0.01f, sz.x);
             Transform t = sr.transform;
             t.localScale = new Vector3(sc, sc, 1f);
-            t.position = new Vector3(x, yBottom + sz.y * sc * 0.5f, 0f);
+            AnchorOnSurface(t, x, yBottom, sz.y * sc * 0.5f);
             Color c = sr.color;
             c.a = soft ? 0.75f : 1f;
             sr.color = c;
