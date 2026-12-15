@@ -1,7 +1,7 @@
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>What kind of run a <see cref="RunTarget"/> names.</summary>
-    public enum RunKind { Level, Endless, TimeAttack }
+    public enum RunTargetKind { Level, Endless, TimeAttack }
 
     /// <summary>
     /// WHAT a run plays, as one value: a campaign level (Id = level id), an Endless tower or a Time Attack tower (Id = region id). Generic: the run start path, the server-ticket lookup and the "start the
@@ -11,20 +11,20 @@ namespace FluffyClimbers.Gameplay
     /// </summary>
     public readonly struct RunTarget
     {
-        public readonly RunKind Kind;
+        public readonly RunTargetKind Kind;
         /// <summary>The level id (Level) or the region id (Endless, TimeAttack).</summary>
         public readonly string Id;
 
-        public RunTarget(RunKind kind, string id) { Kind = kind; Id = id; }
+        public RunTarget(RunTargetKind kind, string id) { Kind = kind; Id = id; }
 
-        public static RunTarget Level(string levelId) { return new RunTarget(RunKind.Level, levelId); }
-        public static RunTarget Endless(string regionId) { return new RunTarget(RunKind.Endless, regionId); }
-        public static RunTarget TimeAttack(string regionId) { return new RunTarget(RunKind.TimeAttack, regionId); }
+        public static RunTarget Level(string levelId) { return new RunTarget(RunTargetKind.Level, levelId); }
+        public static RunTarget Endless(string regionId) { return new RunTarget(RunTargetKind.Endless, regionId); }
+        public static RunTarget TimeAttack(string regionId) { return new RunTarget(RunTargetKind.TimeAttack, regionId); }
 
-        public bool IsLevel { get { return Kind == RunKind.Level; } }
-        public bool IsTower { get { return Kind != RunKind.Level; } }
+        public bool IsLevel { get { return Kind == RunTargetKind.Level; } }
+        public bool IsTower { get { return Kind != RunTargetKind.Level; } }
 
         /// <summary>The kind string of the leaderboard seed ticket ("level", "endless", "timeattack").</summary>
-        public string TicketKind { get { return Kind == RunKind.TimeAttack ? "timeattack" : Kind == RunKind.Endless ? "endless" : "level"; } }
+        public string TicketKind { get { return Kind == RunTargetKind.TimeAttack ? "timeattack" : Kind == RunTargetKind.Endless ? "endless" : "level"; } }
     }
 }

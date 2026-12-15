@@ -130,7 +130,7 @@ namespace FluffyClimbers.Gameplay
         public static void ApplyTarget(RunTarget target)
         {
             EndlessMode = target.IsTower;
-            TimeAttackMode = target.Kind == RunKind.TimeAttack;
+            TimeAttackMode = target.Kind == RunTargetKind.TimeAttack;
             if (target.IsLevel) CurrentLevelId = target.Id; else EndlessRegionId = target.Id;
         }
 
@@ -142,7 +142,7 @@ namespace FluffyClimbers.Gameplay
                 // Strip-gems flag: the gems of a level are paid once, so a level cleared in ANY Gameplay setting holds none on a replay (IsLevelCleared without a setting = any setting).
                 return new RunSession(Repo, BuildRunCfg(RegionIndexOfLevel(target.Id)), target.Id, Progress != null && Progress.IsLevelCleared(target.Id), AttemptSeed);
             }
-            return new RunSession(Repo, BuildRunCfg(RegionIndexOf(target.Id)), Repo.GetRegion(target.Id), EndlessSeed, target.Kind == RunKind.TimeAttack);
+            return new RunSession(Repo, BuildRunCfg(RegionIndexOf(target.Id)), Repo.GetRegion(target.Id), EndlessSeed, target.Kind == RunTargetKind.TimeAttack);
         }
 
         /// <summary>Starts a 3:00 Time Attack run next time the Run scene loads (same tower rules as endless, a countdown instead of a free clock).</summary>
