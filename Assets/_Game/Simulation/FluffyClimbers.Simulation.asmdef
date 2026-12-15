@@ -1,7 +1,9 @@
 {
   "name": "FluffyClimbers.Simulation",
   "rootNamespace": "FluffyClimbers.Simulation",
-  "references": [],
+  "references": [
+    "FluffyCore.Sim"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

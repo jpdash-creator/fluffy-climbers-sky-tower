@@ -17,6 +17,7 @@
   <ItemGroup>
     <!-- the deterministic simulation, level generator, bot-free parts -->
     <Compile Include="../../Assets/_Game/Simulation/**/*.cs" Link="Linked/Simulation/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Assets/_Game/Core/Sim/**/*.cs" Link="Linked/CoreSim/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- content models and the level spec factory; ContentRepository only touches UnityEngine in LoadFromResources, satisfied by Replay/UnityShim.cs -->
     <Compile Include="../../Assets/_Game/Content/ContentException.cs;../../Assets/_Game/Content/ContentRepository.cs;../../Assets/_Game/Content/LevelSpecFactory.cs;../../Assets/_Game/Content/Models.cs;../../Assets/_Game/Content/ContentManifestMerger.cs" Link="Linked/Content/%(Filename)%(Extension)" />
     <!-- hero tables and rolls, crown formula, input codec, the crown-calculation (breakdown) merge rules and their slot type (pure C#, shared with the game) -->

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/_Game/Simulation/**/*.cs" />
+    <Compile Include="../../Assets/_Game/Core/Sim/**/*.cs" />
     <!-- the real content-to-LevelSpec mapping (SIM-11): the tests read the JSON into these data classes and call LevelSpecFactory.Build -->
     <Compile Include="../../Assets/_Game/Content/LevelSpecFactory.cs" />
     <Compile Include="../../Assets/_Game/Content/Models.cs" />

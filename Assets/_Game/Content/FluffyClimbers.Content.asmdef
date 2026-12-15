@@ -2,6 +2,7 @@
   "name": "FluffyClimbers.Content",
   "rootNamespace": "FluffyClimbers.Content",
   "references": [
+    "FluffyCore.Sim",
     "FluffyClimbers.Simulation",
     "Unity.Nuget.Newtonsoft-Json"
   ],
