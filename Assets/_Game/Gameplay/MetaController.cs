@@ -163,19 +163,10 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         void AddPillRow()
         {
-            RectTransform row = UiKit.Rect(screen, "CurrencyBar");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -128f);
-            row.offsetMax = new Vector2(-16f, -16f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            coinText = ToyKit.WalletPillFlex(row, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, 112f);
-            gemText = ToyKit.WalletPillFlex(row, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), 112f);
-            starText = ToyKit.WalletPillFlex(row, "StarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 112f);
+            WalletBar bar = WalletBar.Build(screen, "CurrencyBar", art, 16f, 112f, true);
+            coinText = bar.Coins;
+            gemText = bar.Gems;
+            starText = bar.Stars;
             RefreshWallet();
         }
 
@@ -186,18 +177,9 @@ namespace FluffyClimbers.Gameplay
         void AddLevelsWallet(RegionDef region)
         {
             AddPillRow();
-            RectTransform row = UiKit.Rect(screen, "RegionBar");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -236f);
-            row.offsetMax = new Vector2(-16f, -140f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            levelsText = ToyKit.WalletPillFlex(row, "LevelsPill", ToyKit.Get("icon_flag"), Color.white, 96f);
-            regionStarsText = ToyKit.WalletPillFlex(row, "RegionStarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 96f);
+            RectTransform row = WalletBar.AddRow(screen, "RegionBar", 140f, 96f);
+            levelsText = ToyKit.WalletPillFlex(row, "LevelsPill", ToyKit.Get("icon_flag"), WalletBar.CoinInk, 96f);
+            regionStarsText = ToyKit.WalletPillFlex(row, "RegionStarsPill", art != null ? art.StarFilled : null, WalletBar.StarInk, 96f);
             levelsText.transform.parent.gameObject.AddComponent<A11yLabel>();
             regionStarsText.transform.parent.gameObject.AddComponent<A11yLabel>();
             RefreshRegionPills(region);

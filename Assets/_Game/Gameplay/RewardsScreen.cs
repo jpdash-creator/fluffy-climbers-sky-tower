@@ -37,7 +37,7 @@ namespace FluffyClimbers.Gameplay
         // The Back arrow sits top left exactly like on every other screen (MetaController.AddBack: 150 px at 20 / -20) and the wallet row starts to its right at 190 px
         // (MetaController.AddPillRow: 190 .. -16, top 16, 112 tall). The list starts below both.
         public const float BackSize = 150f, BackX = 20f, BackTop = 20f;
-        const float WalletTop = 16f, WalletH = 112f, WalletLeft = 190f, WalletRight = 16f;
+        const float WalletTop = 16f, WalletH = 112f;
         const float BottomPad = 16f, ClaimBtnH = 130f, TabH = 130f, TabGap = 14f;
         /// <summary>Top of the list / pinned Main header: under the Back arrow (the taller of Back and the wallet row) plus a gap.</summary>
         public const float HeaderH = BackTop + BackSize + 12f;
@@ -113,18 +113,9 @@ namespace FluffyClimbers.Gameplay
             root = UiKit.Rect(screen, "RewardsRoot");
             UiKit.Stretch(root);
 
-            RectTransform wallet = UiKit.Rect(root, "Wallet");
-            wallet.anchorMin = new Vector2(0f, 1f);
-            wallet.anchorMax = new Vector2(1f, 1f);
-            wallet.pivot = new Vector2(0.5f, 1f);
-            wallet.offsetMin = new Vector2(WalletLeft, -(WalletTop + WalletH));
-            wallet.offsetMax = new Vector2(-WalletRight, -WalletTop);
-            var whl = wallet.gameObject.AddComponent<HorizontalLayoutGroup>();
-            whl.spacing = 10f;
-            whl.childControlWidth = whl.childControlHeight = true;
-            whl.childForceExpandWidth = whl.childForceExpandHeight = true;
-            CoinText = ToyKit.WalletPillFlex(wallet, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, WalletH);
-            GemText = ToyKit.WalletPillFlex(wallet, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), WalletH);
+            WalletBar bar = WalletBar.Build(root, "Wallet", art, WalletTop, WalletH, false);
+            CoinText = bar.Coins;
+            GemText = bar.Gems;
             UiKit.SetText(CoinText, progress.Coins.ToString());
             UiKit.SetText(GemText, progress.Gems.ToString());
 

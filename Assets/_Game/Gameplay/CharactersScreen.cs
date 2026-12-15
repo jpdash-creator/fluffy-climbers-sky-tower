@@ -247,18 +247,9 @@ namespace FluffyClimbers.Gameplay
             panel.raycastTarget = false;
             UiKit.Anchors(panel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -host.Stage.GroundBottom));
 
-            RectTransform row = UiKit.Rect(body, "Wallet");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.offsetMin = new Vector2(190f, -118f);
-            row.offsetMax = new Vector2(-16f, -18f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            CoinText = ToyKit.WalletPillFlex(row, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, 100f);
-            GemText = ToyKit.WalletPillFlex(row, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), 100f);
+            WalletBar bar = WalletBar.Build(body, "Wallet", art, 18f, 100f, false);
+            CoinText = bar.Coins;
+            GemText = bar.Gems;
             UiKit.SetText(CoinText, progress.Coins.ToString());
             UiKit.SetText(GemText, progress.Gems.ToString());
 
