@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FluffyClimbers.Simulation;
+using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
 {
@@ -128,7 +129,7 @@ namespace FluffyClimbers.Economy
     /// <summary>
     /// THE Daily and Weekly reward tables (titles, targets and points: owner Final Change 1, 2026-11-22; coins, gems, power-ups and hero cards: owner Final Bugs 3,
     /// 2026-11-28, split over the same tasks in proportion). Pure data: RewardCatalog.BuiltIn() is built from here and the dotnet tests read it directly.
-    /// Content/economy/rewards.json is the editable copy (a Unity test keeps the two identical). A hero card of a row is a random Common hero of the player's open regions.
+    /// Content/economy/rewards.json is the SOURCE of the rows since ECO-2b (the C# copy is gone; the rows are read through <see cref="ContentTexts"/> into a <see cref="Catalog{T}"/> once, and every call returns fresh copies). A hero card of a row is a random Common hero of the player's open regions.
     /// Ids: this is the second generation of the tables, so every id starts with "d2_" (daily task), "dp2_" (daily points gift) or "w2_" (weekly task); the ids of the older
     /// tables (d_, dp_, w_) are never reused, so a claim stored under an old id is simply ignored.
     /// </summary>
@@ -139,77 +140,53 @@ namespace FluffyClimbers.Economy
         /// <summary>Weekly: 40 tasks paying 40,000 coins, 200 gems, 5 power-ups and 5 Common hero cards.</summary>
         public const int WeeklyTaskCount = 40, WeeklyTotalCoins = 40000, WeeklyTotalGems = 200, WeeklyTotalPowerUps = 5, WeeklyTotalHeroCards = 5;
 
-        const int Easy = 1, Normal = 2, Hard = 3, Insane = 4;
+        public const string ContentName = "economy/rewards";
 
-        static RewardEntry D(RewardGroup group, string id, string title, string stat, int target, int points)
+        /// <summary>Reads one row of rewards.json (also used by <see cref="RewardCatalog.FromJson"/>).</summary>
+        public static RewardEntry ParseEntry(JToken t)
         {
-            return new RewardEntry { Id = id, Title = title, Stat = stat, Target = target, Points = points, Group = group };
-        }
-
-        static RewardEntry W(RewardGroup group, string id, string title, string stat, int target, int coins, int gems = 0, int powerUps = 0, int heroCards = 0)
-        {
-            return new RewardEntry { Id = id, Title = title, Stat = stat, Target = target, Coins = coins, Gems = gems, PowerUps = powerUps, HeroCards = heroCards, Group = group };
-        }
-
-        /// <summary>The thirty daily tasks in the order of the owner table (a fresh list of fresh rows on every call).</summary>
-        public static List<RewardEntry> DailyTasks()
-        {
-            const RewardGroup G = RewardGroup.General, L = RewardGroup.Levels, S = RewardGroup.GameplaySetting, E = RewardGroup.Endless, T = RewardGroup.TimeAttack, X = RewardGroup.SpecialLevels;
-            return new List<RewardEntry>(DailyTaskCount)
+            return new RewardEntry
             {
-                D(G, "d2_login", "Log in today", RewardStat.Login, 1, 10),
-                D(G, "d2_play10", "Play for 10 minutes", RewardStat.PlaySeconds, 600, 10),
-                D(G, "d2_play30", "Play for 30 minutes", RewardStat.PlaySeconds, 1800, 15),
-                D(G, "d2_powerups2", "Use 2 power-ups", RewardStat.PowerUps, 2, 10),
-                D(G, "d2_coins2000", "Earn 2,000 coins", RewardStat.CoinsEarned, 2000, 15),
-
-                D(L, "d2_levels3", "Clear 3 levels", RewardStat.Levels, 3, 10),
-                D(L, "d2_levels6", "Clear 6 levels", RewardStat.Levels, 6, 15),
-                D(L, "d2_levels10", "Clear 10 levels", RewardStat.Levels, 10, 25),
-                D(L, "d2_stars9", "Earn 9 stars", RewardStat.StarsEarned, 9, 15),
-                D(L, "d2_3star2", "Get 3 stars on 2 levels", RewardStat.Stars3, 2, 15),
-                D(L, "d2_combos20", "Make 20 combos", RewardStat.Combos, 20, 10),
-                D(L, "d2_medal", "Earn a medal", RewardStat.Medals, 1, 10),
-
-                D(S, "d2_settings2", "Clear a level on 2 different settings", RewardStat.Settings, 2, 15),
-                D(S, "d2_easy_levels2", "Clear 2 levels on Easy or harder", RewardStat.AtLeast(RewardStat.Levels, Easy), 2, 10),
-                D(S, "d2_normal_levels2", "Clear 2 levels on Normal or harder", RewardStat.AtLeast(RewardStat.Levels, Normal), 2, 15),
-                D(S, "d2_hard_levels2", "Clear 2 levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Levels, Hard), 2, 20),
-                D(S, "d2_insane_level", "Clear a level on Insane", RewardStat.AtLeast(RewardStat.Levels, Insane), 1, 25),
-                D(S, "d2_normal_stars6", "Earn 6 stars on Normal or harder", RewardStat.AtLeast(RewardStat.StarsEarned, Normal), 6, 20),
-                D(S, "d2_hard_stars3", "Earn 3 stars on Hard or Insane", RewardStat.AtLeast(RewardStat.StarsEarned, Hard), 3, 20),
-                D(S, "d2_normal_medal", "Earn a medal on Normal or harder", RewardStat.AtLeast(RewardStat.Medals, Normal), 1, 20),
-
-                D(E, "d2_endlessruns2", "Finish 2 Endless runs", RewardStat.EndlessRuns, 2, 10),
-                D(E, "d2_endless50", "Reach floor 50 in Endless", RewardStat.EndlessFloor, 50, 10),
-                D(E, "d2_endless100", "Reach floor 100 in Endless", RewardStat.EndlessFloor, 100, 25),
-                D(E, "d2_normal_endless50", "Reach floor 50 in Endless on Normal or harder", RewardStat.AtLeast(RewardStat.EndlessFloor, Normal), 50, 20),
-                D(E, "d2_hard_endless50", "Reach floor 50 in Endless on Hard or Insane", RewardStat.AtLeast(RewardStat.EndlessFloor, Hard), 50, 25),
-
-                D(T, "d2_ta_run", "Finish a Time Attack run", RewardStat.TimeAttackRuns, 1, 10),
-                D(T, "d2_ta60", "Time Attack: 60 floors", RewardStat.TimeAttackRun, 60, 25),
-
-                D(X, "d2_special1", "Clear a special level", RewardStat.Special, 1, 20),
-                D(X, "d2_special2", "Clear 2 different special levels", RewardStat.Special, 2, 25),
-                D(X, "d2_normal_special", "Clear a special level on Normal or harder", RewardStat.AtLeast(RewardStat.Special, Normal), 1, 25),
+                Id = (string)t["id"], Title = (string)t["title"], Stat = (string)t["stat"], Target = (int?)t["target"] ?? 0,
+                Points = (int?)t["points"] ?? 0, Gems = (int?)t["gems"] ?? 0, Coins = (int?)t["coins"] ?? 0, PowerUps = (int?)t["powerups"] ?? 0, HeroCards = (int?)t["herocards"] ?? 0,
+                Group = RewardGroups.FromId((string)t["group"])
             };
         }
 
-        /// <summary>The five daily points gifts {points, coins, gems}: 500 / 1,000 / 1,500 + 10 gems / 2,000 + 20 gems / 3,000 + 50 gems (8,000 coins and 80 gems a day).</summary>
-        public static readonly int[][] DailyMilestoneRows =
+        static string IdOf(RewardEntry e) { return e.Id; }
+
+        sealed class Tables
         {
-            new[] { 100, 500, 0 }, new[] { 200, 1000, 0 }, new[] { 300, 1500, 10 }, new[] { 400, 2000, 20 }, new[] { 500, 3000, 50 },
-        };
+            public Catalog<RewardEntry> Daily, Milestones, Weekly;
+        }
+
+        static readonly CatalogSource<Tables> tables = new CatalogSource<Tables>(() =>
+        {
+            string json = ContentTexts.Get(ContentName);
+            return new Tables
+            {
+                Daily = Catalog<RewardEntry>.FromJson("rewards.dailyActions", json, ParseEntry, IdOf, null, null, false, "dailyActions"),
+                Milestones = Catalog<RewardEntry>.FromJson("rewards.dailyMilestones", json, ParseEntry, IdOf, null, null, false, "dailyMilestones"),
+                Weekly = Catalog<RewardEntry>.FromJson("rewards.weekly", json, ParseEntry, IdOf, null, null, false, "weekly")
+            };
+        });
+
+        static List<RewardEntry> Fresh(Catalog<RewardEntry> c)
+        {
+            var list = new List<RewardEntry>(c.Count);
+            foreach (RewardEntry e in c.All)
+                list.Add(new RewardEntry { Id = e.Id, Title = e.Title, Stat = e.Stat, Target = e.Target, Points = e.Points, Gems = e.Gems, Coins = e.Coins, PowerUps = e.PowerUps, HeroCards = e.HeroCards, Group = e.Group });
+            return list;
+        }
+
+        /// <summary>The thirty daily tasks in the order of the owner table (a fresh list of fresh rows on every call).</summary>
+        public static List<RewardEntry> DailyTasks() { return Fresh(tables.Value.Daily); }
 
         /// <summary>Id of the daily gift at a points threshold ("dp2_100" .. "dp2_500").</summary>
         public static string DailyMilestoneId(int points) { return "dp2_" + points; }
 
-        public static List<RewardEntry> DailyMilestones()
-        {
-            var list = new List<RewardEntry>(DailyMilestoneRows.Length);
-            foreach (int[] r in DailyMilestoneRows) list.Add(new RewardEntry { Id = DailyMilestoneId(r[0]), Title = r[0] + " points", Stat = null, Target = r[0], Coins = r[1], Gems = r[2], Group = RewardGroup.General });
-            return list;
-        }
+        /// <summary>The five daily points gifts (Target = points): 100, 200, 300, 400, 500 points = 500 / 1,000 / 1,500 + 10 gems / 2,000 + 20 gems / 3,000 + 50 gems (8,000 coins and 80 gems a day).</summary>
+        public static List<RewardEntry> DailyMilestones() { return Fresh(tables.Value.Milestones); }
 
         /// <summary>Id token of a special type in the weekly and Main ids (stable).</summary>
         public static string SpecialToken(SpecialLevelType type)
@@ -230,54 +207,7 @@ namespace FluffyClimbers.Economy
         /// <summary>"Clear the No Wall Touch level" (the name comes from the one special level lookup).</summary>
         public static string SpecialClearTitle(SpecialLevelType type) { return "Clear the " + SpecialLevels.Name(type) + " level"; }
 
-        /// <summary>The forty weekly tasks in the order of the owner table (a fresh list of fresh rows on every call).</summary>
-        public static List<RewardEntry> WeeklyTasks()
-        {
-            const RewardGroup G = RewardGroup.General, L = RewardGroup.Levels, S = RewardGroup.GameplaySetting, E = RewardGroup.EndlessAndTimeAttack, X = RewardGroup.SpecialLevels;
-            var list = new List<RewardEntry>(WeeklyTaskCount)
-            {
-                W(G, "w2_login5", "Log in on 5 days", RewardStat.LoginDays, 5, 550),
-                W(G, "w2_login7", "Log in every day", RewardStat.LoginDays, 7, 750),
-                W(G, "w2_play120", "Play for 120 minutes", RewardStat.PlayMinutes, 120, 750),
-                W(G, "w2_play300", "Play for 300 minutes", RewardStat.PlayMinutes, 300, 1000),
-                W(G, "w2_powerups10", "Use 10 power-ups", RewardStat.PowerUps, 10, 750),
-
-                W(L, "w2_levels20", "Clear 20 levels", RewardStat.Levels, 20, 750),
-                W(L, "w2_levels40", "Clear 40 levels", RewardStat.Levels, 40, 1000, 0, 1),
-                W(L, "w2_stars30", "Earn 30 stars", RewardStat.StarsEarned, 30, 750),
-                W(L, "w2_stars60", "Earn 60 stars", RewardStat.StarsEarned, 60, 1000, 20),
-                W(L, "w2_3star10", "Get 3 stars on 10 levels", RewardStat.Stars3, 10, 1000),
-                W(L, "w2_combos150", "Make 150 combos", RewardStat.Combos, 150, 750),
-                W(L, "w2_combos300", "Make 300 combos", RewardStat.Combos, 300, 1000, 20),
-                W(L, "w2_medals8", "Earn 8 medals", RewardStat.Medals, 8, 750),
-                W(L, "w2_gold5", "Earn 5 gold medals", RewardStat.GoldMedals, 5, 1000, 20),
-
-                W(S, "w2_settings3", "Clear levels on 3 different settings", RewardStat.Settings, 3, 750),
-                W(S, "w2_settings5", "Clear a level on all 5 settings", RewardStat.Settings, 5, 1000, 0, 1),
-                W(S, "w2_easy_levels15", "Clear 15 levels on Easy or harder", RewardStat.AtLeast(RewardStat.Levels, Easy), 15, 750),
-                W(S, "w2_normal_levels15", "Clear 15 levels on Normal or harder", RewardStat.AtLeast(RewardStat.Levels, Normal), 15, 1000),
-                W(S, "w2_hard_levels10", "Clear 10 levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Levels, Hard), 10, 1300, 0, 1),
-                W(S, "w2_insane_levels5", "Clear 5 levels on Insane", RewardStat.AtLeast(RewardStat.Levels, Insane), 5, 1550, 0, 1, 1),
-                W(S, "w2_normal_stars30", "Earn 30 stars on Normal or harder", RewardStat.AtLeast(RewardStat.StarsEarned, Normal), 30, 1000),
-                W(S, "w2_hard_stars20", "Earn 20 stars on Hard or Insane", RewardStat.AtLeast(RewardStat.StarsEarned, Hard), 20, 1300, 20, 0, 1),
-                W(S, "w2_hard_medals5", "Earn 5 medals on Hard or Insane", RewardStat.AtLeast(RewardStat.Medals, Hard), 5, 1300, 20),
-                W(S, "w2_normal_gold3", "Earn 3 gold medals on Normal or harder", RewardStat.AtLeast(RewardStat.GoldMedals, Normal), 3, 1300, 20),
-
-                W(E, "w2_endlessruns15", "Finish 15 Endless runs", RewardStat.EndlessRuns, 15, 750),
-                W(E, "w2_endless100", "Reach floor 100 in Endless", RewardStat.EndlessFloor, 100, 750),
-                W(E, "w2_endless200", "Reach floor 200 in Endless", RewardStat.EndlessFloor, 200, 1000, 20),
-                W(E, "w2_endless300", "Reach floor 300 in Endless", RewardStat.EndlessFloor, 300, 1300, 20),
-                W(E, "w2_normal_endless150", "Reach floor 150 in Endless on Normal or harder", RewardStat.AtLeast(RewardStat.EndlessFloor, Normal), 150, 1000),
-                W(E, "w2_hard_endless150", "Reach floor 150 in Endless on Hard or Insane", RewardStat.AtLeast(RewardStat.EndlessFloor, Hard), 150, 1550, 0, 1, 1),
-                W(E, "w2_ta100", "Time Attack: 100 floors", RewardStat.TimeAttackFloors, 100, 750),
-                W(E, "w2_taruns5", "Finish 5 Time Attack runs", RewardStat.TimeAttackRuns, 5, 750),
-            };
-            // Final Change 6: the owner's reward tables keep six slots (SpecialLevels.RewardTypes: Sky Hoops took the Combo Climb slot, Sprint and Rest the Boss Rise slot since 2026-11-26)
-            foreach (SpecialLevelType type in SpecialLevels.RewardTypes)
-                list.Add(W(X, "w2_special_" + SpecialToken(type), SpecialClearTitle(type), RewardStat.SpecialTypeStat(type), 1, 1000));
-            list.Add(W(X, "w2_special_all6", "Clear all 6 special level types", RewardStat.SpecialTypes, SpecialLevels.RewardCount, 1550, 20, 0, 1));
-            list.Add(W(X, "w2_hard_special3", "Clear 3 special levels on Hard or Insane", RewardStat.AtLeast(RewardStat.Special, Hard), 3, 1550, 20, 0, 1));
-            return list;
-        }
+        /// <summary>The forty weekly tasks in the order of the owner table (a fresh list of fresh rows on every call). The six special-type rows follow <see cref="SpecialLevels.RewardTypes"/> (ids "w2_special_" + <see cref="SpecialToken"/>).</summary>
+        public static List<RewardEntry> WeeklyTasks() { return Fresh(tables.Value.Weekly); }
     }
 }

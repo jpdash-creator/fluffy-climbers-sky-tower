@@ -52,6 +52,9 @@
     <!-- weekly crown key (integer maths, must equal the server WeekMath) -->
     <Compile Include="../../Assets/_Game/Economy/WeekKey.cs" />
     <Compile Include="../../Assets/_Game/Economy/Grant.cs" />
+    <Compile Include="../../Assets/_Game/Economy/PowerUpCatalog.cs" />
+    <!-- the generic catalog kit (loader, validator, id lookup, cache, content text source) -->
+    <Compile Include="../../Assets/_Game/Economy/Catalog.cs" />
   </ItemGroup>
 
   <ItemGroup>

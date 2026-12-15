@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using FluffyClimbers.Monetization;
 using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
@@ -86,10 +85,10 @@ namespace FluffyClimbers.Economy
     }
 
     /// <summary>
-    /// The subscription plans. The runtime uses the built-in copy below (no manifest change needed); a unit test keeps it identical to
-    /// Content/economy/subscriptions.json, which is the editable source (parsed by FromJson for tools and remote overrides).
+    /// The subscription plans. Source: Content/economy/subscriptions.json (ECO-2b: the C# copy of the plans is gone; the game reads the Resources copy through <see cref="ContentTexts"/> into a <see cref="Catalog{T}"/>).
     /// Four fixed-period passes (owner 2026-11-13): Weekly Starter, Weekly Plus, Monthly Standard, Monthly Premium; one plan runs at a time.
     /// Prices and contents of Final Change 1 (owner 2026-11-22): $1.99 / $4.99 / $6.99 / $14.99 (the real store prices are set in the Play Console; product ids are unchanged).
+    /// The store product (ProductCatalog) keeps its own copy of name, USD price, days and instant gems; SubscriptionTests keeps the two equal.
     /// </summary>
     public sealed class SubscriptionCatalog
     {
@@ -115,50 +114,27 @@ namespace FluffyClimbers.Economy
             }
         }
 
-        readonly List<SubscriptionDef> all = new List<SubscriptionDef>();
+        public const string ContentName = "economy/subscriptions";
 
-        public IReadOnlyList<SubscriptionDef> All { get { return all; } }
+        readonly Catalog<SubscriptionDef> catalog;
+
+        public IReadOnlyList<SubscriptionDef> All { get { return catalog.All; } }
 
         public SubscriptionCatalog(IEnumerable<SubscriptionDef> defs)
         {
-            all.AddRange(defs);
-            all.Sort((a, b) => a.Order.CompareTo(b.Order));
+            catalog = Catalog<SubscriptionDef>.Build(ContentName, defs, IdOf, OrderOf);
         }
 
-        public SubscriptionDef Get(string id)
-        {
-            for (int i = 0; i < all.Count; i++) if (all[i].Id == id) return all[i];
-            return null;
-        }
+        static string IdOf(SubscriptionDef d) { return d.Id; }
+        static int OrderOf(SubscriptionDef d) { return d.Order; }
+        static string Validate(SubscriptionDef d) { return d.Days <= 0 ? "days must be positive" : null; }
 
-        static SubscriptionChestGrant Chest(string kind, params int[] claims) { return new SubscriptionChestGrant { Kind = kind, Claims = claims }; }
+        public SubscriptionDef Get(string id) { return catalog.Get(id); }
 
-        public static SubscriptionCatalog BuiltIn()
-        {
-            return new SubscriptionCatalog(FromStore(new[]
-            {
-                new SubscriptionDef { Id = Weekly, Order = 1, DailyGems = 15, DailyCoins = 600,
-                    PowerUpEveryClaims = 0, PowerUpCount = 1, PowerUpOnClaims = new[] { 4 } },
-                new SubscriptionDef { Id = WeeklyPlus, Order = 2, DailyGems = 20, DailyCoins = 1000,
-                    PowerUpEveryClaims = 2, PowerUpCount = 1, Chests = new List<SubscriptionChestGrant> { Chest("iron", 1) }, Featured = true },
-                new SubscriptionDef { Id = Monthly, Order = 3, DailyGems = 15, DailyCoins = 600,
-                    PowerUpEveryClaims = 5, PowerUpCount = 1 },
-                new SubscriptionDef { Id = MonthlyPremium, Order = 4, DailyGems = 20, DailyCoins = 1000,
-                    PowerUpEveryClaims = 5, PowerUpCount = 1, Chests = new List<SubscriptionChestGrant> { Chest("gold", 1, 16) }, Featured = true },
-            }));
-        }
+        static readonly CatalogSource<SubscriptionCatalog> builtIn = new CatalogSource<SubscriptionCatalog>(() => FromJson(ContentTexts.Get(ContentName)));
 
-        /// <summary>The store product of a plan is the one source of its name, USD price, days and instant gems (ProductCatalog, whose ids never change); the plan keeps only what the store does not know (daily gifts, power-ups, chests).</summary>
-        static SubscriptionDef[] FromStore(SubscriptionDef[] plans)
-        {
-            foreach (SubscriptionDef d in plans)
-            {
-                ProductDef p = ProductCatalog.Get(ProductCatalog.ForSubscription(d.Id));
-                if (p == null) continue;
-                d.Name = p.DisplayName; d.PriceUsd = p.PriceUsd; d.Days = p.PeriodDays; d.InstantGems = p.Gems;
-            }
-            return plans;
-        }
+        /// <summary>The shipped plans (one shared instance, read from the content file on first use).</summary>
+        public static SubscriptionCatalog BuiltIn() { return builtIn.Value; }
 
         static int[] Ints(JToken t)
         {
@@ -167,26 +143,27 @@ namespace FluffyClimbers.Economy
             return list.ToArray();
         }
 
-        /// <summary>Parses Content/economy/subscriptions.json (an array).</summary>
+        static SubscriptionDef Parse(JToken t)
+        {
+            JToken daily = t["daily"];
+            var def = new SubscriptionDef
+            {
+                Id = (string)t["id"], Order = (int?)t["order"] ?? 0, Name = (string)t["name"],
+                PriceUsd = (double?)t["priceUsd"] ?? 0.0, Days = (int?)t["days"] ?? 0, InstantGems = (int?)t["instantGems"] ?? 0,
+                DailyGems = daily != null ? ((int?)daily["gems"] ?? 0) : 0, DailyCoins = daily != null ? ((int?)daily["coins"] ?? 0) : 0,
+                PowerUpEveryClaims = (int?)t["powerUpEveryClaims"] ?? 0, PowerUpCount = (int?)t["powerUpCount"] ?? 0,
+                PowerUpOnClaims = Ints(t["powerUpOnClaims"]), Featured = (bool?)t["featured"] ?? false
+            };
+            if (t["chests"] is JArray)
+                foreach (JToken c in (JArray)t["chests"]) def.Chests.Add(new SubscriptionChestGrant { Kind = (string)c["kind"], Claims = Ints(c["claims"]) });
+            return def;
+        }
+
+        /// <summary>Parses Content/economy/subscriptions.json (an array). Bad entries are skipped; bad JSON gives no plans.</summary>
         public static SubscriptionCatalog FromJson(string json)
         {
-            var list = new List<SubscriptionDef>();
-            foreach (JToken t in JArray.Parse(json))
-            {
-                JToken daily = t["daily"];
-                var def = new SubscriptionDef
-                {
-                    Id = (string)t["id"], Order = (int?)t["order"] ?? 0, Name = (string)t["name"],
-                    PriceUsd = (double?)t["priceUsd"] ?? 0.0, Days = (int?)t["days"] ?? 0, InstantGems = (int?)t["instantGems"] ?? 0,
-                    DailyGems = daily != null ? ((int?)daily["gems"] ?? 0) : 0, DailyCoins = daily != null ? ((int?)daily["coins"] ?? 0) : 0,
-                    PowerUpEveryClaims = (int?)t["powerUpEveryClaims"] ?? 0, PowerUpCount = (int?)t["powerUpCount"] ?? 0,
-                    PowerUpOnClaims = Ints(t["powerUpOnClaims"]), Featured = (bool?)t["featured"] ?? false
-                };
-                if (t["chests"] is JArray)
-                    foreach (JToken c in (JArray)t["chests"]) def.Chests.Add(new SubscriptionChestGrant { Kind = (string)c["kind"], Claims = Ints(c["claims"]) });
-                list.Add(def);
-            }
-            return new SubscriptionCatalog(list);
+            Catalog<SubscriptionDef> parsed = Catalog<SubscriptionDef>.FromJson(ContentName, json, Parse, IdOf, OrderOf, Validate);
+            return new SubscriptionCatalog(parsed.All);
         }
 
         /// <summary>
