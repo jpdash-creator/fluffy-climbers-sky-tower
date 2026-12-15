@@ -22,7 +22,6 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Space between the two price buttons: at least 8 dp (a sixth of the 48 dp touch size) on the real density (CUX-4).</summary>
         static float HeroButtonGap { get { return Mathf.Max(24f, Mathf.Ceil(UiKit.MinTouchRef / 6f)); } }
         static float HeroStripH { get { return 20f + 2f * HeroButtonH + HeroButtonGap + 12f; } }
-        static readonly Color HeroStripBrown = new Color(0.66f, 0.36f, 0.08f, 1f);   // the Power-up card strip
 
         /// <summary>The card plate of a tier: a light tint of its colour, dark text on it stays above 4.5:1.</summary>
         public static Color HeroPlateColor(CharacterRarity r) { return Color.Lerp(BundlesScreen.RarityInk(r), Color.white, 0.84f); }
@@ -60,13 +59,7 @@ namespace FluffyClimbers.Gameplay
             crt.GetChild(1).GetComponent<Image>().color = HeroPlateColor(rarity);
             crt.gameObject.AddComponent<A11yLabel>().Text = rname + " hero card, " + UiNumber.Full(coinPrice) + " coins or " + UiNumber.Full(gemPrice) + " gems";
 
-            Image strip = ToyKit.Sliced(crt, "Strip", Theme.RoundSprite, 26f);
-            strip.color = HeroStripBrown;
-            strip.rectTransform.anchorMin = new Vector2(0f, 0f);
-            strip.rectTransform.anchorMax = new Vector2(1f, 0f);
-            strip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            strip.rectTransform.offsetMin = new Vector2(9f, 9f);
-            strip.rectTransform.offsetMax = new Vector2(-9f, 9f + HeroStripH);
+            ShopKit.PriceStrip(crt, "Strip", HeroStripH);
 
             BundlesScreen.AddHeroCardIcon(crt, new Vector2(0.5f, 1f), new Vector2(0f, -12f), HeroIconSize);   // the "?" hero card, icon and mark only
 
@@ -142,7 +135,7 @@ namespace FluffyClimbers.Gameplay
             // The panel is as tall as its content, at most what fits the safe area with its title and X (ToyKit.FitPopupHeight, again whenever the screen changes);
             // a taller content scrolls inside the panel (the title, the X and OK stay put).
             float panelH = Mathf.Max(1000f, bodyTop + y + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, rname + " heroes", art, new Vector2(panelW, panelH), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, rname + " heroes", art, new Vector2(panelW, panelH), host.CloseOverlay);
             panel.name = "HeroTierInfo";
             RectTransform vp = UiKit.Rect(panel, "Viewport");
             UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(30f, buttonReserve), new Vector2(-30f, -bodyTop));
@@ -217,16 +210,14 @@ namespace FluffyClimbers.Gameplay
                 return;
             }
             string unit = coins ? " coins" : " gems";
-            host.OpenPopup("Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", 1180f);
-            host.PopupButton("Buy for " + UiNumber.Full(price) + unit, true, 230f, () => CompleteHeroBuy(rarity, currency));
-            host.PopupButton("Cancel", false, 60f, host.ClosePopup);
+            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", "Buy for " + UiNumber.Full(price) + unit, () => CompleteHeroBuy(rarity, currency));
         }
 
         /// <summary>Too little of the chosen currency: coins open the "Not enough coins" popup with the coin packs, gems go straight to the Gems banner.</summary>
         void ShowHeroShort(PowerUpCurrency currency, int price)
         {
             if (currency == PowerUpCurrency.Coins) ShowNotEnoughCoins(price);
-            else SelectTab(TabGems, GemsSection);
+            else Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // DEC-2
         }
 
         void CompleteHeroBuy(CharacterRarity rarity, PowerUpCurrency currency)
@@ -239,7 +230,7 @@ namespace FluffyClimbers.Gameplay
             switch (result)
             {
                 case HeroBuyResult.Ok:
-                    AudioManager.Play(Sfx.PowerUp);
+                    Purchases.PlaySuccess();
                     RebuildKeepScroll();   // the wallet follows
                     ShowHeroReveal(hero, price, coins ? " coins" : " gems");
                     break;
@@ -270,7 +261,7 @@ namespace FluffyClimbers.Gameplay
             float lineH = BundlesScreen.TextHeight(line, 48f, 740f);
             float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + 14f;
             float panelH = Mathf.Max(760f, 200f + 170f + 14f + lineH + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "Not yet", art, new Vector2(860f, panelH), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, "Not yet", art, new Vector2(860f, panelH), host.CloseOverlay);
             panel.name = "NoHeroesYet";
             BundlesScreen.AddHeroCardIcon(panel, new Vector2(0.5f, 1f), new Vector2(0f, -200f), 170f);
             Text t = HeroInfoText(panel, "Line", line, 200f + 170f + 14f, lineH, 740f, true, BundlesScreen.RarityInk(rarity));
@@ -291,28 +282,9 @@ namespace FluffyClimbers.Gameplay
                 Info("Hero bought!", plain);
                 return;
             }
-            const float dollH = 480f, dollTop = 190f, gap = 12f, panelW = 860f;
-            float nameY = dollTop + dollH + gap, nameH = BundlesScreen.TextHeight(plain, 50f, 780f);
-            float paidY = nameY + nameH + gap, paidH = BundlesScreen.TextHeight("Paid 500,000 coins", 40f, 780f);
-            float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;
-            float panelH = Mathf.Max(1300f, paidY + paidH + buttonReserve);
-            RectTransform overlay = host.NewOverlay();
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "You got!", art, new Vector2(panelW, panelH), host.CloseOverlay);
-            panel.name = "HeroReveal";
-            CharacterDef who = CharacterCatalog.Get(hero.Id);
-            if (who != null)
-            {
-                RectTransform doll = MomoDoll.Build(panel, "Hero", dollH, who, art);
-                UiKit.TopCentre(doll, dollTop, doll.sizeDelta.x, dollH);
-            }
-            string rich = "You got: " + hero.Name + " (<color=#" + ColorUtility.ToHtmlStringRGB(BundlesScreen.RarityInk(hero.Rarity)) + ">" + rarity + "</color>)";
-            Text nm = UiKit.AddText(panel, "HeroName", rich, 50, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
-            UiKit.OnPanel(nm);
-            nm.fontStyle = FontStyle.Bold;
-            nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.TopCentre((RectTransform)nm.transform, nameY, 780f, nameH);
-            HeroInfoText(panel, "Paid", "Paid " + UiNumber.Full(paid) + unit, paidY, paidH, 780f, false, UiKit.PanelInk);
-            ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
+            float paidH = BundlesScreen.TextHeight("Paid 500,000 coins", 40f, 780f);
+            CardRevealPopup.Show(host.NewOverlay(), art, hero, host.CloseOverlay, "HeroReveal", 1300f, paidH,
+                (panel, y) => HeroInfoText(panel, "Paid", "Paid " + UiNumber.Full(paid) + unit, y, paidH, 780f, false, UiKit.PanelInk));
         }
     }
 }

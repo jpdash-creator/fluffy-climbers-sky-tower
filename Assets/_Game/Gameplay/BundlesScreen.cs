@@ -45,8 +45,6 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Header fonts: the caption is 48 (was 42), the title 52.</summary>
         const float CaptionFont = 48f, TitleFont = 52f;
 
-        static readonly Color ChipFrame = new Color(0.42f, 0.24f, 0.10f, 1f);
-        static readonly Color ChipFill = new Color(0.99f, 0.95f, 0.84f, 1f);
 
         // ---------------- shared helpers (also used by the timer popup) ----------------
 
@@ -165,12 +163,7 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform root = UiKit.Rect(parent, "Chip");
             UiKit.Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(c.Width, ChipH));
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = ChipFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+            ShopKit.FramedPlate(root, 5f);
             if (c.IsHero)
             {
                 AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, 112f);   // icon and "?" only
@@ -244,12 +237,7 @@ namespace FluffyClimbers.Gameplay
             float w = WorthPillW(text, maxW), h = WorthPillH();
             RectTransform root = UiKit.Rect(parent, "WorthPill");
             UiKit.Place(root, anchor, pos, new Vector2(w, h));
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = PillFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            ShopKit.FramedPlate(root, 4f, null, PillFill);
             Image star = UiKit.AddImage(root, "Star", ToyKit.Get("icon_star"), new Color(1f, 0.98f, 0.9f, 1f));
             star.preserveAspect = true;
             UiKit.Place(star.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(40f, 40f));
@@ -270,21 +258,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         public static Button AddInfoButton(Transform parent, string name, Vector2 anchor, Vector2 pos, string a11y, Action onTap)
         {
-            Image hit = UiKit.AddImage(parent, name, null, new Color(0f, 0f, 0f, 0f));
-            hit.raycastTarget = true;
-            UiKit.Place(hit.rectTransform, anchor, pos, new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
-            var b = hit.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { AudioManager.Play(Sfx.Tap); if (onTap != null) onTap(); });
-            hit.gameObject.AddComponent<A11yLabel>().Text = a11y;
-            Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, Theme.Ink);
-            ring.raycastTarget = false;
-            UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
-            Text i = UiKit.AddText(ring.transform, "I", "i", 32, Theme.Ink, TextAnchor.MiddleCenter, true);
-            i.raycastTarget = false;
-            UiText.Plain(i);
-            UiKit.Stretch((RectTransform)i.transform);
-            return b;
+            return ShopKit.InfoButton(parent, name, anchor, anchor, pos, a11y, Theme.Ink, onTap);
         }
 
         static TextGenerator heightMeasurer;
@@ -456,12 +430,7 @@ namespace FluffyClimbers.Gameplay
             float w = CompactChipW(c);
             RectTransform root = UiKit.Rect(parent, "Chip");
             UiKit.Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, CompactChipH));
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = ChipFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            ShopKit.FramedPlate(root, 4f);
             if (c.IsHero)
             {
                 AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, 60f);   // icon and "?" only
@@ -666,8 +635,7 @@ namespace FluffyClimbers.Gameplay
 
         static void Info(ShopScreen.Host host, string title, string body, float height = 860f)
         {
-            host.OpenPopup(title, body, height);
-            host.PopupButton("OK", false, 60f, host.ClosePopup);
+            Purchases.Info(host.Popups(), title, body, height, 60f);
         }
 
         static void TapBuy(RectTransform body, ProgressService progress, ArtCatalog art, ShopScreen.Host host, Action refreshWallet, BundleDef def)
@@ -675,15 +643,12 @@ namespace FluffyClimbers.Gameplay
             int price = def.PriceGems;
             if (progress.Gems < price)
             {
-                host.OpenPopup("Not enough gems", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nOpen the Gems tab to get more.", 1180f);
-                host.PopupButton("Close", false, 60f, host.ClosePopup);
+                Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // DEC-2: to the Gems tab
                 return;
             }
             if (price > ProgressService.BundleConfirmAboveGems)
             {
-                host.OpenPopup("Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), 1180f);
-                host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, () => CompleteBuy(body, progress, art, host, refreshWallet, def));
-                host.PopupButton("Cancel", false, 60f, host.ClosePopup);
+                Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), "Buy for " + UiNumber.Full(price) + " gems", () => CompleteBuy(body, progress, art, host, refreshWallet, def));
                 return;
             }
             CompleteBuy(body, progress, art, host, refreshWallet, def);
@@ -703,12 +668,12 @@ namespace FluffyClimbers.Gameplay
             switch (result)
             {
                 case BundleResult.Ok:
-                    AudioManager.Play(Sfx.PowerUp);
+                    Purchases.PlaySuccess();
                     if (refreshWallet != null) refreshWallet();
                     ShowReveal(host, def, card, paid);
                     break;
                 case BundleResult.NotEnoughGems:
-                    Info(host, "Not enough gems", "You do not have enough gems for " + def.Name + ".");
+                    Purchases.TooFewGems(host.Popups(), paid > 0 ? paid : def.PriceGems, GameSession.Progress != null ? GameSession.Progress.Gems : 0);   // DEC-2
                     break;
                 default:
                     Info(host, "Not available", "This bundle cannot be bought right now.");
@@ -730,37 +695,15 @@ namespace FluffyClimbers.Gameplay
                 Info(host, "Bundle bought!", head + def.Name + "\n" + also + "\n" + worthWord, 1180f);
                 return;
             }
+            float pillH = WorthPillH(), gap = 12f;
+            float chipsH = ChipBlockHeight(ChipRows(def, false));
             ArtCatalog art = GameSession.Art;
-            RectTransform overlay = host.NewOverlay();
-            string rarity = BundleCards.RarityName(card.Rarity);
-            string richPlain = "You got: " + card.Name + " (" + rarity + ")";
-            const float dollH = 480f, dollTop = 190f, gap = 12f, panelW = 860f;
-            float nameY = dollTop + dollH + gap, nameH = TextHeight(richPlain, 50f, 780f);
-            float pillY = nameY + nameH + gap, pillH = WorthPillH();
-            float chipsY = pillY + pillH + gap, chipsH = ChipBlockHeight(ChipRows(def, false));
-            float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;   // the OK button: 50 px up from the bottom, at most 170 px tall (or the 48 dp minimum)
-            float panelH = Mathf.Max(1400f, chipsY + chipsH + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "You got!", art, new Vector2(panelW, panelH), host.CloseOverlay);
-            panel.name = "CardReveal";
-
-            CharacterDef who = CharacterCatalog.Get(card.Id);
-            if (who != null)
+            const float panelW = 860f;
+            CardRevealPopup.Show(host.NewOverlay(), art, card, host.CloseOverlay, "CardReveal", 1400f, pillH + gap + chipsH, (panel, y) =>
             {
-                RectTransform doll = MomoDoll.Build(panel, "Hero", dollH, who, art);
-                UiKit.TopCentre(doll, dollTop, doll.sizeDelta.x, dollH);
-            }
-
-            string rich = "You got: " + card.Name + " (<color=#" + ColorUtility.ToHtmlStringRGB(RarityInk(card.Rarity)) + ">" + rarity + "</color>)";
-            Text nm = UiKit.AddText(panel, "CardName", rich, 50, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
-            UiKit.OnPanel(nm);
-            nm.fontStyle = FontStyle.Bold;
-            nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.TopCentre((RectTransform)nm.transform, nameY, 780f, nameH);
-
-            AddWorthPill(panel, BundleWorth.Text(def, paid), new Vector2(0.5f, 1f), new Vector2(0f, -pillY), 780f);   // "Worth x2.1" with the star; max width = the card text width (was PriceW 260, which wrapped "Worth x4.2", Final Bugs 1)
-            AddChipsCentered(panel, def, art, panelW, chipsY, false);   // what else came in the bundle, as icons with amounts
-
-            ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
+                AddWorthPill(panel, BundleWorth.Text(def, paid), new Vector2(0.5f, 1f), new Vector2(0f, -y), 780f);   // "Worth x2.1" with the star; max width = the card text width (was PriceW 260, which wrapped "Worth x4.2", Final Bugs 1)
+                AddChipsCentered(panel, def, art, panelW, y + pillH + gap, false);   // what else came in the bundle, as icons with amounts
+            });
         }
 
         // ---------------- the info popup ("i") ----------------
@@ -786,76 +729,33 @@ namespace FluffyClimbers.Gameplay
                 host.PopupButton("OK", false, 60f, onDone);
                 return;
             }
-            RectTransform overlay = host.NewOverlay();
-            const float panelW = 860f, W = 780f, chipsY = 250f, colW = 250f, colGap = 15f;   // 250 (was 215): a long bundle name that wraps to two lines at 130 percent text reached the first chip row on 3:4 (layout audit 2026-11-14)
-            // spacing: 12 normally, 4 when the card would be taller than this screen (3:4 with a notch at 130 percent text and a two-line bundle name); touch targets and text keep their size
-            System.Func<float, float> panelHFor = g =>
+            const float panelW = 860f;
+            var spec = new OddsInfoPopup.Spec
             {
-                float ch = ChipBlockHeight(ChipRows(def));
-                float hY = chipsY + ch + g * 2f, hH = def.HiddenCard ? Mathf.Max(80f, TextHeight(heroText, 40f, W - 100f)) : 0f;
-                float cY = hY + hH + (def.HiddenCard ? g : 0f), cH = def.HiddenCard ? TextHeight("Uncommon\n40%", 40f, colW) : 0f;
-                float wY = cY + cH + (def.HiddenCard ? g : 0f), wH = WorthPillH();
-                bool hj = !string.IsNullOrEmpty(def.Joke);
-                float jY = wY + wH + g, jH = hj ? TextHeight(def.Joke, 40f, W) : 0f;
-                return Mathf.Max(1100f, (hj ? jY + jH : wY + wH) + 50f + Mathf.Max(170f, UiKit.MinTouchRef) + g);
+                Title = def.Name,
+                PanelName = "BundleInfoPopup",
+                ChipsY = 250f,   // 250 (was 215): a long bundle name that wraps to two lines at 130 percent text reached the first chip row on 3:4 (layout audit 2026-11-14)
+                ChipsH = ChipBlockHeight(ChipRows(def)),
+                DrawChips = (panel, y) => AddChipsCentered(panel, def, art, panelW, y, true),
+                HeroText = def.HiddenCard ? heroText : null,
+                ChanceMeasure = "Uncommon\n40%",
+                WorthLine = worthLine,
+                Footer = def.Joke,   // the small italic joke about the name
+                FooterName = "Joke",
+                Gap = 12f,
+                TightGap = 4f,   // 4 when the card would be taller than this screen (3:4 with a notch at 130 percent text and a two-line bundle name)
+                OnDone = onDone,
             };
-            float availH = overlay != null && overlay.rect.height > 100f ? overlay.rect.height : 100000f;
-            float gap = panelHFor(12f) > availH - 8f ? 4f : 12f;
-            float chipsH = ChipBlockHeight(ChipRows(def));
-            float heroY = chipsY + chipsH + gap * 2f, heroH = def.HiddenCard ? Mathf.Max(80f, TextHeight(heroText, 40f, W - 100f)) : 0f;
-            float chanceY = heroY + heroH + (def.HiddenCard ? gap : 0f);
-            float chanceH = def.HiddenCard ? TextHeight("Uncommon\n40%", 40f, colW) : 0f;
-            float worthY = chanceY + chanceH + (def.HiddenCard ? gap : 0f), worthH = WorthPillH();
-            // the joke (small italic, wrapped) sits under the worth line; the panel grows by its measured height
-            bool hasJoke = !string.IsNullOrEmpty(def.Joke);
-            float jokeY = worthY + worthH + gap, jokeH = hasJoke ? TextHeight(def.Joke, 40f, W) : 0f;
-            float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;
-            float panelH = Mathf.Max(1100f, (hasJoke ? jokeY + jokeH : worthY + worthH) + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, def.Name, art, new Vector2(panelW, panelH), onDone);
-            panel.name = "BundleInfoPopup";
-            int middleStart = panel.childCount;   // everything added from here to the OK button scrolls when the screen is too short (a long joke on 3:4 at 130 percent text)
-            AddChipsCentered(panel, def, art, panelW, chipsY, true);
-
             if (def.HiddenCard)
             {
-                RectTransform hero = UiKit.Rect(panel, "HeroLine");
-                UiKit.TopCentre(hero, heroY, W, heroH);
-                AddHeroCardIcon(hero, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 72f);
-                Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
-                UiKit.OnPanel(ht);
-                ht.horizontalOverflow = HorizontalWrapMode.Wrap;
-                UiText.Shrink(ht);
-                var hrt = (RectTransform)ht.transform;
-                UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(92f, 0f), Vector2.zero);
-
-                float x0 = (panelW - (3f * colW + 2f * colGap)) * 0.5f;
-                for (int i = 0; i < BundleCards.Tiers.Length; i++)
+                spec.Chances = new OddsInfoPopup.Row[BundleCards.Tiers.Length];
+                for (int i = 0; i < spec.Chances.Length; i++)
                 {
                     CharacterRarity tier = BundleCards.Tiers[i];
-                    string label = BundleCards.RarityName(tier) + "\n" + BundleCards.ChancePercent(i) + "%";
-                    Text ct = UiKit.AddText(panel, "Chance_" + BundleCards.RarityName(tier), label, 40, RarityInk(tier), TextAnchor.MiddleCenter, true);
-                    UiKit.OnPanel(ct);
-                    ct.color = RarityInk(tier);
-                    ct.fontStyle = FontStyle.Bold;
-                    ct.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    UiText.Shrink(ct);
-                    var crt = (RectTransform)ct.transform;
-                    UiKit.Anchor(crt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x0 + i * (colW + colGap), -chanceY), new Vector2(colW, chanceH));
+                    spec.Chances[i] = new OddsInfoPopup.Row { Name = BundleCards.RarityName(tier), Label = BundleCards.RarityName(tier) + "\n" + BundleCards.ChancePercent(i) + "%", Ink = RarityInk(tier) };
                 }
             }
-
-            AddWorthPill(panel, worthLine, new Vector2(0.5f, 1f), new Vector2(0f, -worthY), W);   // star + "Worth x2.1 for 340 gems"
-            if (hasJoke)
-            {
-                Text jt = UiKit.AddText(panel, "Joke", def.Joke, 40, UiKit.PanelInk, TextAnchor.MiddleCenter);
-                UiKit.OnPanel(jt);
-                jt.fontStyle = FontStyle.Italic;
-                jt.horizontalOverflow = HorizontalWrapMode.Wrap;
-                UiText.Shrink(jt);   // shrinks (never below 16 sp) rather than leaving its measured box
-                UiKit.TopCentre((RectTransform)jt.transform, jokeY, W, jokeH);
-            }
-            ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);
-            ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, onDone);
+            OddsInfoPopup.Show(host.NewOverlay(), art, spec);
         }
 
         // ---------------- refresh ----------------
@@ -868,6 +768,11 @@ namespace FluffyClimbers.Gameplay
                 AudioManager.Play(Sfx.Tap);
                 if (refreshWallet != null) refreshWallet();
                 Build(body, progress, art, host, refreshWallet);
+                return;
+            }
+            if (r == BundleResult.NotEnoughGems && host != null && host.OpenGemsTab != null)
+            {
+                Purchases.TooFewGems(host.Popups(), ProgressService.BundleRefreshGems, progress.Gems);   // DEC-2: to the Gems tab
                 return;
             }
             // nothing was spent: a short message in the caption's place

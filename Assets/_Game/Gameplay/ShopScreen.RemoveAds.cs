@@ -46,13 +46,7 @@ namespace FluffyClimbers.Gameplay
             crt.anchoredPosition = Vector2.zero;
             crt.sizeDelta = new Vector2(0f, cardH);
 
-            Image strip = ToyKit.Sliced(crt, "Fill", Theme.RoundSprite, 26f);   // the dark price strip, like the pack cards
-            strip.color = new Color(0.66f, 0.36f, 0.08f, 1f);
-            strip.rectTransform.anchorMin = new Vector2(0f, 0f);
-            strip.rectTransform.anchorMax = new Vector2(1f, 0f);
-            strip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            strip.rectTransform.offsetMin = new Vector2(9f, 9f);
-            strip.rectTransform.offsetMax = new Vector2(-9f, 9f + StripH);
+            ShopKit.PriceStrip(crt, "Fill", StripH);   // the dark price strip, like the pack cards
 
             Image icon = UiKit.AddImage(crt, "NoAdsIcon", ToyKit.NoAdsIcon, Color.white);   // decorative: the title says it
             icon.preserveAspect = true;
@@ -85,24 +79,13 @@ namespace FluffyClimbers.Gameplay
             if (progress.AdsRemoved || PurchaseGate.IsPending) return;
             ProductDef def = ProductCatalog.Get(ProductCatalog.AdsRemove);
             if (def == null || !def.Live) { Info("Not available", "This cannot be bought right now."); return; }
-            IPaymentService pay = Services.Payments;
-            pay.Initialize();
-            PurchaseGate.Run(pay, def.Id, r =>
+            Purchases.Store(Services.Payments, def.Id, r =>
             {
-                string message, title = "Purchase";
-                if (r.Status == PurchaseStatus.Success)
-                {
-                    StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted || o == StorePurchaseOutcome.Duplicate) { title = "Ads removed"; message = "Thank you! No more ads, and every ad reward is now given at once."; }
-                    else { r.Reject = true; title = "Could not remove ads"; message = "Your purchase could not be added. It will be refunded by Google Play if this keeps happening."; }
-                }
-                else if (r.Status == PurchaseStatus.Cancelled) return;
-                else if (r.Status == PurchaseStatus.Pending) { title = "Purchase pending"; message = "Your payment is waiting for approval. Ads are removed when it is approved."; }
-                else { title = "Purchase failed"; message = r.Status == PurchaseStatus.Unavailable ? "The store is not available right now. Check your connection and try again." : "The purchase did not go through. You were not charged."; }
-                if (screen == null) return;
-                RebuildKeepScroll();
-                Info(title, message);
-            });
+                StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
+                if (o == StorePurchaseOutcome.Granted || o == StorePurchaseOutcome.Duplicate)
+                    return new Purchases.StoreReply { Title = "Ads removed", Text = "Thank you! No more ads, and every ad reward is now given at once.", Granted = o == StorePurchaseOutcome.Granted };
+                return Purchases.Rejected(r, "Could not remove ads", "Your purchase could not be added. It will be refunded by Google Play if this keeps happening.");
+            }, "Your payment is waiting for approval. Ads are removed when it is approved.", ShowStoreReply);
         }
     }
 }

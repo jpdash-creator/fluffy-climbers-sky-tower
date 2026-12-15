@@ -23,9 +23,12 @@ namespace FluffyClimbers.Gameplay
         {
             public Func<RectTransform> NewOverlay;
             public Action CloseOverlay;
-            /// <summary>Opens the shop's gem purchase flow for the pack at this index of the shop catalog.</summary>
-            public Action<int> BuyGemPack;
+            /// <summary>Takes the player to the shop's Gems tab (DEC-2: too few gems always goes there).</summary>
+            public Action OpenGemsTab;
         }
+
+        /// <summary>The pop-up services of the generic purchase flow: this page only has overlays, so closing means closing the overlay.</summary>
+        Purchases.Popups Popups() { return new Purchases.Popups { ClosePopup = host.CloseOverlay, OpenGems = host.OpenGemsTab }; }
 
         // Cards: the top row (info + name + worth) is 48 dp or the name line, the right column holds two chip rows above the open buttons. At 130 percent the page scrolls.
         const float CardBaseH = 470f;
@@ -39,8 +42,6 @@ namespace FluffyClimbers.Gameplay
         const float HeroRowMin = 130f;
         const int MaxHeroRows = 4;
 
-        static readonly Color ChipFrame = new Color(0.42f, 0.24f, 0.10f, 1f);
-        static readonly Color ChipFill = new Color(0.99f, 0.95f, 0.84f, 1f);
 
         readonly RectTransform screen;
         readonly ProgressService progress;
@@ -105,12 +106,7 @@ namespace FluffyClimbers.Gameplay
             root.pivot = new Vector2(0f, 1f);
             root.anchoredPosition = new Vector2(x, -y);
             root.sizeDelta = new Vector2(stretch ? -x : w, h);
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = ChipFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            ShopKit.FramedPlate(root, 4f);
             if (hero)
             {
                 BundlesScreen.AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, Mathf.Min(h - 12f, 60f));   // icon and "?" only
@@ -152,21 +148,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The "i" button: a 48 dp touch target with a circled i drawn in the given colour (the chest cards are blue or gold, so the ink is chosen per card).</summary>
         static Button AddInfoButton(Transform parent, string name, Vector2 anchor, Vector2 pos, string a11y, Color ink, Action onTap)
         {
-            Image hit = UiKit.AddImage(parent, name, null, new Color(0f, 0f, 0f, 0f));
-            hit.raycastTarget = true;
-            UiKit.Place(hit.rectTransform, anchor, pos, new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
-            var b = hit.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { AudioManager.Play(Sfx.Tap); if (onTap != null) onTap(); });
-            hit.gameObject.AddComponent<A11yLabel>().Text = a11y;
-            Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, ink);
-            ring.raycastTarget = false;
-            UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
-            Text i = UiKit.AddText(ring.transform, "I", "i", 32, ink, TextAnchor.MiddleCenter, true);
-            i.raycastTarget = false;
-            UiText.Plain(i);
-            UiKit.Stretch((RectTransform)i.transform);
-            return b;
+            return ShopKit.InfoButton(parent, name, anchor, anchor, pos, a11y, ink, onTap);
         }
 
         // ---------------- build ----------------
@@ -288,72 +270,47 @@ namespace FluffyClimbers.Gameplay
         public void ShowInfo(ChestKind kind)
         {
             if (host.NewOverlay == null) return;
-            RectTransform overlay = host.NewOverlay();
             int regions = progress.BundleOpenRegionCount();
-            const float panelW = 860f, W = 780f, gap = 14f, chipsY = 215f, colW = 250f, colGap = 15f, popupChipH = 96f;
+            const float W = 780f, gap = 14f, popupChipH = 96f;
             string heroText = "Only heroes of your open regions (" + regions + ")";
             string worthLine = WorthText(kind) + " for " + UiNumber.Full(ChestRolls.Price(kind, 1)) + " gems";
-            float chipsH = 2f * popupChipH + gap;
-            float heroY = chipsY + chipsH + gap * 2f, heroH = Mathf.Max(80f, BundlesScreen.TextHeight(heroText, 40f, W - 100f));
-            float chanceY = heroY + heroH + gap, chanceH = BundlesScreen.TextHeight("Uncommon\n30%", 40f, colW);
-            float worthY = chanceY + chanceH + gap, worthH = BundlesScreen.WorthPillH();
-            string foot = "Same hero twice? You keep both.";
-            float footY = worthY + worthH + gap, footH = BundlesScreen.TextHeight(foot, 40f, W);
-            float buttonReserve = 50f + Mathf.Max(170f, UiKit.MinTouchRef) + gap;
-            float panelH = Mathf.Max(1100f, footY + footH + buttonReserve);
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, ChestName(kind), art, new Vector2(panelW, panelH), host.CloseOverlay);
-            panel.name = "ChestInfoPopup";
-            int middleStart = panel.childCount;   // everything added from here to the OK button scrolls when the screen is too short
-
-            RectTransform chips = UiKit.Rect(panel, "Chips");
-            UiKit.TopCentre(chips, chipsY, W, chipsH);
-            AddContentChips(chips, kind, 180f, popupChipH, gap, true, W);
-
-            RectTransform hero = UiKit.Rect(panel, "HeroLine");
-            UiKit.TopCentre(hero, heroY, W, heroH);
-            BundlesScreen.AddHeroCardIcon(hero, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 72f);
-            Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
-            UiKit.OnPanel(ht);
-            ht.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiText.Shrink(ht);
-            var hrt = (RectTransform)ht.transform;
-            UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(92f, 0f), Vector2.zero);
-
             CharacterRarity[] tiers = ChestRolls.Tiers(kind);
-            float x0 = (panelW - (3f * colW + 2f * colGap)) * 0.5f;
+            var chances = new OddsInfoPopup.Row[tiers.Length];
             for (int i = 0; i < tiers.Length; i++)
+                chances[i] = new OddsInfoPopup.Row { Name = BundleCards.RarityName(tiers[i]), Label = BundleCards.RarityName(tiers[i]) + "\n" + ChestRolls.ChancePercent(kind, i) + "%", Ink = BundlesScreen.RarityInk(tiers[i]) };
+            OddsInfoPopup.Show(host.NewOverlay(), art, new OddsInfoPopup.Spec
             {
-                string label = BundleCards.RarityName(tiers[i]) + "\n" + ChestRolls.ChancePercent(kind, i) + "%";
-                Text ct = UiKit.AddText(panel, "Chance_" + BundleCards.RarityName(tiers[i]), label, 40, BundlesScreen.RarityInk(tiers[i]), TextAnchor.MiddleCenter, true);
-                UiKit.OnPanel(ct);
-                ct.color = BundlesScreen.RarityInk(tiers[i]);
-                ct.fontStyle = FontStyle.Bold;
-                ct.horizontalOverflow = HorizontalWrapMode.Wrap;
-                UiText.Shrink(ct);
-                var crt = (RectTransform)ct.transform;
-                UiKit.Anchor(crt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x0 + i * (colW + colGap), -chanceY), new Vector2(colW, chanceH));
-            }
-
-            BundlesScreen.AddWorthPill(panel, worthLine, new Vector2(0.5f, 1f), new Vector2(0f, -worthY), W);
-            Text ft = UiKit.AddText(panel, "Note", foot, 40, UiKit.PanelInk, TextAnchor.MiddleCenter);
-            UiKit.OnPanel(ft);
-            ft.fontStyle = FontStyle.Italic;
-            ft.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiText.Shrink(ft);
-            UiKit.TopCentre((RectTransform)ft.transform, footY, W, footH);
-            panel.gameObject.AddComponent<A11yLabel>().Text = ChestName(kind) + ". " + DescriptionText(kind) + ". " + heroText + ". " + worthLine;
-            ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);
-            ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
+                Title = ChestName(kind),
+                PanelName = "ChestInfoPopup",
+                ChipsY = 215f,
+                ChipsH = 2f * popupChipH + gap,
+                DrawChips = (panel, y) =>
+                {
+                    RectTransform chips = UiKit.Rect(panel, "Chips");
+                    UiKit.TopCentre(chips, y, W, 2f * popupChipH + gap);
+                    AddContentChips(chips, kind, 180f, popupChipH, gap, true, W);
+                },
+                HeroText = heroText,
+                Chances = chances,
+                ChanceMeasure = "Uncommon\n30%",
+                WorthLine = worthLine,
+                Footer = "Same hero twice? You keep both.",
+                FooterName = "Note",
+                Gap = gap,
+                TightGap = gap,
+                A11y = ChestName(kind) + ". " + DescriptionText(kind) + ". " + heroText + ". " + worthLine,
+                OnDone = host.CloseOverlay,
+            });
         }
 
         // ---------------- buying ----------------
 
-        /// <summary>Tap on Buy or Buy 10: too few gems offers the gem packs; otherwise a confirmation (every price is above 50 gems) comes first.</summary>
+        /// <summary>Tap on Buy or Buy 10: too few gems goes to the Gems tab (DEC-2); otherwise a confirmation (every price is above 50 gems) comes first.</summary>
         public void TapBuy(ChestKind kind, int opens)
         {
             int price = ChestRolls.Price(kind, opens);
             if (price <= 0 || host.NewOverlay == null) return;
-            if (progress.Gems < price) { ShowNeedGems(price); return; }
+            if (progress.Gems < price) { Purchases.TooFewGems(Popups(), price, progress.Gems); return; }
             if (price > ShopScreen.ConfirmGemThreshold) { ShowConfirm(kind, opens, price); return; }
             OpenNow(kind, opens);
         }
@@ -363,17 +320,17 @@ namespace FluffyClimbers.Gameplay
         {
             int price = ChestRolls.Price(kind, opens);
             if (price <= 0 || host.NewOverlay == null) return;
-            if (progress.Gems < price) { ShowNeedGems(price); return; }
+            if (progress.Gems < price) { Purchases.TooFewGems(Popups(), price, progress.Gems); return; }
             List<ChestContents> contents;
             ChestOpenResult res = progress.TryOpenChests(kind, opens, out contents);
-            if (res == ChestOpenResult.Ok) ShowReveal(kind, opens, contents);
-            else if (res == ChestOpenResult.NotEnoughGems) ShowNeedGems(price);
+            if (res == ChestOpenResult.Ok) { Purchases.PlaySuccess(); ShowReveal(kind, opens, contents); }
+            else if (res == ChestOpenResult.NotEnoughGems) Purchases.TooFewGems(Popups(), price, progress.Gems);
         }
 
         void ShowConfirm(ChestKind kind, int opens, int price)
         {
             RectTransform overlay = host.NewOverlay();
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "Open chests?", art, new Vector2(860f, 1100f), host.CloseOverlay);
+            RectTransform panel = PopupFrame.Build(overlay, "Open chests?", art, new Vector2(860f, 1100f), host.CloseOverlay);
             string body = "Open " + (opens == 1 ? "1 " + ChestName(kind) : "10 " + ChestName(kind) + "s") + " for " + UiNumber.Full(price) + " gems?\n"
                 + WorthText(kind) + "\n" + "Includes 1 hero card (?)" + "\n"
                 + "You have " + UiNumber.Full(progress.Gems) + " gems.";
@@ -383,38 +340,6 @@ namespace FluffyClimbers.Gameplay
             Button go = UiKit.AddButton(panel, "ConfirmOpen", "Open for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { host.CloseOverlay(); OpenNow(kind, opens); }, 44);
             UiKit.Place((RectTransform)go.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
             ToyKit.PopupAction(panel, "Cancel", null, Color.white, 60f, host.CloseOverlay);
-        }
-
-        /// <summary>Smallest gem pack that covers the shortfall; the largest one when none does; -1 without packs.</summary>
-        public int PackIndexFor(int shortfall)
-        {
-            int best = -1, largest = -1;
-            for (int i = 0; i < catalog.GemPacks.Count; i++)
-            {
-                int g = catalog.GemPacks[i].Gems;
-                if (largest < 0 || g > catalog.GemPacks[largest].Gems) largest = i;
-                if (g >= shortfall && (best < 0 || g < catalog.GemPacks[best].Gems)) best = i;
-            }
-            return best >= 0 ? best : largest;
-        }
-
-        void ShowNeedGems(int price)
-        {
-            RectTransform overlay = host.NewOverlay();
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "Need more gems", art, new Vector2(860f, 1180f), host.CloseOverlay);
-            int shortfall = Mathf.Max(1, price - progress.Gems);
-            Text t = UiKit.AddText(panel, "Body", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nYou are " + UiNumber.Full(shortfall) + " short.", 44, Theme.Ink);
-            UiKit.OnPanel(t);
-            UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, 520f));
-            int idx = PackIndexFor(shortfall);
-            if (idx >= 0)
-            {
-                GemPackDef pack = catalog.GemPacks[idx];
-                string label = "Get " + UiNumber.Full(pack.Gems) + " gems (" + ShopScreen.GemPackPriceText(pack, progress.LaunchPromoActive) + ")";
-                Button buy = UiKit.AddButton(panel, "GetGems", label, ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { if (host.BuyGemPack != null) host.BuyGemPack(idx); }, 44);
-                UiKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
-            }
-            ToyKit.PopupAction(panel, "Close", null, Color.white, 60f, host.CloseOverlay);
         }
 
         // ---------------- reveal ----------------
@@ -477,7 +402,7 @@ namespace FluffyClimbers.Gameplay
             float listH = Mathf.Min(heroes.Count, MaxHeroRows) * heroRowH;
             float panelH = heroesY + listH + (listH > 0f ? 20f : 0f) + 130f + 40f;
             string title = opens == 1 ? ChestName(kind) : "10 " + ChestName(kind) + "s";
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, title, art, new Vector2(900f, panelH), null);
+            RectTransform panel = PopupFrame.Build(overlay, title, art, new Vector2(900f, panelH), null);
             panel.name = "ChestReveal";
             var anim = overlay.gameObject.AddComponent<ChestRevealAnim>();
             Reveal = anim;
@@ -570,12 +495,7 @@ namespace FluffyClimbers.Gameplay
             r.pivot = new Vector2(0.5f, 0.5f);
             r.sizeDelta = new Vector2(0f, rowH - 8f);
             r.anchoredPosition = new Vector2(0f, -(index + 0.5f) * rowH);
-            Image frame = ToyKit.Sliced(r, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(r, "Fill", Theme.RoundSprite, 18f);
-            fill.color = ChipFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            ShopKit.FramedPlate(r, 4f);
             float textLeft = 24f;
             CharacterDef who = CharacterCatalog.Get(spec.Id);
             float dollH = rowH - 24f;
