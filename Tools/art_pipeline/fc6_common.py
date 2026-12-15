@@ -17,6 +17,8 @@ from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
 import process_art as pa  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import art_cut as ac  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
 import bake_region1_new_platforms as r1  # noqa: E402  (fit_window and the cut / repeat code)
 
@@ -86,9 +88,7 @@ def cell_part(path, r, c, inset=40, edge_inset=96, grid=3, merge=14, global_key=
     return rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
 
 
-def resample(a, f):
-    im = Image.fromarray(a)
-    return np.asarray(im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS))
+resample = ac.resample
 
 
 def to_height(a, h):
@@ -108,9 +108,7 @@ def save_png(a, path):
     Image.fromarray(np.ascontiguousarray(a)).save(path)
 
 
-def trim(a):
-    ys, xs = np.nonzero(a[:, :, 3] > 24)
-    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+trim = ac.trim
 
 
 def col_profile(a, c0, c1, which, thr=128):
@@ -269,31 +267,22 @@ def piece_meta(arr, surf, bot, width, file, kind, dir=0, pose=None, extra=None):
 
 
 def clear_dir(outdir):
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
+    pp.clear_outdir(outdir)
 
 
 def write_set(outdir, kind, pieces, extra=None):
-    doc = {"asset": os.path.basename(outdir), "kind": kind, "ppuBake": PPU, "pieces": pieces}
-    if extra:
-        doc.update(extra)
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
+    doc = pp.set_doc(kind, pieces, PPU, extra)
+    doc["asset"] = os.path.basename(outdir)
+    pp.write_set_doc(outdir, doc)
 
 
-def wtag(w):
-    return ("%g" % w).replace(".", "_")
+wtag = pp.wtag
 
 
 def save_piece(region, kind, arr, surf, bot, width, pose_name, pose_dir, pieces, outdir, extra=None):
     """Pads, saves reg00N_<kind>_<pose>_w<width>.png and appends its platform_set entry."""
     img = pad(arr)
-    name = "reg%03d_%s_%sw%s.png" % (region, kind, (pose_name + "_") if pose_name else "", wtag(width))
+    name = pp.piece_file(region, kind, (pose_name + "_") if pose_name else "", width)
     save_png(img, os.path.join(outdir, name))
     m = piece_meta(np.ascontiguousarray(img), surf + PADPX, bot + PADPX, width, name, kind, pose_dir, pose_name or None, extra)
     pieces.append(m)

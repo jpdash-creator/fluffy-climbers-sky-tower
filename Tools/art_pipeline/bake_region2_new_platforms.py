@@ -28,6 +28,10 @@ from scipy import ndimage as ndi  # noqa: E402
 import process_art as pa  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
 import bake_region1_new_platforms as b1  # noqa: E402
+import bake_harness as bh  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import art_cut as ac  # noqa: E402
+import sheet_clean as sc  # noqa: E402
 
 ROOT = pa.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates", "reg002_new_platforms")
@@ -83,21 +87,7 @@ def clean_sheet(name):
         if sz > 150:
             rgba[labe == i, 3] = 0
     # components: labels (digits at the left margin), divider lines, specks
-    op = rgba[:, :, 3] > 128
-    lab2, n = ndi.label(op, structure=np.ones((3, 3)))
-    objs = ndi.find_objects(lab2)
-    for i, sl in enumerate(objs, start=1):
-        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        area = int((lab2[sl] == i).sum())
-        kill = False
-        if sl[1].stop < 150 and area < 8000:
-            kill = True                       # number label at the left margin
-        if h < 14 and w > 600:
-            kill = True                       # divider line
-        if area < 40:
-            kill = True
-        if kill:
-            rgba[sl][lab2[sl] == i] = 0
+    sc.remove_specks(rgba, label_edge=150, label_area=8000, line_h=14, line_w=600, min_area=40)
     return rgba
 
 
@@ -173,9 +163,7 @@ def load_rows(cfg):
     return [_CACHE[cfg["sheet"]][i].copy() for i in cfg["rows"]]
 
 
-def trim(a):
-    ys, xs = np.nonzero(a[:, :, 3] > 24)
-    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+trim = ac.trim
 
 
 # ---------------------------------------------------------------- per kind preparation (source px, before the uniform scale)
@@ -266,14 +254,7 @@ def make_guard(kind):
     return lambda a, x0, x1: feature(a, x0, x1) * 10
 
 
-def center_pad(img, bl, br):
-    """Transparent padding so the body centre is the image centre (the view puts the sprite centre on the platform centre)."""
-    d = (img.shape[1] - 1 - br) - bl
-    if d > 0:
-        img = np.pad(img, ((0, 0), (d, 0), (0, 0)))
-    elif d < 0:
-        img = np.pad(img, ((0, 0), (0, -d), (0, 0)))
-    return img
+center_pad = pp.center_pad
 
 
 # ---------------------------------------------------------------- one width of one row
@@ -316,20 +297,8 @@ def fit_piece(kind, src, w):
 
 
 def emit_piece(kind, outdir, img, src, w, tag, extra_meta):
-    surf, bot = src["surf"], src["bot"]
-    bl, br = b1.body_extent(img, surf, bot)
-    img = center_pad(img, bl, br)
-    img = np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))
-    img = np.ascontiguousarray(img)
-    name = "reg002_%s_%sw%s.png" % (kind, tag, ("%g" % w).replace(".", "_"))
-    Image.fromarray(img).save(os.path.join(outdir, name))
-    m = b1.measure_piece(img, surf + PADPX, bot + PADPX)
-    m.update({"width": float(w), "file": name, "ppu": round((m["bodyRight"] - m["bodyLeft"]) / w, 3), "kind": kind, "dir": 0})
-    m.update(extra_meta)
-    print("   %-36s body %4d px = %.2f u (want %g)  surface %d bottom %d  thickness %.2f u  size %dx%d" % (
-        name, m["bodyRight"] - m["bodyLeft"], (m["bodyRight"] - m["bodyLeft"]) / PPU, w, m["surfaceY"], m["bodyBottom"],
-        (m["bodyBottom"] - m["surfaceY"]) / PPU, m["w"], m["h"]))
-    return m
+    return pp.emit_piece(2, kind, outdir, img, src["surf"], src["bot"], w, tag, extra_meta, ppu=PPU, pad_px=PADPX, body_extent=b1.body_extent,
+                         measure=b1.measure_piece, name_w=36, show_surface=True)
 
 
 # ---------------------------------------------------------------- bake one kind
@@ -356,12 +325,7 @@ def bake_kind(kind, cfg):
     f = THICK_PX / ((1.0 - SURF_FRAC) * T)
     print("%s: slab height %.0f px -> uniform scale %.3f" % (kind, T, f))
     outdir = os.path.join(OUT, kind + "_widths")
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
+    pp.clear_outdir(outdir)
     sws.pink = make_guard(kind)
     b1.FADE, b1.WIN = 32, 14
     sws.FADE, sws.WIN = 32, 14
@@ -410,75 +374,38 @@ def bake_kind(kind, cfg):
             break
         if not done:
             print("   !! width %g%s could not be baked" % (w, (" " + pose) if pose else ""))
-    doc = {"asset": kind + "_widths", "kind": kind, "ppuBake": PPU, "pieces": pieces}
+    doc = pp.set_doc(kind, pieces, PPU)
     if kind == "fairyring":
         doc["holeWidth"] = HOLE_U
     if stem is not None:
         s0 = scaled[0]
         sp = np.pad(b1.resample(stem, f), ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))
-        sname = "reg002_sproutlift_stem.png"
+        sname = "reg%03d_sproutlift_stem.png" % 2
         Image.fromarray(np.ascontiguousarray(sp)).save(os.path.join(outdir, sname))
         drop = s0["bot"] + int(round(1 * f)) - s0["surf"] - PADPX     # top edge of the stem sprite below the walking surface, in baked px
         doc["stem"] = {"file": sname, "w": int(sp.shape[1]), "h": int(sp.shape[0]), "topDropPx": drop, "ppu": PPU}
         print("   stem %dx%d px, top %d px below the walking surface" % (sp.shape[1], sp.shape[0], drop))
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
+    pp.write_set_doc(outdir, doc)
     return doc, outdir
+
+
+def _stem_of(doc):
+    return [("sprout stem", doc["stem"]["file"])] if "stem" in doc else []
 
 
 def contact(docs):
     """All baked pieces at game size (120 px per unit) on a sky colour, labelled."""
-    scale = 120.0 / PPU
-    rowsimg = []
-    for kind, (doc, outdir) in docs.items():
-        for piece in doc["pieces"]:
-            im = Image.open(os.path.join(outdir, piece["file"])).convert("RGBA")
-            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
-            rowsimg.append(("%s  %s u %s" % (kind, "%g" % piece["width"], piece.get("pose", "")), im))
-        if "stem" in doc:
-            im = Image.open(os.path.join(outdir, doc["stem"]["file"])).convert("RGBA")
-            rowsimg.append(("sprout stem", im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)))
-    cols = 3
-    cellw = max(i.width for _, i in rowsimg) + 20
-    cellh = max(i.height for _, i in rowsimg) + 40
-    nrows = (len(rowsimg) + cols - 1) // cols
-    sheet = Image.new("RGBA", (cols * cellw, nrows * cellh), (45, 40, 70, 255))
-    d = ImageDraw.Draw(sheet)
-    for n, (label, im) in enumerate(rowsimg):
-        cx, cy = (n % cols) * cellw, (n // cols) * cellh
-        d.text((cx + 8, cy + 4), label, fill=(240, 240, 255, 255))
-        sheet.alpha_composite(im, (cx + 10, cy + 24))
-    sheet.convert("RGB").save(os.path.join(CAND, "baked_contact.png"))
+    bh.contact_sheet(docs, os.path.join(CAND, "baked_contact.png"), ppu=PPU, game_ppu=120.0, cols=3, bg=(45, 40, 70, 255), ink=(240, 240, 255, 255),
+                     label_of=lambda kind, p: "%s  %s u %s" % (kind, "%g" % p["width"], p.get("pose", "")), extras_of=_stem_of)
 
 
 def run_qa(docs):
     """Art QA of every baked piece with qa_art.analyse (clipped / halo / tiny / extreme); the key colour is the sheet's own background."""
-    import qa_art
-    bad = 0
-    total = 0
-    for kind, (doc, outdir) in docs.items():
-        key = KEYS[KINDS[kind]["sheet"]]
-        files = [p["file"] for p in doc["pieces"]] + ([doc["stem"]["file"]] if "stem" in doc else [])
-        for fn in files:
-            _, issues, _ = qa_art.analyse(os.path.join(outdir, fn), key)
-            total += 1
-            if issues:
-                print("QA %-36s %s" % (fn, ", ".join(issues)))
-                bad += 1
-    print("QA: %d pieces checked, %d with findings" % (total, bad))
+    bh.run_qa(docs, lambda kind: KEYS[KINDS[kind]["sheet"]], name_w=36, extras_of=_stem_of)
 
 
 def main():
-    want = [a for a in sys.argv[1:]] or list(KINDS)
-    docs = {}
-    for kind in KINDS:
-        if kind not in want:
-            doc_path = os.path.join(OUT, kind + "_widths", "platform_set.json")
-            if os.path.exists(doc_path):
-                docs[kind] = (json.load(open(doc_path)), os.path.dirname(doc_path))
-            continue
-        docs[kind] = bake_kind(kind, KINDS[kind])
+    docs = bh.bake_all(KINDS, lambda kind: bake_kind(kind, KINDS[kind]), OUT, sys.argv[1:])
     contact(docs)
     run_qa(docs)
 

@@ -25,6 +25,9 @@ from PIL import Image, ImageDraw  # noqa: E402
 
 import process_art as pa  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
+import bake_harness as bh  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import art_cut as ac  # noqa: E402
 
 ROOT = pa.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates", "reg001_new_platforms")
@@ -105,9 +108,7 @@ def measure_row(a, spec):
     return min(ts), max(bs)
 
 
-def resample(a, f):
-    im = Image.fromarray(a)
-    return np.asarray(im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS))
+resample = ac.resample
 
 
 def body_extent(a, surf, bot):
@@ -295,12 +296,7 @@ def bake_kind(kind, cfg):
     f = THICK_PX / ((1.0 - SURF_FRAC) * T)
     print("%s: slab height %.0f px -> uniform scale %.3f" % (kind, T, f))
     outdir = os.path.join(OUT, kind + "_widths")
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
+    pp.clear_outdir(outdir)
     sws.pink = make_guard(kind)
     global FADE, WIN
     FADE, WIN = cfg.get("fade", 32), cfg.get("win", 14)
@@ -350,7 +346,7 @@ def bake_kind(kind, cfg):
         for tag, d in variants:
             img = a if d <= 0 else a[:, ::-1].copy()
             img = np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))   # transparent border: no opaque pixel on the image edge (QA clipped)
-            name = "reg001_%s_%sw%s.png" % (kind, tag, ("%g" % w).replace(".", "_"))
+            name = pp.piece_file(1, kind, tag, w)
             Image.fromarray(np.ascontiguousarray(img)).save(os.path.join(outdir, name))
             m = measure_piece(np.ascontiguousarray(img), src["surf"] + PADPX, src["bot"] + PADPX)
             m.update({"width": float(w), "file": name, "ppu": round((m["bodyRight"] - m["bodyLeft"]) / w, 3), "kind": kind, "dir": d})
@@ -360,7 +356,7 @@ def bake_kind(kind, cfg):
                 (m["bodyBottom"] - m["surfaceY"]) / PPU))
     import narrow_fb4
     pieces += narrow_fb4.emit(1, kind, outdir)      # seesaw 2 u (owner-picked generated sheet)
-    doc = {"asset": kind + "_widths", "kind": kind, "ppuBake": PPU, "pieces": pieces}
+    doc = pp.set_doc(kind, pieces, PPU)
     if kind == "seesaw":
         knob = np.pad(resample(extra["knob"], f), ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))
         kname = "reg001_seesaw_knob.png"
@@ -369,9 +365,7 @@ def bake_kind(kind, cfg):
         drop = int(round(extra["kcut"] * f)) - scaled[0]["surf"] - PADPX   # knob sprite top edge (without its pad) below the surface
         doc["knob"] = {"file": kname, "w": int(knob.shape[1]), "h": int(knob.shape[0]), "topDropPx": drop, "ppu": PPU}
         print("   knob %dx%d px, top %d px below the walking surface" % (knob.shape[1], knob.shape[0], drop))
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
+    pp.write_set_doc(outdir, doc)
     return doc, outdir
 
 
@@ -380,30 +374,15 @@ def measure_piece(a, surf, bot):
     return {"w": int(a.shape[1]), "h": int(a.shape[0]), "bodyLeft": bl, "bodyRight": br, "surfaceY": int(surf), "bodyBottom": int(bot)}
 
 
+def _knob_of(doc):
+    return [("seesaw knob", doc["knob"]["file"])] if "knob" in doc else []
+
+
 def contact(docs):
     """All baked pieces at game size (120 px per unit) on a sky colour, labelled."""
-    scale = 120.0 / PPU
-    rowsimg = []
-    for kind, (doc, outdir) in docs.items():
-        for piece in doc["pieces"]:
-            im = Image.open(os.path.join(outdir, piece["file"])).convert("RGBA")
-            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
-            rowsimg.append(("%s  %s u%s" % (kind, ("%g" % piece["width"]), (" dir %+d" % piece["dir"]) if kind == "thornbush" else ""), im))
-        if "knob" in doc:
-            im = Image.open(os.path.join(outdir, doc["knob"]["file"])).convert("RGBA")
-            rowsimg.append(("seesaw knob", im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)))
-    cols = 2
-    cellw = max(i.width for _, i in rowsimg) + 20
-    cellh = max(i.height for _, i in rowsimg) + 40
-    nrows = (len(rowsimg) + cols - 1) // cols
-    sheet = Image.new("RGBA", (cols * cellw, nrows * cellh), (150, 205, 245, 255))
-    d = ImageDraw.Draw(sheet)
-    for n, (label, im) in enumerate(rowsimg):
-        cx, cy = (n % cols) * cellw, (n // cols) * cellh
-        d.text((cx + 8, cy + 4), label, fill=(20, 30, 60, 255))
-        # a 1 unit ruler under the label, so the scale is obvious
-        sheet.alpha_composite(im, (cx + 10, cy + 24))
-    sheet.convert("RGB").save(os.path.join(CAND, "baked_contact.png"))
+    bh.contact_sheet(docs, os.path.join(CAND, "baked_contact.png"), ppu=PPU, game_ppu=120.0, cols=2, bg=(150, 205, 245, 255), ink=(20, 30, 60, 255),
+                     label_of=lambda kind, p: "%s  %s u%s" % (kind, ("%g" % p["width"]), (" dir %+d" % p["dir"]) if kind == "thornbush" else ""),
+                     extras_of=_knob_of)
 
 
 KEYS = {"A2": (101, 107, 119), "B2": (107, 109, 116), "C2": (98, 105, 115), "D1": (97, 104, 116), "D2": (108, 112, 124)}
@@ -411,31 +390,11 @@ KEYS = {"A2": (101, 107, 119), "B2": (107, 109, 116), "C2": (98, 105, 115), "D1"
 
 def run_qa(docs):
     """Art QA of every baked piece with qa_art.analyse (clipped / halo / tiny / extreme); the key colour is the sheet's own background."""
-    import qa_art
-    bad = 0
-    total = 0
-    for kind, (doc, outdir) in docs.items():
-        key = KEYS[KINDS[kind]["sheet"]]
-        files = [p["file"] for p in doc["pieces"]] + ([doc["knob"]["file"]] if "knob" in doc else [])
-        for f in files:
-            _, issues, _ = qa_art.analyse(os.path.join(outdir, f), key)
-            total += 1
-            if issues:
-                print("QA %-34s %s" % (f, ", ".join(issues)))
-                bad += 1
-    print("QA: %d pieces checked, %d with findings" % (total, bad))
+    bh.run_qa(docs, lambda kind: KEYS[KINDS[kind]["sheet"]], name_w=34, extras_of=_knob_of)
 
 
 def main():
-    want = [a for a in sys.argv[1:]] or list(KINDS)
-    docs = {}
-    for kind in KINDS:
-        if kind not in want:
-            doc_path = os.path.join(OUT, kind + "_widths", "platform_set.json")
-            if os.path.exists(doc_path):
-                docs[kind] = (json.load(open(doc_path)), os.path.dirname(doc_path))
-            continue
-        docs[kind] = bake_kind(kind, KINDS[kind])
+    docs = bh.bake_all(KINDS, lambda kind: bake_kind(kind, KINDS[kind]), OUT, sys.argv[1:])
     contact(docs)
     run_qa(docs)
 

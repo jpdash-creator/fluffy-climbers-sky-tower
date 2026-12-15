@@ -29,6 +29,9 @@ import process_art as pa  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
 import bake_region1_new_platforms as b1  # noqa: E402
 import bake_region3_new_platforms as b3  # noqa: E402
+import bake_harness as bh  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import sheet_clean as sc  # noqa: E402
 import bake_region4_new_platforms as b4  # noqa: E402
 
 ROOT = pa.ROOT
@@ -142,37 +145,7 @@ _CACHE = {}
 
 def split_rows(rgba, near=20, minmain=15000):
     """Rows as connected painted objects of at least 15000 px; smaller parts (hammer head, dust, bubbles) join the nearest row within `near` px."""
-    op = rgba[:, :, 3] > 128
-    lab, n = ndi.label(ndi.binary_dilation(op, iterations=2), structure=np.ones((3, 3)))
-    objs = ndi.find_objects(lab)
-    area = ndi.sum(op, lab, range(1, n + 1))
-    mains = [i for i in range(n) if area[i] >= minmain]
-    mains.sort(key=lambda i: (objs[i][0].start + objs[i][0].stop) / 2)
-    owner = {i: i for i in mains}
-    for i in range(n):
-        if i in owner or area[i] < 300:
-            continue
-        sl = objs[i]
-
-        def gap(j):
-            sj = objs[j]
-            dy = max(0, sj[0].start - sl[0].stop, sl[0].start - sj[0].stop)
-            dx = max(0, sj[1].start - sl[1].stop, sl[1].start - sj[1].stop)
-            return dx * dx + dy * dy
-        j = min(mains, key=gap)
-        if gap(j) < near * near:
-            owner[i] = j
-        else:
-            print("   (dropped loose part area %d at %s)" % (area[i], (sl[1].start, sl[0].start)))
-    rows = []
-    for m in mains:
-        keep = np.isin(lab, [i + 1 for i, o in owner.items() if o == m]) & op
-        a = rgba.copy()
-        a[~keep, 3] = 0
-        ys, xs = np.nonzero(keep)
-        a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-        rows.append(b3.finish_row(a, star=False))
-    return rows
+    return sc.split_rows(rgba, lambda a: b3.finish_row(a, star=False), near=near, minmain=minmain, report=True)
 
 
 def sheet_rows(name):
@@ -268,38 +241,15 @@ def windows_for(kind, info):
 
 
 def prepare_outdir(kind):
-    outdir = os.path.join(OUT, kind + "_widths")
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
-    return outdir
+    return pp.clear_outdir(os.path.join(OUT, kind + "_widths"))
 
 
 def emit(kind, outdir, img, surf, bot, w, tag, extra):
-    bl, br = b1.body_extent(img, surf, bot)
-    img = b3.center_pad(img, bl, br)
-    img = np.ascontiguousarray(np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0))))
-    name = "reg005_%s_%sw%s.png" % (kind, tag, ("%g" % w).replace(".", "_"))
-    Image.fromarray(img).save(os.path.join(outdir, name))
-    m = b1.measure_piece(img, surf + PADPX, bot + PADPX)
-    m.update({"width": float(w), "file": name, "ppu": round((m["bodyRight"] - m["bodyLeft"]) / w, 3), "kind": kind, "dir": 0})
-    m.update(extra)
-    print("   %-40s body %4d px = %.2f u (want %g)  thickness %.2f u  size %dx%d" % (
-        name, m["bodyRight"] - m["bodyLeft"], (m["bodyRight"] - m["bodyLeft"]) / PPU, w, (m["bodyBottom"] - m["surfaceY"]) / PPU, m["w"], m["h"]))
-    return m
+    return pp.emit_piece(5, kind, outdir, img, surf, bot, w, tag, extra, ppu=PPU, pad_px=PADPX, body_extent=b1.body_extent, measure=b1.measure_piece, name_w=40)
 
 
 def write_doc(kind, outdir, pieces, extra=None):
-    doc = {"asset": kind + "_widths", "kind": kind, "ppuBake": PPU, "pieces": pieces}
-    if extra:
-        doc.update(extra)
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
-    return doc
+    return pp.write_set(outdir, kind, pieces, PPU, extra)
 
 
 def ramp_join(a, p, cut, ov, surf, bot):
@@ -505,56 +455,21 @@ def bake(kind, cfg):
     return write_doc(kind, outdir, pieces, extra), outdir
 
 
+def _log_of(doc):
+    return [("rollinglog log.png", doc["log"]["file"])] if doc.get("log") else []
+
+
 def contact(docs):
-    from PIL import ImageDraw
-    scale = 100.0 / PPU
-    items = []
-    for kind, (doc, outdir) in docs.items():
-        for piece in doc["pieces"]:
-            im = Image.open(os.path.join(outdir, piece["file"])).convert("RGBA")
-            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
-            items.append(("%s %gu %s d%+d" % (kind, piece["width"], piece.get("pose", ""), piece.get("dir", 0)), im))
-        if doc.get("log"):
-            im = Image.open(os.path.join(outdir, doc["log"]["file"])).convert("RGBA")
-            items.append(("rollinglog log.png", im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)))
-    cols = 3
-    cw = max(i.width for _, i in items) + 20
-    ch = max(i.height for _, i in items) + 40
-    sheet = Image.new("RGBA", (cols * cw, ((len(items) + cols - 1) // cols) * ch), (210, 232, 200, 255))
-    d = ImageDraw.Draw(sheet)
-    for n, (label, im) in enumerate(items):
-        cx, cy = (n % cols) * cw, (n // cols) * ch
-        d.text((cx + 8, cy + 4), label, fill=(20, 40, 20, 255))
-        sheet.alpha_composite(im, (cx + 10, cy + 24))
-    sheet.convert("RGB").save(os.path.join(CAND, "baked_contact.png"))
+    bh.contact_sheet(docs, os.path.join(CAND, "baked_contact.png"), ppu=PPU, game_ppu=100.0, cols=3, bg=(210, 232, 200, 255), ink=(20, 40, 20, 255),
+                     label_of=lambda kind, p: "%s %gu %s d%+d" % (kind, p["width"], p.get("pose", ""), p.get("dir", 0)), extras_of=_log_of)
 
 
 def run_qa(docs):
-    import qa_art
-    bad = total = 0
-    for kind, (doc, outdir) in docs.items():
-        key = KEYS.get(KINDS[kind]["sheet"])
-        files = [p["file"] for p in doc["pieces"]] + ([doc["log"]["file"]] if doc.get("log") else [])
-        for f in files:
-            _, issues, _ = qa_art.analyse(os.path.join(outdir, f), key)
-            total += 1
-            issues = [i for i in issues if not i.startswith("extreme")]
-            if issues:
-                print("QA %-40s %s" % (f, ", ".join(issues)))
-                bad += 1
-    print("QA: %d pieces checked, %d with findings" % (total, bad))
+    bh.run_qa(docs, lambda kind: KEYS.get(KINDS[kind]["sheet"]), name_w=40, extras_of=_log_of, ignore_extreme=True)
 
 
 def main():
-    want = sys.argv[1:] or list(KINDS)
-    docs = {}
-    for kind in KINDS:
-        if kind in want:
-            docs[kind] = bake(kind, KINDS[kind])
-        else:
-            p = os.path.join(OUT, kind + "_widths", "platform_set.json")
-            if os.path.exists(p):
-                docs[kind] = (json.load(open(p)), os.path.dirname(p))
+    docs = bh.bake_all(KINDS, lambda kind: bake(kind, KINDS[kind]), OUT, sys.argv[1:])
     for k in KINDS:
         sheet_rows(KINDS[k]["sheet"])
     contact(docs)

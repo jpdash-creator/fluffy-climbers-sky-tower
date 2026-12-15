@@ -31,6 +31,10 @@ import cv2  # noqa: E402
 import process_art as pa  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
 import bake_region1_new_platforms as b1  # noqa: E402
+import bake_harness as bh  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import art_cut as ac  # noqa: E402
+import sheet_clean as sc  # noqa: E402
 
 ROOT = pa.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates", "reg003_new_platforms")
@@ -49,30 +53,11 @@ def clean_sheet(name):
     rgb = np.asarray(Image.open(os.path.join(CAND, name + ".png")).convert("RGB"))
     rgba, bg = pa.key_image(rgb, False)
     KEYS[name] = tuple(int(round(v)) for v in bg)
-    f = rgb.astype(np.float32)
-    ratio = f / bg[None, None, :]
-    k = ratio.mean(axis=2)
-    spread = ratio.max(axis=2) - ratio.min(axis=2)
-    clear = rgba[:, :, 3] == 0
-    # drop shadows and the dark halo: low colour spread, darker than the background (the black outline is far darker), connected to the background
-    shadowish = (spread < 0.18) & (k > 0.24) & (k < 1.1)
-    lab, _ = ndi.label(shadowish | clear)
-    edge_labs = np.unique(lab[clear])
-    edge_labs = edge_labs[edge_labs != 0]
-    gone = np.isin(lab, edge_labs) & ~clear
-    gone = ndi.binary_dilation(gone, iterations=1)
-    keep_colour = (spread > 0.30)                                  # never remove coloured art (teal, wood, pink)
-    gone &= ~keep_colour
-    rgba[gone, 3] = 0
+    # drop shadows and the dark halo: low colour spread, darker than the background (the black outline is far darker), connected to the background;
+    # coloured art (teal, wood, pink) is never removed
+    sc.remove_halo(rgba, rgb, bg, spread_max=0.18, k_lo=0.24, k_hi=1.1, grow=1, keep_spread=0.30)
     # components: number labels at the left margin, divider lines, specks
-    op = rgba[:, :, 3] > 128
-    lab2, n = ndi.label(op, structure=np.ones((3, 3)))
-    for i, sl in enumerate(ndi.find_objects(lab2), start=1):
-        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        area = int((lab2[sl] == i).sum())
-        kill = (sl[1].stop < 150 and area < 8000) or (h < 14 and w > 600) or area < 40
-        if kill:
-            rgba[sl][lab2[sl] == i] = 0
+    sc.remove_specks(rgba, label_edge=150, label_area=8000, line_h=14, line_w=600, min_area=40)
     if name == "B1":
         # the rafts carry a thin dark outer line around a grey band (sticker halo): after the band is gone the line floats, cut it with an opening
         op = rgba[:, :, 3] > 128
@@ -85,21 +70,10 @@ def clean_sheet(name):
     return rgba
 
 
-def bleed_colour(a, protect=None):
-    """Transparent pixels take the colour of the nearest opaque pixel (no grey key colour left in the RGB, so the downscale cannot make a halo)."""
-    op = a[:, :, 3] >= 128
-    if protect is not None:
-        op = op & ~protect
-    idx = ndi.distance_transform_edt(~op, return_distances=False, return_indices=True)
-    out = a.copy()
-    out[:, :, :3] = a[idx[0], idx[1], :3]
-    out[op, :3] = a[op, :3]
-    return out
+bleed_colour = ac.bleed_colour
 
 
-def disk(r):
-    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
-    return (xx * xx + yy * yy) <= r * r + r * 0.5
+disk = ac.disk
 
 
 def remove_star(a, clip_above=False, hull=False):
@@ -583,19 +557,10 @@ def load_rows(cfg):
     return [allrows[i].copy() for i in cfg["rows"]]
 
 
-def trim(a):
-    ys, xs = np.nonzero(a[:, :, 3] > 24)
-    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+trim = ac.trim
 
 
-def center_pad(img, bl, br):
-    """Transparent padding so the body centre is the image centre (the view puts the sprite centre on the platform centre)."""
-    d = (img.shape[1] - 1 - br) - bl
-    if d > 0:
-        img = np.pad(img, ((0, 0), (d, 0), (0, 0)))
-    elif d < 0:
-        img = np.pad(img, ((0, 0), (0, -d), (0, 0)))
-    return img
+center_pad = pp.center_pad
 
 
 def make_guard(kind):
@@ -631,11 +596,8 @@ def window(kind, info, T, delta=0):
     return bl + b1.CAP + 10, br - b1.CAP - 10
 
 
-def emit_piece(kind, outdir, img, surf, bot, w, tag, extra):
-    bl, br = b1.body_extent(img, surf, bot)
-    img = center_pad(img, bl, br)
-    img = np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0)))
-    img = np.ascontiguousarray(img)
+def _post(img, kind, w, extra):
+    """Region 3 repairs that run on the padded picture before it is saved (turtle tail canvas, pufferfish fins)."""
     if kind == "turtleshuttle" and w == 3:      # the repaired tail measures 2 px narrower: the canvas and pivot stay those of the shipped sprite (534 px)
         assert not img[:, :2, 3].any() and not img[:, -2:, 3].any()
         img = np.ascontiguousarray(img[:, 2:-2])
@@ -643,36 +605,20 @@ def emit_piece(kind, outdir, img, surf, bot, w, tag, extra):
         if extra.get("pose") == "calm":
             _CACHE["fin"] = cut_fin(img)      # the calm pose is baked first
         img = np.ascontiguousarray(side_fin(puffer_details(img, extra.get("pose")), _CACHE.get("fin"), extra.get("pose")))
-    name = "reg003_%s_%sw%s.png" % (kind, tag, ("%g" % w).replace(".", "_"))
-    Image.fromarray(img).save(os.path.join(outdir, name))
-    m = b1.measure_piece(img, surf + PADPX, bot + PADPX)
-    m.update({"width": float(w), "file": name, "ppu": round((m["bodyRight"] - m["bodyLeft"]) / w, 3), "kind": kind, "dir": 0})
-    m.update(extra)
-    print("   %-38s body %4d px = %.2f u (want %g)  surface %d bottom %d  thickness %.2f u  size %dx%d" % (
-        name, m["bodyRight"] - m["bodyLeft"], (m["bodyRight"] - m["bodyLeft"]) / PPU, w, m["surfaceY"], m["bodyBottom"],
-        (m["bodyBottom"] - m["surfaceY"]) / PPU, m["w"], m["h"]))
-    return m
+    return img
+
+
+def emit_piece(kind, outdir, img, surf, bot, w, tag, extra):
+    return pp.emit_piece(3, kind, outdir, img, surf, bot, w, tag, extra, ppu=PPU, pad_px=PADPX, body_extent=b1.body_extent, measure=b1.measure_piece,
+                         post=lambda im: _post(im, kind, w, extra), name_w=38, show_surface=True)
 
 
 def prepare_outdir(kind):
-    outdir = os.path.join(OUT, kind + "_widths")
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
-    return outdir
+    return pp.clear_outdir(os.path.join(OUT, kind + "_widths"))
 
 
 def write_doc(kind, outdir, pieces, extra=None):
-    doc = {"asset": kind + "_widths", "kind": kind, "ppuBake": PPU, "pieces": pieces}
-    if extra:
-        doc.update(extra)
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
-    return doc
+    return pp.write_set(outdir, kind, pieces, PPU, extra)
 
 
 def bake_slab_kind(kind, cfg):
@@ -753,41 +699,13 @@ def bake_slab_kind(kind, cfg):
 
 def contact(docs):
     """All baked pieces at game size (120 px per unit) on a sky colour, labelled."""
-    scale = 120.0 / PPU
-    rowsimg = []
-    for kind, (doc, outdir) in docs.items():
-        for piece in doc["pieces"]:
-            im = Image.open(os.path.join(outdir, piece["file"])).convert("RGBA")
-            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
-            rowsimg.append(("%s  %s u %s dir %+d" % (kind, "%g" % piece["width"], piece.get("pose", ""), piece.get("dir", 0)), im))
-    cols = 3
-    cellw = max(i.width for _, i in rowsimg) + 20
-    cellh = max(i.height for _, i in rowsimg) + 40
-    nrows = (len(rowsimg) + cols - 1) // cols
-    sheet = Image.new("RGBA", (cols * cellw, nrows * cellh), (150, 205, 245, 255))
-    d = ImageDraw.Draw(sheet)
-    for n, (label, im) in enumerate(rowsimg):
-        cx, cy = (n % cols) * cellw, (n // cols) * cellh
-        d.text((cx + 8, cy + 4), label, fill=(20, 20, 60, 255))
-        sheet.alpha_composite(im, (cx + 10, cy + 24))
-    sheet.convert("RGB").save(os.path.join(CAND, "baked_contact.png"))
+    bh.contact_sheet(docs, os.path.join(CAND, "baked_contact.png"), ppu=PPU, game_ppu=120.0, cols=3, bg=(150, 205, 245, 255), ink=(20, 20, 60, 255),
+                     label_of=lambda kind, p: "%s  %s u %s dir %+d" % (kind, "%g" % p["width"], p.get("pose", ""), p.get("dir", 0)))
 
 
 def run_qa(docs):
     """Art QA of every baked piece with qa_art.analyse (clipped / halo / tiny / extreme); the key colour is the sheet's own background."""
-    import qa_art
-    bad = 0
-    total = 0
-    for kind, (doc, outdir) in docs.items():
-        key = KEYS.get(KINDS[kind]["sheet"]) or KEYS.get("A2")
-        for piece in doc["pieces"]:
-            _, issues, _ = qa_art.analyse(os.path.join(outdir, piece["file"]), key)
-            total += 1
-            issues = [i for i in issues if not i.startswith("extreme")]     # long widths (6 and 8 u at 0.5 u thick) are meant to be that long
-            if issues:
-                print("QA %-38s %s" % (piece["file"], ", ".join(issues)))
-                bad += 1
-    print("QA: %d pieces checked, %d with findings" % (total, bad))
+    bh.run_qa(docs, lambda kind: KEYS.get(KINDS[kind]["sheet"]) or KEYS.get("A2"), name_w=38, ignore_extreme=True)
 
 
 # ---------------------------------------------------------------- Clam Shell Pad (two poses, one body width per piece, uniform scale)
@@ -883,19 +801,14 @@ def bake_sandcastle(kind, cfg):
 SPECIAL = {"clamshellpad": bake_clam, "sandcastlestep": bake_sandcastle}     # kind -> bake function for the kinds that are not plain slabs
 
 
+def _bake_one(kind):
+    if kind in SPECIAL:
+        return SPECIAL[kind](kind, KINDS[kind])
+    return bake_slab_kind(kind, KINDS[kind])
+
+
 def main():
-    want = [a for a in sys.argv[1:]] or list(KINDS)
-    docs = {}
-    for kind in KINDS:
-        if kind not in want:
-            doc_path = os.path.join(OUT, kind + "_widths", "platform_set.json")
-            if os.path.exists(doc_path):
-                docs[kind] = (json.load(open(doc_path)), os.path.dirname(doc_path))
-            continue
-        if kind in SPECIAL:
-            docs[kind] = SPECIAL[kind](kind, KINDS[kind])
-        else:
-            docs[kind] = bake_slab_kind(kind, KINDS[kind])
+    docs = bh.bake_all(KINDS, _bake_one, OUT, sys.argv[1:])
     for k in KINDS:
         sheet_rows(KINDS[k]["sheet"])      # fills KEYS even when the baked json is reused
     contact(docs)

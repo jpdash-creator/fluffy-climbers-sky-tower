@@ -31,6 +31,9 @@ import process_art as pa  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
 import bake_region1_new_platforms as b1  # noqa: E402
 import bake_region3_new_platforms as b3  # noqa: E402
+import bake_harness as bh  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import sheet_clean as sc  # noqa: E402
 
 ROOT = pa.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates", "reg004_new_platforms")
@@ -59,31 +62,13 @@ def clean_sheet(name):
     rgb = np.asarray(Image.open(os.path.join(CAND, name + ".png")).convert("RGB"))
     rgba, bg = pa.key_image(rgb, False)
     KEYS[name] = tuple(int(round(v)) for v in bg)
-    f = rgb.astype(np.float32)
-    ratio = f / bg[None, None, :]
-    k = ratio.mean(axis=2)
-    spread = ratio.max(axis=2) - ratio.min(axis=2)
-    clear = rgba[:, :, 3] == 0
-    shadowish = (spread < 0.18) & (k > 0.24) & (k < 1.1)
-    lab, _ = ndi.label(shadowish | clear)
-    edge_labs = np.unique(lab[clear])
-    edge_labs = edge_labs[edge_labs != 0]
-    gone = np.isin(lab, edge_labs) & ~clear
-    gone = ndi.binary_dilation(gone, iterations=1)
-    gone &= ~(spread > 0.30)
-    rgba[gone, 3] = 0
+    sc.remove_halo(rgba, rgb, bg, spread_max=0.18, k_lo=0.24, k_hi=1.1, grow=1, keep_spread=0.30)
     rgba[:, :, 3] = np.where(rgba[:, :, 3] >= 128, 255, 0).astype(np.uint8)
     # sparkles first (they must not bridge the rows or survive as specks)
     rgba = bleed_all(rgba)
     for box in SPARKLES.get(name, []):
         rgba = remove_sparkle(rgba, [int(round(v * S)) for v in box[:4]], clone=name in ("B1",) or box in CLONE)
-    op = rgba[:, :, 3] > 128
-    lab2, n = ndi.label(op, structure=np.ones((3, 3)))
-    for i, sl in enumerate(ndi.find_objects(lab2), start=1):
-        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        area = int((lab2[sl] == i).sum())
-        if (sl[1].stop < 150 and area < 8000) or (h < 14 and w > 600) or area < 60:      # row numbers, divider lines, specks
-            rgba[sl][lab2[sl] == i] = 0
+    sc.remove_specks(rgba, label_edge=150, label_area=8000, line_h=14, line_w=600, min_area=60)      # row numbers, divider lines, specks
     return rgba
 
 
@@ -159,35 +144,7 @@ _CACHE = {}
 def split_rows(rgba):
     """Rows as connected painted objects (the vent bubbles of one row overlap the next row in y, so empty bands are not enough): objects of at least 15000 px are the rows
     (top to bottom), smaller loose parts (a stray bubble) join the nearest row by bounding box distance, specks are dropped."""
-    op = rgba[:, :, 3] > 128
-    lab, n = ndi.label(ndi.binary_dilation(op, iterations=2), structure=np.ones((3, 3)))
-    objs = ndi.find_objects(lab)
-    area = ndi.sum(op, lab, range(1, n + 1))
-    mains = [i for i in range(n) if area[i] >= 15000]
-    mains.sort(key=lambda i: (objs[i][0].start + objs[i][0].stop) / 2)
-    owner = {i: i for i in mains}
-    for i in range(n):
-        if i in owner or area[i] < 300:
-            continue
-        sl = objs[i]
-        def gap(j):
-            sj = objs[j]
-            dy = max(0, sj[0].start - sl[0].stop, sl[0].start - sj[0].stop)
-            dx = max(0, sj[1].start - sl[1].stop, sl[1].start - sj[1].stop)
-            return dx * dx + dy * dy
-        j = min(mains, key=gap)
-        if gap(j) < 20 * 20:
-            owner[i] = j
-    rows = []
-    for m in mains:
-        keep = np.isin(lab, [i + 1 for i, o in owner.items() if o == m]) & op
-        a = rgba.copy()
-        a[~keep, 3] = 0
-        sl = objs[m]
-        ys, xs = np.nonzero(keep)
-        a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-        rows.append(b3.finish_row(a, star=False))
-    return rows
+    return sc.split_rows(rgba, lambda a: b3.finish_row(a, star=False), near=20, minmain=15000)
 
 
 def sheet_rows(name):
@@ -216,36 +173,15 @@ KINDS = {
 
 
 def prepare_outdir(kind):
-    outdir = os.path.join(OUT, kind + "_widths")
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
-    return outdir
+    return pp.clear_outdir(os.path.join(OUT, kind + "_widths"))
 
 
 def emit(kind, outdir, img, surf, bot, w, tag, extra):
-    bl, br = b1.body_extent(img, surf, bot)
-    img = b3.center_pad(img, bl, br)
-    img = np.ascontiguousarray(np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0))))
-    name = "reg004_%s_%sw%s.png" % (kind, tag, ("%g" % w).replace(".", "_"))
-    Image.fromarray(img).save(os.path.join(outdir, name))
-    m = b1.measure_piece(img, surf + PADPX, bot + PADPX)
-    m.update({"width": float(w), "file": name, "ppu": round((m["bodyRight"] - m["bodyLeft"]) / w, 3), "kind": kind, "dir": 0})
-    m.update(extra)
-    print("   %-40s body %4d px = %.2f u (want %g)  thickness %.2f u  size %dx%d" % (
-        name, m["bodyRight"] - m["bodyLeft"], (m["bodyRight"] - m["bodyLeft"]) / PPU, w, (m["bodyBottom"] - m["surfaceY"]) / PPU, m["w"], m["h"]))
-    return m
+    return pp.emit_piece(4, kind, outdir, img, surf, bot, w, tag, extra, ppu=PPU, pad_px=PADPX, body_extent=b1.body_extent, measure=b1.measure_piece, name_w=40)
 
 
 def write_doc(kind, outdir, pieces):
-    doc = {"asset": kind + "_widths", "kind": kind, "ppuBake": PPU, "pieces": pieces}
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
-    return doc
+    return pp.write_set(outdir, kind, pieces, PPU)
 
 
 def multi_fit(a, delta, windows):
@@ -472,51 +408,16 @@ def trim_rows(img):
 
 
 def contact(docs):
-    from PIL import ImageDraw
-    scale = 120.0 / PPU
-    items = []
-    for kind, (doc, outdir) in docs.items():
-        for piece in doc["pieces"]:
-            im = Image.open(os.path.join(outdir, piece["file"])).convert("RGBA")
-            im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
-            items.append(("%s %gu %s d%+d" % (kind, piece["width"], piece.get("pose", ""), piece.get("dir", 0)), im))
-    cols = 3
-    cw = max(i.width for _, i in items) + 20
-    ch = max(i.height for _, i in items) + 40
-    sheet = Image.new("RGBA", (cols * cw, ((len(items) + cols - 1) // cols) * ch), (150, 205, 245, 255))
-    d = ImageDraw.Draw(sheet)
-    for n, (label, im) in enumerate(items):
-        cx, cy = (n % cols) * cw, (n // cols) * ch
-        d.text((cx + 8, cy + 4), label, fill=(20, 20, 60, 255))
-        sheet.alpha_composite(im, (cx + 10, cy + 24))
-    sheet.convert("RGB").save(os.path.join(CAND, "baked_contact.png"))
+    bh.contact_sheet(docs, os.path.join(CAND, "baked_contact.png"), ppu=PPU, game_ppu=120.0, cols=3, bg=(150, 205, 245, 255), ink=(20, 20, 60, 255),
+                     label_of=lambda kind, p: "%s %gu %s d%+d" % (kind, p["width"], p.get("pose", ""), p.get("dir", 0)))
 
 
 def run_qa(docs):
-    import qa_art
-    bad = total = 0
-    for kind, (doc, outdir) in docs.items():
-        key = KEYS.get(KINDS[kind]["sheet"])
-        for piece in doc["pieces"]:
-            _, issues, _ = qa_art.analyse(os.path.join(outdir, piece["file"]), key)
-            total += 1
-            issues = [i for i in issues if not i.startswith("extreme")]
-            if issues:
-                print("QA %-40s %s" % (piece["file"], ", ".join(issues)))
-                bad += 1
-    print("QA: %d pieces checked, %d with findings" % (total, bad))
+    bh.run_qa(docs, lambda kind: KEYS.get(KINDS[kind]["sheet"]), name_w=40, ignore_extreme=True)
 
 
 def main():
-    want = sys.argv[1:] or list(KINDS)
-    docs = {}
-    for kind in KINDS:
-        if kind in want:
-            docs[kind] = bake(kind, KINDS[kind])
-        else:
-            p = os.path.join(OUT, kind + "_widths", "platform_set.json")
-            if os.path.exists(p):
-                docs[kind] = (json.load(open(p)), os.path.dirname(p))
+    docs = bh.bake_all(KINDS, lambda kind: bake(kind, KINDS[kind]), OUT, sys.argv[1:])
     for k in KINDS:
         sheet_rows(KINDS[k]["sheet"])
     contact(docs)
