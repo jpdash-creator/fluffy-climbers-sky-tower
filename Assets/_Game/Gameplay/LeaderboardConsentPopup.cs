@@ -36,6 +36,7 @@ namespace FluffyClimbers.Gameplay
             float linkH = Mathf.Max(UiKit.MinTouchRef, 110f);
             float innerW = W - 2f * pad;
             RectTransform panel = UiKit.BuildPopupFrame(root, Title, art, new Vector2(W, 800f), null);
+            int firstChild = panel.childCount;
             Text body = UiKit.AddText(panel, "Body", Body, 40, Color.white, TextAnchor.UpperCenter);
             UiKit.OnPanel(body);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -55,7 +56,7 @@ namespace FluffyClimbers.Gameplay
             Button later = UiKit.AddButton(panel, NotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, new Vector2(700f, btnH), () => answer(cancel), 46);
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Size(panel, W, y, firstChild, top, 0f);
             PopupShell.SetBack(root, () => answer(cancel));
             return root;
         }
@@ -86,6 +87,7 @@ namespace FluffyClimbers.Gameplay
 
             // a throw-away measuring text gives the body height at the current text size (the real one is created in the panel below)
             RectTransform panel = UiKit.BuildPopupFrame(root, Title, art, new Vector2(W, 800f), null);
+            int firstChild = panel.childCount;
             Text body = UiKit.AddText(panel, "Body", Body, 44, Color.white, TextAnchor.UpperCenter);
             UiKit.OnPanel(body);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -106,7 +108,8 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
             y += btnH + pad;
 
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Size(panel, W, y, firstChild, top, 0f);
+            if (onNotNow != null) PopupShell.SetBack(root, onNotNow);   // Back = Not now
             return root;
         }
     }

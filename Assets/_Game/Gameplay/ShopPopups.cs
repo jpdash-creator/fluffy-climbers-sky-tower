@@ -50,14 +50,13 @@ namespace FluffyClimbers.Gameplay
     }
 
     /// <summary>
-    /// The one place a shop pop-up frame is built (UI-2 hook): today <see cref="UiKit.BuildPopupFrame"/> (title, size, X button that runs the close action). A shared pop-up shell replaces
-    /// the body of <see cref="Build"/> and every shop pop-up follows.
+    /// The one place a shop pop-up frame is built (UI-2 hook): the shared <see cref="PopupShell.BuildCard"/> (title, size, X button that runs the close action).
     /// </summary>
     public static class PopupFrame
     {
         public static RectTransform Build(RectTransform overlay, string title, ArtCatalog art, Vector2 size, Action onClose)
         {
-            return UiKit.BuildPopupFrame(overlay, title, art, size, onClose);
+            return PopupShell.BuildCard(overlay, title, art, size, onClose);   // the Back key presses the X (the one Back reader); the overlay is the host's dim layer
         }
     }
 

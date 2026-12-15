@@ -1853,10 +1853,12 @@ namespace FluffyClimbers.Gameplay
             PopupShell.Card card = PopupShell.Open(canvas.transform, title, art, new Vector2(860f, height), ClosePopup);
             popup = card.Root;
             RectTransform panel = card.Panel;
+            int firstChild = panel.childCount;
             Text b = UiKit.AddText(panel, "Body", body, bodyFont, Color.white);
             UiKit.OnPanel(b);
             UiKit.Place((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, Mathf.Min(bodyMax, height - 214f - 200f)));   // centred in the space between the title and the buttons
             b.alignment = TextAnchor.MiddleCenter;
+            PopupShell.Size(panel, 860f, height, firstChild, 214f, 200f);   // fits: unchanged; taller than the safe area: the body scrolls between the title and the buttons
         }
 
         Button PopupButton(string label, Sprite sprite, Color tint, float y, Action action)

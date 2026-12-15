@@ -50,13 +50,5 @@ namespace FluffyClimbers.Gameplay
             int days = DaysSinceLastPrompt(data.LastGooglePromptUtc, utcNow);
             return days >= MinDaysBetween || days < 0;   // a clock set back never locks the prompt away for good
         }
-
-        /// <summary>
-        /// What the Android back key does on this pop-up (dismiss it like Later). It does not read the key itself: MetaController.Back.cs is the one reader, so one press never does two things.
-        /// </summary>
-        internal sealed class BackKey : MonoBehaviour
-        {
-            public Action OnBack;
-        }
     }
 }

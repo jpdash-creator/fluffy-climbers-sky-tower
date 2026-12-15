@@ -39,7 +39,9 @@ namespace FluffyClimbers.Gameplay
             float btnH = Mathf.Max(150f, UiKit.MinTouchRef);
             var size = new Vector2(W - 2f * pad, btnH);
             RectTransform panel = UiKit.BuildPopupFrame(updatePopup, UpdateTitle, art, new Vector2(W, 800f), null);
+            int firstChild = panel.childCount;
             float y = LeaderboardScreen.FitPopupTitle(panel) + 20f;
+            float top = y;
             Text body = UiKit.AddText(panel, "Body", "A new version of the game is ready. Install it to keep playing.", 44, Color.white);
             UiKit.OnPanel(body);
             body.alignment = TextAnchor.MiddleCenter;
@@ -51,7 +53,8 @@ namespace FluffyClimbers.Gameplay
             Button close = UiKit.AddButton(panel, UpdateCloseName, "Close game", ToyKit.Button(0), Color.white, size, QuitGame, 46);
             UiKit.Place((RectTransform)close.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Size(panel, W, y, firstChild, top, 0f);
+            PopupShell.SetBack(updatePopup, QuitGame);   // forced update: Back closes the game
         }
 
         void StartInstall()

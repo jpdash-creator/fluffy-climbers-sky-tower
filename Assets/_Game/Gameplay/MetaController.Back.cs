@@ -95,14 +95,17 @@ namespace FluffyClimbers.Gameplay
             float btnH = Mathf.Max(150f, UiKit.MinTouchRef);
             var size = new Vector2(W - 2f * pad, btnH);
             RectTransform panel = UiKit.BuildPopupFrame(exitPopup, ExitTitle, art, new Vector2(W, 600f), null);
+            int firstChild = panel.childCount;
             float y = LeaderboardScreen.FitPopupTitle(panel) + 20f;
+            float top = y;
             Button exit = UiKit.AddButton(panel, ExitName, "Exit", ToyKit.Button(0), Color.white, size, QuitGame, 46);
             UiKit.Place((RectTransform)exit.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + gap;
             Button stay = UiKit.AddButton(panel, StayName, "Stay", ToyKit.Button(1), Color.white, size, CloseExitPopup, 46);
             UiKit.Place((RectTransform)stay.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Size(panel, W, y, firstChild, top, 0f);
+            PopupShell.SetBack(exitPopup, CloseExitPopup);
         }
 
         void CloseExitPopup()
