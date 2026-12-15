@@ -123,15 +123,7 @@ namespace FluffyClimbers.Economy
         {
             WeekCrownData w = EnsureWeekStore();
             var map = kind == WeekKind.Endless ? w.Endless : kind == WeekKind.TimeAttack ? w.TimeAttack : w.Levels;
-            CrownRun[] arr;
-            if (!map.TryGetValue(id, out arr) || arr == null || arr.Length != TimeRecords.ModeCount)
-            {
-                var fresh = new CrownRun[TimeRecords.ModeCount];
-                if (arr != null) Array.Copy(arr, fresh, Math.Min(arr.Length, fresh.Length));
-                arr = fresh;
-                map[id] = arr;
-            }
-            arr[mode] = run;
+            PerSetting.OfKey(map, id)[mode] = run;
         }
     }
 }

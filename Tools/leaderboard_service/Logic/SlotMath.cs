@@ -68,9 +68,14 @@ namespace FluffyClimbers.LeaderboardService
         }
 
         /// <summary>Best first: the higher crown, then the earlier run.</summary>
+        static int CompareRuns(SlotRun a, SlotRun b)
+        {
+            return a.Crown != b.Crown ? b.Crown.CompareTo(a.Crown) : a.At.CompareTo(b.At);
+        }
+
         static void SortRuns(List<SlotRun> runs)
         {
-            runs.Sort((a, b) => a.Crown != b.Crown ? b.Crown.CompareTo(a.Crown) : a.At.CompareTo(b.At));
+            runs.Sort(CompareRuns);
         }
 
         static long Sum(List<SlotRun> runs)
@@ -138,15 +143,13 @@ namespace FluffyClimbers.LeaderboardService
                 List<SlotRun> runs = RunsOf(slot);   // a document from before the rule is a list of one
                 outcome.SlotRuns = runs.Count;
                 if (rr.Crown <= 0) return outcome;
-                foreach (SlotRun have in runs)
-                    if (SameRun(have, inp.Run, rr)) { outcome.Duplicate = true; return outcome; }   // the same run never enters twice (a used ticket is refused before this, too)
-                if (runs.Count >= TopRuns && rr.Crown <= runs[runs.Count - 1].Crown) return outcome;   // a fourth, lower or equal run changes nothing
-                runs.Add(new SlotRun
+                TopRunVerdict verdict = TopRunList.Check(runs, TopRuns, rr.Crown, r => r.Crown, have => SameRun(have, inp.Run, rr));   // the same run never enters twice (a used ticket is refused before this, too)
+                if (verdict == TopRunVerdict.Duplicate) { outcome.Duplicate = true; return outcome; }
+                if (verdict == TopRunVerdict.TooLow) return outcome;   // a fourth, lower or equal run changes nothing
+                TopRunList.Insert(runs, TopRuns, new SlotRun
                 {
                     Crown = rr.Crown, Floors = rr.Floors, Ticks = rr.Ticks, Score = rr.Score, Revives = rr.Revives, HeroId = inp.Run.HeroId, Variant = inp.Run.HeroVariant, Seed = inp.Run.Seed, RunId = inp.Run.RunId, At = inp.Now
-                });
-                SortRuns(runs);
-                if (runs.Count > TopRuns) runs.RemoveRange(TopRuns, runs.Count - TopRuns);   // the better run pushed out the lowest of the three
+                }, CompareRuns);   // the better run pushed out the lowest of the three
                 long sum = Sum(runs);
                 delta = sum - outcome.PreviousCrown;
                 if (delta <= 0) return outcome;   // cannot happen with consistent data (the sum only grows); never lower a total

@@ -527,22 +527,12 @@ namespace FluffyClimbers.Economy
         {
             mode = TimeRecords.ClampMode(mode);
             int crown = CrownScore.FromScore(baseScore, mode);
-            if (p.Crowns == null || p.Crowns.Length < TimeRecords.ModeCount)
-            {
-                int[] c = new int[TimeRecords.ModeCount];
-                if (p.Crowns != null) Array.Copy(p.Crowns, c, p.Crowns.Length);
-                p.Crowns = c;
-            }
+            p.Crowns = PerSetting.Grow(p.Crowns, TimeRecords.ModeCount);
             if (crown > p.Crowns[mode])
             {
                 p.Crowns[mode] = crown;
                 // the run behind the crown, for the calculation pop-up
-                if (p.CrownRuns == null || p.CrownRuns.Length < TimeRecords.ModeCount)
-                {
-                    var r = new CrownRun[TimeRecords.ModeCount];
-                    if (p.CrownRuns != null) Array.Copy(p.CrownRuns, r, p.CrownRuns.Length);
-                    p.CrownRuns = r;
-                }
+                p.CrownRuns = PerSetting.Grow(p.CrownRuns, TimeRecords.ModeCount);
                 p.CrownRuns[mode] = new CrownRun { Floors = floors < 0 ? 0 : floors, BestCombo = bestCombo < 0 ? 0 : bestCombo, BaseScore = baseScore, Chains = CrownRun.CopyChains(chains) };
             }
         }
@@ -590,14 +580,7 @@ namespace FluffyClimbers.Economy
             EnsureEndlessFields();
             int mode = TimeRecords.ClampMode(run.Mode);
             bool changed = false;
-            CrownRun[] arr;
-            if (!Data.EndlessCrowns.TryGetValue(run.RegionId, out arr) || arr == null || arr.Length != TimeRecords.ModeCount)
-            {
-                var fresh = new CrownRun[TimeRecords.ModeCount];
-                if (arr != null) Array.Copy(arr, fresh, Math.Min(arr.Length, fresh.Length));
-                arr = fresh;
-                Data.EndlessCrowns[run.RegionId] = arr;
-            }
+            CrownRun[] arr = PerSetting.OfKey(Data.EndlessCrowns, run.RegionId);
             int before = arr[mode] != null && arr[mode].BaseScore > 0 ? CrownScore.FromScore(arr[mode].BaseScore, mode) : 0;
             if (CrownScore.FromScore(run.Score, mode) > before)
             {
