@@ -41,10 +41,7 @@ namespace FluffyClimbers.Gameplay
             inner.preserveAspect = false;
             inner.pixelsPerUnitMultiplier = 1.6f;
             inner.raycastTarget = false;
-            inner.rectTransform.anchorMin = Vector2.zero;
-            inner.rectTransform.anchorMax = Vector2.one;
-            inner.rectTransform.offsetMin = new Vector2(8f, 8f);
-            inner.rectTransform.offsetMax = new Vector2(-8f, -8f);
+            UiKit.Anchors(inner.rectTransform, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
             return inner.rectTransform;
         }
     }
@@ -248,10 +245,7 @@ namespace FluffyClimbers.Gameplay
             Image panel = UiKit.AddImage(host.Stage.Root, "ListPanel", null, new Color(0.10f, 0.08f, 0.26f, 1f));
             panel.preserveAspect = false;
             panel.raycastTarget = false;
-            panel.rectTransform.anchorMin = Vector2.zero;
-            panel.rectTransform.anchorMax = Vector2.one;
-            panel.rectTransform.offsetMin = Vector2.zero;
-            panel.rectTransform.offsetMax = new Vector2(0f, -host.Stage.GroundBottom);
+            UiKit.Anchors(panel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -host.Stage.GroundBottom));
 
             RectTransform row = UiKit.Rect(body, "Wallet");
             row.anchorMin = new Vector2(0f, 1f);
@@ -424,17 +418,11 @@ namespace FluffyClimbers.Gameplay
                 float need = layoutRows * minRow;
                 if (h / visibleRows >= minRow)
                 {
-                    content.anchorMin = new Vector2(0f, 1f - layoutRows / (float)visibleRows);
-                    content.anchorMax = new Vector2(1f, 1f);
-                    content.offsetMin = new Vector2(content.offsetMin.x, 0f);
-                    content.offsetMax = new Vector2(content.offsetMax.x, 0f);
+                    UiKit.Anchors(content, new Vector2(0f, 1f - layoutRows / (float)visibleRows), new Vector2(1f, 1f), new Vector2(content.offsetMin.x, 0f), new Vector2(content.offsetMax.x, 0f));
                 }
                 else
                 {
-                    content.anchorMin = new Vector2(0f, 1f);
-                    content.anchorMax = new Vector2(1f, 1f);
-                    content.offsetMin = new Vector2(content.offsetMin.x, -Mathf.Max(need, h));
-                    content.offsetMax = new Vector2(content.offsetMax.x, 0f);
+                    UiKit.Anchors(content, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(content.offsetMin.x, -Mathf.Max(need, h)), new Vector2(content.offsetMax.x, 0f));
                 }
             }
         }
@@ -450,10 +438,7 @@ namespace FluffyClimbers.Gameplay
             disc.preserveAspect = false;
             disc.raycastTarget = false;
             RectTransform dr = disc.rectTransform;
-            dr.anchorMin = dr.anchorMax = new Vector2(1f, 1f);
-            dr.pivot = new Vector2(1f, 1f);
-            dr.anchoredPosition = new Vector2(-2f, -2f);
-            dr.sizeDelta = new Vector2(size, size);
+            UiKit.Anchor(dr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(size, size));
             Image tick = UiKit.AddImage(disc.transform, "Check", Glyphs.Check, new Color(0.10f, 0.72f, 0.26f, 1f));
             tick.raycastTarget = false;
             tick.rectTransform.anchorMin = new Vector2(0.06f, 0.06f);

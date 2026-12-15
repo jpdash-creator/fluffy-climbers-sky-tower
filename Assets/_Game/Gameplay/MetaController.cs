@@ -976,10 +976,7 @@ namespace FluffyClimbers.Gameplay
                 else if (current)
                 {
                     Image ring = UiKit.AddImage(rt, "CurrentRing", Glyphs.Ring, new Color(1f, 0.82f, 0.2f, 1f));
-                    ring.rectTransform.anchorMin = Vector2.zero;
-                    ring.rectTransform.anchorMax = Vector2.one;
-                    ring.rectTransform.offsetMin = new Vector2(-14f, -14f);
-                    ring.rectTransform.offsetMax = new Vector2(14f, 14f);
+                    UiKit.Anchors(ring.rectTransform, Vector2.zero, Vector2.one, new Vector2(-14f, -14f), new Vector2(14f, 14f));
                     ring.raycastTarget = false;
                 }
             }
@@ -1132,10 +1129,7 @@ namespace FluffyClimbers.Gameplay
             titleRow.sizeDelta = new Vector2(-32f, titleH);
             Text hdr = UiKit.AddText(titleRow, "Header", region.Name, 64, Color.white, TextAnchor.MiddleLeft, true);
             var hrt = (RectTransform)hdr.transform;
-            hrt.anchorMin = Vector2.zero;
-            hrt.anchorMax = Vector2.one;
-            hrt.offsetMin = new Vector2(8f, 0f);
-            hrt.offsetMax = new Vector2(-(endlessW + 12f), 0f);
+            UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-(endlessW + 12f), 0f));
 
             // ONE button for Endless and Time Attack (the Endless popup holds START and Time Attack): slightly wider than before, the two glyphs side by side.
             Button endlessIcon = UiKit.AddButton(titleRow, "Endless", "", ToyKit.Button(1), Color.white, new Vector2(endlessW, endlessH), () => OnEndlessTapped(region));
@@ -1151,10 +1145,7 @@ namespace FluffyClimbers.Gameplay
             // A winding path of round nodes, level 1 at the bottom (docs/16 section C): three levels per row on a snake road, and the path scrolls; it opens on
             // the current level of the selected Gameplay setting. The header rows above stay fixed.
             RectTransform vp = UiKit.Rect(screen, "PathViewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(0f, ToyKit.TabBarReserve + 8f);
-            vp.offsetMax = new Vector2(0f, -(titleTop + titleH + LevelHeaderGap));   // the path starts below the region name row
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(0f, ToyKit.TabBarReserve + 8f), new Vector2(0f, -(titleTop + titleH + LevelHeaderGap)));   // the path starts below the region name row
             vp.gameObject.AddComponent<RectMask2D>();
             var vhit = vp.gameObject.AddComponent<Image>();
             vhit.color = new Color(0f, 0f, 0f, 0f);
@@ -1213,10 +1204,7 @@ namespace FluffyClimbers.Gameplay
             Image g = UiKit.AddImage(button, name, glyph, Color.white);
             g.preserveAspect = true;
             RectTransform rt = g.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(x, 0f);
-            rt.sizeDelta = new Vector2(size, size);
+            UiKit.Anchor(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 0f), new Vector2(size, size));
         }
 
         // ---- the level path of the selected Gameplay setting ----
@@ -1635,10 +1623,7 @@ namespace FluffyClimbers.Gameplay
                 Sprite star = art != null ? (s < stars ? art.StarFilled : art.StarEmpty) : null;
                 Image si = UiKit.AddImage(rt, "S" + s, star, s < stars ? Color.white : new Color(1f, 1f, 1f, 0.45f));
                 RectTransform srt = si.rectTransform;
-                srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0f);
-                srt.pivot = new Vector2(0.5f, 1f);
-                srt.anchoredPosition = new Vector2((s - 1) * 49f, -4f);
-                srt.sizeDelta = new Vector2(46f, 46f);
+                UiKit.Anchor(srt, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2((s - 1) * 49f, -4f), new Vector2(46f, 46f));
             }
             return rt;
         }
@@ -1683,10 +1668,7 @@ namespace FluffyClimbers.Gameplay
             // Collected = the level was cleared in ANY Gameplay setting (the gems are paid once per level). The tile keeps the plain icon (no tick, owner 2026-11-16);
             // the accessibility text says "collected", and the level popup shows the tick.
             Image gem = UiKit.AddImage(node, GemBadgeName, art.GemIcon, Color.white);
-            gem.rectTransform.anchorMin = gem.rectTransform.anchorMax = new Vector2(1f, 1f);
-            gem.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            gem.rectTransform.anchoredPosition = CornerPipPosition(GemBadgeSize);
-            gem.rectTransform.sizeDelta = new Vector2(GemBadgeSize, GemBadgeSize);
+            UiKit.Anchor(gem.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), CornerPipPosition(GemBadgeSize), new Vector2(GemBadgeSize, GemBadgeSize));
             gem.gameObject.AddComponent<A11yLabel>().Text = claimed ? "Gems of this level collected" : "Gems to collect in this level";
         }
 

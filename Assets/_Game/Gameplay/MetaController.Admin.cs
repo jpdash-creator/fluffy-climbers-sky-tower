@@ -287,17 +287,11 @@ namespace FluffyClimbers.Gameplay
             Image ic = UiKit.AddImage(pill.transform, "Icon", ToyKit.Get(systemTest ? "icon_bolt" : "icon_lock"), Color.white);
             ic.preserveAspect = true;
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(22f, 0f);
-            irt.sizeDelta = new Vector2(56f, 56f);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(56f, 56f));
             Text t = UiKit.AddText(pill.transform, "Label", AdminAccess.PillText(systemTest), 40, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
             UiText.Plain(t);
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(84f, 0f);
-            trt.offsetMax = new Vector2(-16f, 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(84f, 0f), new Vector2(-16f, 0f));
             y += ph + 20f;
         }
 
@@ -318,10 +312,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)b.transform, new Vector2(1f, 1f), new Vector2(-8f, -y - (rowH - bh) * 0.5f), new Vector2(sw, bh));
             Image knob = UiKit.AddImage(b.transform, "Knob", Theme.RoundSprite, Color.white);
             knob.type = Image.Type.Sliced;
-            knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = new Vector2(on ? 0.74f : 0.26f, 0.5f);
-            knob.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            knob.rectTransform.anchoredPosition = Vector2.zero;
-            knob.rectTransform.sizeDelta = new Vector2(86f, 86f);
+            UiKit.Anchor(knob.rectTransform, new Vector2(on ? 0.74f : 0.26f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
             Image ring = UiKit.AddImage(knob.transform, "Ring", Theme.RingSprite, UiKit.ButtonInk);
             ring.type = Image.Type.Sliced;
             ring.preserveAspect = false;
@@ -359,10 +350,7 @@ namespace FluffyClimbers.Gameplay
                         ic.preserveAspect = true;
                         ic.raycastTarget = false;
                         RectTransform irt = ic.rectTransform;
-                        irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-                        irt.pivot = new Vector2(0f, 0.5f);
-                        irt.anchoredPosition = new Vector2(16f, 0f);
-                        irt.sizeDelta = new Vector2(72f, 72f);
+                        UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(72f, 72f));
                         Text lt = b.GetComponentInChildren<Text>();
                         if (lt != null) { RectTransform lrt = lt.rectTransform; lrt.offsetMin = new Vector2(96f, lrt.offsetMin.y); }
                     }

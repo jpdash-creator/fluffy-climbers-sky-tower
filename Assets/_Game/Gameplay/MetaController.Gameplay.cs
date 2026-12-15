@@ -50,10 +50,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Centres an icon or the ring in the icon area at the top of a slot (both share one centre, so the selected icon grows in place).</summary>
         static void PlaceInGameplayIconArea(RectTransform rt, float size)
         {
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(0f, -(GameplayPadY + GameplayRingPx * 0.5f));
-            rt.sizeDelta = new Vector2(size, size);
+            UiKit.Anchor(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -(GameplayPadY + GameplayRingPx * 0.5f)), new Vector2(size, size));
         }
 
         /// <summary>

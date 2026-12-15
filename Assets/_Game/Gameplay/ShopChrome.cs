@@ -251,10 +251,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(root);
             if (fixedRibbon) Ribbon(root, ribbonTitle, color, new Vector2(0.5f, 1f), new Vector2(0f, -(SceneHeight - 60f)), new Vector2(RibbonW, RibbonH));
             RectTransform content = UiKit.Rect(root, "Content");
-            content.anchorMin = Vector2.zero;
-            content.anchorMax = Vector2.one;
-            content.offsetMin = new Vector2(SideMargin, ContentBottom);
-            content.offsetMax = new Vector2(-SideMargin, -(fixedRibbon ? ContentTop : ListTop));
+            UiKit.Anchors(content, Vector2.zero, Vector2.one, new Vector2(SideMargin, ContentBottom), new Vector2(-SideMargin, -(fixedRibbon ? ContentTop : ListTop)));
             return content;
         }
 
@@ -343,15 +340,9 @@ namespace FluffyClimbers.Gameplay
             Image bg = Round(host, "Bg", edge, 40f);
             UiKit.Stretch(bg.rectTransform);
             Image fill = Round(host, "Fill", FillOf(frame), 32f);
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(9f, 9f);
-            fill.rectTransform.offsetMax = new Vector2(-9f, -9f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(9f, 9f), new Vector2(-9f, -9f));
             Image gloss = Round(host, "Fill", new Color(1f, 1f, 1f, 0.10f), 26f);
-            gloss.rectTransform.anchorMin = new Vector2(0f, 0.55f);
-            gloss.rectTransform.anchorMax = new Vector2(1f, 1f);
-            gloss.rectTransform.offsetMin = new Vector2(14f, 0f);
-            gloss.rectTransform.offsetMax = new Vector2(-14f, -14f);
+            UiKit.Anchors(gloss.rectTransform, new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(14f, 0f), new Vector2(-14f, -14f));
             return host;
         }
 
@@ -410,10 +401,7 @@ namespace FluffyClimbers.Gameplay
             if (icon != null)
             {
                 Image ic = UiKit.AddImage(b.transform, "Icon", icon, Color.white);
-                ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                ic.rectTransform.pivot = new Vector2(0f, 0.5f);
-                ic.rectTransform.anchoredPosition = new Vector2(14f, 0f);
-                ic.rectTransform.sizeDelta = new Vector2(52f, 52f);
+                UiKit.Anchor(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(52f, 52f));
                 var lrt = label.rectTransform;
                 lrt.offsetMin = new Vector2(62f, 0f);
                 lrt.offsetMax = new Vector2(-8f, 0f);
@@ -444,10 +432,7 @@ namespace FluffyClimbers.Gameplay
                     Image g = UiKit.AddImage(area, "Gem", icon, icon != null ? Color.white : new Color(0.6f, 0.4f, 0.9f, 1f));
                     g.raycastTarget = false;
                     RectTransform rt = g.rectTransform;
-                    rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
-                    rt.pivot = new Vector2(0.5f, 0f);
-                    rt.anchoredPosition = new Vector2((i - (counts[k] - 1) * 0.5f) * stepX, 4f + b * stepY);
-                    rt.sizeDelta = new Vector2(s, s);
+                    UiKit.Anchor(rt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2((i - (counts[k] - 1) * 0.5f) * stepX, 4f + b * stepY), new Vector2(s, s));
                     rt.localRotation = Quaternion.Euler(0f, 0f, ((b + i) % 3 - 1) * 8f);
                 }
             }
@@ -497,10 +482,7 @@ namespace FluffyClimbers.Gameplay
                 ic.preserveAspect = true;
                 ic.raycastTarget = false;
                 var irt = ic.rectTransform;
-                irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.5f);
-                irt.pivot = new Vector2(0.5f, 0.5f);
-                irt.anchoredPosition = Vector2.zero;
-                irt.sizeDelta = new Vector2(116f, 116f);   // large icons only: no caption text (the accessibility label names the tab)
+                UiKit.Anchor(irt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 116f));   // large icons only: no caption text (the accessibility label names the tab)
                 if (dots != null && i < dots.Length && dots[i]) ToyKit.AddBadge(b.transform);
             }
             return root;

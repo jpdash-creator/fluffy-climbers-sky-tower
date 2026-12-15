@@ -112,10 +112,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(frame.rectTransform);
             Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
             fill.color = ChipFill;
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(4f, 4f);
-            fill.rectTransform.offsetMax = new Vector2(-4f, -4f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
             if (hero)
             {
                 BundlesScreen.AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, Mathf.Min(h - 12f, 60f));   // icon and "?" only
@@ -129,10 +126,7 @@ namespace FluffyClimbers.Gameplay
             count.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiText.Shrink(count);   // shrinks (never below 16 sp) instead of leaving the chip
             var crt = (RectTransform)count.transform;
-            crt.anchorMin = Vector2.zero;
-            crt.anchorMax = Vector2.one;
-            crt.offsetMin = new Vector2(ic + 16f, 2f);
-            crt.offsetMax = new Vector2(-8f, -2f);
+            UiKit.Anchors(crt, Vector2.zero, Vector2.one, new Vector2(ic + 16f, 2f), new Vector2(-8f, -2f));
             return root;
         }
 
@@ -235,17 +229,11 @@ namespace FluffyClimbers.Gameplay
             Sprite chest = ChestArt(kind);
             Image pic = UiKit.AddImage(card, "Chest", chest, chest != null ? Color.white : new Color(0.7f, 0.5f, 0.3f, 1f));
             pic.preserveAspect = true;
-            pic.rectTransform.anchorMin = new Vector2(0.02f, 0f);
-            pic.rectTransform.anchorMax = new Vector2(0.36f, 1f);
-            pic.rectTransform.offsetMin = new Vector2(0f, 14f);
-            pic.rectTransform.offsetMax = new Vector2(0f, -rowBottom);
+            UiKit.Anchors(pic.rectTransform, new Vector2(0.02f, 0f), new Vector2(0.36f, 1f), new Vector2(0f, 14f), new Vector2(0f, -rowBottom));
 
             // right column: icon chips (coins range; power-ups; the hero card as the "?" icon) above the two buttons
             RectTransform contents = UiKit.Rect(card, "Contents");
-            contents.anchorMin = new Vector2(0.38f, 0f);
-            contents.anchorMax = new Vector2(0.97f, 1f);
-            contents.offsetMin = new Vector2(0f, BuyBottom + BuyH + 10f);
-            contents.offsetMax = new Vector2(0f, -rowBottom);
+            UiKit.Anchors(contents, new Vector2(0.38f, 0f), new Vector2(0.97f, 1f), new Vector2(0f, BuyBottom + BuyH + 10f), new Vector2(0f, -rowBottom));
             AddContentChips(contents, kind, 180f, ChipH, ChipGap, false, 0f);
             card.gameObject.AddComponent<A11yLabel>().Text = ChestName(kind) + ". " + DescriptionText(kind) + ". " + WorthText(kind);
 
@@ -320,21 +308,18 @@ namespace FluffyClimbers.Gameplay
             int middleStart = panel.childCount;   // everything added from here to the OK button scrolls when the screen is too short
 
             RectTransform chips = UiKit.Rect(panel, "Chips");
-            BundlesScreen.PlaceTop(chips, chipsY, W, chipsH);
+            UiKit.TopCentre(chips, chipsY, W, chipsH);
             AddContentChips(chips, kind, 180f, popupChipH, gap, true, W);
 
             RectTransform hero = UiKit.Rect(panel, "HeroLine");
-            BundlesScreen.PlaceTop(hero, heroY, W, heroH);
+            UiKit.TopCentre(hero, heroY, W, heroH);
             BundlesScreen.AddHeroCardIcon(hero, new Vector2(0f, 0.5f), new Vector2(4f, 0f), 72f);
             Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
             UiKit.OnPanel(ht);
             ht.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiText.Shrink(ht);
             var hrt = (RectTransform)ht.transform;
-            hrt.anchorMin = Vector2.zero;
-            hrt.anchorMax = Vector2.one;
-            hrt.offsetMin = new Vector2(92f, 0f);
-            hrt.offsetMax = Vector2.zero;
+            UiKit.Anchors(hrt, Vector2.zero, Vector2.one, new Vector2(92f, 0f), Vector2.zero);
 
             CharacterRarity[] tiers = ChestRolls.Tiers(kind);
             float x0 = (panelW - (3f * colW + 2f * colGap)) * 0.5f;
@@ -348,10 +333,7 @@ namespace FluffyClimbers.Gameplay
                 ct.horizontalOverflow = HorizontalWrapMode.Wrap;
                 UiText.Shrink(ct);
                 var crt = (RectTransform)ct.transform;
-                crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
-                crt.pivot = new Vector2(0f, 1f);
-                crt.anchoredPosition = new Vector2(x0 + i * (colW + colGap), -chanceY);
-                crt.sizeDelta = new Vector2(colW, chanceH);
+                UiKit.Anchor(crt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x0 + i * (colW + colGap), -chanceY), new Vector2(colW, chanceH));
             }
 
             BundlesScreen.AddWorthPill(panel, worthLine, new Vector2(0.5f, 1f), new Vector2(0f, -worthY), W);
@@ -360,7 +342,7 @@ namespace FluffyClimbers.Gameplay
             ft.fontStyle = FontStyle.Italic;
             ft.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiText.Shrink(ft);
-            BundlesScreen.PlaceTop((RectTransform)ft.transform, footY, W, footH);
+            UiKit.TopCentre((RectTransform)ft.transform, footY, W, footH);
             panel.gameObject.AddComponent<A11yLabel>().Text = ChestName(kind) + ". " + DescriptionText(kind) + ". " + heroText + ". " + worthLine;
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
@@ -517,7 +499,7 @@ namespace FluffyClimbers.Gameplay
 
             // coin and power-up chips (icon and count only)
             RectTransform chipArea = UiKit.Rect(panel, "Chips");
-            BundlesScreen.PlaceTop(chipArea, chipsY, listW, chipsH);
+            UiKit.TopCentre(chipArea, chipsY, listW, chipsH);
             var xs = new float[rows];
             for (int r = 0; r < rows; r++) xs[r] = (listW - rowW[r]) * 0.5f;
             for (int i = 0; i < widths.Count; i++)
@@ -543,15 +525,12 @@ namespace FluffyClimbers.Gameplay
             if (heroes.Count > 0)
             {
                 RectTransform vp = UiKit.Rect(panel, "Heroes");
-                BundlesScreen.PlaceTop(vp, heroesY, listW, listH);
+                UiKit.TopCentre(vp, heroesY, listW, listH);
                 vp.gameObject.AddComponent<RectMask2D>();
                 var vhit = vp.gameObject.AddComponent<Image>();
                 vhit.color = new Color(0f, 0f, 0f, 0f);
                 RectTransform content = UiKit.Rect(vp, "Content");
-                content.anchorMin = content.anchorMax = new Vector2(0.5f, 1f);
-                content.pivot = new Vector2(0.5f, 1f);
-                content.anchoredPosition = Vector2.zero;
-                content.sizeDelta = new Vector2(listW, heroes.Count * heroRowH);
+                UiKit.Anchor(content, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(listW, heroes.Count * heroRowH));
                 var sr = vp.gameObject.AddComponent<ScrollRect>();
                 sr.content = content;
                 sr.viewport = vp;
@@ -603,10 +582,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(frame.rectTransform);
             Image fill = ToyKit.Sliced(r, "Fill", Theme.RoundSprite, 18f);
             fill.color = ChipFill;
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = Vector2.one;
-            fill.rectTransform.offsetMin = new Vector2(4f, 4f);
-            fill.rectTransform.offsetMax = new Vector2(-4f, -4f);
+            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
             float textLeft = 24f;
             CharacterDef who = CharacterCatalog.Get(spec.Id);
             float dollH = rowH - 24f;
@@ -624,10 +600,7 @@ namespace FluffyClimbers.Gameplay
             nm.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiText.Shrink(nm);
             RectTransform nrt = nm.rectTransform;
-            nrt.anchorMin = Vector2.zero;
-            nrt.anchorMax = Vector2.one;
-            nrt.offsetMin = new Vector2(textLeft, 6f);
-            nrt.offsetMax = new Vector2(count > 1 ? -150f : -20f, -6f);
+            UiKit.Anchors(nrt, Vector2.zero, Vector2.one, new Vector2(textLeft, 6f), new Vector2(count > 1 ? -150f : -20f, -6f));
             if (count > 1)
             {
                 Text ct = UiKit.AddText(r, "Count", "x" + count, 52, UiKit.PanelInk, TextAnchor.MiddleRight, true);

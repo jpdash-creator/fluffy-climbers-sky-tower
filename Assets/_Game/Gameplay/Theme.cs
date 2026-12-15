@@ -165,10 +165,7 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform box = UiKit.Rect(parent, name + "Box");
             Image sh = Sliced(box, name + "Shadow", ShadowSprite, new Color(0.04f, 0.07f, 0.2f, 0.30f), radius);
-            sh.rectTransform.anchorMin = Vector2.zero;
-            sh.rectTransform.anchorMax = Vector2.one;
-            sh.rectTransform.offsetMin = new Vector2(-30f, -50f);
-            sh.rectTransform.offsetMax = new Vector2(30f, 14f);
+            UiKit.Anchors(sh.rectTransform, Vector2.zero, Vector2.one, new Vector2(-30f, -50f), new Vector2(30f, 14f));
             Image card = KitSurface(box, name, radius);
             UiKit.Stretch(card.rectTransform);
             return card;
@@ -178,10 +175,7 @@ namespace FluffyClimbers.Gameplay
         public static Image CardBacking(RectTransform host, float radius = RadiusCard)
         {
             Image sh = Sliced(host, "Shadow", ShadowSprite, new Color(0.04f, 0.07f, 0.2f, 0.30f), radius);
-            sh.rectTransform.anchorMin = Vector2.zero;
-            sh.rectTransform.anchorMax = Vector2.one;
-            sh.rectTransform.offsetMin = new Vector2(-30f, -50f);
-            sh.rectTransform.offsetMax = new Vector2(30f, 14f);
+            UiKit.Anchors(sh.rectTransform, Vector2.zero, Vector2.one, new Vector2(-30f, -50f), new Vector2(30f, 14f));
             Image card = KitSurface(host, "Surface", radius);
             UiKit.Stretch(card.rectTransform);
             return card;

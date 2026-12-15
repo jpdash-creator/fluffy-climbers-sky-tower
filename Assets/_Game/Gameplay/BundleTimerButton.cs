@@ -202,7 +202,7 @@ namespace FluffyClimbers.Gameplay
             {
                 Image bag = UiKit.AddImage(panel, "Bag", BundlesScreen.BagIcon(art), Color.white);
                 bag.preserveAspect = true;
-                BundlesScreen.PlaceTop(bag.rectTransform, bagTop, bagSize, bagSize);
+                UiKit.TopCentre(bag.rectTransform, bagTop, bagSize, bagSize);
             }
 
             // the same "i" as on the Bundles page (top left) and the worth pill (top right)
@@ -214,18 +214,18 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiText.Shrink(name);
-            BundlesScreen.PlaceTop((RectTransform)name.transform, nameY, W, nameH);
+            UiKit.TopCentre((RectTransform)name.transform, nameY, W, nameH);
 
             BundlesScreen.AddChipsCentered(panel, def, art, panelW, chipY, true);   // the chip rows sit in the middle, not against the left edge
 
             Text was = UiKit.AddText(panel, "Was", wasText, 44, UiKit.PanelInk, TextAnchor.MiddleCenter);
             UiKit.OnPanel(was);
             was.horizontalOverflow = HorizontalWrapMode.Wrap;
-            BundlesScreen.PlaceTop((RectTransform)was.transform, wasY, W, wasH);
+            UiKit.TopCentre((RectTransform)was.transform, wasY, W, wasH);
 
             popupTime = UiKit.AddText(panel, "Left", FormatTime(progress.TimerOfferSecondsLeft(now)), 64, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(popupTime);
-            BundlesScreen.PlaceTop((RectTransform)popupTime.transform, leftY, W, leftH);
+            UiKit.TopCentre((RectTransform)popupTime.transform, leftY, W, leftH);
 
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, bagTop - 6f, 372f);   // 372: clear of the Buy button (230 up from the bottom, 130 tall)
             ToyKit.PopupAction(panel, "Buy for " + BundlesScreen.Num(price) + " gems", ToyKit.Button(1), Color.white, 230f, Buy);

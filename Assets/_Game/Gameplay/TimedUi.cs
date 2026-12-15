@@ -28,10 +28,7 @@ namespace FluffyClimbers.Gameplay
             {
                 Image ic = UiKit.AddImage(pill.transform, "Icon", icon, icon == Glyphs.Check || icon == Glyphs.Cross ? color : Color.white);
                 var irt = ic.rectTransform;
-                irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-                irt.pivot = new Vector2(0f, 0.5f);
-                irt.anchoredPosition = new Vector2(height * 0.18f, 0f);
-                irt.sizeDelta = new Vector2(height * 0.62f, height * 0.62f);
+                UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(height * 0.18f, 0f), new Vector2(height * 0.62f, height * 0.62f));
             }
             Text t = UiKit.AddText(pill.transform, "Value", text, 50, color, TextAnchor.MiddleCenter, true);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;

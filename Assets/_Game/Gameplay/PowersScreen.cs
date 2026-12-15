@@ -61,17 +61,6 @@ namespace FluffyClimbers.Gameplay
         }
 
 
-        static RectTransform TopRow(Transform parent, string name, float y, float h, float inset)
-        {
-            RectTransform rt = UiKit.Rect(parent, name);
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.offsetMin = new Vector2(inset, -(y + h));
-            rt.offsetMax = new Vector2(-inset, -y);
-            return rt;
-        }
-
         /// <summary>Height of one card at the current text size: icon, a name pill of up to two lines, and the row of the owned number (bottom right).</summary>
         public static float CardHeight { get { return InnerInset + Pad + IconS + RowGap + NamePillH + RowGap + PillH + Pad; } }
 
@@ -138,10 +127,7 @@ namespace FluffyClimbers.Gameplay
         void BuildList(float top)
         {
             RectTransform vp = UiKit.Rect(body, "ListViewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(Margin, 12f);
-            vp.offsetMax = new Vector2(-Margin, -top);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(Margin, 12f), new Vector2(-Margin, -top));
             vp.gameObject.AddComponent<RectMask2D>();
             var hit = vp.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -261,12 +247,12 @@ namespace FluffyClimbers.Gameplay
             Theme.CardBacking(panel);
 
             float y = 36f;
-            Text nm = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "TitleRow", y, lTitle, 24f), "PowerName", def.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
+            Text nm = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "TitleRow", y, lTitle, 24f), "PowerName", def.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
             nm.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Stretch(nm.rectTransform);
             y += lTitle + 14f;
 
-            Text desc = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "DescRow", y, descLines * lBody, 36f), "Description", def.Description, BodyFont, UiKit.PanelInk, TextAnchor.UpperCenter));
+            Text desc = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "DescRow", y, descLines * lBody, 36f), "Description", def.Description, BodyFont, UiKit.PanelInk, TextAnchor.UpperCenter));
             desc.lineSpacing = 1f;
             UiKit.Stretch(desc.rectTransform);
 

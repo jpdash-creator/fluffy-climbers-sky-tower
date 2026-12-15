@@ -178,14 +178,6 @@ namespace FluffyClimbers.Gameplay
             UiText.Shrink(t);
         }
 
-        static void Anchored(RectTransform r, float x0, float y0, float x1, float y1, Vector2 offMin, Vector2 offMax)
-        {
-            r.anchorMin = new Vector2(x0, y0);
-            r.anchorMax = new Vector2(x1, y1);
-            r.offsetMin = offMin;
-            r.offsetMax = offMax;
-        }
-
         /// <summary>The icon of a chip kind (existing art only): gem, coin, bolt for power-ups, the chest picture, the clock for days.</summary>
         Sprite ChipIcon(SubscriptionChip c)
         {
@@ -266,7 +258,7 @@ namespace FluffyClimbers.Gameplay
             const float nameMaxW = 440f;
             for (int sz = name.fontSize; sz > Mathf.RoundToInt(UiKit.MinBodyTextPx) && name.preferredWidth > nameMaxW; sz -= 2) name.fontSize = sz - 2;
             RectTransform nrt = name.rectTransform;
-            Anchored(nrt, 0f, 1f, 1f, 1f, new Vector2(UiKit.MinTouchPx + 14f, -(TextTop + rowH)), new Vector2(-(WorthW + WorthRightGap + 8f), -TextTop));
+            UiKit.Anchors(nrt, 0f, 1f, 1f, 1f, new Vector2(UiKit.MinTouchPx + 14f, -(TextTop + rowH)), new Vector2(-(WorthW + WorthRightGap + 8f), -TextTop));
             // (no pivot change here: setting the pivot after Anchored shifted the rect down by half a row and made the name overlap the intro and the ticket; found by the layout audit 2026-11-14)
             float worthH = BundlesScreen.WorthTextH(44f);
             Text worth = BundlesScreen.AddWorthText(card, SubscriptionCatalog.WorthBadge(def), new Vector2(1f, 1f), new Vector2(-WorthRightGap, -(TextTop + Mathf.Max(0f, (rowH - worthH) * 0.5f))), WorthW, 44f);
@@ -281,7 +273,7 @@ namespace FluffyClimbers.Gameplay
             Image ti = UiKit.AddImage(card, "Ticket", ticket, fallback && !monthly ? new Color(0.78f, 0.9f, 1f, 1f) : Color.white);
             ti.preserveAspect = true;
             ti.raycastTarget = false;
-            Anchored(ti.rectTransform, 0.02f, 0f, 0.30f, 1f, new Vector2(0f, bottomY + badgeH), new Vector2(0f, -topH));
+            UiKit.Anchors(ti.rectTransform, 0.02f, 0f, 0.30f, 1f, new Vector2(0f, bottomY + badgeH), new Vector2(0f, -topH));
             if (def.Featured)
             {
                 Text badge = UiKit.AddText(card, "Badge", "BEST VALUE", 42, gold ? new Color(0.60f, 0.10f, 0.05f) : new Color(1f, 0.86f, 0.30f), TextAnchor.MiddleCenter, true);
@@ -292,12 +284,12 @@ namespace FluffyClimbers.Gameplay
                 badge.resizeTextForBestFit = false;
                 for (int sz = badge.fontSize; sz > Mathf.RoundToInt(UiKit.MinBodyTextPx) && badge.preferredWidth > 230f; sz -= 2) badge.fontSize = sz - 2;
                 badge.fontStyle = FontStyle.Bold;
-                Anchored(badge.rectTransform, 0.02f, 0f, 0.30f, 0f, new Vector2(0f, bottomY), new Vector2(0f, bottomY + badgeH));
+                UiKit.Anchors(badge.rectTransform, 0.02f, 0f, 0.30f, 0f, new Vector2(0f, bottomY), new Vector2(0f, bottomY + badgeH));
             }
 
             // right column: the intro line, then the chip grid (2 per row)
             RectTransform col = UiKit.Rect(card, "Contents");
-            Anchored(col, 0.32f, 0f, 0.97f, 1f, new Vector2(0f, bottomY), new Vector2(0f, -topH));
+            UiKit.Anchors(col, 0.32f, 0f, 0.97f, 1f, new Vector2(0f, bottomY), new Vector2(0f, -topH));
             Text introText = UiKit.AddText(col, "Intro", intro, 42, baseCol, TextAnchor.UpperLeft);
             FitText(introText);
             RectTransform irt = introText.rectTransform;
@@ -329,7 +321,7 @@ namespace FluffyClimbers.Gameplay
 
             // action row (last row): left days left, right the Pay or Claim button
             RectTransform act = UiKit.Rect(card, "ActionRow");
-            Anchored(act, 0.02f, 0f, 0.97f, 0f, new Vector2(0f, BuyBottom), new Vector2(0f, BuyBottom + buttonH));
+            UiKit.Anchors(act, 0.02f, 0f, 0.97f, 0f, new Vector2(0f, BuyBottom), new Vector2(0f, BuyBottom + buttonH));
             var ag = act.gameObject.AddComponent<HorizontalLayoutGroup>();
             ag.spacing = 8f;
             ag.childAlignment = TextAnchor.MiddleRight;
@@ -407,7 +399,7 @@ namespace FluffyClimbers.Gameplay
             rowW.Add(cur);
             float h = (row + 1) * chipH + row * gap;
             RectTransform box = UiKit.Rect(parent, name);
-            BundlesScreen.PlaceTop(box, y, W, h);
+            UiKit.TopCentre(box, y, W, h);
             float x = 0f;
             int lastRow = -1;
             for (int i = 0; i < pills.Count; i++)
@@ -450,7 +442,7 @@ namespace FluffyClimbers.Gameplay
             if (clock == null) clock = ToyKit.Get("icon_daily");
             float introH = Mathf.Max(80f, BundlesScreen.TextHeight(intro, 40f, W - 100f));
             RectTransform line = UiKit.Rect(content, "IntroLine");
-            BundlesScreen.PlaceTop(line, y, W, introH);
+            UiKit.TopCentre(line, y, W, introH);
             float textX = 0f;
             if (clock != null)
             {
@@ -473,7 +465,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(all);
             all.fontStyle = FontStyle.Bold;
             FitText(all);
-            BundlesScreen.PlaceTop((RectTransform)all.transform, y, W, labelH);
+            UiKit.TopCentre((RectTransform)all.transform, y, W, labelH);
             y += labelH + gap * 0.5f;
             y += PackPills(content, "Totals", SubscriptionChips.TotalPills(def), y, W, gap, pillH) + gap;
 
@@ -487,7 +479,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(ht);
             ht.fontStyle = FontStyle.Italic;
             FitText(ht);
-            BundlesScreen.PlaceTop((RectTransform)ht.transform, y, W, hintH);
+            UiKit.TopCentre((RectTransform)ht.transform, y, W, hintH);
             y += hintH + 4f;
 
             content.sizeDelta = new Vector2(0f, y);

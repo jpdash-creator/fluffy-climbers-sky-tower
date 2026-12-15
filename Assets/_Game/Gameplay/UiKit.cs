@@ -37,7 +37,7 @@ namespace FluffyClimbers.Gameplay
     /// Code-built uGUI helpers. Reference resolution 1080 x 1920. Sizes follow the critical UX rules (CUX-3..5):
     /// at least 48 dp touch targets, at least 8 dp spacing, at least 16 sp text, text scale option, safe area.
     /// </summary>
-    public static class UiKit
+    public static partial class UiKit
     {
         public static readonly Vector2 Reference = new Vector2(1080f, 1920f);
 

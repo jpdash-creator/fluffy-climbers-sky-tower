@@ -187,10 +187,7 @@ namespace FluffyClimbers.Gameplay
                 if (need > w && need > 0f) t.fontSize = Mathf.Max(min, Mathf.FloorToInt(t.fontSize * w / need));
             }
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
-            trt.pivot = new Vector2(0.5f, 1f);
-            trt.anchoredPosition = new Vector2(x, -y);
-            trt.sizeDelta = new Vector2(w, LineH);
+            UiKit.Anchor(trt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -y), new Vector2(w, LineH));
             return t;
         }
 
@@ -220,10 +217,7 @@ namespace FluffyClimbers.Gameplay
                 float x = (i - 2) * SlotW;
                 int line = TimeRecords.MedalLinePaceMilli(tier, target);
                 Image icon = UiKit.AddImage(row, MedalIcons.Name(tier) + "Medal", MedalIcons.For(tier, got), Color.white);
-                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-                icon.rectTransform.pivot = new Vector2(0.5f, 1f);
-                icon.rectTransform.anchoredPosition = new Vector2(x, -iconY);
-                icon.rectTransform.sizeDelta = new Vector2(IconSize, IconSize);
+                UiKit.Anchor(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -iconY), new Vector2(IconSize, IconSize));
                 Color ink = got ? Theme.Ink : Theme.InkSoft;
                 if (compact)
                 {

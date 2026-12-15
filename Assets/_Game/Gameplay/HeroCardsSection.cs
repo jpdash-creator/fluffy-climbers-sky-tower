@@ -145,10 +145,7 @@ namespace FluffyClimbers.Gameplay
             RectTransform panel = UiKit.BuildPopupFrame(overlay, rname + " heroes", art, new Vector2(panelW, panelH), host.CloseOverlay);
             panel.name = "HeroTierInfo";
             RectTransform vp = UiKit.Rect(panel, "Viewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(30f, buttonReserve);
-            vp.offsetMax = new Vector2(-30f, -bodyTop);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(30f, buttonReserve), new Vector2(-30f, -bodyTop));
             vp.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Rect(vp, "Content");
             content.anchorMin = new Vector2(0f, 1f);
@@ -199,7 +196,7 @@ namespace FluffyClimbers.Gameplay
             if (bold) t.fontStyle = FontStyle.Bold;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiText.Shrink(t);   // shrinks (never below 16 sp) rather than leaving its measured box
-            BundlesScreen.PlaceTop((RectTransform)t.transform, y, w, h);
+            UiKit.TopCentre((RectTransform)t.transform, y, w, h);
             return t;
         }
 
@@ -312,14 +309,14 @@ namespace FluffyClimbers.Gameplay
             if (who != null)
             {
                 RectTransform doll = MomoDoll.Build(panel, "Hero", dollH, who, art);
-                BundlesScreen.PlaceTop(doll, dollTop, doll.sizeDelta.x, dollH);
+                UiKit.TopCentre(doll, dollTop, doll.sizeDelta.x, dollH);
             }
             string rich = "You got: " + hero.Name + " (<color=#" + ColorUtility.ToHtmlStringRGB(BundlesScreen.RarityInk(hero.Rarity)) + ">" + rarity + "</color>)";
             Text nm = UiKit.AddText(panel, "HeroName", rich, 50, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(nm);
             nm.fontStyle = FontStyle.Bold;
             nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            BundlesScreen.PlaceTop((RectTransform)nm.transform, nameY, 780f, nameH);
+            UiKit.TopCentre((RectTransform)nm.transform, nameY, 780f, nameH);
             HeroInfoText(panel, "Paid", "Paid " + Num(paid) + unit, paidY, paidH, 780f, false, UiKit.PanelInk);
             ToyKit.PopupAction(panel, "OK", ToyKit.Button(1), Color.white, 50f, host.CloseOverlay);
         }

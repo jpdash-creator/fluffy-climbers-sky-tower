@@ -114,10 +114,7 @@ namespace FluffyClimbers.Gameplay
             {
                 float f = Mathf.Max(Mathf.Clamp01(fraction), 0.1f);   // never thinner than the rounded ends
                 Image fi = Plate(bar, "Fill", null, fill, (h - 10f) * 0.5f);
-                fi.rectTransform.anchorMin = Vector2.zero;
-                fi.rectTransform.anchorMax = new Vector2(f, 1f);
-                fi.rectTransform.offsetMin = new Vector2(5f, 5f);
-                fi.rectTransform.offsetMax = new Vector2(-5f, -5f);
+                UiKit.Anchors(fi.rectTransform, Vector2.zero, new Vector2(f, 1f), new Vector2(5f, 5f), new Vector2(-5f, -5f));
             }
             Text t = UiKit.AddText(bar, "Count", label, BodyPx, Color.white, TextAnchor.MiddleCenter, true);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;

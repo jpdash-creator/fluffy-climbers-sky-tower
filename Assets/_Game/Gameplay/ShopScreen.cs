@@ -306,17 +306,11 @@ namespace FluffyClimbers.Gameplay
         void AddInfoButton(Transform card, string title, Action onTap)
         {
             Image hit = UiKit.AddImage(card, "Info", null, new Color(0f, 0f, 0f, 0f));
-            hit.rectTransform.anchorMin = hit.rectTransform.anchorMax = new Vector2(0f, 1f);
-            hit.rectTransform.pivot = new Vector2(0f, 1f);
-            hit.rectTransform.anchoredPosition = new Vector2(4f, -4f);
-            hit.rectTransform.sizeDelta = new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx);
+            UiKit.Anchor(hit.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -4f), new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
             MakeInfo(hit, title, onTap);
             Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, Theme.Ink);
             ring.raycastTarget = false;
-            ring.rectTransform.anchorMin = ring.rectTransform.anchorMax = new Vector2(0f, 1f);
-            ring.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            ring.rectTransform.anchoredPosition = new Vector2(34f, -34f);
-            ring.rectTransform.sizeDelta = new Vector2(50f, 50f);
+            UiKit.Anchor(ring.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(34f, -34f), new Vector2(50f, 50f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 28, Theme.Ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
             UiText.Plain(i);
@@ -545,10 +539,7 @@ namespace FluffyClimbers.Gameplay
 
             // the pile picture (or the code-drawn pile of icons)
             RectTransform area = UiKit.Rect(card, "PileArea");
-            area.anchorMin = area.anchorMax = new Vector2(0.5f, 1f);
-            area.pivot = new Vector2(0.5f, 1f);
-            area.anchoredPosition = new Vector2(0f, -PileTop);
-            area.sizeDelta = new Vector2(300f, PileH);
+            UiKit.TopCentre(area, PileTop, 300f, PileH);
             if (pile != null)
             {
                 Image pic = UiKit.AddImage(area, "Pile", pile, Color.white);

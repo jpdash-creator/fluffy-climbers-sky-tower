@@ -62,10 +62,7 @@ namespace FluffyClimbers.Gameplay
             Button b = UiKit.AddButton(card, AdPowerUpButtonName, label, ToyKit.Button(1), Color.white, new Vector2(btnW, btnH), ClaimDailyAdPowerUp, 44);
             b.GetComponent<A11yLabel>().Text = a11y;
             var crt = (RectTransform)b.transform;
-            crt.anchorMin = crt.anchorMax = new Vector2(1f, 0.5f);
-            crt.pivot = new Vector2(1f, 0.5f);
-            crt.anchoredPosition = new Vector2(-CardPadX, 0f);
-            crt.sizeDelta = new Vector2(btnW, btnH);
+            UiKit.Anchor(crt, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-CardPadX, 0f), new Vector2(btnW, btnH));
             Text t = b.GetComponentInChildren<Text>();
             if (t != null)
             {
@@ -79,10 +76,7 @@ namespace FluffyClimbers.Gameplay
                 Image ic = UiKit.AddImage(b.transform, "Icon", ToyKit.AdsIcon, Color.white);   // the Ads icon: the button is never blank
                 ic.raycastTarget = false;
                 RectTransform r = ic.rectTransform;
-                r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-                r.pivot = new Vector2(0.5f, 0.5f);
-                r.anchoredPosition = Vector2.zero;
-                r.sizeDelta = new Vector2(btnH * 0.7f, btnH * 0.7f);
+                UiKit.Anchor(r, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(btnH * 0.7f, btnH * 0.7f));
             }
             if (claimed || !adReady)
             {

@@ -142,10 +142,7 @@ namespace FluffyClimbers.Gameplay
 
         static void SetRect(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.pivot = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
+            UiKit.Anchor(rt, anchor, pivot, pos, size);
         }
 
         // ---------------- the calculation pop-up ----------------
@@ -158,10 +155,7 @@ namespace FluffyClimbers.Gameplay
         {
             float titleZone = LeaderboardScreen.FitPopupTitle(panel) + 4f;   // the title at full size (one or two lines), then the content
             RectTransform vp = UiKit.Rect(panel, ViewportName);
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(30f, BottomPad);
-            vp.offsetMax = new Vector2(-30f, -titleZone);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(30f, BottomPad), new Vector2(-30f, -titleZone));
             vp.gameObject.AddComponent<RectMask2D>();
             RectTransform content = UiKit.Rect(vp, CalcName);
             content.anchorMin = new Vector2(0f, 1f);
@@ -286,7 +280,7 @@ namespace FluffyClimbers.Gameplay
             if (icon != null)
             {
                 Image ic = UiKit.AddImage(parent, name + "Icon", icon, Color.white);
-                SetTop(ic.rectTransform, 10f, y, 60f, 60f);
+                UiKit.TopLeft(ic.rectTransform, 10f, y, 60f, 60f);
             }
             Text l = Txt(parent, name + "Label", label, 42, Theme.Ink, 0f, 0f, y, lw, false, false, out hl, TextAnchor.MiddleLeft, iconW);
             Text v = Txt(parent, name + "Value", value, strong ? 60 : 50, Theme.Ink, 1f, 0f, y, vw, true, false, out hv, TextAnchor.MiddleRight, 0f);
@@ -303,14 +297,6 @@ namespace FluffyClimbers.Gameplay
             l.rectTransform.sizeDelta = new Vector2(lw, rowH);
             v.rectTransform.sizeDelta = new Vector2(vw, rowH);
             return rowH + 2f;
-        }
-
-        static void SetTop(RectTransform rt, float x, float y, float w, float h)
-        {
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(x, -y);
-            rt.sizeDelta = new Vector2(w, h);
         }
 
         /// <summary>

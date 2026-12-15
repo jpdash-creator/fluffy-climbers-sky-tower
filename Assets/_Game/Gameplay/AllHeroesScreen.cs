@@ -69,17 +69,6 @@ namespace FluffyClimbers.Gameplay
         }
 
 
-        static RectTransform TopRow(Transform parent, string name, float y, float h, float inset)
-        {
-            RectTransform rt = UiKit.Rect(parent, name);
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.offsetMin = new Vector2(inset, -(y + h));
-            rt.offsetMax = new Vector2(-inset, -y);
-            return rt;
-        }
-
         /// <summary>Touch size of the "i" button: at least 48 dp on the real screen.</summary>
         static float InfoSize { get { return Mathf.Max(UiKit.MinTouchRef, UiKit.MinTouchPx); } }
 
@@ -125,10 +114,7 @@ namespace FluffyClimbers.Gameplay
         void BuildList(float top)
         {
             RectTransform vp = UiKit.Rect(body, "ListViewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(Margin, 12f);
-            vp.offsetMax = new Vector2(-Margin, -top);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(Margin, 12f), new Vector2(-Margin, -top));
             vp.gameObject.AddComponent<RectMask2D>();
             var hit = vp.gameObject.AddComponent<Image>();
             hit.color = new Color(0f, 0f, 0f, 0f);
@@ -166,7 +152,7 @@ namespace FluffyClimbers.Gameplay
 
         void BuildBanner(RectTransform content, AllHeroGroup g, float y, float h)
         {
-            RectTransform row = TopRow(content, "Banner_" + g.Region, y, h, 0f);
+            RectTransform row = UiKit.TopStretch(content, "Banner_" + g.Region, y, h, 0f);
             Image panel = UiKit.AddPanel(row, "Panel", PillInk);
             UiKit.Stretch(panel.rectTransform);
             Image rim = UiKit.AddImage(row, "Rim", Theme.RingSprite, new Color(1f, 0.82f, 0.24f, 0.9f));
@@ -206,10 +192,7 @@ namespace FluffyClimbers.Gameplay
                 Image padlock = UiKit.AddImage(inner, "Lock", Glyphs.Lock, Color.white);
                 padlock.raycastTarget = false;
                 RectTransform lr = padlock.rectTransform;
-                lr.anchorMin = lr.anchorMax = new Vector2(0f, 1f);
-                lr.pivot = new Vector2(0f, 1f);
-                lr.anchoredPosition = new Vector2(6f, -(ib - ls) * 0.5f);
-                lr.sizeDelta = new Vector2(ls, ls);
+                UiKit.Anchor(lr, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(6f, -(ib - ls) * 0.5f), new Vector2(ls, ls));
             }
             AllHeroEntry pickEntry = e;
             if (!e.Locked)
@@ -338,23 +321,17 @@ namespace FluffyClimbers.Gameplay
             Theme.CardBacking(panel);
 
             float y = 36f;
-            Text nm = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "TitleRow", y, 2f * lTitle, 24f), "HeroName", e.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
+            Text nm = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "TitleRow", y, 2f * lTitle, 24f), "HeroName", e.Name, 52, UiKit.PanelInk, TextAnchor.MiddleCenter, true));
             UiKit.Stretch(nm.rectTransform);
             y += 2f * lTitle + 8f;
 
             // left: the picture (silhouette when locked) and the rarity chip; right: the stats
-            RectTransform stage = TopRow(panel, "DollRow", y, rowH, 0f);
+            RectTransform stage = UiKit.TopStretch(panel, "DollRow", y, rowH, 0f);
             RectTransform dollBox = UiKit.Rect(stage, "DollBox");
-            dollBox.anchorMin = dollBox.anchorMax = new Vector2(0f, 1f);
-            dollBox.pivot = new Vector2(0f, 1f);
-            dollBox.anchoredPosition = new Vector2(leftX, 0f);
-            dollBox.sizeDelta = new Vector2(leftW, dollH);
+            UiKit.Anchor(dollBox, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(leftX, 0f), new Vector2(leftW, dollH));
             AddDoll(dollBox, e);
             Image chip = UiKit.AddPanel(stage, "Fill", e.Locked ? Color.Lerp(RarityUi.Fill(e.Rarity), LockedGrey, 0.4f) : RarityUi.Fill(e.Rarity));
-            chip.rectTransform.anchorMin = chip.rectTransform.anchorMax = new Vector2(0f, 1f);
-            chip.rectTransform.pivot = new Vector2(0f, 1f);
-            chip.rectTransform.anchoredPosition = new Vector2(leftX, -(dollH + 8f));
-            chip.rectTransform.sizeDelta = new Vector2(leftW, lBody);
+            UiKit.Anchor(chip.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(leftX, -(dollH + 8f)), new Vector2(leftW, lBody));
             Text rt = UiKit.OnPanel(UiKit.AddText(chip.transform, "Rarity", e.RarityName, BodyFont, UiKit.PanelInk));
             rt.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Stretch(rt.rectTransform);
@@ -363,10 +340,7 @@ namespace FluffyClimbers.Gameplay
                 float ls = Mathf.Round(lBody * 1.4f);
                 Image padlock = UiKit.AddImage(stage, "Lock", Glyphs.Lock, Color.white);
                 padlock.raycastTarget = false;
-                padlock.rectTransform.anchorMin = padlock.rectTransform.anchorMax = new Vector2(0f, 1f);
-                padlock.rectTransform.pivot = new Vector2(0f, 1f);
-                padlock.rectTransform.anchoredPosition = new Vector2(leftX + leftW * 0.5f - ls * 0.5f, -(dollH * 0.5f - ls * 0.5f));
-                padlock.rectTransform.sizeDelta = new Vector2(ls, ls);
+                UiKit.Anchor(padlock.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(leftX + leftW * 0.5f - ls * 0.5f, -(dollH * 0.5f - ls * 0.5f)), new Vector2(ls, ls));
             }
             RectTransform statBox = UiKit.Rect(stage, "Stats");
             statBox.anchorMin = new Vector2(0f, 1f);
@@ -379,12 +353,12 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(stats.rectTransform);
             y += rowH + 12f;
 
-            Text pw = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "PowerRow", y, 3f * lBody, 36f), "Powers", PowerLines(e), BodyFont, UiKit.PanelInk, TextAnchor.UpperLeft));
+            Text pw = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "PowerRow", y, 3f * lBody, 36f), "Powers", PowerLines(e), BodyFont, UiKit.PanelInk, TextAnchor.UpperLeft));
             UiKit.Stretch(pw.rectTransform);
             y += 3f * lBody + 8f;
 
             string how = e.Locked ? "How to get: " + e.HowToGet : "You own this hero";
-            Text hw = UiKit.OnPanel(UiKit.AddText(TopRow(panel, "HowRow", y, 3f * lBody, 36f), "HowToGet", how, BodyFont, e.Locked ? new Color(0.55f, 0.18f, 0.05f, 1f) : new Color(0.05f, 0.38f, 0.16f, 1f), TextAnchor.UpperLeft));
+            Text hw = UiKit.OnPanel(UiKit.AddText(UiKit.TopStretch(panel, "HowRow", y, 3f * lBody, 36f), "HowToGet", how, BodyFont, e.Locked ? new Color(0.55f, 0.18f, 0.05f, 1f) : new Color(0.05f, 0.38f, 0.16f, 1f), TextAnchor.UpperLeft));
             hw.color = e.Locked ? new Color(0.55f, 0.18f, 0.05f, 1f) : new Color(0.05f, 0.38f, 0.16f, 1f);
             UiKit.Stretch(hw.rectTransform);
 

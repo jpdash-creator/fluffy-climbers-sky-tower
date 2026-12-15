@@ -90,10 +90,7 @@ namespace FluffyClimbers.Gameplay
             Text t = UiKit.AddText(b.transform, "Label", label, 44, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
             UiText.Plain(t);
             RectTransform trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(markSlot, 0f);
-            trt.offsetMax = new Vector2(-markSlot * 0.4f, 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(markSlot, 0f), new Vector2(-markSlot * 0.4f, 0f));
             FitLabel(t);
 
             if (!hasPreview) return;

@@ -226,10 +226,7 @@ namespace FluffyClimbers.Gameplay
             Button prizes = UiKit.AddButton(root, "PrizesButton", "", ToyKit.Get("lb_plate_round"), Color.white, new Vector2(prizeSize, prizeSize), OpenPrizes, 44);
             prizes.GetComponent<A11yLabel>().Text = "Prizes";   // icon only, no text
             var brt = (RectTransform)prizes.transform;
-            brt.anchorMin = brt.anchorMax = new Vector2(lefty ? 0f : 1f, 1f);
-            brt.pivot = new Vector2(lefty ? 0f : 1f, 0.5f);
-            brt.anchoredPosition = new Vector2(lefty ? 190f : -Side, -rowCentre);
-            brt.sizeDelta = new Vector2(prizeSize, prizeSize);
+            UiKit.Anchor(brt, new Vector2(lefty ? 0f : 1f, 1f), new Vector2(lefty ? 0f : 1f, 0.5f), new Vector2(lefty ? 190f : -Side, -rowCentre), new Vector2(prizeSize, prizeSize));
             Image pimg = prizes.GetComponent<Image>();
             pimg.type = Image.Type.Simple; pimg.preserveAspect = true;
             Image gift = Painted(prizes.transform, "Gift", "lb_icon_gift");
@@ -237,10 +234,7 @@ namespace FluffyClimbers.Gameplay
             gift.rectTransform.offsetMin = gift.rectTransform.offsetMax = Vector2.zero;
 
             RectTransform pill = UiKit.Rect(root, "TimerPill");
-            pill.anchorMin = pill.anchorMax = new Vector2(lefty ? 1f : 0f, 1f);
-            pill.pivot = new Vector2(lefty ? 1f : 0f, 0.5f);
-            pill.anchoredPosition = new Vector2(lefty ? -Side : 190f, -rowCentre);
-            pill.sizeDelta = new Vector2(pillW, pillH);
+            UiKit.Anchor(pill, new Vector2(lefty ? 1f : 0f, 1f), new Vector2(lefty ? 1f : 0f, 0.5f), new Vector2(lefty ? -Side : 190f, -rowCentre), new Vector2(pillW, pillH));
             Image pbg = UiKit.AddImage(pill, "Plate", ToyKit.Get("lb_pill_timer"), Color.white);
             CapsFollowHeight(pbg, pillH);
             UiKit.Stretch(pbg.rectTransform);
@@ -687,19 +681,19 @@ namespace FluffyClimbers.Gameplay
                 r.Medal = UiKit.AddImage(r.Rt, "Medal", null, Color.white);
                 r.Medal.preserveAspect = true;
                 r.Medal.color = Color.white;
-                Anchor(r.Medal.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), new Vector2(rankW, MedalH));
+                UiKit.Anchor(r.Medal.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), new Vector2(rankW, MedalH));
             }
             r.Rank = Label(r.Rt, "RankText", "", pinned ? 46 : RankFont, Ink, TextAnchor.MiddleCenter, true, true);
             OneLine(r.Rank);
             UiText.Shrink(r.Rank);
             r.Rank.horizontalOverflow = HorizontalWrapMode.Wrap; r.Rank.verticalOverflow = VerticalWrapMode.Truncate;
-            Anchor(r.Rank.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), pinned ? new Vector2(PinnedRankW, 72f) : new Vector2(RankBoxW, 60f));
+            UiKit.Anchor(r.Rank.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), pinned ? new Vector2(PinnedRankW, 72f) : new Vector2(RankBoxW, 60f));
 
             float avX = CapX + rankW + AvatarGap;
             Image av = UiKit.AddImage(r.Rt, "Avatar", Theme.RoundSprite, AvatarColors[0]);
             av.type = Image.Type.Sliced; av.preserveAspect = false;
             r.AvatarBg = av;
-            Anchor(av.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(avX, 0f), new Vector2(AvatarSize, AvatarSize));
+            UiKit.Anchor(av.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(avX, 0f), new Vector2(AvatarSize, AvatarSize));
             av.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             r.Letter = Label(av.transform, "Letter", "?", 48, Ink, TextAnchor.MiddleCenter, true, true);
             UiKit.Stretch(r.Letter.rectTransform);
@@ -734,7 +728,7 @@ namespace FluffyClimbers.Gameplay
             r.NameRt.offsetMin = new Vector2(textX, RowH * 0.5f); r.NameRt.offsetMax = new Vector2(-RightPad, -StackPad);
 
             Image ci = Painted(r.Rt, "CrownIcon", "lb_icon_crown");
-            Anchor(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(textX, -lineH * 0.5f), new Vector2(CrownIconW, CrownIconH));
+            UiKit.Anchor(ci.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(textX, -lineH * 0.5f), new Vector2(CrownIconW, CrownIconH));
 
             r.Crowns = Label(r.Rt, "CrownsText", "", CrownFont, Ink, TextAnchor.MiddleLeft, false, true);
             OneLine(r.Crowns);
@@ -774,14 +768,6 @@ namespace FluffyClimbers.Gameplay
         {
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.resizeTextForBestFit = false;
-        }
-
-        static void Anchor(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
-        {
-            rt.anchorMin = rt.anchorMax = anchor;
-            rt.pivot = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
         }
 
         void Bind(Row r, int medalPlace, string rankStr, string name, string crowns, string avatarUrl, string initial, bool me)

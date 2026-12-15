@@ -25,10 +25,7 @@ namespace FluffyClimbers.Gameplay
         static void SceneBackdrop(RectTransform parent, Sprite sprite, Color fallback, float bleed = Side)
         {
             RectTransform clip = UiKit.Rect(parent, "SceneClip");
-            clip.anchorMin = Vector2.zero;
-            clip.anchorMax = Vector2.one;
-            clip.offsetMin = new Vector2(-bleed, 0f);
-            clip.offsetMax = new Vector2(bleed, 0f);
+            UiKit.Anchors(clip, Vector2.zero, Vector2.one, new Vector2(-bleed, 0f), new Vector2(bleed, 0f));
             clip.gameObject.AddComponent<RectMask2D>();
             Image bg = UiKit.AddImage(clip, "Backdrop", sprite, sprite != null ? Color.white : fallback);
             bg.preserveAspect = false;
@@ -133,10 +130,7 @@ namespace FluffyClimbers.Gameplay
             vrt.offsetMax = new Vector2(-24f, -12f);
 
             RectTransform cells = UiKit.Rect(panel, "Cells");
-            cells.anchorMin = Vector2.zero;
-            cells.anchorMax = Vector2.one;
-            cells.offsetMin = new Vector2(12f, 12f);
-            cells.offsetMax = new Vector2(-12f, -(12f + StarRowH + 8f));
+            UiKit.Anchors(cells, Vector2.zero, Vector2.one, new Vector2(12f, 12f), new Vector2(-12f, -(12f + StarRowH + 8f)));
 
             // the thin track runs behind the chests at their middle
             float mid = 4f + ChestSize * 0.5f;
@@ -152,10 +146,7 @@ namespace FluffyClimbers.Gameplay
             if (pos > 0.001f)
             {
                 Image fi = Plate(track, "Fill", null, BarGold, 10f);
-                fi.rectTransform.anchorMin = Vector2.zero;
-                fi.rectTransform.anchorMax = new Vector2(pos, 1f);
-                fi.rectTransform.offsetMin = new Vector2(3f, 3f);
-                fi.rectTransform.offsetMax = new Vector2(-3f, -3f);
+                UiKit.Anchors(fi.rectTransform, Vector2.zero, new Vector2(pos, 1f), new Vector2(3f, 3f), new Vector2(-3f, -3f));
             }
             for (int i = 0; i < n; i++) BuildTrackCell(cells, ms[i], i, n);
         }
@@ -502,10 +493,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(t);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             RectTransform trt = t.rectTransform;
-            trt.anchorMin = new Vector2(0f, 0f);
-            trt.anchorMax = new Vector2(1f, 1f);
-            trt.offsetMin = new Vector2(30f, 20f);
-            trt.offsetMax = new Vector2(-30f, -(40f + 140f + 16f));
+            UiKit.Anchors(trt, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(30f, 20f), new Vector2(-30f, -(40f + 140f + 16f)));
             row.gameObject.AddComponent<A11yLabel>().Text = "Region " + selectedRegion + " is coming soon";
         }
 

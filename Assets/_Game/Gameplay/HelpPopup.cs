@@ -240,10 +240,7 @@ namespace FluffyClimbers.Gameplay
             {
                 // a down chevron under the text: the page scrolls with a vertical drag (never overlaps the rows, it has its own strip)
                 var mo = UiKit.AddImage(layout, MoreName, Glyphs.Up, new Color(0.30f, 0.34f, 0.50f, 1f));
-                mo.rectTransform.anchorMin = mo.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-                mo.rectTransform.pivot = new Vector2(0.5f, 0f);
-                mo.rectTransform.anchoredPosition = new Vector2(0f, chromeBottom + 4f);
-                mo.rectTransform.sizeDelta = new Vector2(MoreH - 8f, MoreH - 8f);
+                UiKit.Anchor(mo.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, chromeBottom + 4f), new Vector2(MoreH - 8f, MoreH - 8f));
                 mo.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
                 h.moreHint = mo.gameObject;
             }
@@ -264,10 +261,7 @@ namespace FluffyClimbers.Gameplay
                 h.dotBig = Mathf.Min(26f, slot - 2f);
                 h.dotSmall = Mathf.Max(6f, Mathf.Min(16f, slot - 10f));
                 RectTransform dr = UiKit.Rect(layout, "HelpDots");
-                dr.anchorMin = dr.anchorMax = new Vector2(0.5f, 0f);
-                dr.pivot = new Vector2(0.5f, 0.5f);
-                dr.anchoredPosition = new Vector2(0f, bottomPad + btnH * 0.5f);
-                dr.sizeDelta = new Vector2(dotsW, slot);
+                UiKit.Anchor(dr, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, bottomPad + btnH * 0.5f), new Vector2(dotsW, slot));
                 h.dots = new Image[n];
                 for (int i = 0; i < n; i++)
                 {
@@ -357,10 +351,7 @@ namespace FluffyClimbers.Gameplay
         {
             Sprite sp = HelpIcons.Get(spec);
             RectTransform holder = UiKit.Rect(row, "IconSlot");
-            holder.anchorMin = holder.anchorMax = new Vector2(0f, 0.5f);
-            holder.pivot = new Vector2(0f, 0.5f);
-            holder.anchoredPosition = new Vector2(RowPad, 0f);
-            holder.sizeDelta = new Vector2(IconSize, IconSize);
+            UiKit.Anchor(holder, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(RowPad, 0f), new Vector2(IconSize, IconSize));
             if (sp == null)
             {
                 Image dot = UiKit.AddImage(holder, "Icon", Theme.RoundSprite, Theme.Sky);   // missing art: a plain dot, never a hole (CUX-10)

@@ -333,10 +333,7 @@ namespace FluffyClimbers.Gameplay
             for (int i = firstChild; i < panel.childCount; i++) middle.Add((RectTransform)panel.GetChild(i));
 
             RectTransform vp = UiKit.Rect(panel, "Viewport");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(0f, reserve);
-            vp.offsetMax = new Vector2(0f, -top);
+            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(0f, reserve), new Vector2(0f, -top));
             vp.gameObject.AddComponent<RectMask2D>();
             Image catcher = vp.gameObject.AddComponent<Image>();   // a transparent surface so a drag anywhere in the middle scrolls
             catcher.color = new Color(0f, 0f, 0f, 0f);
@@ -366,10 +363,7 @@ namespace FluffyClimbers.Gameplay
         {
             Image bd = UiKit.AddImage(button, "Badge", Get("badge_red"), Color.white);
             var rt = bd.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = new Vector2(-6f, -6f);
-            rt.sizeDelta = new Vector2(52f, 58f);
+            UiKit.Anchor(rt, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-6f, -6f), new Vector2(52f, 58f));
             return bd;
         }
 
@@ -390,17 +384,11 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(pill.rectTransform, anchor, pos, size);
             Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(size.y * 0.28f, 0f);
-            irt.sizeDelta = new Vector2(size.y * 0.78f, size.y * 0.78f);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(size.y * 0.28f, 0f), new Vector2(size.y * 0.78f, size.y * 0.78f));
             Text t = UiKit.AddText(pill.transform, "Value", "0", 46, numberColor, TextAnchor.MiddleRight, true);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = new Vector2(0f, 0f);
-            trt.anchorMax = new Vector2(1f, 1f);
-            trt.offsetMin = new Vector2(size.y * 1.1f, 0f);
-            trt.offsetMax = new Vector2(-size.y * 0.35f, 0f);
+            UiKit.Anchors(trt, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(size.y * 1.1f, 0f), new Vector2(-size.y * 0.35f, 0f));
             return t;
         }
 
@@ -432,17 +420,11 @@ namespace FluffyClimbers.Gameplay
             le.flexibleWidth = 0f;
             Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(height * 0.18f, 0f);
-            irt.sizeDelta = new Vector2(height * 0.74f, height * 0.74f);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(height * 0.18f, 0f), new Vector2(height * 0.74f, height * 0.74f));
             Text t = UiKit.AddText(pill.transform, "Value", text, 50, color, TextAnchor.MiddleCenter, true);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(height * 0.95f, 0f);
-            trt.offsetMax = new Vector2(-height * 0.18f, 0f);
+            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(height * 0.95f, 0f), new Vector2(-height * 0.18f, 0f));
             return t;
         }
 
@@ -455,17 +437,11 @@ namespace FluffyClimbers.Gameplay
             le.flexibleWidth = 1f;
             Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
             var irt = ic.rectTransform;
-            irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-            irt.pivot = new Vector2(0f, 0.5f);
-            irt.anchoredPosition = new Vector2(height * 0.2f, 0f);
-            irt.sizeDelta = new Vector2(height * 0.7f, height * 0.7f);
+            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(height * 0.2f, 0f), new Vector2(height * 0.7f, height * 0.7f));
             Text t = UiKit.AddText(pill.transform, "Value", "0", 46, numberColor, TextAnchor.MiddleRight, true);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var trt = (RectTransform)t.transform;
-            trt.anchorMin = new Vector2(0f, 0f);
-            trt.anchorMax = new Vector2(1f, 1f);
-            trt.offsetMin = new Vector2(height * 0.95f, 0f);
-            trt.offsetMax = new Vector2(-height * 0.25f, 0f);
+            UiKit.Anchors(trt, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(height * 0.95f, 0f), new Vector2(-height * 0.25f, 0f));
             return t;
         }
 
