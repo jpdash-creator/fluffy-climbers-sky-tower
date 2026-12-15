@@ -78,6 +78,18 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
+        /// <summary>The label inside the pop-up's progress bar: a special level's own words after a lost run (null: no label).</summary>
+        string FailProgressLabel(RunSession s, bool gameOver, int floors, int target)
+        {
+            if (!gameOver) return null;
+            for (int i = 0; i < levelHuds.Length; i++)
+            {
+                string l = levelHuds[i].FailProgressLabel(s, floors, target);
+                if (l != null) return l;
+            }
+            return null;
+        }
+
         void RebuildRunPopup()
         {
             bool hintShown = adHint != null && adHint.gameObject.activeSelf;
@@ -224,14 +236,10 @@ namespace FluffyClimbers.Gameplay
             Transform panel = PanelOf();
             float y = Top;
 
-            // reason (with the grey race flag beside it after a lost race)
-            bool rivalLost = p.GameOver && s.RivalWon && ToyKit.Get("icon_rival_lost") != null;
-            if (rivalLost)
-            {
-                AddRivalResultIcon(panel, "icon_rival_lost", y + (ReasonH - RivalResultIconSize) * 0.5f);
-                ((RectTransform)panel.Find(RivalResultIconName)).anchoredPosition = new Vector2(-330f, -(y + (ReasonH - RivalResultIconSize) * 0.5f));
-            }
-            PopupLine(panel, ReasonName, p.Reason, y, rivalLost ? 640f : 780f, ReasonH, rivalLost ? 60f : 0f).fontStyle = FontStyle.Italic;
+            // reason (a special level may put a badge beside it, for example the grey race flag after a lost race)
+            bool badge = false;
+            if (p.GameOver) for (int i = 0; i < levelHuds.Length; i++) badge |= levelHuds[i].FailBadge(panel, s, y, ReasonH);
+            PopupLine(panel, ReasonName, p.Reason, y, badge ? 640f : 780f, ReasonH, badge ? 60f : 0f).fontStyle = FontStyle.Italic;
             y += ReasonH + Gap;
 
             // floors covered, with the bar
@@ -240,7 +248,7 @@ namespace FluffyClimbers.Gameplay
             if (!endlessRun) StatPill(row1, "TargetValue", "Floors to reach", ToyKit.Get("icon_flag"), target.ToString(), new Color(1f, 0.95f, 0.6f), 300f);
             else StatPill(row1, GameOverBestName, "Best floors", ToyKit.Get("icon_tower"), "Best " + best, new Color(1f, 0.9f, 0.4f), 420f);
             y += RowH + Gap;
-            ProgressBar(panel, y, floors / (float)Mathf.Max(1, endlessRun ? Mathf.Max(best, floors) : target), p.GameOver && s.RivalWon ? "Your climb: " + floors + " of " + target : null);
+            ProgressBar(panel, y, floors / (float)Mathf.Max(1, endlessRun ? Mathf.Max(best, floors) : target), FailProgressLabel(s, p.GameOver, floors, target));
             y += BarBlock;
 
             // stars (levels) or score (Endless), coins, time (the timed rows below show it when they are there)

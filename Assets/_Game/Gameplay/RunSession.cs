@@ -64,10 +64,7 @@ namespace FluffyClimbers.Gameplay
             get
             {
                 if (TimeUp) return "Time up!";
-                if (RivalWon) return RivalRace.LostText + "!";
-                if (RingsMissed) return "Rings missed!";
-                if (GoalLost) return "Wall touched!";
-                return KeepMovingTimedOut ? "Too slow!" : "You fell!";
+                return LevelFailRules.Title(this) ?? "You fell!";   // the rules of the level's special types (LevelFailRules), else a plain fall
             }
         }
 
@@ -79,12 +76,7 @@ namespace FluffyClimbers.Gameplay
             get
             {
                 if (TimeUp) return TimeUpReason;
-                if (RivalWon) return "Your rival reached the top first.";
-                if (RingsMissed) return "You need " + RingRules.Needed(Spec) + " of the " + RingRules.Total(Spec) + " rings.";
-                if (GoalLost) return "This level fails on any wall touch.";
-                if (KeepMovingTimedOut) return "Over 3 seconds on one platform.";
-                if (!IsEndless && Spec.OneLife) return "One Life: no revive and no Safety Net.";
-                return FellReason;
+                return LevelFailRules.Reason(this) ?? FellReason;
             }
         }
 
