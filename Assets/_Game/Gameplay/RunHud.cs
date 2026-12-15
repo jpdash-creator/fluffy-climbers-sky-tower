@@ -89,8 +89,8 @@ namespace FluffyClimbers.Gameplay
         ArtCatalog art;
         Canvas canvas;
         Text floorText, goalText, gemText, comboText, introText, speedText;
-        RectTransform comboRoot, speedRoot, introRoot, gaugeMarker;
-        float gaugeW;
+        RectTransform comboRoot, speedRoot, introRoot;
+        GaugeMarker heroMarker;   // the hero on the tower gauge (the rival and the pace ghost are GaugeMarkers too)
         RectTransform topStripRt;
         Camera aspectCam;
         float lastAspect, worldWidth;
@@ -232,18 +232,14 @@ namespace FluffyClimbers.Gameplay
             grt.offsetMin = new Vector2(mirror ? gaugeRight : 18f, gy - trackH);
             grt.offsetMax = new Vector2(mirror ? -18f : -gaugeRight, gy);
             gaugeTrack = grt;
-            gaugeW = 400f;
             Image marker = UiKit.AddImage(gauge.transform, "Marker", Theme.RoundSprite, new Color(1f, 0.82f, 0.3f, 1f));
             marker.type = Image.Type.Sliced;
-            marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            marker.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             marker.rectTransform.sizeDelta = new Vector2(40f, 40f);
-            marker.rectTransform.anchoredPosition = new Vector2(mirror ? 370f : 30f, 0f);
             Image mring = UiKit.AddImage(marker.transform, "Ring", Theme.RingSprite, Color.white);
             mring.type = Image.Type.Sliced;
             mring.preserveAspect = false;
             UiKit.Stretch(mring.rectTransform);
-            gaugeMarker = marker.rectTransform;
+            heroMarker = new GaugeMarker(marker, grt, mirror);
             gauge.gameObject.SetActive(!endless);
             starIcons = new Image[3];
             starOutlines = new Outline[3];
@@ -391,9 +387,9 @@ namespace FluffyClimbers.Gameplay
         public const float RivalChipIconSize = 52f;
         Image rivalChipIcon;
         Sprite rivalIconAhead, rivalIconBehind, rivalIconEven;
-        RectTransform rivalMarker;
+        GaugeMarker rivalMarker;
         string[] rivalTexts;
-        int rivalOffset, lastRivalAhead = int.MinValue, lastRivalRow = -1;
+        int rivalOffset, lastRivalAhead = int.MinValue;
 
         // ---- Sprint and Rest cues (owner Final Change 6, 2026-11-25; moved into the top level chip 2026-11-26; Boss Rise removed 2026-11-26). The cue replaces the chip's base line while it lasts; all texts are cached once. ----
         /// <summary>Sprint and Rest cue texts by whole seconds of rest left (index 0 = the last ticks, 3 = a full rest).</summary>
@@ -464,12 +460,9 @@ namespace FluffyClimbers.Gameplay
                     if (markerArt != null) g.preserveAspect = true;
                     else { g.type = Image.Type.Sliced; g.pixelsPerUnitMultiplier = 12f; }   // nearly square corners: a square next to the round hero marker
                     g.raycastTarget = false;
-                    g.rectTransform.anchorMin = g.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                    g.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                     g.rectTransform.sizeDelta = markerArt != null ? new Vector2(RivalMarkerSize, RivalMarkerSize) : new Vector2(34f, 34f);
-                    g.rectTransform.anchoredPosition = new Vector2(mirror ? 370f : 30f, 0f);
                     g.gameObject.AddComponent<A11yLabel>().Text = "Rival: the ghost hero on the tower gauge";
-                    rivalMarker = g.rectTransform;
+                    rivalMarker = new GaugeMarker(g, gaugeTrack, mirror);
                 }
             }
             BuildLevelRuleCues(root, session);
@@ -501,13 +494,7 @@ namespace FluffyClimbers.Gameplay
                 if (rivalMarker != null)
                 {
                     int gr = RivalRace.GhostRow(s.Sim, in st);
-                    if (gr != lastRivalRow)
-                    {
-                        lastRivalRow = gr;
-                        float f = Mathf.Clamp01(gr / (float)Mathf.Max(1, s.Spec.TargetRow()));
-                        if (gaugeTrack != null && gaugeTrack.rect.width > 60f) gaugeW = gaugeTrack.rect.width;
-                        rivalMarker.anchoredPosition = new Vector2(30f + (mirror ? 1f - f : f) * (gaugeW - 60f), 0f);
-                    }
+                    rivalMarker.Set(gr, gr / (float)Mathf.Max(1, s.Spec.TargetRow()));
                 }
             }
             RefreshLevelRuleCues(s, in st);
@@ -878,7 +865,12 @@ namespace FluffyClimbers.Gameplay
             if (gaugeTrack != null)
             {
                 float width = gaugeTrack.rect.width;
-                if (Mathf.Abs(width - lastGaugeW) > 0.5f) { lastGaugeW = width; lastRow = -1; lastRivalRow = -1; lastGhostKey = -1; }
+                if (Mathf.Abs(width - lastGaugeW) > 0.5f)
+                {
+                    lastGaugeW = width; lastRow = -1; lastGhostKey = -1;
+                    if (rivalMarker != null) rivalMarker.Invalidate();
+                    if (ghostMarker != null) ghostMarker.Invalidate();
+                }
             }
             if (Powers != null) Powers.SyncOwned();   // a power-up bought during the run gets its button now (RunSession.SyncStock)
             if (Powers != null && Powers.ButtonCount > 0)
@@ -896,12 +888,7 @@ namespace FluffyClimbers.Gameplay
                     int best = st.Row > bestBefore ? st.Row : bestBefore;   // the best floor follows the climb once it is beaten
                     if (best != lastBest) { lastBest = best; UiKit.SetText(goalText, best.ToString()); }
                 }
-                else if (gaugeMarker != null)
-                {
-                    float f = Mathf.Clamp01(st.Row / (float)Mathf.Max(1, s.Spec.TargetRow()));
-                    if (gaugeTrack != null && gaugeTrack.rect.width > 60f) gaugeW = gaugeTrack.rect.width;   // the real width once laid out
-                    gaugeMarker.anchoredPosition = new Vector2(30f + (mirror ? 1f - f : f) * (gaugeW - 60f), 0f);
-                }
+                else if (heroMarker != null) heroMarker.Place(st.Row / (float)Mathf.Max(1, s.Spec.TargetRow()));
             }
             RefreshTiming(s, st.Row);
             if (st.StarMask != lastStarMask)

@@ -16,7 +16,7 @@ namespace FluffyClimbers.Gameplay
     {
         Text timerText, bestText, deltaText, ghostText;
         Image deltaIcon;
-        RectTransform ghostMarker;
+        GaugeMarker ghostMarker;
         Graphic[] bestGraphics, deltaGraphics;
         int[] bestCurve = new int[0];
         bool hasBest, timeAttack, ghostOn, deltaShown;
@@ -133,12 +133,9 @@ namespace FluffyClimbers.Gameplay
                 Image g = UiKit.AddImage(gaugeTrack, "GhostMarker", Theme.RoundSprite, new Color(0.85f, 0.95f, 1f, 0.7f));
                 g.type = Image.Type.Sliced;
                 g.pixelsPerUnitMultiplier = 3f;
-                g.rectTransform.anchorMin = g.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                g.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 g.rectTransform.sizeDelta = new Vector2(34f, 34f);
                 g.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                g.rectTransform.anchoredPosition = new Vector2(mirror ? 370f : 30f, 0f);
-                ghostMarker = g.rectTransform;
+                ghostMarker = new GaugeMarker(g, gaugeTrack, mirror);
             }
             else
             {
@@ -190,14 +187,7 @@ namespace FluffyClimbers.Gameplay
                 int milli = TimeRecords.FloorsMilliAtTick(bestCurve, ticks);
                 if (ghostMarker != null)
                 {
-                    int key = milli / 100;
-                    if (key != lastGhostKey)
-                    {
-                        lastGhostKey = key;
-                        float f = Mathf.Clamp01(milli / 1000f / timedTarget);
-                        if (gaugeTrack != null && gaugeTrack.rect.width > 60f) gaugeW = gaugeTrack.rect.width;
-                        ghostMarker.anchoredPosition = new Vector2(30f + (mirror ? 1f - f : f) * (gaugeW - 60f), 0f);
-                    }
+                    ghostMarker.Set(milli / 100, milli / 1000f / timedTarget);
                 }
                 else if (ghostText != null)
                 {
