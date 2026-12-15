@@ -79,6 +79,7 @@ def level_select():
 
 @step
 def level_popup():
+    close_help()
     d.tap(name="Level1")
     d.wait_element("Close")
     time.sleep(1.0)
@@ -87,6 +88,8 @@ def level_popup():
 
 @step
 def play_level():
+    time.sleep(1.0)
+    close_help()   # the first-run help card of the level pop-up can sit over PLAY
     d.tap("PLAY")
     d.wait(lambda: d.state.get("scene") == "Run", 20, "Run scene")
     d.wait(lambda: not d.state.get("intro", True), 10, "intro to end")
