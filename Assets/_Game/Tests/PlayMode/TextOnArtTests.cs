@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using static FluffyClimbers.Tests.UxHarness;
 
 namespace FluffyClimbers.Tests
 {
@@ -22,23 +23,6 @@ namespace FluffyClimbers.Tests
     [Category("CriticalUX")]
     public class TextOnArtTests
     {
-        struct Aspect
-        {
-            public string Name; public int W, H;
-            public Aspect(string n, int w, int h) { Name = n; W = w; H = h; }
-        }
-
-        static readonly Aspect[] Aspects =
-        {
-            new Aspect("9x16", 540, 960),
-            new Aspect("9x19.5", 450, 975),
-            new Aspect("9x21", 450, 1050),
-            new Aspect("3x4", 720, 960),
-        };
-
-        static readonly Rect FullSafe = new Rect(0f, 0f, 1f, 1f);
-        static readonly Rect NotchSafe = new Rect(0.03f, 0.02f, 0.94f, 0.93f);
-
         sealed class TagBox { public RectTransform Rt; public Rect Box; public string Name; }
 
         readonly List<KeyValuePair<RegionDef, string>> renamed = new List<KeyValuePair<RegionDef, string>>();
@@ -315,29 +299,7 @@ namespace FluffyClimbers.Tests
             }
         }
 
-        static bool IsDescendant(Transform child, Transform ancestor)
-        {
-            for (Transform t = child; t != null; t = t.parent) if (t == ancestor) return true;
-            return false;
-        }
-
-        static string Path(Transform t)
-        {
-            var sb = new StringBuilder(t.name);
-            for (Transform p = t.parent; p != null && p.GetComponent<Canvas>() == null; p = p.parent) sb.Insert(0, p.name + "/");
-            return sb.ToString();
-        }
-
-        static Rect ToCanvasUnits(RectTransform rt, Camera cam, float scale)
-        {
-            var c = new Vector3[4];
-            rt.GetWorldCorners(c);
-            Vector3 a = cam.WorldToScreenPoint(c[0]);
-            Vector3 b = cam.WorldToScreenPoint(c[2]);
-            return new Rect(a.x / scale, a.y / scale, (b.x - a.x) / scale, (b.y - a.y) / scale);
-        }
-
-        List<string> Audit(string screen, Aspect a, Rect safe)
+        List<string> Audit(string screen, UxAspect a, Rect safe)
         {
             var problems = new List<string>();
             Camera cam = Camera.main;
@@ -453,75 +415,14 @@ namespace FluffyClimbers.Tests
             return problems;
         }
 
-        // ---------------- plumbing (same approach as CriticalUxLayoutTests) ----------------
-
-        static IEnumerator Load(string scene)
-        {
-            var op = SceneManager.LoadSceneAsync(scene);
-            while (!op.isDone) yield return null;
-            yield return null;
-            yield return null;
-        }
-
-        static IEnumerator ApplyAspect(Aspect a, RenderTexture[] holder)
-        {
-            Camera cam = Camera.main;
-            if (holder[0] != null) holder[0].Release();
-            holder[0] = new RenderTexture(a.W, a.H, 24);
-            cam.targetTexture = holder[0];
-            cam.aspect = (float)a.W / a.H;
-            RunView.AspectOverride = (float)a.W / a.H;
-            foreach (Canvas c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-            {
-                if (c.renderMode == RenderMode.ScreenSpaceOverlay || c.renderMode == RenderMode.ScreenSpaceCamera)
-                {
-                    c.renderMode = RenderMode.ScreenSpaceCamera;
-                    c.worldCamera = cam;
-                    c.planeDistance = 1f;
-                }
-            }
-            yield return null;
-            yield return null;
-            Canvas.ForceUpdateCanvases();
-        }
-
-        static void Restore(RenderTexture[] holder)
-        {
-            Camera cam = Camera.main;
-            if (cam != null) { cam.targetTexture = null; cam.ResetAspect(); }
-            RunView.AspectOverride = 0f;
-            if (holder[0] != null) holder[0].Release();
-        }
+        // ---------------- plumbing: the shared UxHarness (aspects, scene load, rect maths); only the audit and the settle time are local ----------------
 
         IEnumerator CheckScreen(string screen, System.Action show, List<string> all)
         {
-            var holder = new RenderTexture[1];
-            foreach (Aspect a in Aspects)
-            {
-                foreach (Rect safe in new[] { FullSafe, NotchSafe })
-                {
-                    Rect s = safe;
-                    UiKit.SafeAreaNormalized = () => s;
-                    show();
-                    yield return ApplyAspect(a, holder);
-                    yield return null;
-                    yield return null;   // the tags settle (TagKeepInside moves them inward once the map has its size)
-                    all.AddRange(Audit(screen + "@" + a.Name + (safe == NotchSafe ? "+notch" : ""), a, safe));
-                }
-            }
-            Restore(holder);
+            // two settle frames: the tags move inward (TagKeepInside) once the map has its size
+            return UxHarness.CheckScreen(screen, show, all, Audit, 2, false);
         }
 
-        static void Report(List<string> problems)
-        {
-            var seen = new HashSet<string>();
-            var sb = new StringBuilder();
-            foreach (string p in problems)
-            {
-                string key = p.Substring(p.IndexOf(':') + 1);
-                if (seen.Add(key)) sb.AppendLine(p);
-            }
-            Assert.IsEmpty(problems, "Text on art violations (" + seen.Count + " distinct):\n" + sb);
-        }
+        static void Report(List<string> problems) { UxHarness.Report(problems, "Text on art violations"); }
     }
 }
