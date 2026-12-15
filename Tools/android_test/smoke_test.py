@@ -30,6 +30,10 @@ def check_screen(name):
 def menu():
     d.wait_screen("Menu", 30)
     d.wait_element("PLAY")
+    # A fresh install shows the sign-in notice first; take the guest path so the rest of the walk can tap the menu.
+    if d.find(text="Play as guest"):
+        d.tap("Play as guest")
+        time.sleep(1.5)
     check_screen("01_menu")
 
 
@@ -39,7 +43,9 @@ def settings_and_back():
     d.wait_screen("Settings")
     time.sleep(1.5)
     check_screen("02_settings")
-    d.tap("Back")
+    d.tap(name="HelpToggle")  # first-time help pop-ups are a swipe carousel whose pages sit off screen by design; switch them off for the layout checks
+    time.sleep(0.5)
+    d.tap("Close")  # Settings closes with the X in its frame
     d.wait_screen("Menu")
 
 
