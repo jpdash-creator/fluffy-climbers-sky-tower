@@ -740,22 +740,11 @@ namespace FluffyClimbers.Simulation
             if (level == 3) chance /= 2;
             if (chance <= 0 || hazRng.Next(100) >= chance) return;
             int side = hazRng.Next(2) == 0 ? -1 : 1;
-            Fx screen = cfg.ScreenWidth;
             Fx mx = (prevX + x) / 2;
             Fx my = prevY + (y - prevY) / 2;   // not (prevY + y) / 2: that sum wraps past 16384 u (about floor 4500) and misplaced the gongs high in a very tall tower
-            Hazard h = new Hazard();
+            Hazard h;
+            GongFactory.TryMake(cfg, ref hazRng, mx, my, side, false, d, 1, null, out h);   // no conflict filter in the endless tower: the first draw stands
             h.Id = hazards.Count;
-            h.Kind = HazardKind.Gong;
-            h.Radius = Fx.Lerp(cfg.GongRadiusEasy, cfg.GongRadiusHard, d);
-            h.Amplitude = hazRng.Range(cfg.GongAmplitudeMin, cfg.GongAmplitudeMax);
-            Fx offset = hazRng.Range(Fx.One, Fx.FromRatio(25, 10));
-            Fx ax = mx + offset * side;
-            Fx edge = h.Amplitude + h.Radius;
-            if (edge * 2 < screen) ax = Fx.Clamp(ax, edge, screen - edge);
-            h.X = ax;
-            h.Y = my + Fx.Half;
-            h.Period = 2 * hazRng.Range(70, 120);
-            h.Phase = hazRng.Next(h.Period);
             hazards.Add(h);
             MixFp(-r); MixFp(h.X.Raw); MixFp(OriginYRaw + h.Y.Raw); MixFp(h.Radius.Raw); MixFp(h.Amplitude.Raw); MixFp(h.Period); MixFp(h.Phase);
         }
