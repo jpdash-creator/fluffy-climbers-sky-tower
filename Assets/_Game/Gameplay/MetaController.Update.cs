@@ -51,7 +51,7 @@ namespace FluffyClimbers.Gameplay
             Button close = UiKit.AddButton(panel, UpdateCloseName, "Close game", ToyKit.Button(0), Color.white, size, QuitGame, 46);
             UiKit.Place((RectTransform)close.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            PopupShell.Fit(panel, y);
+            panel.sizeDelta = new Vector2(W, y);
         }
 
         void StartInstall()

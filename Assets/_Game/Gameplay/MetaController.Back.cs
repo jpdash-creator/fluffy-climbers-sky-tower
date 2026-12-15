@@ -102,7 +102,7 @@ namespace FluffyClimbers.Gameplay
             Button stay = UiKit.AddButton(panel, StayName, "Stay", ToyKit.Button(1), Color.white, size, CloseExitPopup, 46);
             UiKit.Place((RectTransform)stay.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            PopupShell.Fit(panel, y);
+            panel.sizeDelta = new Vector2(W, y);
         }
 
         void CloseExitPopup()

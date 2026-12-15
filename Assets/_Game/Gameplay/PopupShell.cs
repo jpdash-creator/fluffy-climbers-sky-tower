@@ -17,8 +17,8 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Root name of a modal pop-up layer (the layout audit and the Back reader treat it as modal).</summary>
         public const string RootName = "Popup";
         public const float DimNormal = 0.65f, DimStrong = 0.8f;
-        /// <summary>Space kept free above and below a card (reference px).</summary>
-        public const float EdgeMargin = 40f;
+        /// <summary>Space kept free above and below a card inside the safe area (reference px); 0 = the card may use the whole safe height, as every pop-up did before the shell.</summary>
+        public const float EdgeMargin = 0f;
 
         /// <summary>The two rects of an open pop-up: the full-screen dim layer and the card on it.</summary>
         public sealed class Card
@@ -46,7 +46,7 @@ namespace FluffyClimbers.Gameplay
         public static Card Open(Transform parent, string title, ArtCatalog art, Vector2 size, Action onClose, float dimAlpha = DimNormal, Action onBack = null, string name = RootName)
         {
             var card = new Card { Root = NewLayer(parent, dimAlpha, name) };
-            size.y = Mathf.Min(size.y, MaxHeight());
+            // the height is NOT capped here: callers size the card to their content and cap it themselves (ToyKit.FitPopupHeight / ScrollPopupMiddle, or Fit below); a cap here shortens the card while the content keeps its positions
             card.Panel = UiKit.BuildPopupFrame(card.Root, title, art, size, onClose);
             if (onBack != null) SetBack(card.Root, onBack);
             return card;

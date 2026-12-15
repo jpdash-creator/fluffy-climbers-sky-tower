@@ -116,7 +116,7 @@ namespace FluffyClimbers.Gameplay
             Button later = UiKit.AddButton(panel, NotifyNotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, size, ClosePopup, 46);
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            PopupShell.Fit(panel, y);
+            panel.sizeDelta = new Vector2(W, y);
             PopupShell.SetBack(root, ClosePopup);
         }
     }

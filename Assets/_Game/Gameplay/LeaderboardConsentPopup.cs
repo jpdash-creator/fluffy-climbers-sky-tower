@@ -55,7 +55,7 @@ namespace FluffyClimbers.Gameplay
             Button later = UiKit.AddButton(panel, NotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, new Vector2(700f, btnH), () => answer(cancel), 46);
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
             y += btnH + pad;
-            PopupShell.Fit(panel, y);
+            panel.sizeDelta = new Vector2(W, y);
             PopupShell.SetBack(root, () => answer(cancel));
             return root;
         }
@@ -106,7 +106,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
             y += btnH + pad;
 
-            PopupShell.Fit(panel, y);
+            panel.sizeDelta = new Vector2(W, y);
             return root;
         }
     }
