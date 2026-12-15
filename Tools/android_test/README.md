@@ -1,7 +1,7 @@
 # Android test kit
 
 - `bt.py` - adb driver (reads BTUI/BTSTATE lines the development build prints to logcat; find, tap, screenshot, layout asserts).
-- `smoke_test.py` - on-device smoke test (`ANDROID_SERIAL`-style: edit `Device(serial)` or use the only connected device).
+- `smoke_test.py` - on-device smoke test (the device comes from the `ANDROID_SERIAL` environment variable, or the only connected device; all scripts share the adb layer in `bt.py`).
 - `emulator_matrix.py` - boots each emulator AVD one at a time, installs an APK, runs a screenshot tour and writes a report.
 
 ## Emulator matrix (one command)
@@ -14,7 +14,7 @@
 - Each AVD: boot (port 5554, swiftshader), install, launch with cleared data, tour (home, settings, shop + all 5 tabs, VIP, Heroes,
   Rewards main/daily/weekly, map, level select, level popup, run), logcat scan, `emu kill`. About 5-8 min per AVD.
 - `--skip-boot-wait`: use an emulator already running on `emulator-5554` (it is not started or killed).
-- Only `emulator-5554` is ever addressed; the real phone (96355505) is never touched.
+- Only `emulator-5554` is ever addressed; a real phone (named by ANDROID_SERIAL) is never touched.
 - Output: `E:/Unity/device_shots/emulators/<avd>/*.png`, `_tour.log`, `_logcat.txt` and `E:/Unity/qa/emulator_report_<timestamp>.md`
   (BTUI rule violations, failed steps, crashes, logcat errors). Clipping/overlap still needs a visual look at the screenshots.
 

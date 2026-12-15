@@ -23,6 +23,43 @@ class TestFailure(AssertionError):
     pass
 
 
+# ---- the one adb layer of the kit (bt.py, autoplay_r1.py, store_capture.py, emulator_matrix.py all use it) ----
+# Generic piece: nothing here knows the game except PKG above. The device comes from the environment (ANDROID_SERIAL); a hard-coded
+# serial lives nowhere in the repo. adb itself also honours ANDROID_SERIAL when no -s is given, so "no serial" still works with one device.
+ADB_EXE = os.environ.get("ADB_EXE", "adb")
+
+
+def env_serial():
+    """The device serial from ANDROID_SERIAL, or None (then adb picks the only attached device)."""
+    return os.environ.get("ANDROID_SERIAL") or None
+
+
+def adb_base(serial=None, adb_exe=None):
+    """Command prefix: [adb, -s, serial]. serial None means 'use the environment'."""
+    serial = serial or env_serial()
+    return [adb_exe or ADB_EXE] + (["-s", serial] if serial else [])
+
+
+def run_adb(*args, serial=None, adb_exe=None, timeout=120, data=None, check=False):
+    """Runs adb and returns its stdout as text; check=True raises RuntimeError on a non-zero exit."""
+    r = subprocess.run(adb_base(serial, adb_exe) + list(args), capture_output=True, timeout=timeout, input=data)
+    if check and r.returncode != 0:
+        raise RuntimeError("adb %s failed: %s" % (" ".join(args), r.stderr.decode(errors="replace")[:300]))
+    return r.stdout.decode(errors="replace")
+
+
+def popen_adb(*args, serial=None, adb_exe=None, **kw):
+    """Starts adb (logcat follower, held swipe) and returns the Popen."""
+    return subprocess.Popen(adb_base(serial, adb_exe) + list(args), **kw)
+
+
+def screencap(path, serial=None, adb_exe=None):
+    """Saves the device screen as a PNG file."""
+    data = subprocess.run(adb_base(serial, adb_exe) + ["exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    with open(path, "wb") as f:
+        f.write(data)
+
+
 class Device:
     def __init__(self, serial=None):
         self.serial = serial
@@ -37,7 +74,7 @@ class Device:
         os.makedirs(SHOTS, exist_ok=True)
 
     def _base(self):
-        return ["adb"] + (["-s", self.serial] if self.serial else [])
+        return adb_base(self.serial)
 
     # ---- adb ----
     def adb(self, *args, timeout=120, check=True):

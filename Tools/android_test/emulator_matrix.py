@@ -49,7 +49,7 @@ OUT_ROOT = "E:/Unity/device_shots/emulators"
 QA_DIR = "E:/Unity/qa"
 PORT = 5554
 SERIAL = "emulator-%d" % PORT
-PHONE_SERIAL = "96355505"
+PHONE_SERIAL = bt.env_serial()   # a real phone selected through ANDROID_SERIAL: this script must never talk to it
 MAX_SECONDS = 12 * 60   # budget per emulator
 
 
@@ -137,9 +137,8 @@ def delete_avd(name, dry):
 
 
 def adb(*args, timeout=120):
-    assert PHONE_SERIAL not in " ".join(args)
-    r = subprocess.run([ADB, "-s", SERIAL] + list(args), capture_output=True, timeout=timeout)
-    return r.stdout.decode(errors="replace")
+    assert not PHONE_SERIAL or PHONE_SERIAL not in " ".join(args)
+    return bt.run_adb(*args, serial=SERIAL, adb_exe=ADB, timeout=timeout)
 
 
 def boot(avd, skip_wait, gpu):
@@ -149,7 +148,7 @@ def boot(avd, skip_wait, gpu):
         proc = subprocess.Popen([EMULATOR, "-avd", avd, "-port", str(PORT), "-no-snapshot", "-no-audio", "-no-boot-anim",
                                  "-gpu", gpu], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     t0 = time.time()
-    subprocess.run([ADB, "-s", SERIAL, "wait-for-device"], timeout=240)
+    subprocess.run(bt.adb_base(SERIAL, ADB) + ["wait-for-device"], timeout=240)
     while time.time() - t0 < 300:
         if adb("shell", "getprop", "sys.boot_completed").strip() == "1":
             break
@@ -164,7 +163,7 @@ def boot(avd, skip_wait, gpu):
 
 
 def kill(proc):
-    subprocess.run([ADB, "-s", SERIAL, "emu", "kill"], capture_output=True, timeout=30)
+    bt.run_adb("emu", "kill", serial=SERIAL, adb_exe=ADB, timeout=30)
     if proc:
         try:
             proc.wait(timeout=40)
@@ -308,7 +307,7 @@ class Tour:
 
 
 def logcat_issues(avd):
-    raw = subprocess.run([ADB, "-s", SERIAL, "logcat", "-d", "-v", "time"], capture_output=True, timeout=120).stdout.decode(errors="replace")
+    raw = bt.run_adb("logcat", "-d", "-v", "time", serial=SERIAL, adb_exe=ADB, timeout=120)
     open(os.path.join(OUT_ROOT, avd, "_logcat.txt"), "w", encoding="utf-8").write(raw)
     pat = re.compile(r"FATAL EXCEPTION|ANR in |Fatal signal|NullReferenceException|IndexOutOfRange|Unity\s*:.*(Exception|error CS)|Unity\s*:\s*ERROR|Unity\s*:\s*\[?Error")
     seen, out = set(), []
