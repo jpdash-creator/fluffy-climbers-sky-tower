@@ -96,15 +96,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(body);
 
             float bs = Mathf.Max(140f, UiKit.MinTouchRef);
-            Button back = ToyKit.GlyphButton(body, "Back", "Back", 2, Glyphs.Left, new Vector2(bs, bs), () => { if (host != null && host.Back != null) host.Back(); });
-            UiKit.Place((RectTransform)back.transform, new Vector2(0f, 1f), new Vector2(20f, -16f), new Vector2(bs, bs));
-            Text title = UiKit.AddText(body, "Title", "ALL HEROES", 72, Color.white, TextAnchor.MiddleCenter, true);
-            RectTransform tr = title.rectTransform;
-            tr.anchorMin = new Vector2(0f, 1f);
-            tr.anchorMax = new Vector2(1f, 1f);
-            tr.pivot = new Vector2(0.5f, 1f);
-            tr.offsetMin = new Vector2(bs + 40f, -(16f + bs));
-            tr.offsetMax = new Vector2(-(bs + 40f), -16f);
+            HeroPage.Header(body, "ALL HEROES", bs, host != null ? host.Back : null);
 
             float tabsTop = 16f + bs + 8f;
             HeroTabs.Build(body, tabsTop, HeroTabs.AllHeroes, null, host != null ? host.OpenMerge : null, host != null ? host.OpenPowers : null, false);
@@ -113,18 +105,7 @@ namespace FluffyClimbers.Gameplay
 
         void BuildList(float top)
         {
-            RectTransform vp = UiKit.Rect(body, "ListViewport");
-            UiKit.Anchors(vp, Vector2.zero, Vector2.one, new Vector2(Margin, 12f), new Vector2(-Margin, -top));
-            vp.gameObject.AddComponent<RectMask2D>();
-            var hit = vp.gameObject.AddComponent<Image>();
-            hit.color = new Color(0f, 0f, 0f, 0f);
-
-            RectTransform content = UiKit.Rect(vp, "ListContent");
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.anchoredPosition = Vector2.zero;
-            scroll = UiKit.ScrollList(vp, content, sensitivity: 60f);
+            RectTransform content = HeroPage.ScrollArea(body, top, Margin, out scroll);
 
             float cardH = CardHeight, bannerH = BannerHeight;
             float y = 4f;
@@ -165,11 +146,7 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform inner = RarityUi.Box(content, "Hero_" + e.Id, e.Rarity, false, new Vector2(100f, cardH));
             RectTransform outer = (RectTransform)inner.parent;
-            outer.anchorMin = new Vector2(col / (float)Columns, 1f);
-            outer.anchorMax = new Vector2((col + 1) / (float)Columns, 1f);
-            outer.pivot = new Vector2(0.5f, 1f);
-            outer.sizeDelta = new Vector2(-Gap, cardH);
-            outer.anchoredPosition = new Vector2(0f, -y);
+            HeroPage.PlaceTile(inner, col, Columns, y, cardH, Gap);
             if (e.Locked)
             {
                 Image fill = inner.GetComponent<Image>();   // the rarity colour, muted: still readable as Common / Uncommon / Rare / Elite / Legendary, but clearly not yours
