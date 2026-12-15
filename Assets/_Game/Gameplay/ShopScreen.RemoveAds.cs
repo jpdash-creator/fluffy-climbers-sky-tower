@@ -84,15 +84,13 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Taps BUY on the Remove Ads card: the real store purchase (Services.Payments; the stub in the editor and development builds). Granted once per transaction.</summary>
         public void TapRemoveAds()
         {
-            if (progress.AdsRemoved || storeBusy) return;
+            if (progress.AdsRemoved || PurchaseGate.IsPending) return;
             ProductDef def = ProductCatalog.Get(ProductCatalog.AdsRemove);
             if (def == null || !def.Live) { Info("Not available", "This cannot be bought right now."); return; }
-            storeBusy = true;
             IPaymentService pay = Services.Payments;
             pay.Initialize();
-            pay.Purchase(def.Id, r =>
+            PurchaseGate.Run(pay, def.Id, r =>
             {
-                storeBusy = false;
                 string message, title = "Purchase";
                 if (r.Status == PurchaseStatus.Success)
                 {

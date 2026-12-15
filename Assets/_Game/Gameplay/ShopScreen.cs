@@ -658,7 +658,7 @@ namespace FluffyClimbers.Gameplay
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
 
-        bool storeBusy;
+        // The pending-purchase flag is the shared PurchaseGate (survives screen rebuilds, audit B7).
 
         /// <summary>
         /// A real gem-pack purchase through Services.Payments (docs/33). The grant and the save happen inside the store callback, once per transaction (purchase ledger); a result
@@ -668,15 +668,13 @@ namespace FluffyClimbers.Gameplay
         {
             ProductDef def = ProductCatalog.ForGemPack(pack.Gems);
             if (def == null || !def.Live) { Info("Not available", "This pack cannot be bought right now."); return; }
-            if (storeBusy) return;
-            storeBusy = true;
+            if (PurchaseGate.IsPending) return;
             IPaymentService pay = Services.Payments;
             pay.Initialize();
             progress.FirstPurchaseDoubleActive = GameSettings.FirstPurchaseDouble;
             int added = progress.GemsFromPack(pack);
-            pay.Purchase(def.Id, r =>
+            PurchaseGate.Run(pay, def.Id, r =>
             {
-                storeBusy = false;
                 string message = null, title = "Purchase";
                 if (r.Status == PurchaseStatus.Success)
                 {

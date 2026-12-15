@@ -554,7 +554,7 @@ namespace FluffyClimbers.Gameplay
             host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
 
-        bool storeBusy;
+        // The pending-purchase flag is the shared PurchaseGate (survives screen rebuilds, audit B7).
 
         /// <summary>
         /// A store answer can arrive after the player left the shop: the grant is saved either way, but the page is only redrawn and the pop-up only opened while it is still there
@@ -567,13 +567,11 @@ namespace FluffyClimbers.Gameplay
         {
             string productId = ProductCatalog.ForSubscription(def.Id);
             if (productId == null) { Info("Not available", def.Name + " cannot be bought right now."); return; }
-            if (storeBusy) return;
-            storeBusy = true;
+            if (PurchaseGate.IsPending) return;
             IPaymentService pay = Services.Payments;
             pay.Initialize();
-            pay.Purchase(productId, r =>
+            PurchaseGate.Run(pay, productId, r =>
             {
-                storeBusy = false;
                 string title, text;
                 if (r.Status == PurchaseStatus.Success)
                 {
