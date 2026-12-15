@@ -52,6 +52,7 @@
     <!-- weekly crown key (integer maths, must equal the server WeekMath) -->
     <Compile Include="../../Assets/_Game/Economy/WeekKey.cs" />
     <Compile Include="../../Assets/_Game/Economy/Grant.cs" />
+    <Compile Include="../../Assets/_Game/Economy/PowerUpCatalog.cs" />
   </ItemGroup>
 
   <ItemGroup>
