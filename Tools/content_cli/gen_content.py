@@ -6,9 +6,13 @@ will be overwritten, so put long-lived overrides in the level 'overrides' block 
 """
 import json
 import os
+import sys
 import re
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 CONTENT = os.path.join(ROOT, "Content")
 
 # (region name, palette, signature module name, module description)

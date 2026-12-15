@@ -8,21 +8,25 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
 import process_art as pa  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import art_cut as ac  # noqa: E402
 import slice_width_sheet as sws  # noqa: E402
 import bake_region1_new_platforms as r1  # noqa: E402  (fit_window and the cut / repeat code)
 
 ROOT = pa.ROOT
-CAND = os.path.join(ROOT, "Art", "_candidates")
-REGIONS = os.path.join(ROOT, "Assets", "Art", "Regions")
-RES_ART = os.path.join(ROOT, "Assets", "Resources", "Art")
-PPU = 167.0
+CAND = toolpaths.CANDIDATES
+REGIONS = toolpaths.REGIONS_ART
+RES_ART = toolpaths.RESOURCES_ART
+PPU = toolpaths.PLATFORM_PPU
 PADPX = 6
 THICK_PX = 0.5 * PPU
 SURF_FRAC = 0.10
@@ -31,16 +35,12 @@ sws.CAP, sws.FADE, sws.WIN = CAP, 32, 14
 r1.FADE, r1.WIN = 32, 14
 sws.pink = lambda a, x0, x1: 0
 
-REGION_DIR = {1: "region_001_meadow_springs", 2: "region_002_mushroom_grove", 3: "region_003_sunny_beach",
-              4: "region_004_candy_canyon", 5: "region_005_bamboo_temple"}
-
-
 def tiles_dir(region):
-    return os.path.join(REGIONS, REGION_DIR[region], "tiles")
+    return toolpaths.region_tiles_dir(region)
 
 
 def sheet_path(region, name):
-    return os.path.join(CAND, "reg00%d_fc6_platforms" % region, name)
+    return os.path.join(CAND, "reg%03d_fc6_platforms" % region, name)
 
 
 # ---------------------------------------------------------------- sheets and rows
@@ -88,9 +88,7 @@ def cell_part(path, r, c, inset=40, edge_inset=96, grid=3, merge=14, global_key=
     return rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
 
 
-def resample(a, f):
-    im = Image.fromarray(a)
-    return np.asarray(im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS))
+resample = ac.resample
 
 
 def to_height(a, h):
@@ -110,9 +108,7 @@ def save_png(a, path):
     Image.fromarray(np.ascontiguousarray(a)).save(path)
 
 
-def trim(a):
-    ys, xs = np.nonzero(a[:, :, 3] > 24)
-    return a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+trim = ac.trim
 
 
 def col_profile(a, c0, c1, which, thr=128):
@@ -271,31 +267,22 @@ def piece_meta(arr, surf, bot, width, file, kind, dir=0, pose=None, extra=None):
 
 
 def clear_dir(outdir):
-    os.makedirs(outdir, exist_ok=True)
-    for old in glob.glob(os.path.join(outdir, "*.png")) + glob.glob(os.path.join(outdir, "platform_set.json")):
-        try:
-            os.remove(old)
-        except PermissionError:
-            pass
+    pp.clear_outdir(outdir)
 
 
 def write_set(outdir, kind, pieces, extra=None):
-    doc = {"asset": os.path.basename(outdir), "kind": kind, "ppuBake": PPU, "pieces": pieces}
-    if extra:
-        doc.update(extra)
-    with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(doc, fh, indent=2)
-        fh.write("\n")
+    doc = pp.set_doc(kind, pieces, PPU, extra)
+    doc["asset"] = os.path.basename(outdir)
+    pp.write_set_doc(outdir, doc)
 
 
-def wtag(w):
-    return ("%g" % w).replace(".", "_")
+wtag = pp.wtag
 
 
 def save_piece(region, kind, arr, surf, bot, width, pose_name, pose_dir, pieces, outdir, extra=None):
     """Pads, saves reg00N_<kind>_<pose>_w<width>.png and appends its platform_set entry."""
     img = pad(arr)
-    name = "reg00%d_%s_%sw%s.png" % (region, kind, (pose_name + "_") if pose_name else "", wtag(width))
+    name = pp.piece_file(region, kind, (pose_name + "_") if pose_name else "", width)
     save_png(img, os.path.join(outdir, name))
     m = piece_meta(np.ascontiguousarray(img), surf + PADPX, bot + PADPX, width, name, kind, pose_dir, pose_name or None, extra)
     pieces.append(m)
@@ -319,7 +306,7 @@ def bake_pose_set(region, kind, poses, widths, outdir=None, cap=CAP):
 
 def copy_normal_set(region, kind, widths=(1.5, 2, 3, 4, 6, 8)):
     """A kind that wears the region's plain slab (its air-zone overlay is the new art): the normal pieces are copied under the kind's own set."""
-    src = os.path.join(tiles_dir(region), "reg00%d_widths" % region)
+    src = os.path.join(tiles_dir(region), "reg%03d_widths" % region)
     doc = json.load(open(os.path.join(src, "platform_set.json"), encoding="utf-8"))
     outdir = os.path.join(tiles_dir(region), kind + "_widths")
     clear_dir(outdir)
@@ -327,7 +314,7 @@ def copy_normal_set(region, kind, widths=(1.5, 2, 3, 4, 6, 8)):
     for p in doc["pieces"]:
         if p.get("kind", "normal") != "normal" or not any(abs(p["width"] - w) < 0.01 for w in widths):
             continue
-        name = "reg00%d_%s_w%s.png" % (region, kind, wtag(p["width"]))
+        name = "reg%03d_%s_w%s.png" % (region, kind, wtag(p["width"]))
         Image.open(os.path.join(src, p["file"])).save(os.path.join(outdir, name))
         q = dict(p)
         q.update({"file": name, "kind": kind, "dir": 0})

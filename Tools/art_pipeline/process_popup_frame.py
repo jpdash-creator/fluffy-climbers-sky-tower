@@ -6,15 +6,15 @@ Output: Assets/Art/UI/ui_popup_frame/ui_popup_frame_01.png. Borders (140 px) and
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 from process_art import key_image, PAD  # noqa: E402
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-
-
+ROOT = toolpaths.ROOT
 def main():
     pick = int(sys.argv[1]) if len(sys.argv) > 1 else 2
     src = os.path.join(ROOT, "Art", "_candidates", "popup_frame", "%d.png" % pick)

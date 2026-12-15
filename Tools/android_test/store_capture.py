@@ -8,15 +8,16 @@ Screenshots are written by the game at the screen resolution into files/shots; v
 """
 import argparse, json, os, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bt  # noqa: E402  (the one adb layer of the kit; the device comes from ANDROID_SERIAL)
+
 PKG = "com.jdlabs.fluffyclimbers"
-SERIAL = os.environ.get("ANDROID_SERIAL", "96355505")
 FLAG = "autoplay.json"
 EXT = "/sdcard/Android/data/%s/files" % PKG
 
 
 def adb(*args, data=None, timeout=300):
-    r = subprocess.run(["adb", "-s", SERIAL] + list(args), capture_output=True, timeout=timeout, input=data)
-    return r.stdout.decode(errors="replace")
+    return bt.run_adb(*args, timeout=timeout, data=data)
 
 
 def push_flag(opts):
@@ -62,7 +63,7 @@ def main():
     adb("shell", "monkey -p %s -c android.intent.category.LAUNCHER 1" % PKG)
     rec = None
     t0 = time.time()
-    log = subprocess.Popen(["adb", "-s", SERIAL, "logcat", "-s", "Unity:I"], stdout=subprocess.PIPE, text=True, errors="replace")
+    log = bt.popen_adb("logcat", "-s", "Unity:I", stdout=subprocess.PIPE, text=True, errors="replace")
     lines = []
     started = False
     while time.time() - t0 < 600:
@@ -77,15 +78,14 @@ def main():
                 m = re.search(r'"row":(\d+),"gems":(\d+),"stars":(\d+)', line)
                 if m:
                     fn = os.path.join(a.out, "%s_%03d_r%s_g%s_s%s.png" % (a.name, len(lines), m.group(1), m.group(2), m.group(3)))
-                    data = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap", "-p"], capture_output=True).stdout
-                    open(fn, "wb").write(data)
+                    bt.screencap(fn)
             if "BTAUTO done" in line:
                 break
     log.terminate()
     if a.mode == "video":
         fdir = os.path.join(a.out, a.name + "_frames")
         os.makedirs(fdir, exist_ok=True)
-        subprocess.run(["adb", "-s", SERIAL, "pull", EXT + "/frames/.", fdir], capture_output=True)
+        adb("pull", EXT + "/frames/.", fdir)
         import imageio_ffmpeg
         subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-framerate", "30", "-i", os.path.join(fdir, "f%05d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", os.path.join(a.out, a.name + ".mp4")], capture_output=True)
     shots = adb("shell", "ls %s/shots" % EXT).split(); print("SHOTS", shots[:3], len(shots))

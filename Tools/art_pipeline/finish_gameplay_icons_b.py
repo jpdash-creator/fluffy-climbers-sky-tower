@@ -8,7 +8,10 @@ import math, os, sys
 from collections import deque
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
+ROOT = toolpaths.ROOT
 SRC = os.path.join(ROOT, "Art", "_candidates", "gameplay_icons")
 MODES = ["relaxed", "easy", "normal", "hard", "insane"]
 K = 1.424                       # sheet is 2848 px wide, measured on a 2000 px preview

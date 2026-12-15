@@ -24,6 +24,9 @@ import sys
 import threading
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bt  # noqa: E402  (the one adb layer of the kit)
+
 PKG = "com.jdlabs.fluffyclimbers"
 APK = "E:/Unity/builds/fluffyclimbers.apk"
 SHOTS = "E:/Unity/device_shots"
@@ -33,14 +36,8 @@ CSV = "autoplay_results.csv"
 EXT_DIR = "/sdcard/Android/data/%s/files" % PKG
 
 
-SERIAL = os.environ.get("ANDROID_SERIAL", "96355505")   # the owner's phone: an emulator may be attached too, plain adb would then fail
-
-
 def adb(*args, check=False, timeout=120, data=None):
-    r = subprocess.run(["adb", "-s", SERIAL] + list(args), capture_output=True, timeout=timeout, input=data)
-    if check and r.returncode != 0:
-        raise RuntimeError("adb %s failed: %s" % (" ".join(args), r.stderr.decode(errors="replace")[:300]))
-    return r.stdout.decode(errors="replace")
+    return bt.run_adb(*args, timeout=timeout, data=data, check=check)   # the device comes from ANDROID_SERIAL (see bt.py)
 
 
 def parse_levels(text):
@@ -123,7 +120,7 @@ class Follower:
         self.last_line = time.time()
         self._chunks = {}
         self._lock = threading.Lock()
-        self._proc = subprocess.Popen(["adb", "-s", SERIAL, "logcat", "-v", "brief"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self._proc = bt.popen_adb("logcat", "-v", "brief", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
@@ -169,9 +166,7 @@ class Follower:
 
 
 def screenshot(path):
-    data = subprocess.run(["adb", "-s", SERIAL, "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
-    with open(path, "wb") as f:
-        f.write(data)
+    bt.screencap(path)
 
 
 # ---------------------------------------------------------------- report

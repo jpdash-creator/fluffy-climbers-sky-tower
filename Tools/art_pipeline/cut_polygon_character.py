@@ -11,7 +11,11 @@ original), plus rig.json.
 import json
 import os
 import sys
-import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
+import numpy as np  # noqa: E402
 import cv2
 
 W, H = 1365, 1649
@@ -91,7 +95,7 @@ BACK_PROP["candy_u"] = [(100, 480), (440, 480), (440, 745), (520, 830), (515, 88
 BACK_DILATE = {"candy": 9, "candy_u": 19}
 PRIORITY = ["head", "handL", "handR", "footL", "footR", "legL", "legR", "body"]
 OUT_PARTS = {"head": "head", "handL": "handL", "handR": "handR", "footL": "legL", "legL": "legL", "footR": "legR", "legR": "legR", "body": "body"}
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+ROOT = toolpaths.ROOT
 
 
 def poly_mask(kind, box):

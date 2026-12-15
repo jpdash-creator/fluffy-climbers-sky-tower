@@ -9,7 +9,9 @@ inside the dark outline.
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -17,9 +19,11 @@ from scipy import ndimage as ndi  # noqa: E402
 import cv2  # noqa: E402
 
 import process_art as pa  # noqa: E402
+import platform_pieces as pp  # noqa: E402
+import art_cut as ac  # noqa: E402
 
 CAND = os.path.join(pa.ROOT, "Art", "_candidates", "narrow_fb4")
-PPU = 167.0
+PPU = toolpaths.PLATFORM_PPU
 
 # y band of each object on its sheet (1728 x 2304 px)
 BANDS = {"flick_rest": ("r5_flick_koi_A", 70, 300), "flick_sprung": ("r5_flick_koi_A", 258, 700), "koi": ("r5_flick_koi_A", 1500, 1820),
@@ -31,9 +35,7 @@ SPARKLES = {"flick_rest": ((240, 169), [(244, 100), (292, 170), (235, 224), (173
             "seesaw": ((249, 1108), [(250, 1048), (275, 1108), (245, 1140), (216, 1116)], [(306, 1078)], 0.2)}
 
 
-def disk(r):
-    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
-    return (xx * xx + yy * yy) <= r * r + r * 0.5
+disk = ac.disk
 
 
 def zp(origin, pts):
@@ -121,8 +123,7 @@ def load(name):
 
 
 def resample(a, f):
-    im = Image.fromarray(a)
-    return np.array(im.resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS))
+    return np.array(ac.resample(a, f))      # a writable copy (callers edit the result in place)
 
 
 def body(a, surf, bot):
@@ -306,7 +307,7 @@ def emit(region, kind, outdir):
         img = np.pad(img, ((0, 0), (max(d, 0), max(-d, 0)), (0, 0)))
         bl, br = bl + max(d, 0), br + max(d, 0)
         img = np.ascontiguousarray(np.pad(img, ((PADPX, PADPX), (PADPX, PADPX), (0, 0))))
-        name = "reg00%d_%s_%sw2.png" % (region, kind, p["tag"])
+        name = pp.piece_file(region, kind, p["tag"], 2)
         Image.fromarray(img).save(os.path.join(outdir, name))
         m = {"w": int(img.shape[1]), "h": int(img.shape[0]), "bodyLeft": bl + PADPX, "bodyRight": br + PADPX, "surfaceY": int(p["surf"] + PADPX),
              "bodyBottom": int(p["bot"] + PADPX), "width": 2.0, "file": name, "ppu": round((br - bl) / 2.0, 3), "kind": kind, "dir": 0}

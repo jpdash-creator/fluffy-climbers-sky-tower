@@ -89,7 +89,7 @@ def scripts_on_disk():
     out = set()
     for pat in ("bake_*.py", "patch_*.py", "even_widths.py", "slice_width_sheet.py"):
         out.update(os.path.basename(p) for p in glob.glob(os.path.join(HERE, pat)))
-    out -= {"bake_guard.py", "bake_manifest.py"}
+    out -= {"bake_guard.py", "bake_manifest.py", "bake_harness.py"}   # libraries, not bakers
     return out
 
 

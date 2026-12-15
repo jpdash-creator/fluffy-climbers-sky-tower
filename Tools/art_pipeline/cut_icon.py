@@ -2,9 +2,13 @@
 
     PYTHONPATH=E:/pylibs python Tools/art_pipeline/cut_icon.py <raw.png> <out.png> [size]
 """
+import os
 import sys
 import numpy as np
 import cv2
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import art_cut as ac  # noqa: E402
 
 
 def main():
@@ -12,8 +16,7 @@ def main():
     size = int(sys.argv[3]) if len(sys.argv) > 3 else 256
     img = cv2.imread(src)
     h, w = img.shape[:2]
-    corners = np.concatenate([img[:30, :30].reshape(-1, 3), img[:30, -30:].reshape(-1, 3), img[-30:, :30].reshape(-1, 3), img[-30:, -30:].reshape(-1, 3)])
-    bg = np.median(corners, axis=0)
+    bg = ac.corner_median(img, 30)
     d = np.abs(img.astype(np.int16) - bg.astype(np.int16)).max(axis=2)
     a = (d > 30).astype(np.uint8)
     a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))

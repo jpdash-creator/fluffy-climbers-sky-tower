@@ -10,13 +10,15 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "Assets", "Art", "Regions", "region_003_sunny_beach", "tiles", "clamshellpad_widths")
-PPU = 167.0
+ROOT = toolpaths.ROOT
+SRC = os.path.join(toolpaths.region_tiles_dir(3), "clamshellpad_widths")
+PPU = toolpaths.PLATFORM_PPU
 
 # columns / rows of the 2 u pieces
 # flat = the two columns that are repeated; bands = scallop edges: lobe = source columns groove to groove, span = columns it replaces, rows, feather side

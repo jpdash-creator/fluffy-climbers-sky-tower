@@ -18,11 +18,13 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = toolpaths.ROOT
 ART = os.path.join(ROOT, "Assets", "Art")
 TILESET_HINT = ("tileset",)
 

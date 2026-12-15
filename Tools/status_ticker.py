@@ -9,7 +9,9 @@ import json
 import os
 import subprocess
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 
 
 def run(cmd):

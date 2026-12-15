@@ -87,3 +87,15 @@ These scripts are not guarded (they are small or write to one named place) but e
 | `even_widths.py` | regular widths of regions 2, 3, 5 (equal slab thickness); run again after slice_width_sheet.py for region 2 or 3 |
 | `patch_clam_widths.py` | R3 clamshellpad w3/w4 pieces (shorter than the baked ones); never re-run bake_region3_new_platforms.py clamshellpad after it |
 | `slice_width_sheet.py` | regular (plain) platform widths of a region, tiles/reg00N_widths |
+
+## Shared libraries of the bakers (refactor Phase 3, 2026-12-15)
+
+Not bakers (they write nothing into Assets by themselves); the bakers above call them. Output of every baker was proven byte-identical (SHA-256 of every PNG and json, run in a scratch copy of the repo, never in Assets) before and after the refactor.
+
+| Module | What it is |
+|---|---|
+| `Tools/toolpaths.py` | repo paths (ROOT, Assets/Art, Resources/Art, Art/_candidates), `use_pylibs()` (E:/pylibs or `FLUFFY_PYLIBS`), `PLATFORM_PPU` 167, region registry (`region_dir(n)`, `reg_prefix(n)` zero-padded to 3 digits, so region 10 and up work) |
+| `bake_harness.py` | contact sheet, art QA and the bake-or-reuse main loop of the region bakers; per-region look is passed in |
+| `platform_pieces.py` | the one piece writer: file names, padded centred piece, `platform_set.json`, clearing a kind folder |
+| `sheet_clean.py` | halo removal, number-label / divider / speck removal and row splitting of generated sheets, thresholds as arguments |
+| `art_cut.py` | border / corner key colour, trim, resample, disk, colour bleed |

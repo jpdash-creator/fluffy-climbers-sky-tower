@@ -16,7 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+import toolpaths  # noqa: E402
+
+ROOT = Path(toolpaths.ROOT)
 DEFAULT_RELEASES_REPO = ROOT.parent / "fluffy-climbers-releases"
 DEFAULT_BUILDS = Path("E:/Unity/builds")
 START, END = "<!-- releases:start -->", "<!-- releases:end -->"
