@@ -2188,7 +2188,7 @@ Clean-run estimate for one new region with today's working recipes (no retries):
 | `Assets/Editor/ArtCatalog/ArtCatalogBuilder.cs:33,88` | `r <= 5`, `"region_00" + r` |
 | `Tools/leaderboard_service/config.default.json:4`, `Logic/LeaderboardRules.cs:23`, `Replay/RunReplayer.cs:132,142,231,238`, `LeaderboardApi.cs:53` | `maxRegion 5` gate |
 | `Tools/status_ticker.py:1,29` | text "5 regions x 15 levels" |
-| `Tools/android_test/autoplay_r1.py:3`, `alttester/level_sweep.py:4-5`, `alttester/run_all.py:9,40` | default `--regions 1-5` |
+| `Tools/android_test/autoplay_r1.py:3` (the `alttester/` scripts were deleted 2026-12-15) | default `--regions 1-5` |
 
 #### Tests pinned to 1..5 / 125 (must be widened, not exhaustive beyond these greps)
 

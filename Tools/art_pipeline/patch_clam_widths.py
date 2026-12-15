@@ -162,4 +162,6 @@ def main():
 
 
 if __name__ == "__main__":
+    import bake_guard
+    bake_guard.require_ack(__file__, safe=len(sys.argv) > 1 and bake_guard.FLAG not in sys.argv)   # a folder argument = review copies, not shipped art
     main()

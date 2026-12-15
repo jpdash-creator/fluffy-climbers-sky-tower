@@ -73,4 +73,6 @@ def finish(results):
 
 
 if __name__ == "__main__":
+    import bake_guard
+    bake_guard.require_ack(__file__)
     main()

@@ -2,7 +2,7 @@
 
     PYTHONPATH=E:/pylibs python Tools/art_pipeline/cut_polygon_character.py <painted.png> <out_dir> [--bg 128] [--zones momo|momo_u|spore|doll|forest|otter|monk|candy|candy_u] [--ref doll_slim.png] [--no-back] [--outline-key]
 
-Input: the OpenArt image (character on a flat #808080 background, same pose as Tools/art_pipeline/make_generic_mannequin.py's doll).
+Input: the OpenArt image (character on a flat #808080 background, same pose as the generic grey doll of docs/18, script removed 2026-12-15, see git history).
 Steps: key the background, register the picture to the 1365 x 1649 doll canvas (affine ECC on the silhouettes), then give every character pixel to one
 polygon part: inside a polygon first (priority head, hands, feet, legs, body), outside every polygon: right of x 1010 = back (tail), else the nearest
 polygon. Writes back/legL/legR/body/handL/handR/head.png, each a full-canvas transparent PNG at its assembled position (stacking them gives the
@@ -26,7 +26,7 @@ POLY = {
     "legR":  ("round",   (700, 1230, 990, 1560)),
     "body":  ("round",   (400, 790, 870, 1260)),
 }
-POLY_DOLL = {   # the assembled grey doll itself (make_generic_mannequin.py): used for characters painted on the doll
+POLY_DOLL = {   # the assembled grey doll itself (the generic mannequin of docs/18): used for characters painted on the doll
     "head":  ("ellipse", (160, 120, 1205, 1060)),
     "handL": ("round",   (250, 1000, 420, 1330)),
     "handR": ("round",   (945, 1000, 1115, 1330)),
