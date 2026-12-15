@@ -348,7 +348,7 @@ namespace FluffyClimbers.Gameplay
         static float PortraitH(float w, float frac) { float pw = Mathf.Round(w * frac); return Mathf.Round(HeroSheetArt.NaturalHeight("portrait", pw, pw * 1.08f)); }
 
         /// <summary>Room for three lines of the "how to get it" text at the 16 sp floor.</summary>
-        static float HowH { get { return 3f * Mathf.Ceil(UiKit.MinBodyTextPx * UiKit.TextScale * 1.3f) + 28f; } }
+        static float HowH { get { return UiText.LinesH(UiKit.MinBodyTextPx, 3) + 28f; } }
 
         /// <summary>Height of the content for the current plan values (without the top padding).</summary>
         float Measure(float w)

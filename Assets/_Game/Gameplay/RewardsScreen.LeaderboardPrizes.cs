@@ -88,9 +88,7 @@ namespace FluffyClimbers.Gameplay
         {
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
         }
 
         /// <summary>Claims one weekly prize (tap on a card; tests call it too): the service claim, the grant, the ack, then the small reward card.</summary>

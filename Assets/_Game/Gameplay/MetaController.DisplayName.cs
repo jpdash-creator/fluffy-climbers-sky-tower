@@ -42,11 +42,11 @@ namespace FluffyClimbers.Gameplay
             var bg = fieldRt.gameObject.AddComponent<Image>();
             bg.color = Theme.SurfaceDim;
             Text input = UiKit.AddText(fieldRt, "Text", "", 52, Theme.Ink, TextAnchor.MiddleCenter);
-            DropOutline(input);
+            UiText.Plain(input);
             input.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Stretch((RectTransform)input.transform);
             Text hint = UiKit.AddText(fieldRt, "Placeholder", "your name", 44, Theme.InkSoft, TextAnchor.MiddleCenter);
-            DropOutline(hint);
+            UiText.Plain(hint);
             UiKit.Stretch((RectTransform)hint.transform);
             nameField = fieldRt.gameObject.AddComponent<InputField>();
             nameField.textComponent = input;
@@ -56,7 +56,7 @@ namespace FluffyClimbers.Gameplay
             nameField.text = progress != null ? progress.LeaderboardDisplayName : "";
             fieldRt.gameObject.AddComponent<A11yLabel>().Text = "Display name";
 
-            float textH = Mathf.Ceil(Mathf.Max(40, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.5f);
+            float textH = UiText.LinesH(40f, 1);
             Text rule = UiKit.AddText(panel, "Rule", "3 to 16 letters, numbers, spaces or _.\nEmpty = your Google Play Games name.", 40, Color.white);
             UiKit.OnPanel(rule);
             rule.alignment = TextAnchor.MiddleCenter;

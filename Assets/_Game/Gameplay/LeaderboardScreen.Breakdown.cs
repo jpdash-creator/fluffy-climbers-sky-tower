@@ -243,7 +243,7 @@ namespace FluffyClimbers.Gameplay
             Text big = UiKit.AddText(pc, "TotalNumber", N0(br.Total), 84, Ink, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(big);
             big.horizontalOverflow = HorizontalWrapMode.Wrap; big.verticalOverflow = VerticalWrapMode.Truncate;
-            big.resizeTextForBestFit = true; big.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); big.resizeTextMaxSize = big.fontSize;
+            UiText.Shrink(big);
             UiKit.Place((RectTransform)big.transform, new Vector2(0f, 1f), new Vector2(iconS * 1.2f + 12f, -y), new Vector2(inner - iconS * 1.2f - 12f, bigH));
             y += bigH + 8f;
             // owner 2026-11-22: a level counts its best crown per setting; Endless and Time Attack count the three best runs of the week per region and setting

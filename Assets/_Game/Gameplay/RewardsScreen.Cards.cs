@@ -380,28 +380,6 @@ namespace FluffyClimbers.Gameplay
             host.gameObject.AddComponent<A11yLabel>().Text = a11y;
         }
 
-        /// <summary>Height the title needs when wrapped at <paramref name="width"/> canvas units (extents are scaled by pixelsPerUnit like Text.preferredHeight does).</summary>
-        static float MeasureTitle(Text t, float width)
-        {
-            float ppu = Mathf.Max(0.01f, t.pixelsPerUnit);
-            float m = t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, t.GetGenerationSettings(new Vector2(width * ppu, 0f))) / ppu;
-            return Mathf.Ceil(m);
-        }
-
-        /// <summary>
-        /// Height a text needs for <paramref name="s"/> when wrapped at <paramref name="width"/> canvas units, at its full font size (best fit never counts as room).
-        /// It is the larger of two measures: the true one (the width scaled by pixelsPerUnit, like <see cref="MeasureTitle"/>) and the one Text.preferredHeight itself
-        /// uses (the width unscaled), so a rectangle of this height holds the text whatever the canvas scale and the layout audit agrees with it.
-        /// </summary>
-        static float MeasureWrapped(Text t, string s, float width)
-        {
-            if (string.IsNullOrEmpty(s)) return 0f;
-            float ppu = Mathf.Max(0.01f, t.pixelsPerUnit);
-            float scaled = t.cachedTextGeneratorForLayout.GetPreferredHeight(s, t.GetGenerationSettings(new Vector2(width * ppu, 0f))) / ppu;
-            float plain = t.cachedTextGeneratorForLayout.GetPreferredHeight(s, t.GetGenerationSettings(new Vector2(width, 0f))) / ppu;
-            return Mathf.Ceil(Mathf.Max(scaled, plain));
-        }
-
         /// <summary>Estimated width of a card in the list while the list has no width yet (the card fitter re-measures at the real one).</summary>
         float ListCardWidth()
         {
@@ -451,7 +429,7 @@ namespace FluffyClimbers.Gameplay
             float plateW = f.PlateW;   // measured from the amount texts in CardPlate
             float midR = CardPadX + plateW + 14f;
             float textW = Mathf.Max(1f, cardW - f.MidL - midR - 4f);
-            float titleH = Mathf.Max(LineH(BodyPx), MeasureWrapped(f.Title, f.Title.text, textW) + 2f);
+            float titleH = Mathf.Max(LineH(BodyPx), UiText.WrappedHeight(f.Title, f.Title.text, textW) + 2f);
             float h = CardHeightFor(titleH, f.PlateRows);
             f.Row.minHeight = f.Row.preferredHeight = h;
             float stack = titleH + TitleBarGap + CardBarH;
@@ -479,9 +457,9 @@ namespace FluffyClimbers.Gameplay
         {
             float textW = Mathf.Max(1f, cardW - ButtonCardPadL - (f.BtnW + CardPadX * 2f) - 4f);
             float line = LineH(BodyPx);
-            float titleH = Mathf.Max(line * 2f, MeasureWrapped(f.Title, f.Title.text, textW));
-            float bodyH = Mathf.Max(line * f.BodyMinLines, MeasureWrapped(f.Body, f.Body.text, textW));
-            if (f.Alts != null) for (int i = 0; i < f.Alts.Length; i++) bodyH = Mathf.Max(bodyH, MeasureWrapped(f.Body, f.Alts[i], textW));
+            float titleH = Mathf.Max(line * 2f, UiText.WrappedHeight(f.Title, f.Title.text, textW));
+            float bodyH = Mathf.Max(line * f.BodyMinLines, UiText.WrappedHeight(f.Body, f.Body.text, textW));
+            if (f.Alts != null) for (int i = 0; i < f.Alts.Length; i++) bodyH = Mathf.Max(bodyH, UiText.WrappedHeight(f.Body, f.Alts[i], textW));
             RectTransform trt = f.Title.rectTransform;
             trt.offsetMin = new Vector2(ButtonCardPadL, -(ButtonCardPadT + titleH)); trt.offsetMax = new Vector2(-(f.BtnW + CardPadX * 2f), -ButtonCardPadT);
             float bodyTop = ButtonCardPadT + titleH + 6f;
@@ -494,7 +472,7 @@ namespace FluffyClimbers.Gameplay
         internal static void FitCompleted(RewardCardFit f, float cardW)
         {
             float textW = Mathf.Max(1f, cardW - f.MidL - f.MidR);
-            float titleH = Mathf.Max(LineH(BodyPx), MeasureWrapped(f.Title, f.Title.text, textW) + 2f);
+            float titleH = Mathf.Max(LineH(BodyPx), UiText.WrappedHeight(f.Title, f.Title.text, textW) + 2f);
             float h = Mathf.Max(CompletedHeaderH, titleH + 24f);
             f.Row.minHeight = f.Row.preferredHeight = h;
         }

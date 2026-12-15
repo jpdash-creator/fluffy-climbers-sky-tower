@@ -72,9 +72,7 @@ namespace FluffyClimbers.Gameplay
                 var tr = (RectTransform)t.transform;
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.verticalOverflow = VerticalWrapMode.Truncate;
-                t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                t.resizeTextMaxSize = 48;
+                UiText.Shrink(t, 48);
             }
             if (!claimed)
             {

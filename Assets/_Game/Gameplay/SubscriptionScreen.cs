@@ -152,8 +152,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>A single-line text at a fixed pixel size (no best fit, no wrap): its box is its line height.</summary>
         static Text Plain(Text t, TextAnchor align, int px)
         {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             t.alignment = align;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
@@ -173,13 +172,10 @@ namespace FluffyClimbers.Gameplay
         /// <summary>A wrapping text that shrinks (never below 16 sp) instead of leaving its box.</summary>
         static void FitText(Text t)
         {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
         }
 
         static void Anchored(RectTransform r, float x0, float y0, float x1, float y1, Vector2 offMin, Vector2 offMax)
@@ -219,7 +215,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 32, ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
             return b;
         }
@@ -246,7 +242,7 @@ namespace FluffyClimbers.Gameplay
             float chipsH = chipRows * chipH + (chipRows - 1) * ChipGap;
             float bodyH = Mathf.Max(introH + 10f + chipsH, 300f);
             float buttonH = Mathf.Max(ShopChrome.PriceButtonH, UiKit.MinTouchRef);
-            float badgeH = def.Featured ? Mathf.Ceil(Fs * 1.3f * UiKit.TextScale) + 6f : 0f;
+            float badgeH = def.Featured ? UiText.LineH(Fs) + 6f : 0f;
             float cardH = topH + bodyH + 10f + buttonH + BuyBottom;
             float bottomY = BuyBottom + buttonH + 10f;   // top of the action row, from the card bottom
 
@@ -261,7 +257,7 @@ namespace FluffyClimbers.Gameplay
             // top row: "i", name, Worth badge
             AddInfoButton(card, "About " + def.Name, baseCol, () => ShowInfo(def.Id));
             Text name = UiKit.AddText(card, "Name", def.Name.ToUpperInvariant(), 44, titleCol, TextAnchor.MiddleLeft, true);
-            if (gold) name.GetComponent<Outline>().enabled = false;
+            if (gold) UiText.Plain(name);
             // the plan name stays inside its row (never taller than rowH): it shrinks to the 16 sp floor instead of wrapping into the intro line and the ticket (layout audit 2026-11-14)
             // ONE line: measured shrink (the audit measures the text's preferred height, which doubles when it wraps) down to the 16 sp floor against a conservative name width
             name.horizontalOverflow = HorizontalWrapMode.Overflow;

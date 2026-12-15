@@ -197,7 +197,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static float Line(int font) { return Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f); }
 
         /// <summary>Lives under the safe-area rect for the life of the screen; when its height changes it rebuilds the Merge body once (next LateUpdate). No per-frame work besides one flag test.</summary>
         sealed class Sizer : UnityEngine.EventSystems.UIBehaviour
@@ -222,7 +221,7 @@ namespace FluffyClimbers.Gameplay
 
         float Need()
         {
-            float lName = Line(NameFont), lBody = Line(BodyFont);
+            float lName = UiText.LineH(NameFont), lBody = UiText.LineH(BodyFont);
             float resultH = Pad + 2f * lName + 6f + RarityLines * lBody + 6f + gainLinesUsed * lBody + Pad + 8f;
             return 16f + headerBs + 8f + HeroTabs.RowHFor(compactTabs) + 8f + resultH + (showArrow ? ArrowH + 8f : 0f) + slotH + 14f + 140f + 6f + lBody + 12f + 12f;
         }
@@ -354,7 +353,7 @@ namespace FluffyClimbers.Gameplay
 
         float BuildResultCard(float y, CharacterSpec spec, CharacterSpec next)
         {
-            float lName = Line(NameFont), lBody = Line(BodyFont);
+            float lName = UiText.LineH(NameFont), lBody = UiText.LineH(BodyFont);
             float cardH = Pad + 2f * lName + 6f + RarityLines * lBody + 6f + gainLinesUsed * lBody + Pad;   // fixed: 2 name lines, 2 rarity lines (may wrap), up to 6 gain lines, so the screen never jumps
             RectTransform card = TopRow(body, "ResultCard", y, cardH, Margin);
             Image panel = UiKit.AddImage(card, "Panel", Theme.RoundSprite, new Color(0.10f, 0.08f, 0.26f, 0.88f));
@@ -502,7 +501,7 @@ namespace FluffyClimbers.Gameplay
             string hint = HintText();
             MergeButton.GetComponent<A11yLabel>().Text = "Merge. " + hint;
             y += bh + 6f;
-            float lh = Line(BodyFont);
+            float lh = UiText.LineH(BodyFont);
             RectTransform hintRow = TopRow(body, "HintRow", y, lh, Margin);
             // a dark pill behind the line: small white text straight on the bright merge circle was hard to read (Final Bugs 2 #33; CUX-5)
             Image hintBack = UiKit.AddPanel(hintRow, "Backdrop", HintBackColor);
@@ -576,7 +575,7 @@ namespace FluffyClimbers.Gameplay
 
             if (cards.Count == 0)
             {
-                float lh = Line(BodyFont);
+                float lh = UiText.LineH(BodyFont);
                 Text none = UiKit.AddText(TopRow(content, "EmptyNote", 12f, 2f * lh, 12f), "Empty", "Hold 3 of the same hero to merge it", BodyFont, Color.white, TextAnchor.UpperCenter);
                 UiKit.Stretch(none.rectTransform);
                 content.sizeDelta = new Vector2(0f, 2f * lh + 24f);
@@ -664,7 +663,7 @@ namespace FluffyClimbers.Gameplay
             CharacterDef who = CharacterCatalog.Get(to.Id);
             RectTransform overlay = host.NewOverlay();
 
-            float lTitle = Line(64), lName = Line(52), lBody = Line(BodyFont);
+            float lTitle = UiText.LineH(64), lName = UiText.LineH(52), lBody = UiText.LineH(BodyFont);
             const float dollH = 330f, okS = 148f;
             List<string> gain = MergeRules.ShownGainLines(from != null ? from.ShownValues() : null, to.ShownValues());
             float h = 36f + lTitle + 10f + dollH + 12f + 2f * lName + 8f + lBody + 8f + GainLines * lBody + 14f + okS + 28f;

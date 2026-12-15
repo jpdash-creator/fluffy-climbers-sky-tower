@@ -152,7 +152,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Height a block of text needs: lines times the scaled font size times a generous line factor (measured: Unity's line is about 1.4 times the font size).</summary>
         static float Lh(int font, int lines)
         {
-            return lines * Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.5f);
+            return UiText.LinesH(font, lines);
         }
 
         /// <summary>A modal popup with two cards (this device, Google account), each with its summary and its own button. Every height comes from the text size, so it holds at 130 percent.</summary>
@@ -214,8 +214,7 @@ namespace FluffyClimbers.Gameplay
 
         static void DisableOutline(Text t)
         {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
         }
     }
 }

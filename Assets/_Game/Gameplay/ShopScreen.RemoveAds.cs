@@ -31,7 +31,7 @@ namespace FluffyClimbers.Gameplay
             ShopChrome.SectionBanner(pageList, RemoveAdsSectionTitle);
             bool owned = progress.AdsRemoved;
             string price = RemoveAdsPriceText();
-            float titleH = Mathf.Ceil(UiKit.MinBodyTextPx * UiKit.TextScale * 1.3f) * 2f + 6f;   // the title may take two lines at 130 percent text
+            float titleH = UiText.LinesH(UiKit.MinBodyTextPx, 2) + 6f;   // the title may take two lines at 130 percent text
             const float iconSize = 150f;
             float cardH = PileTop + iconSize + 4f + titleH + 12f + StripH + 9f;
 
@@ -60,12 +60,10 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(icon.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -PileTop), new Vector2(iconSize, iconSize));
 
             Text title = UiKit.AddText(crt, "Title", owned ? "Ads removed" : "Remove Ads", 46, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(title);
+            UiText.Plain(title);
             title.horizontalOverflow = HorizontalWrapMode.Wrap;
             title.verticalOverflow = VerticalWrapMode.Truncate;
-            title.resizeTextForBestFit = true;
-            title.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            title.resizeTextMaxSize = 46;
+            UiText.Shrink(title, 46);
             RectTransform trt = title.rectTransform;
             trt.anchorMin = new Vector2(0f, 1f); trt.anchorMax = new Vector2(1f, 1f); trt.pivot = new Vector2(0.5f, 1f);
             float top = PileTop + iconSize + 4f;

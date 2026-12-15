@@ -49,7 +49,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The height of every row (top 100 and the pinned own card): the content plus its padding, never below the 48 dp touch minimum, and tall enough for the own row's name line and tag line at the current text size.</summary>
         public static float RowH { get { return Mathf.Max(Mathf.Max(RowBase, UiKit.MinTouchRef), Mathf.Max(RewardsScreen.LineH(NameFont) + 16f, 2f * (StackTextH + 2f))); } }
         /// <summary>The full height of one line of the name font (Nunito: 1.364 of the size): a row holds two of them.</summary>
-        static float StackTextH { get { return Mathf.Ceil(NameFontPx * 1.4f); } }
+        static float StackTextH { get { return UiText.LinesH(NameFontPx, 1); } }
         const float RowGap = 12f, PadTop = 8f, PadSide = 12f, TabGap = 8f;
         /// <summary>How far the own row's glow rings grow past the plate (inside the list's side padding and row gap, so no ring is clipped or touches the next row).</summary>
         const float GlowWideGrow = 8f, GlowThinGrow = 4f;
@@ -336,7 +336,7 @@ namespace FluffyClimbers.Gameplay
             Text t = Label(card, "CardTitle", title, 60, Ink, TextAnchor.UpperCenter, true, false);
             float th = RewardsScreen.LineH(60) * 2f;
             UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(innerW, th));
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
             y += th + 16f;
             Text b = UiKit.AddText(card, "CardText", text, 44, Ink, TextAnchor.UpperCenter);
             UiKit.OnPanel(b);
@@ -384,7 +384,7 @@ namespace FluffyClimbers.Gameplay
                     lt.color = on ? Color.white : Ink;
                     var o = lt.GetComponent<Outline>();
                     if (o != null) o.enabled = on;
-                    lt.resizeTextForBestFit = true; lt.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); lt.resizeTextMaxSize = lt.fontSize;
+                    UiText.Shrink(lt);
                     lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.verticalOverflow = VerticalWrapMode.Truncate;
                     var lr = lt.rectTransform;
                     lr.offsetMin = new Vector2(12f, 4f); lr.offsetMax = new Vector2(-12f, -4f);
@@ -691,8 +691,7 @@ namespace FluffyClimbers.Gameplay
             }
             r.Rank = Label(r.Rt, "RankText", "", pinned ? 46 : RankFont, Ink, TextAnchor.MiddleCenter, true, true);
             OneLine(r.Rank);
-            r.Rank.resizeTextForBestFit = true;
-            r.Rank.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx); r.Rank.resizeTextMaxSize = r.Rank.fontSize;
+            UiText.Shrink(r.Rank);
             r.Rank.horizontalOverflow = HorizontalWrapMode.Wrap; r.Rank.verticalOverflow = VerticalWrapMode.Truncate;
             Anchor(r.Rank.rectTransform, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(CapX + rankW * 0.5f, 0f), pinned ? new Vector2(PinnedRankW, 72f) : new Vector2(RankBoxW, 60f));
 
@@ -863,12 +862,10 @@ namespace FluffyClimbers.Gameplay
         static Text Label(Transform parent, string name, string text, int size, Color color, TextAnchor anchor, bool display, bool singleLine)
         {
             Text t = UiKit.AddText(parent, name, text, size, color, anchor, display);
-            if (color.r < 0.5f) { var o = t.GetComponent<Outline>(); if (o != null) o.enabled = false; }   // dark ink on light plates needs no outline
+            if (color.r < 0.5f) UiText.Plain(t);   // dark ink on light plates needs no outline
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
             return t;
         }
 

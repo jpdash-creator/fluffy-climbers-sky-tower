@@ -174,8 +174,7 @@ namespace FluffyClimbers.Gameplay
         static Text Cell(RectTransform row, string name, string text, Color color, float x, float y, float w, bool fit)
         {
             Text t = UiKit.AddText(row, name, text, 42, color, TextAnchor.MiddleCenter, true);
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             // one line, never wrapped: shrink the size (down to the 16 sp floor) until the text fits its slot width
             t.fontSize = FontPx;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;

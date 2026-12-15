@@ -9,8 +9,8 @@ namespace FluffyClimbers.Gameplay
     {
         public static readonly Color Good = new Color(0.62f, 1f, 0.72f, 1f), Bad = new Color(1f, 0.76f, 0.52f, 1f), Gold = new Color(1f, 0.9f, 0.4f, 1f);
 
-        /// <summary>Height of one line of body text at the current text size (130 percent safe).</summary>
-        public static float LineHeight(float factor = 1.3f) { return Mathf.Ceil(UiKit.MinBodyTextPx * UiKit.TextScale * factor); }
+        /// <summary>Height of one line of body text at the current text size (130 percent safe). Several lines: <see cref="UiText.LinesH"/>.</summary>
+        public static float LineHeight() { return UiText.LineH(UiKit.MinBodyTextPx); }
 
         /// <summary>
         /// A dark glass pill in a popup row with an optional icon (a tick or a cross for a delta, so better and worse never rely on colour) and a centred value. Without an icon
@@ -47,10 +47,9 @@ namespace FluffyClimbers.Gameplay
         public static Text Line(Transform panel, string name, string text, float y, float width, int lines, bool italic, Color color)
         {
             Text t = UiKit.AddText(panel, name, text, 42, color, TextAnchor.MiddleCenter, true);
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             if (italic) t.fontStyle = FontStyle.Italic;
-            UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(width, lines * LineHeight()));
+            UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(width, UiText.LinesH(UiKit.MinBodyTextPx, lines)));
             t.rectTransform.pivot = new Vector2(0.5f, 1f);
             return t;
         }
@@ -72,7 +71,7 @@ namespace FluffyClimbers.Gameplay
                 return RecordBlockHeight(false);
             }
             Line(panel, "RecordLabel", endless ? "Endless best in " + modeName + " (pace, time alive)" : "Best in " + modeName, y, 780f, 2, false, Theme.Ink);
-            float labelH = 2f * LineHeight();
+            float labelH = UiText.LinesH(UiKit.MinBodyTextPx, 2);
             RectTransform row = ToyKit.PillRow(panel, "Record", y + labelH + 4f, 96f);
             Text p = StatPill(row, null, PaceText(pace), Gold, 430f, 96f);
             Text t = StatPill(row, null, timeTicks > 0 ? TimeRecords.FormatTime(timeTicks) : "-", Color.white, 360f, 96f);
@@ -84,7 +83,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Height of <see cref="RecordBlock"/> at the current text size.</summary>
         public static float RecordBlockHeight(bool hasRecord)
         {
-            return hasRecord ? 2f * LineHeight() + 4f + 96f + 14f : LineHeight() + 14f;
+            return hasRecord ? UiText.LinesH(UiKit.MinBodyTextPx, 2) + 4f + 96f + 14f : LineHeight() + 14f;
         }
     }
 }

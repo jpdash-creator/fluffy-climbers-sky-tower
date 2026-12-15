@@ -162,8 +162,8 @@ namespace FluffyClimbers.Gameplay
             // name on a dark pill: readable on the bright glow in the middle (CUX-5)
             // box heights follow the REAL rendered text size (font size x text scale x 1.3 line height), so nothing overlaps at 130 percent
             const int nameFont = 44, rarityFont = 36;
-            float nameH = Mathf.Ceil(Mathf.Max(nameFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f);
-            float chipH = Mathf.Ceil(Mathf.Max(rarityFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f);
+            float nameH = UiText.LineH(nameFont);
+            float chipH = UiText.LineH(rarityFont);
             Image pill = UiKit.AddPanel(panel, "NamePill", PillInk);
             UiKit.Place(pill.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -PicNameTop), new Vector2(340f, nameH));
             Text name = UiKit.AddText(pill.transform, "HeroName", who.Name, nameFont, Color.white, TextAnchor.MiddleCenter, true);
@@ -287,7 +287,7 @@ namespace FluffyClimbers.Gameplay
         void BuildStage()
         {
             const int nameFont = 44;
-            float nameH = Mathf.Ceil(Mathf.Max(nameFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f);
+            float nameH = UiText.LineH(nameFont);
             // The name sits just above the head but never up under the wallet row (notch aspects and big text push the row down): the hero gets smaller instead.
             float nameBottomMin = UiKit.TopInsetRef() + 126f + Mathf.Max(0f, UiKit.TextScale - 1f) * 220f + nameH;
             float dollHeight = Mathf.Min(Mathf.Round(DollH * host.Stage.Scale), host.Stage.FeetY - nameBottomMin - 10f * host.Stage.Scale);
@@ -300,8 +300,7 @@ namespace FluffyClimbers.Gameplay
             Text name = UiKit.AddText(host.Stage.Root, "HeroNameLabel", CharacterCatalog.Selected.Name, nameFont, Color.black, TextAnchor.MiddleCenter, true);
             name.fontStyle = FontStyle.Italic;
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Outline nameOutline = name.GetComponent<Outline>();
-            if (nameOutline != null) nameOutline.enabled = false;
+            UiText.Plain(name);
             RectTransform nrt = name.rectTransform;
             nrt.anchorMin = nrt.anchorMax = new Vector2(0.5f, 1f);
             nrt.pivot = new Vector2(0.5f, 0f);

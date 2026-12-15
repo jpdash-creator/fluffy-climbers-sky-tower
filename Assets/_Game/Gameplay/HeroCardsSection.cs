@@ -73,7 +73,7 @@ namespace FluffyClimbers.Gameplay
             AddInfoButton(crt, rname + " heroes", () => TapHeroInfo(rarity));
 
             Text name = UiKit.AddText(crt, "Rarity", rname, 44, BundlesScreen.RarityInk(rarity), TextAnchor.MiddleCenter, true);
-            DropOutline(name);
+            UiText.Plain(name);
             name.fontStyle = FontStyle.Bold;
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
             float top = 12f + HeroIconSize + 10f;
@@ -198,9 +198,7 @@ namespace FluffyClimbers.Gameplay
             t.color = color;
             if (bold) t.fontStyle = FontStyle.Bold;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.resizeTextForBestFit = true;   // shrinks (never below 16 sp) rather than leaving its measured box
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);   // shrinks (never below 16 sp) rather than leaving its measured box
             BundlesScreen.PlaceTop((RectTransform)t.transform, y, w, h);
             return t;
         }

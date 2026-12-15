@@ -30,7 +30,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Height of the compact crown line: at least 48 dp (the crown part is a button), and tall enough for the number at the current text size.</summary>
         public static float RowHeight()
         {
-            return Mathf.Max(Mathf.Max(96f, UiKit.MinTouchRef), Mathf.Ceil(56f * Mathf.Max(1f, UiKit.TextScale) * 1.3f) + 8f);
+            return Mathf.Max(Mathf.Max(96f, UiKit.MinTouchRef), UiText.LineH(56f) + 8f);
         }
 
         /// <summary>

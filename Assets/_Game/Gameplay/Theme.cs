@@ -271,8 +271,7 @@ namespace FluffyClimbers.Gameplay
                 bg.pixelsPerUnitMultiplier = Mathf.Max(0.2f, 44f / ((height - 2f * pad) * 0.5f));
                 bg.color = on ? Gold : new Color(1f, 1f, 1f, 0f);
                 Text t = UiKit.AddText(rt, "Label", labels[i], fontSize, on ? Ink : OnGlassSoft, TextAnchor.MiddleCenter, true);
-                var o = t.GetComponent<Outline>();
-                if (o != null) o.enabled = false;
+                UiText.Plain(t);
                 UiKit.Stretch((RectTransform)t.transform);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 buttons[i] = b;

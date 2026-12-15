@@ -224,7 +224,7 @@ namespace FluffyClimbers.Gameplay
         public static float WorthTextPx(float nameFontPx) { return Mathf.Max(nameFontPx * 0.7f, UiKit.MinBodyTextPx); }
 
         /// <summary>Height of the one-line worth text (grows with the text scale).</summary>
-        public static float WorthTextH(float nameFontPx = NameFont) { return Mathf.Ceil(WorthTextPx(nameFontPx) * UiKit.TextScale * 1.2f) + 4f; }
+        public static float WorthTextH(float nameFontPx = NameFont) { return UiText.LineH(WorthTextPx(nameFontPx)) + 4f; }
 
         /// <summary>
         /// "Worth x2.1" as plain italic text in the same font as the bundle name (no star, no pill, no background). <paramref name="anchor"/> is both anchor and pivot;
@@ -237,15 +237,13 @@ namespace FluffyClimbers.Gameplay
             t.fontStyle = FontStyle.Italic;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);
             UiKit.Place(t.rectTransform, anchor, pos, new Vector2(width, WorthTextH(nameFontPx)));
             return t;
         }
 
         /// <summary>Height of the worth pill: one line of the pill font plus padding (grows with the text scale).</summary>
-        public static float WorthPillH() { return Mathf.Ceil(Mathf.Max(WorthFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.2f) + 14f; }
+        public static float WorthPillH() { return UiText.LineH(WorthFont) + 14f; }
 
         /// <summary>Width of the worth pill for a text such as "x2.7" (star + text), at most <paramref name="maxW"/>.</summary>
         public static float WorthPillW(string text, float maxW)
@@ -279,9 +277,7 @@ namespace FluffyClimbers.Gameplay
             t.color = WorthColor;
             t.fontStyle = FontStyle.Bold;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.resizeTextForBestFit = true;   // shrinks (never below 16 sp) instead of leaving the pill
-            t.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            t.resizeTextMaxSize = t.fontSize;
+            UiText.Shrink(t);   // shrinks (never below 16 sp) instead of leaving the pill
             var trt = (RectTransform)t.transform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
@@ -308,7 +304,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 32, Theme.Ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
             return b;
         }
@@ -322,8 +318,6 @@ namespace FluffyClimbers.Gameplay
             rt.sizeDelta = new Vector2(w, h);
         }
 
-        /// <summary>One line of the game fonts is this tall for each unit of font size (Nunito: ascender plus descender 1.364). A smaller factor cut the last line of wrapped texts (Final Bugs 2 #21, #22).</summary>
-        public const float LineFactor = 1.4f;
         static TextGenerator heightMeasurer;
 
         /// <summary>
@@ -335,7 +329,7 @@ namespace FluffyClimbers.Gameplay
             float fs = Mathf.Max(fontPx, UiKit.MinBodyTextPx) * UiKit.TextScale;
             int lines = 0;
             foreach (string part in text.Split('\n')) lines += Mathf.Max(1, Mathf.CeilToInt(part.Length * fs * 0.6f / Mathf.Max(100f, width)));
-            return Mathf.Max(Mathf.Ceil(lines * fs * LineFactor), Mathf.Ceil(MeasuredHeight(text, Mathf.RoundToInt(fs), width))) + 8f;
+            return Mathf.Max(Mathf.Ceil(lines * fs * UiText.WrapLineFactor), Mathf.Ceil(MeasuredHeight(text, Mathf.RoundToInt(fs), width))) + 8f;
         }
 
         static float MeasuredHeight(string text, int px, float width)
@@ -398,7 +392,7 @@ namespace FluffyClimbers.Gameplay
             return Mathf.Min(textAreaW, Mathf.Ceil(70f + c.Text.Length * 26f * UiKit.TextScale));
         }
 
-        static float NameLineH() { return Mathf.Ceil(Mathf.Max(NameFont, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.2f); }
+        static float NameLineH() { return UiText.LineH(NameFont); }
 
         /// <summary>
         /// Bug List 3 D3: the name sits on ONE row with the "i" button (same centre line); the row is as high as the 48 dp "i" or the name line, whichever is taller
@@ -520,9 +514,7 @@ namespace FluffyClimbers.Gameplay
             Text count = UiKit.AddText(root, "Count", c.Text, 42, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(count);
             count.horizontalOverflow = HorizontalWrapMode.Wrap;
-            count.resizeTextForBestFit = true;   // a chip capped to the text area shrinks its count (never below 16 sp) instead of overflowing
-            count.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            count.resizeTextMaxSize = count.fontSize;
+            UiText.Shrink(count);   // a chip capped to the text area shrinks its count (never below 16 sp) instead of overflowing
             var crt = (RectTransform)count.transform;
             crt.anchorMin = Vector2.zero;
             crt.anchorMax = Vector2.one;
@@ -562,9 +554,7 @@ namespace FluffyClimbers.Gameplay
             Text name = UiKit.AddText(card, "Name", def.Name, (int)NameFont, UiKit.PanelInk, TextAnchor.MiddleLeft, true);
             UiKit.OnPanel(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
-            name.resizeTextForBestFit = true;   // shrinks (never below 16 sp) instead of spilling over the price button
-            name.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            name.resizeTextMaxSize = name.fontSize;
+            UiText.Shrink(name);   // shrinks (never below 16 sp) instead of spilling over the price button
             name.verticalOverflow = VerticalWrapMode.Truncate;
             if (UiKit.TextScale > 1.01f)
             {
@@ -888,9 +878,7 @@ namespace FluffyClimbers.Gameplay
                 Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
                 UiKit.OnPanel(ht);
                 ht.horizontalOverflow = HorizontalWrapMode.Wrap;
-                ht.resizeTextForBestFit = true;
-                ht.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                ht.resizeTextMaxSize = ht.fontSize;
+                UiText.Shrink(ht);
                 var hrt = (RectTransform)ht.transform;
                 hrt.anchorMin = Vector2.zero;
                 hrt.anchorMax = Vector2.one;
@@ -907,9 +895,7 @@ namespace FluffyClimbers.Gameplay
                     ct.color = RarityInk(tier);
                     ct.fontStyle = FontStyle.Bold;
                     ct.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    ct.resizeTextForBestFit = true;
-                    ct.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                    ct.resizeTextMaxSize = ct.fontSize;
+                    UiText.Shrink(ct);
                     var crt = (RectTransform)ct.transform;
                     crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
                     crt.pivot = new Vector2(0f, 1f);
@@ -925,9 +911,7 @@ namespace FluffyClimbers.Gameplay
                 UiKit.OnPanel(jt);
                 jt.fontStyle = FontStyle.Italic;
                 jt.horizontalOverflow = HorizontalWrapMode.Wrap;
-                jt.resizeTextForBestFit = true;   // shrinks (never below 16 sp) rather than leaving its measured box
-                jt.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                jt.resizeTextMaxSize = jt.fontSize;
+                UiText.Shrink(jt);   // shrinks (never below 16 sp) rather than leaving its measured box
                 PlaceTop((RectTransform)jt.transform, jokeY, W, jokeH);
             }
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);

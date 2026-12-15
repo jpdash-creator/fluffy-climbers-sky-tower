@@ -133,12 +133,6 @@ namespace FluffyClimbers.Gameplay
             return screen;
         }
 
-        static void DropOutline(Text t)
-        {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
-        }
-
         Sprite Btn(int i) { return ToyKit.Button(i == 1 ? 1 : 0) ?? (art != null ? ArtCatalog.Pick(art.Buttons, i) : null); }
 
         void SkyBackground() { Theme.SkyBackground(screenRoot); }
@@ -1210,7 +1204,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         static float LevelTitleRowHeight()
         {
-            return Mathf.Max(EndlessButtonHeight() + 8f, Mathf.Ceil(2f * 64f * UiKit.TextScale * 1.2f) + 4f);
+            return Mathf.Max(EndlessButtonHeight() + 8f, UiText.LinesH(64f, 2) + 4f);
         }
 
         /// <summary>One white glyph on the Endless button, <paramref name="x"/> right of its centre (never stretched: the image keeps its aspect).</summary>
@@ -1550,7 +1544,7 @@ namespace FluffyClimbers.Gameplay
             inf.rectTransform.pivot = new Vector2(0.5f, 1f);
             ToyKit.AddGlyph(inf.transform, Glyphs.Infinity, 0.72f);
             Text rname = UiKit.AddText(panel, "Region", region.Name, 52, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(rname);
+            UiText.Plain(rname);
             UiKit.Place((RectTransform)rname.transform, new Vector2(0.5f, 1f), new Vector2(0f, -352f), new Vector2(760f, 80f));
             // Owner 2026-11-13: ONE compact line without a dark backing: best crown (tap for the calculation) | best floors.
             CrownInfoUi.BuildRow(panel, 440f,
@@ -1627,7 +1621,7 @@ namespace FluffyClimbers.Gameplay
             if (!boss)
             {
                 Text num = UiKit.AddText(rt, "Num", level.Index.ToString(), 72, UiKit.ButtonInk);
-                DropOutline(num);
+                UiText.Plain(num);
                 UiKit.Stretch((RectTransform)num.transform);
             }
             // Economy review 2026-11-13: the gem icon alone (no numeral, no tick since 2026-11-16) marks the levels that hold gems (via the gem-level helper).
@@ -1768,7 +1762,7 @@ namespace FluffyClimbers.Gameplay
             {
                 Text glyph = UiKit.AddText(disc.transform, "Glyph", SpecialLevels.Glyph(type), 42, Color.white, TextAnchor.MiddleCenter, true);
                 glyph.fontSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);   // a badge glyph, not body text: it keeps its size at 130 percent text so it stays inside the disc and clear of the level number
-                DropOutline(glyph);
+                UiText.Plain(glyph);
                 glyph.horizontalOverflow = HorizontalWrapMode.Overflow;
                 UiKit.Stretch((RectTransform)glyph.transform);
             }
@@ -1785,7 +1779,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Gap between the rule and the stars.</summary>
         public const float SpecialPopupStarGap = 12f;
         /// <summary>Height of the goal line: one line of the 46 px goal text (60 / 78).</summary>
-        public static float SpecialPopupGoalHeight() { return Mathf.Ceil(46f * UiKit.TextScale * 1.3f); }
+        public static float SpecialPopupGoalHeight() { return UiText.LineH(46f); }
         /// <summary>Height of the rule box: two lines of body text (105 / 137); a one-line rule is centred in it.</summary>
         public static float SpecialPopupRuleHeight() { return Mathf.Ceil(2f * UiKit.MinBodyTextPx * UiKit.TextScale * 1.25f); }
         /// <summary>How far the stars and everything below them move down on a special level popup (they start at 290 on a plain one): 73 / 123.</summary>
@@ -1835,7 +1829,7 @@ namespace FluffyClimbers.Gameplay
 
             // Everything is centred on the panel: the goal, the three stars, then what a clear pays as icon pills (no sentences).
             Text goal = UiKit.AddText(panel, "Goal", RunSession.DescribeGoal(spec), 46, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(goal);
+            UiText.Plain(goal);
             UiKit.Place((RectTransform)goal.transform, new Vector2(0.5f, 1f), new Vector2(0f, -170f), new Vector2(760f, 110f));
             if (specialName != null)
             {
@@ -1850,7 +1844,7 @@ namespace FluffyClimbers.Gameplay
                 goal.rectTransform.sizeDelta = new Vector2(800f, specialGoalH);   // 800 of the 860 px panel: the longest goal ("Floor 150 with 3 combo jumps", about 750 px at 130 percent text) stays on one line
                 Text ruleText = UiKit.AddText(panel, "Rule", rule, 38, Theme.Ink, TextAnchor.MiddleCenter, true);
                 ruleText.fontStyle = FontStyle.Italic;
-                DropOutline(ruleText);
+                UiText.Plain(ruleText);
                 UiKit.Place((RectTransform)ruleText.transform, new Vector2(0.5f, 1f), new Vector2(0f, -(SpecialPopupGoalTop + specialGoalH + SpecialPopupGap)), new Vector2(760f, specialRuleH));
                 ruleText.gameObject.AddComponent<A11yLabel>().Text = specialName + ": " + rule;
             }

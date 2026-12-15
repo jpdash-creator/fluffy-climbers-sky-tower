@@ -213,9 +213,7 @@ namespace FluffyClimbers.Gameplay
             Text name = UiKit.AddText(panel, "Name", def.Name, 50, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
-            name.resizeTextForBestFit = true;
-            name.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            name.resizeTextMaxSize = name.fontSize;
+            UiText.Shrink(name);
             BundlesScreen.PlaceTop((RectTransform)name.transform, nameY, W, nameH);
 
             BundlesScreen.AddChipsCentered(panel, def, art, panelW, chipY, true);   // the chip rows sit in the middle, not against the left edge

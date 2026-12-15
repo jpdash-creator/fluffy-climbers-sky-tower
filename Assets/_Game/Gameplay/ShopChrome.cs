@@ -303,7 +303,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(h.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, bandSize.y * 0.27f), new Vector2(bandSize.x - 40f, bandSize.y * 0.3f));
             h.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             Text text = UiKit.AddText(root, "Title", title, 64, ink, TextAnchor.MiddleCenter, true);
-            if (darkInk) { var o = text.GetComponent<Outline>(); if (o != null) o.enabled = false; }
+            if (darkInk) UiText.Plain(text);
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place(text.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, bandSize);
             text.rectTransform.pivot = new Vector2(0.5f, 0.5f);

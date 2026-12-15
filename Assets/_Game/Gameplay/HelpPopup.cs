@@ -136,9 +136,7 @@ namespace FluffyClimbers.Gameplay
                 UiKit.OnPanel(titleText);
                 titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
                 titleText.verticalOverflow = VerticalWrapMode.Overflow;
-                titleText.resizeTextForBestFit = true;
-                titleText.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);   // CUX-5: never below 16 sp
-                titleText.resizeTextMaxSize = titleText.fontSize;
+                UiText.Shrink(titleText);   // CUX-5: never below 16 sp
                 // centred on the ribbon BODY (not on the picture, whose lower part is folds and shadow): the anchor is the body centre line as a fraction of the ribbon height, so it holds on every screen size
                 UiKit.Place((RectTransform)titleText.transform, new Vector2(0.5f, 1f - HelpFrameArt.RibbonBodyCenterY), Vector2.zero, new Vector2(rw * HelpFrameArt.RibbonTextW, rh * HelpFrameArt.RibbonTextH));
                 ((RectTransform)titleText.transform).pivot = new Vector2(0.5f, 0.5f);   // Place() pivots on the anchor: the text box itself must be centred on the body line
@@ -329,7 +327,7 @@ namespace FluffyClimbers.Gameplay
                 trt.anchorMin = trt.anchorMax = new Vector2(0f, 0.5f);
                 trt.pivot = new Vector2(0f, 0.5f);
                 // measured a hair narrower than the real box so it can never wrap into more lines than were allowed for, plus a slack of a third of a line for rounding
-                float th = Mathf.Ceil(Measure(t, textW - 8f)) + Mathf.Ceil(t.fontSize * 0.3f);
+                float th = UiText.WrappedHeight(t, textW - 8f) + Mathf.Ceil(t.fontSize * 0.3f);
                 float rowH = Mathf.Max(IconSize + 2f * RowPad, th + 2f * RowPad);
                 trt.sizeDelta = new Vector2(textW, th);
                 trt.anchoredPosition = new Vector2(textX, 0f);
@@ -353,13 +351,6 @@ namespace FluffyClimbers.Gameplay
                 if (!int.TryParse(row.name.Substring(RowName.Length), out r)) continue;
                 row.anchoredPosition = new Vector2(row.anchoredPosition.x, row.anchoredPosition.y - r * extraGap);
             }
-        }
-
-        /// <summary>The height the text needs at the given width, measured with its real font and size.</summary>
-        static float Measure(Text t, float width)
-        {
-            TextGenerationSettings s = t.GetGenerationSettings(new Vector2(width, 0f));
-            return t.cachedTextGeneratorForLayout.GetPreferredHeight(t.text, s) / Mathf.Max(0.01f, t.pixelsPerUnit);
         }
 
         static void AddIcon(RectTransform row, string spec)

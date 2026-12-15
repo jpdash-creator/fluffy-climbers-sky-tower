@@ -47,7 +47,7 @@ namespace FluffyClimbers.Gameplay
 
         static float SettingsTextH(int font, int lines)
         {
-            return lines * Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.5f);
+            return UiText.LinesH(font, lines);
         }
 
         public void ShowSettings()
@@ -107,7 +107,7 @@ namespace FluffyClimbers.Gameplay
             {
                 float hintH = SettingsTextH(40, 2);
                 Text hint = UiKit.AddText(c, "AccountHint", AccountPopup.UnavailableText, 40, Theme.Ink, TextAnchor.MiddleCenter);
-                DropOutline(hint);
+                UiText.Plain(hint);
                 UiKit.Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(contentW, hintH));
                 y += hintH + gap;
             }
@@ -292,7 +292,7 @@ namespace FluffyClimbers.Gameplay
             irt.anchoredPosition = new Vector2(20f, 0f);
             irt.sizeDelta = new Vector2(icon0, icon0);
             Text t = UiKit.AddText(b.transform, "Label", label, 40, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
-            DropOutline(t);
+            UiText.Plain(t);
             var trt = (RectTransform)t.transform;
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;

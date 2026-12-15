@@ -108,7 +108,7 @@ namespace FluffyClimbers.Gameplay
         static Text Head(Text t) { t.fontStyle = FontStyle.Italic; return t; }
 
         /// <summary>Height of one line of text at <paramref name="px"/> (raised to the 16 sp floor and scaled by the accessibility text size).</summary>
-        public static float LineH(int px) { return Mathf.Ceil(Mathf.Round(Mathf.Max(px, UiKit.MinBodyTextPx) * UiKit.TextScale) * 1.22f); }
+        public static float LineH(int px) { return UiText.LineH(px); }
 
         /// <summary>Space under the list: the footer bar, then the tab row.</summary>
         public static float BottomReserve() { return FooterH + TabGap + TabH + TabGap; }

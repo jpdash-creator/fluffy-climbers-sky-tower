@@ -100,12 +100,6 @@ namespace FluffyClimbers.Gameplay
 
         static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
 
-        static void DropOutline(Text t)
-        {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
-        }
-
         // ---------------- build ----------------
 
         /// <summary>Builds the scene with the wallet and the page for the given tab (a legacy Gems tab with the Coins section opens Coins).</summary>
@@ -278,7 +272,7 @@ namespace FluffyClimbers.Gameplay
             icon.raycastTarget = false;
             AddInfoButton(card, def.Name, def.Description + "\nYou can own and use as many as you like.");
             Text name = UiKit.AddText(card, "Name", def.Name, 36, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(name);
+            UiText.Plain(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             name.rectTransform.anchorMin = new Vector2(0f, 1f);
             name.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -288,7 +282,7 @@ namespace FluffyClimbers.Gameplay
 
             // Bug List 6 item 8: the card ALWAYS says "x1" (what one purchase gives) and never changes after a purchase; the owned count lives only in Heroes > Powers.
             Text own = UiKit.AddText(card, "Owned", PerPurchaseText, 36, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(own);
+            UiText.Plain(own);
             own.horizontalOverflow = HorizontalWrapMode.Overflow;
             own.rectTransform.anchorMin = new Vector2(0f, 1f);
             own.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -325,7 +319,7 @@ namespace FluffyClimbers.Gameplay
             ring.rectTransform.sizeDelta = new Vector2(50f, 50f);
             Text i = UiKit.AddText(ring.transform, "I", "i", 28, Theme.Ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
         }
 
@@ -569,7 +563,7 @@ namespace FluffyClimbers.Gameplay
             if (label != null)
             {
                 Text lt = UiKit.AddText(card, "Label", label, 42, PromoPriceColor, TextAnchor.MiddleCenter, true);
-                DropOutline(lt);
+                UiText.Plain(lt);
                 lt.fontStyle = FontStyle.Italic;
                 lt.fontSize = Mathf.RoundToInt(UiKit.MinBodyTextPx * UiKit.TextScale);
                 lt.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -583,7 +577,7 @@ namespace FluffyClimbers.Gameplay
 
             float amountTop = PileTop + PileH + packLabelSlot;
             Text amountText = UiKit.AddText(card, "Amount", amount, 46, Theme.Ink, TextAnchor.MiddleCenter, true);
-            DropOutline(amountText);
+            UiText.Plain(amountText);
             amountText.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Place((RectTransform)amountText.transform, new Vector2(0.5f, 1f), new Vector2(0f, -amountTop), new Vector2(300f, AmountH));
             amountText.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -592,7 +586,7 @@ namespace FluffyClimbers.Gameplay
             if (listPrice != null)
             {
                 Text lp = UiKit.AddText(card, "ListPrice", listPrice, 34, Theme.Ink, TextAnchor.MiddleCenter);
-                DropOutline(lp);
+                UiText.Plain(lp);
                 lp.horizontalOverflow = HorizontalWrapMode.Overflow;
                 UiKit.Place((RectTransform)lp.transform, new Vector2(0.5f, 1f), new Vector2(0f, -below), new Vector2(300f, packListPriceSlot));
                 lp.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -607,7 +601,7 @@ namespace FluffyClimbers.Gameplay
             if (note != null)
             {
                 Text nt = UiKit.AddText(card, "Note", note, 30, PromoPriceColor, TextAnchor.MiddleCenter, true);
-                DropOutline(nt);
+                UiText.Plain(nt);
                 nt.horizontalOverflow = HorizontalWrapMode.Wrap;
                 nt.verticalOverflow = VerticalWrapMode.Truncate;
                 nt.resizeTextForBestFit = true;

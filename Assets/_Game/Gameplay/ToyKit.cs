@@ -246,7 +246,7 @@ namespace FluffyClimbers.Gameplay
                 if (caption && !string.IsNullOrEmpty(it.Caption))
                 {
                     Text cap = UiKit.AddText(b.transform, "Caption", it.Caption, 42, UiKit.ButtonInk, TextAnchor.LowerCenter, true);
-                    DropOutline(cap);
+                    UiText.Plain(cap);
                     cap.horizontalOverflow = HorizontalWrapMode.Overflow;
                     var crt = (RectTransform)cap.transform;
                     crt.anchorMin = new Vector2(0f, 0f);
@@ -477,7 +477,7 @@ namespace FluffyClimbers.Gameplay
             img.preserveAspect = true;
             UiKit.Place(img.rectTransform, anchor, pos, size);
             Text t = UiKit.AddText(img.transform, "Title", title, 64, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
-            DropOutline(t);
+            UiText.Plain(t);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var trt = (RectTransform)t.transform;
             trt.anchorMin = new Vector2(0.22f, 0.5f);
@@ -486,10 +486,5 @@ namespace FluffyClimbers.Gameplay
             return t;
         }
 
-        static void DropOutline(Text t)
-        {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
-        }
     }
 }

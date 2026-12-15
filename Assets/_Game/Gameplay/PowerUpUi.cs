@@ -125,8 +125,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(badge.rectTransform, anchor, pos, new Vector2(size, size));
             Text code = UiKit.AddText(badge.transform, "Code", Code(p), 42, Theme.Ink, TextAnchor.MiddleCenter, true);
             code.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var o = code.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(code);
             UiKit.Stretch((RectTransform)code.transform);
             return badge;
         }

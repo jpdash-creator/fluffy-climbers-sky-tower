@@ -68,7 +68,6 @@ namespace FluffyClimbers.Gameplay
             this.host = host;
         }
 
-        static float Line(int font) { return Mathf.Ceil(Mathf.Max(font, UiKit.MinBodyTextPx) * UiKit.TextScale * 1.3f); }
 
         static RectTransform TopRow(Transform parent, string name, float y, float h, float inset)
         {
@@ -85,13 +84,13 @@ namespace FluffyClimbers.Gameplay
         static float InfoSize { get { return Mathf.Max(UiKit.MinTouchRef, UiKit.MinTouchPx); } }
 
         /// <summary>Height of one card at the current text size: the "i" strip, the silhouette, and a two-line name pill.</summary>
-        public static float CardHeight { get { return Pad + InfoSize + 6f + DollH + 6f + NameGap + 2f * Line(BodyFont) + 16f + Pad; } }
+        public static float CardHeight { get { return Pad + InfoSize + 6f + DollH + 6f + NameGap + UiText.LinesH(BodyFont, 2) + 16f + Pad; } }
 
         /// <summary>Extra clear space between the hero picture and the name pill, so the two-line name never touches the face (130 percent text, every aspect).</summary>
         const float NameGap = 24f;
 
         /// <summary>Height of a region banner at the current text size.</summary>
-        static float BannerHeight { get { return Line(52) + 24f; } }
+        static float BannerHeight { get { return UiText.LineH(52) + 24f; } }
 
         // ------------------------------------------------------------ build
 
@@ -177,8 +176,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(rim.rectTransform);
             Text t = UiKit.AddText(row, "Name", g.RegionName, 52, Color.white, TextAnchor.MiddleCenter, true);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
+            UiText.Plain(t);
             UiKit.Stretch(t.rectTransform);
             row.gameObject.AddComponent<A11yLabel>().Text = g.RegionName;
         }
@@ -199,7 +197,7 @@ namespace FluffyClimbers.Gameplay
             }
 
             float ib = InfoSize;
-            float lh = Line(BodyFont);
+            float lh = UiText.LineH(BodyFont);
 
             // top strip: the padlock on the left (locked only), the "i" button on the right
             if (e.Locked)
@@ -249,7 +247,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Stretch(name.rectTransform);
             name.rectTransform.offsetMin = new Vector2(6f, 4f);
             name.rectTransform.offsetMax = new Vector2(-6f, -4f);
-            DropOutline(name);
+            UiText.Plain(name);
 
             if (e.Locked)
             {
@@ -261,12 +259,6 @@ namespace FluffyClimbers.Gameplay
             }
 
             outer.gameObject.AddComponent<A11yLabel>().Text = e.Name + ", " + e.RarityName + (e.Locked ? ", locked" : ", owned");
-        }
-
-        static void DropOutline(Text t)
-        {
-            var o = t.GetComponent<Outline>();
-            if (o != null) o.enabled = false;
         }
 
         /// <summary>The hero picture in the area (the Common hero's art for a placeholder tier); a locked one is a dark silhouette.</summary>
@@ -336,7 +328,7 @@ namespace FluffyClimbers.Gameplay
             if (host == null || host.NewOverlay == null) return;
             OpenInfoFor = e;
             RectTransform overlay = host.NewOverlay();
-            float lTitle = Line(52), lBody = Line(BodyFont);
+            float lTitle = UiText.LineH(52), lBody = UiText.LineH(BodyFont);
             const float panelW = 900f, dollH = 280f, okS = 148f, leftX = 36f, leftW = 300f;
             float rowH = Mathf.Max(6f * lBody, dollH + 8f + lBody);
             float h = 36f + 2f * lTitle + 8f + rowH + 12f + 3f * lBody + 8f + 3f * lBody + 14f + okS + 28f;

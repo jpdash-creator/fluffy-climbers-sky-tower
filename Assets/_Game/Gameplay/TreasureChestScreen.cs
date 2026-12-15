@@ -127,9 +127,7 @@ namespace FluffyClimbers.Gameplay
             Text count = UiKit.AddText(root, "Count", text, 42, UiKit.PanelInk, TextAnchor.MiddleCenter, true);
             UiKit.OnPanel(count);
             count.horizontalOverflow = HorizontalWrapMode.Wrap;
-            count.resizeTextForBestFit = true;   // shrinks (never below 16 sp) instead of leaving the chip
-            count.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            count.resizeTextMaxSize = count.fontSize;
+            UiText.Shrink(count);   // shrinks (never below 16 sp) instead of leaving the chip
             var crt = (RectTransform)count.transform;
             crt.anchorMin = Vector2.zero;
             crt.anchorMax = Vector2.one;
@@ -174,7 +172,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
             Text i = UiKit.AddText(ring.transform, "I", "i", 32, ink, TextAnchor.MiddleCenter, true);
             i.raycastTarget = false;
-            i.GetComponent<Outline>().enabled = false;
+            UiText.Plain(i);
             UiKit.Stretch((RectTransform)i.transform);
             return b;
         }
@@ -218,7 +216,7 @@ namespace FluffyClimbers.Gameplay
             // top row: the "i" (top left), the name, and the italic "Worth x3.7" (top right, no star, the name's font)
             AddInfoButton(card, "ChestInfo", new Vector2(0f, 1f), new Vector2(6f, -TextTop), "About the " + ChestName(kind), baseCol, () => ShowInfo(kind));
             Text name = UiKit.AddText(card, "Name", ChestName(kind).ToUpperInvariant(), 44, titleCol, TextAnchor.MiddleLeft, true);
-            if (gold) name.GetComponent<Outline>().enabled = false;
+            if (gold) UiText.Plain(name);
             name.horizontalOverflow = HorizontalWrapMode.Wrap;
             name.verticalOverflow = VerticalWrapMode.Overflow;
             RectTransform nrt = name.rectTransform;
@@ -272,7 +270,7 @@ namespace FluffyClimbers.Gameplay
 
             Text label = UiKit.AddText(b.transform, "Count", opens == 1 ? "Open 1" : "Open 10", 40, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.GetComponent<Outline>().enabled = false;
+            UiText.Plain(label);
             RectTransform lrt = label.rectTransform;
             lrt.anchorMin = new Vector2(0.04f, 0.52f);
             lrt.anchorMax = new Vector2(0.96f, 0.96f);
@@ -292,7 +290,7 @@ namespace FluffyClimbers.Gameplay
             gle.preferredWidth = gle.preferredHeight = 52f;
             Text cost = UiKit.AddText(line, "Cost", Num(price), 44, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
             cost.horizontalOverflow = HorizontalWrapMode.Overflow;
-            cost.GetComponent<Outline>().enabled = false;
+            UiText.Plain(cost);
         }
 
         // ---------------- the info popup ("i") ----------------
@@ -331,9 +329,7 @@ namespace FluffyClimbers.Gameplay
             Text ht = UiKit.AddText(hero, "HeroText", heroText, 40, UiKit.PanelInk, TextAnchor.MiddleLeft);
             UiKit.OnPanel(ht);
             ht.horizontalOverflow = HorizontalWrapMode.Wrap;
-            ht.resizeTextForBestFit = true;
-            ht.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            ht.resizeTextMaxSize = ht.fontSize;
+            UiText.Shrink(ht);
             var hrt = (RectTransform)ht.transform;
             hrt.anchorMin = Vector2.zero;
             hrt.anchorMax = Vector2.one;
@@ -350,9 +346,7 @@ namespace FluffyClimbers.Gameplay
                 ct.color = BundlesScreen.RarityInk(tiers[i]);
                 ct.fontStyle = FontStyle.Bold;
                 ct.horizontalOverflow = HorizontalWrapMode.Wrap;
-                ct.resizeTextForBestFit = true;
-                ct.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-                ct.resizeTextMaxSize = ct.fontSize;
+                UiText.Shrink(ct);
                 var crt = (RectTransform)ct.transform;
                 crt.anchorMin = crt.anchorMax = new Vector2(0f, 1f);
                 crt.pivot = new Vector2(0f, 1f);
@@ -365,9 +359,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(ft);
             ft.fontStyle = FontStyle.Italic;
             ft.horizontalOverflow = HorizontalWrapMode.Wrap;
-            ft.resizeTextForBestFit = true;
-            ft.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            ft.resizeTextMaxSize = ft.fontSize;
+            UiText.Shrink(ft);
             BundlesScreen.PlaceTop((RectTransform)ft.transform, footY, W, footH);
             panel.gameObject.AddComponent<A11yLabel>().Text = ChestName(kind) + ". " + DescriptionText(kind) + ". " + heroText + ". " + worthLine;
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, chipsY - 6f, buttonReserve);
@@ -485,7 +477,7 @@ namespace FluffyClimbers.Gameplay
             foreach (PowerUpDef d in progress.PowerUpDefs.Implemented) if (counts.ContainsKey(d.Id)) types.Add(d);
 
             const float chestY = 250f, chestH = 150f, chipH = 96f, chipGap = 10f, listW = 820f, coinW = 300f, puW = 150f;
-            float heroRowH = Mathf.Max(HeroRowMin, Mathf.Ceil(2f * 46f * Mathf.Max(1f, UiKit.TextScale) * 1.2f) + 24f);
+            float heroRowH = Mathf.Max(HeroRowMin, UiText.LinesH(46f, 2) + 24f);
             // chips: the coin chip, then one chip per power-up type, wrapped into rows of the list width and centred
             var widths = new List<float>(types.Count + 1) { coinW };
             foreach (PowerUpDef d in types) widths.Add(puW);
@@ -630,9 +622,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.OnPanel(nm);
             nm.fontStyle = FontStyle.Bold;
             nm.horizontalOverflow = HorizontalWrapMode.Wrap;
-            nm.resizeTextForBestFit = true;
-            nm.resizeTextMinSize = Mathf.RoundToInt(UiKit.MinBodyTextPx);
-            nm.resizeTextMaxSize = nm.fontSize;
+            UiText.Shrink(nm);
             RectTransform nrt = nm.rectTransform;
             nrt.anchorMin = Vector2.zero;
             nrt.anchorMax = Vector2.one;
