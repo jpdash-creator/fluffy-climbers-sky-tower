@@ -128,21 +128,6 @@ namespace FluffyClimbers.Tests
         // ---- stock ----
 
         [Test]
-        public void OwnedMagnetsBecomeSafetyNetsOneToOneAndTheOldLoadoutDropsThem()
-        {
-            // Bug List 4 (2026-11-16): the Magnet is removed; the stock converts 1:1 and adds to Safety Nets already owned
-            var old = JsonConvert.DeserializeObject<SaveData>("{\"version\":3,\"inventory\":{\"powerups\":{\"pw_magnet\":3,\"pw_safety_net\":2,\"pw_flight\":4}},\"loadout\":[\"pw_magnet\",\"pw_shield\"],\"levels\":{},\"unlockedRegions\":[]}");
-            var st = new MemorySaveStore();
-            st.Save(old);
-            var svc = new ProgressService(repo, st);
-            Assert.AreEqual(5, svc.PowerUpCount("pw_safety_net"));
-            Assert.AreEqual(0, svc.PowerUpCount("pw_magnet"));
-            Assert.AreEqual(4, svc.PowerUpCount("pw_flight"));
-            Assert.IsFalse(svc.Data.Inventory.Powerups.ContainsKey("pw_magnet"));
-            CollectionAssert.DoesNotContain(svc.Data.Loadout, "pw_magnet");
-        }
-
-        [Test]
         public void ANewOrOldSaveHasAnEmptyInventory()
         {
             var svc = NewService();

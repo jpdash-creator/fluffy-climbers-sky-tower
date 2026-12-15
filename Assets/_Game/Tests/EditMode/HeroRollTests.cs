@@ -10,7 +10,7 @@ namespace FluffyClimbers.Tests
 {
     /// <summary>
     /// Per-player hero stats (owner 2026-11-12, docs/44 section 11; ONE ROLL PER COPY since 2026-11-17): every copy of a tier hero is dealt its OWN roll when that copy is obtained
-    /// (AddCopies, merge, chest, bundle, shop, grant), Common heroes are never rolled, it is saved additively and old saves still load (every existing copy gets the old per-hero roll).
+    /// (AddCopies, merge, chest, bundle, shop, grant), Common heroes are never rolled and it is saved additively.
     /// </summary>
     public class HeroRollTests
     {
@@ -95,31 +95,6 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(ShownStats.From(svc.StatsOf(spec, copy), new SimConfig()).Jump, svc.ShownOf(spec, copy).Jump, 1e-9, "copy " + copy);
             }
             Assert.AreEqual(svc.StatsOf(spec, 1).LaunchTenths, svc.StatsOf(spec, 99).LaunchTenths, "a stale copy index clamps to the last copy");
-        }
-
-        [Test]
-        public void AnOldSaveGivesEveryExistingCopyTheOldRollOfItsHero()
-        {
-            ProgressService a = NewService();
-            a.AddCopies("momo_u", 3);
-            a.AddCopies("momo_r", 1);
-            int rollU = a.Data.HeroCopyRolls["momo_u"][0], rollR = a.Data.HeroCopyRolls["momo_r"][0];
-            int count = a.Data.HeroRollCount;
-            var o = JObject.Parse(JsonConvert.SerializeObject(a.Data));
-            o.Remove("heroCopyRolls"); o.Remove("heroCopyRollNos");   // a save from before per-copy rolls: only heroRolls / heroRollNo
-            o["heroRolls"]["momo_u"] = rollU; o["heroRolls"]["momo_r"] = rollR;
-            var store = new MemorySaveStore();
-            store.Save(JsonConvert.DeserializeObject<SaveData>(o.ToString()));
-            var b = new ProgressService(repo, store, 5);
-            Assert.AreEqual(3, b.Copies("momo_u"));
-            for (int i = 0; i < 3; i++) Assert.AreEqual(rollU, b.HeroVariant("momo_u", i), "copy " + i + " takes the existing roll of its hero");
-            Assert.AreEqual(rollR, b.HeroVariant("momo_r", 0));
-            Assert.AreEqual(count, b.Data.HeroRollCount, "migration deals nothing new");
-            Assert.AreEqual(3, b.Data.HeroCopyRolls["momo_u"].Count);
-            // a copy added afterwards is dealt fresh, the old ones keep the old roll
-            b.AddCopies("momo_u", 1);
-            Assert.AreEqual(rollU, b.HeroVariant("momo_u", 2));
-            Assert.AreEqual(HeroRolls.Pick(b.Data.Bundles.Seed, "momo_u", count), b.HeroVariant("momo_u", 3));
         }
 
         [Test]
@@ -400,98 +375,12 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void TheNewRulesReRollEveryOwnedCopyOnceKeepingTierLineCopiesAndTheLedger()
-        {
-            ProgressService a = NewService();
-            a.AddBoughtCopy("momo_u"); a.AddBoughtCopy("momo_u");   // two bought copies: the purchase ledger holds their rolls
-            a.AddCopies("forestgirl_r", 1);
-            a.AddCopies("momo_l", 1);
-            int count = a.Data.HeroRollCount;
-            var oldRolls = new List<int>(a.Data.HeroCopyRolls["momo_u"]);
-            var o = JObject.Parse(JsonConvert.SerializeObject(a.Data));
-            o.Remove("heroRollRules");   // a save made under the old rules
-            var store = new MemorySaveStore();
-            store.Save(JsonConvert.DeserializeObject<SaveData>(o.ToString()));
-            var b = new ProgressService(repo, store, 5);
-            Assert.AreEqual(SaveData.HeroRollRulesCurrent, b.Data.HeroRollRules);
-            Assert.AreEqual(2, b.Copies("momo_u"), "tier and copies are kept");
-            Assert.AreEqual(1, b.Copies("forestgirl_r"));
-            Assert.AreEqual(1, b.Copies("momo_l"));
-            foreach (string id in new[] { "momo_u", "forestgirl_r", "momo_l" })
-            {
-                List<int> rolls = b.Data.HeroCopyRolls[id], nos = b.Data.HeroCopyRollNos[id];
-                Assert.AreEqual(b.Copies(id), rolls.Count, id);
-                for (int i = 0; i < rolls.Count; i++)
-                {
-                    Assert.GreaterOrEqual(nos[i], count, id + " copy " + i + " is dealt a NEW roll counter");
-                    Assert.AreEqual(HeroRolls.Pick(b.Data.Bundles.Seed, id, nos[i]), rolls[i], id + " copy " + i + " is the pure pick of its counter");
-                }
-            }
-            Assert.AreEqual(count + 2 + 1 + 1, b.Data.HeroRollCount);
-            // the ledger keeps one roll per bought copy and follows the copies to their new rolls
-            LedgerHero h = b.Data.Ledger.Heroes["momo_u"];
-            Assert.AreEqual(2, h.Copies);
-            CollectionAssert.AreEqual(b.Data.HeroCopyRolls["momo_u"], h.Rolls);
-            CollectionAssert.AreEqual(b.Data.HeroCopyRollNos["momo_u"], h.RollNos);
-            // the selected copy stays a valid card
-            Assert.IsTrue(HeroRolls.IsValidVariant("momo_u", b.HeroVariant("momo_u", 1)));
-
-            // once: saved and loaded again, nothing is rolled a second time
-            store.Save(b.Data);
-            var c = new ProgressService(repo, store, 5);
-            CollectionAssert.AreEqual(b.Data.HeroCopyRolls["momo_u"], c.Data.HeroCopyRolls["momo_u"]);
-            Assert.AreEqual(b.Data.HeroRollCount, c.Data.HeroRollCount);
-        }
-
-        [Test]
-        public void ACloudSaveOfTheOldRulesIsReRolledOnReplace()
-        {
-            ProgressService a = NewService();
-            a.AddCopies("monk_r", 2);
-            int count = a.Data.HeroRollCount;
-            var o = JObject.Parse(JsonConvert.SerializeObject(a.Data));
-            o.Remove("heroRollRules");
-            ProgressService b = NewService(null, 777);
-            b.ReplaceData(JsonConvert.DeserializeObject<SaveData>(o.ToString()));
-            Assert.AreEqual(SaveData.HeroRollRulesCurrent, b.Data.HeroRollRules);
-            Assert.AreEqual(2, b.Data.HeroCopyRolls["monk_r"].Count);
-            Assert.GreaterOrEqual(b.Data.HeroCopyRollNos["monk_r"][0], count);
-        }
-
-        [Test]
-        public void ASaveOfRules3ReRollsOnlyItsLegendaryCopiesAndTheLedgerFollows()
-        {
-            ProgressService a = NewService();
-            a.AddBoughtCopy("momo_l");
-            a.AddBoughtCopy("momo_e");
-            int count = a.Data.HeroRollCount;
-            int epicRoll = a.Data.HeroCopyRolls["momo_e"][0], epicNo = a.Data.HeroCopyRollNos["momo_e"][0];
-            int outside = HeroRolls.PoolSize("momo_l") + 7;   // a roll of the larger old Legendary pool
-            a.Data.HeroRollRules = 3;
-            a.Data.HeroCopyRolls["momo_l"][0] = outside;
-            a.Data.Ledger.Heroes["momo_l"].Rolls[0] = outside;
-            a.Data.Ledger.Heroes["momo_l"].Roll = outside;
-            var store = new MemorySaveStore();
-            store.Save(JsonConvert.DeserializeObject<SaveData>(JsonConvert.SerializeObject(a.Data)));
-            var b = new ProgressService(repo, store, 5);
-            Assert.AreEqual(SaveData.HeroRollRulesCurrent, b.Data.HeroRollRules);
-            Assert.AreEqual(epicRoll, b.Data.HeroCopyRolls["momo_e"][0], "other tiers keep their roll");
-            Assert.AreEqual(epicNo, b.Data.HeroCopyRollNos["momo_e"][0]);
-            Assert.AreEqual(count + 1, b.Data.HeroRollCount, "one new roll: the Legendary copy, shared with its ledger entry");
-            Assert.IsTrue(HeroRolls.IsValidVariant("momo_l", b.Data.HeroCopyRolls["momo_l"][0]));
-            Assert.AreEqual(count, b.Data.HeroCopyRollNos["momo_l"][0]);
-            CollectionAssert.AreEqual(b.Data.HeroCopyRolls["momo_l"], b.Data.Ledger.Heroes["momo_l"].Rolls);
-            CollectionAssert.AreEqual(b.Data.HeroCopyRollNos["momo_l"], b.Data.Ledger.Heroes["momo_l"].RollNos);
-        }
-
-        [Test]
-        public void ResetProgressKeepsTheLedgerRollsWithoutASecondReRoll()
+        public void ResetProgressKeepsTheLedgerRolls()
         {
             ProgressService a = NewService();
             a.AddBoughtCopy("momo_r");
             var before = new List<int>(a.Data.HeroCopyRolls["momo_r"]);
             a.ResetAll();
-            Assert.AreEqual(SaveData.HeroRollRulesCurrent, a.Data.HeroRollRules);
             CollectionAssert.AreEqual(before, a.Data.HeroCopyRolls["momo_r"]);
         }
     }

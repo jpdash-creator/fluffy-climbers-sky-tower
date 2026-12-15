@@ -12,8 +12,7 @@ namespace FluffyClimbers.Economy
     public sealed partial class ProgressService
     {
         /// <summary>
-        /// Safe defaults for the roll fields, the one-time migration and the clean-up: a save from before per-copy rolls (only the per-hero <c>heroRolls</c>) gives EVERY copy it holds the existing roll of its hero id;
-        /// a stored variant that is no longer inside the hero's pool is dropped (-1, dealt again at first use); a list longer than the copies held is cut; a hero with no copies left has no list.
+        /// Safe defaults for the roll fields and the clean-up: a stored variant that is no longer inside the hero's pool is dropped (-1, dealt again at first use); a list longer than the copies held is cut; a hero with no copies left has no list.
         /// </summary>
         void EnsureRollFields()
         {
@@ -22,23 +21,6 @@ namespace FluffyClimbers.Economy
             if (Data.HeroCopyRolls == null) Data.HeroCopyRolls = new Dictionary<string, List<int>>();
             if (Data.HeroCopyRollNos == null) Data.HeroCopyRollNos = new Dictionary<string, List<int>>();
             if (Data.HeroRollCount < 0) Data.HeroRollCount = 0;
-
-            // migration: every copy of a hero that only has the old single roll gets that roll
-            var legacy = new List<string>(Data.HeroRolls.Keys);
-            foreach (string id in legacy)
-            {
-                int v;
-                if (!Data.HeroRolls.TryGetValue(id, out v) || !HeroRolls.IsValidVariant(id, v)) { Data.HeroRolls.Remove(id); Data.HeroRollNo.Remove(id); continue; }
-                if (Data.HeroCopyRolls.ContainsKey(id)) continue;
-                int n = Math.Max(1, Math.Min(MergeRules.MaxCopies, Copies(id)));
-                int no;
-                if (!Data.HeroRollNo.TryGetValue(id, out no)) no = -1;
-                var rolls = new List<int>(n);
-                var nos = new List<int>(n);
-                for (int i = 0; i < n; i++) { rolls.Add(v); nos.Add(no); }
-                Data.HeroCopyRolls[id] = rolls;
-                Data.HeroCopyRollNos[id] = nos;
-            }
 
             // clean-up
             var ids = new List<string>(Data.HeroCopyRolls.Keys);
@@ -53,7 +35,7 @@ namespace FluffyClimbers.Economy
                 if (rolls.Count > held) rolls.RemoveRange(held, rolls.Count - held);
                 if (nos.Count > rolls.Count) nos.RemoveRange(rolls.Count, nos.Count - rolls.Count);
                 for (int i = 0; i < rolls.Count; i++)
-                    if (!HeroRolls.IsValidVariant(id, rolls[i])) rolls[i] = -1;   // the counter stays until the copy is dealt again: MigrateHeroRolls matches the ledger by it
+                    if (!HeroRolls.IsValidVariant(id, rolls[i])) rolls[i] = -1;   // the counter stays until the copy is dealt again
                 SyncLegacyRoll(id);
             }
             var orphans = new List<string>(Data.HeroCopyRollNos.Keys);
@@ -157,66 +139,6 @@ namespace FluffyClimbers.Economy
         public CharacterSpec RolledSpec(CharacterSpec c, int copy)
         {
             return c == null ? null : HeroRolls.Rolled(c, HeroVariant(c.Id, copy));
-        }
-
-        /// <summary>
-        /// One-time re-roll under new hero rules (<see cref="SaveData.HeroRollRulesCurrent"/>). A save at rules 3 re-rolls only its Legendary copies (rules 4 changed only the Legendary pool); an older save every owned upper-tier copy. A re-rolled copy gets a fresh roll (stats inside the new ranges AND its power(s)); tier and line are kept, nothing is lost. The copies keep
-        /// their card position, so the chosen copy stays valid. The purchase ledger keeps one roll per bought copy: the entry of a copy follows it to its new roll (matched by the roll counter), an entry without a match is re-rolled too.
-        /// Stamps <see cref="SaveData.HeroRollRules"/>; runs on load and after a cloud save replaces the data. Idempotent.
-        /// </summary>
-        void MigrateHeroRolls()
-        {
-            if (Data.HeroRollRules >= SaveData.HeroRollRulesCurrent) return;
-            bool legendaryOnly = Data.HeroRollRules >= 3;   // rules 3 -> 4 changed only the Legendary pool: the other tiers keep their rolls
-            EnsureRollFields();
-            BundleSaveData b = BundleState;
-            bool anyRollable = false;
-            foreach (string k in Data.HeroCopyRolls.Keys) if (HeroRolls.IsRollable(k) && Data.HeroCopyRolls[k].Count > 0) { anyRollable = true; break; }
-            if (!anyRollable && Data.Ledger != null && Data.Ledger.Heroes != null)
-                foreach (KeyValuePair<string, LedgerHero> kv0 in Data.Ledger.Heroes) if (kv0.Value != null && HeroRolls.IsRollable(kv0.Key) && kv0.Value.Copies > 0) { anyRollable = true; break; }
-            if (anyRollable) EnsureBundleSeed(b);   // a fresh save has nothing to re-roll: the seed is then set by the first draw (with the injectable clock), not by this load
-            var moved = new Dictionary<string, int[]>();   // id + "#" + old counter -> { new roll, new counter }
-            var ids = new List<string>(Data.HeroCopyRolls.Keys);
-            foreach (string id in ids)
-            {
-                if (!HeroRolls.IsRollable(id) || (legendaryOnly && !IsLegendaryRow(id))) continue;
-                List<int> rolls = Data.HeroCopyRolls[id], nos = Data.HeroCopyRollNos[id];
-                for (int i = 0; i < rolls.Count; i++)
-                {
-                    int oldNo = i < nos.Count ? nos[i] : -1;
-                    int counter = Data.HeroRollCount++;
-                    rolls[i] = HeroRolls.Pick(b.Seed, id, counter);
-                    while (nos.Count <= i) nos.Add(-1);
-                    nos[i] = counter;
-                    if (oldNo >= 0) moved[id + "#" + oldNo] = new[] { rolls[i], counter };
-                }
-                SyncLegacyRoll(id);
-            }
-            PurchaseLedger led = Data.Ledger;
-            if (led != null && led.Heroes != null)
-                foreach (KeyValuePair<string, LedgerHero> kv in led.Heroes)
-                {
-                    LedgerHero h = kv.Value;
-                    if (h == null || !HeroRolls.IsRollable(kv.Key) || h.Copies <= 0 || (legendaryOnly && !IsLegendaryRow(kv.Key))) continue;
-                    var nr = new List<int>(h.Copies);
-                    var nn = new List<int>(h.Copies);
-                    for (int j = 0; j < h.Copies; j++)
-                    {
-                        int oldV, oldNo;
-                        h.RollOf(j, out oldV, out oldNo);
-                        int[] to;
-                        if (oldNo >= 0 && moved.TryGetValue(kv.Key + "#" + oldNo, out to)) { nr.Add(to[0]); nn.Add(to[1]); }
-                        else { int counter = Data.HeroRollCount++; nr.Add(HeroRolls.Pick(b.Seed, kv.Key, counter)); nn.Add(counter); }
-                    }
-                    h.Rolls = nr; h.RollNos = nn; h.Roll = nr[0]; h.RollNo = nn[0];
-                }
-            Data.HeroRollRules = SaveData.HeroRollRulesCurrent;
-        }
-
-        static bool IsLegendaryRow(string id)
-        {
-            HeroRow r = HeroTable.Find(id);
-            return r != null && r.Tier == (int)CharacterRarity.Legendary;
         }
 
         /// <summary>The numbers this player's copy of the hero shows on its sheet (null for a hero without shown stats).</summary>

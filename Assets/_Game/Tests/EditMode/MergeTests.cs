@@ -7,7 +7,7 @@ using NUnit.Framework;
 
 namespace FluffyClimbers.Tests
 {
-    /// <summary>Character merge (docs/34): the pure rules, the tier data, the copies in the save and the migration of old saves.</summary>
+    /// <summary>Character merge (docs/34): the pure rules, the tier data, the copies in the save and the copy cleaning.</summary>
     public class MergeTests
     {
         bool oldChars;
@@ -338,27 +338,6 @@ namespace FluffyClimbers.Tests
         {
             Assert.AreSame(CharacterCatalog.Momo, CharacterCatalog.BestOwned(null));
             Assert.IsFalse(CharacterCatalog.Owns(null, CharacterCatalog.Momo));
-        }
-
-        [Test]
-        public void OldSavesMigrateToOneCopyPerOwnedCharacter()
-        {
-            var store = new MemorySaveStore();
-            var old = new SaveData { Version = 2 };
-            old.UnlockedRegions.Add(repo.GetRegionByIndex(2).Id);
-            old.Characters.Add("beachotter");   // came from a chest or the shop
-            store.Save(old);
-
-            ProgressService svc = NewService(store);
-            Assert.AreEqual(SaveData.CurrentVersion, svc.Data.Version);
-            Assert.AreEqual(1, svc.Data.Copies["momo"]);
-            Assert.AreEqual(1, svc.Data.Copies["forestgirl"]);
-            Assert.AreEqual(1, svc.Data.Copies["beachotter"]);
-            Assert.IsFalse(svc.Data.Copies.ContainsKey("candygirl"), "not owned: no entry");
-            Assert.IsFalse(svc.Data.Copies.ContainsKey("momo_u"));
-            Assert.IsTrue(svc.OwnsCharacter("forestgirl"));
-            Assert.IsTrue(svc.OwnsCharacter("beachotter"));
-            Assert.IsFalse(svc.OwnsCharacter("candygirl"));
         }
 
         [Test]

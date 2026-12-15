@@ -14,8 +14,6 @@ namespace FluffyClimbers.Economy
             EnsureEndlessFields();
             EnsurePowerUpFields();
             EnsureChestFields();
-            MigrateCrownFormula();   // a cloud save of the old crown formula is cleared as well
-            MigrateHeroRolls();   // a cloud save of the old hero rolls: every owned upper-tier copy is re-rolled once (ProgressService.HeroRolls.cs)
             NormalizeSelection();   // the chosen hero of the cloud save: an unknown id or a negative copy falls back (ownership is checked on read, CharacterCatalog)
             Commit();
         }
