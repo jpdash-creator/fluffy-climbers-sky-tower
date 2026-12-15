@@ -173,23 +173,16 @@ namespace FluffyClimbers.Economy
             EnsureBundleSeed(b);
             Data.Gems -= price;
             contents = new List<ChestContents>(opens);
+            var grant = new Grant { Bought = true };   // a chest opened for gems is a shop purchase: its content stays through Reset progress
             for (int i = 0; i < opens; i++)
             {
                 ChestContents c = ChestRolls.Roll(kind, Data.ChestOpens++, types, CharacterDefs.All, IsBundleRegionOpen, b.Seed);
-                foreach (string pid in c.PowerUps)
-                {
-                    int have = PowerUpCount(pid);
-                    Data.Inventory.Powerups[pid] = SaturatingAdd(have, 1);   // no stock cap: a chest always gives its power-ups
-                    LedgerAddPowerUp(pid, 1);   // a chest opened for gems is a shop purchase: its content stays through Reset progress
-                }
-                Data.Coins = SaturatingAdd(Data.Coins, c.Coins);
-                LedgerAddCoins(c.Coins);
+                foreach (string pid in c.PowerUps) grant.AddPowerUp(pid);
+                grant.Coins = SaturatingAdd(grant.Coins, c.Coins);
+                if (c.Hero != null) grant.AddCard(c.Hero.Id);
                 contents.Add(c);
             }
-            bool saved = false;
-            foreach (ChestContents c in contents)
-                if (c.Hero != null && CharacterInventory.Exists(c.Hero.Id)) { AddBoughtCopy(c.Hero.Id); saved = true; }   // the existing API; the first save also holds everything above
-            if (!saved) Commit();
+            ApplyGrant(grant);   // ONE save: the gems spent above, the chest counter, coins, power-ups, every hero card and the ledger (audit B4)
             return ChestOpenResult.Ok;
         }
     }

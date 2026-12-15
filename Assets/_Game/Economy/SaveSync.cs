@@ -176,9 +176,15 @@ namespace FluffyClimbers.Economy
         public static string Fingerprint(SaveData d)
         {
             if (d == null) return "";
-            long powerups = 0;
+            // per type, sorted by id (ordinal): swapping one power-up type for another must change the fingerprint (audit B5)
+            var powerups = new System.Text.StringBuilder();
             if (d.Inventory != null && d.Inventory.Powerups != null)
-                foreach (var kv in d.Inventory.Powerups) if (kv.Value > 0) powerups += kv.Value;
+            {
+                var ids = new System.Collections.Generic.List<string>(d.Inventory.Powerups.Count);
+                foreach (var kv in d.Inventory.Powerups) if (kv.Value > 0) ids.Add(kv.Key);
+                ids.Sort(StringComparer.Ordinal);
+                for (int i = 0; i < ids.Count; i++) powerups.Append(ids[i]).Append('=').Append(d.Inventory.Powerups[ids[i]]).Append(',');
+            }
             int stars = 0;
             if (d.Levels != null)
                 foreach (var kv in d.Levels) if (kv.Value != null) stars += kv.Value.TotalStars();
@@ -190,7 +196,7 @@ namespace FluffyClimbers.Economy
                 if (d.Rewards.MainClaimed != null) claims += d.Rewards.MainClaimed.Count;
             }
             string sub = d.Subscription != null ? d.Subscription.Type + "/" + d.Subscription.ExpiryUtcTicks + "/" + d.Subscription.MonthlyClaims : "";
-            return powerups + "|" + stars + "|" + claims + "|" + (d.Purchases != null ? d.Purchases.Count : 0) + "|" + (d.AdsRemoved ? 1 : 0) + "|" + sub
+            return powerups.ToString() + "|" + stars + "|" + claims + "|" + (d.Purchases != null ? d.Purchases.Count : 0) + "|" + (d.AdsRemoved ? 1 : 0) + "|" + sub
                 + "|" + (d.SelectedHero ?? "") + "/" + d.SelectedCopy + "|" + d.HeroRollCount;
         }
 
