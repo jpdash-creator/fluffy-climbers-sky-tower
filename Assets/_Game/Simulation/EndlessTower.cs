@@ -341,10 +341,7 @@ namespace FluffyClimbers.Simulation
             return n <= LevelBuilder.MaxPerWindow - slots;
         }
 
-        private static int PercentLerp(int easy, int hard, Fx d)
-        {
-            return Fx.Lerp(Fx.FromInt(easy), Fx.FromInt(hard), d).FloorToInt();
-        }
+        private static int PercentLerp(int easy, int hard, Fx d) { return SimMath.PercentLerp(easy, hard, d); }
 
         /// <summary>Generates rows up to and including <paramref name="target"/> (capped at MaxRows unless Stream) and publishes a new snapshot.</summary>
         public void GenerateTo(int target)

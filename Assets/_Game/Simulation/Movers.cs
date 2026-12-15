@@ -96,19 +96,7 @@ namespace FluffyClimbers.Simulation
         private static Fx CosOf(int t, int period) { return period > 0 ? SpecialPlatforms.Cos(t % period, period) : Fx.One; }
 
         /// <summary>Small integer hash (deterministic per platform, no random stream).</summary>
-        public static int Hash(int a, int b)
-        {
-            unchecked
-            {
-                uint h = (uint)a * 2654435761u ^ (uint)b * 40503u;
-                h ^= h >> 15;
-                h *= 2246822519u;
-                h ^= h >> 13;
-                h *= 3266489917u;
-                h ^= h >> 16;
-                return (int)(h & 0x7FFFFFFF);
-            }
-        }
+        public static int Hash(int a, int b) { return SimMath.Mix(a, b); }
 
         /// <summary>Clock offset of a platform that has no drawn Phase of its own (absolute row and x, so an endless re-base never changes it).</summary>
         public static int Phase(in Platform p, int period)
@@ -222,11 +210,7 @@ namespace FluffyClimbers.Simulation
             }
         }
 
-        private static Fx Ease(int t, int total)
-        {
-            Fx e = Fx.FromRatio(t, total);
-            return e * e * (Fx.FromInt(3) - e * 2);
-        }
+        private static Fx Ease(int t, int total) { return SimMath.Ease(t, total); }
 
         /// <summary>Turtle Shuttle: tiny pause, glide to the other end of the free row, tiny pause, glide back.</summary>
         public static Fx TurtleOffset(SimConfig cfg, in Platform p, int tick)

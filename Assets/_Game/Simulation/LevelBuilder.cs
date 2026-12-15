@@ -65,10 +65,7 @@ namespace FluffyClimbers.Simulation
             return pick;
         }
 
-        private static int PercentLerp(int easy, int hard, Fx d)
-        {
-            return Fx.Lerp(Fx.FromInt(easy), Fx.FromInt(hard), d).FloorToInt();
-        }
+        private static int PercentLerp(int easy, int hard, Fx d) { return SimMath.PercentLerp(easy, hard, d); }
 
         /// <summary>Largest allowed gap above or below a platform of width w: full jump height from 3.2 wide, shrinking to 55 percent at 1.5 wide.</summary>
         public static Fx SmallPlatformGapCap(Fx maxGap, Fx w)
