@@ -178,9 +178,8 @@
     "class": "complex",
     "difficulty": 0.7,
     "goal": {
-      "type": "comboChain",
-      "value": 4,
-      "count": 3
+      "type": "reachFloor",
+      "value": 150
     },
     "rewards": {
       "gems": {

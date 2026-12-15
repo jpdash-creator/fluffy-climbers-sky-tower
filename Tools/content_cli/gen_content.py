@@ -54,8 +54,7 @@ REGIONS = [
 SPEEDRUN_TIME_SEC = 75
 
 # index -> (class, d, goal). Doc 25 (owner list 27): rows per level 60 / 90 (L2-5) / 120 (L6-9) / 150 (L10-15); every level reaches the last
-# platform except level 5 and 10 (combo chain, the ladder sits at the top), level 7 (no wall touch) and levels 8 and 15 (reach the last platform
-# with gems). Survive wave, hidden gem search and boss chase goals are gone from the campaign.
+# platform except level 7 (no wall touch). Combo chain, survive wave, hidden gem search and boss chase goals are gone from the campaign (retired goals removed from the code, DEL-4/DEL-5).
 LEVELS = {
     1: ("simple", 0.05, {"type": "reachFloor", "value": 60}),
     2: ("simple", 0.10, {"type": "reachFloor", "value": 90}),
@@ -66,7 +65,7 @@ LEVELS = {
     7: ("medium", 0.42, {"type": "noWallBounce", "value": 120}),
     8: ("medium", 0.50, {"type": "reachFloor", "value": 120}),
     9: ("medium", 0.58, {"type": "reachFloor", "value": 120}),
-    10: ("complex", 0.70, {"type": "comboChain", "value": 4, "count": 3}),
+    10: ("complex", 0.70, {"type": "reachFloor", "value": 150}),
     11: ("hard", 0.62, {"type": "reachFloor", "value": 150}),
     12: ("hard", 0.70, {"type": "reachFloor", "value": 150}),
     13: ("hard", 0.78, {"type": "reachFloor", "value": 150}),
