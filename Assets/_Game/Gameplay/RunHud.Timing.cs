@@ -16,7 +16,7 @@ namespace FluffyClimbers.Gameplay
     {
         Text timerText, bestText, deltaText, ghostText;
         Image deltaIcon;
-        RectTransform ghostMarker;
+        GaugeMarker ghostMarker;
         Graphic[] bestGraphics, deltaGraphics;
         int[] bestCurve = new int[0];
         bool hasBest, timeAttack, ghostOn, deltaShown;
@@ -35,30 +35,21 @@ namespace FluffyClimbers.Gameplay
         public const float TimerIconShare = 0.78f;
         public const string PaceUnit = "/s";
 
-        /// <summary>A glass pill with a small icon at the left and a right-aligned value; <paramref name="flex"/> is its share of a layout row (ignored when it is placed by hand).</summary>
+        /// <summary>Look of a pill of the timer row: small icon at the start edge, value right-aligned; <paramref name="flex"/> is its share of the layout row (ignored when it is placed by hand).</summary>
+        static HudPillStyle TimedStyle(float h, float flex, float iconShare)
+        {
+            return new HudPillStyle
+            {
+                Radius = h * 0.25f, IconSize = h * iconShare, IconInset = h * 0.12f, TextStart = h * Mathf.Max(0.8f, iconShare + 0.18f), TextEnd = 16f,
+                Align = HudPillAlign.End, FontSize = 46, Layout = HudPillLayout.Flex, Flex = flex, Height = h,
+            };
+        }
+
         Text TimedPill(Transform parent, string name, Sprite icon, float flex, Color color, float h, out Image iconImage, float iconShare = 0.55f)
         {
-            Image pill = Theme.GlassPanel(parent, name, h * 0.25f);
-            var le = pill.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = 0f;
-            le.minWidth = 0f;
-            le.flexibleWidth = flex;
-            le.minHeight = h;
-            Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
-            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.pivot = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2((mirror ? -1f : 1f) * h * 0.12f, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(h * iconShare, h * iconShare);
-            float textInset = h * Mathf.Max(0.8f, iconShare + 0.18f);
-            iconImage = ic;
-            Text t = UiKit.AddText(pill.transform, "Value", "", 46, color, mirror ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(mirror ? 16f : textInset, 0f);
-            trt.offsetMax = new Vector2(mirror ? -textInset : -16f, 0f);
-            return t;
+            HudPillParts p = HudPill.Build(parent, name, "Value", icon, Color.white, color, TimedStyle(h, flex, iconShare), mirror);
+            iconImage = p.Icon;
+            return p.Value;
         }
 
         static void SetGraphics(Graphic[] g, bool on)
@@ -142,12 +133,9 @@ namespace FluffyClimbers.Gameplay
                 Image g = UiKit.AddImage(gaugeTrack, "GhostMarker", Theme.RoundSprite, new Color(0.85f, 0.95f, 1f, 0.7f));
                 g.type = Image.Type.Sliced;
                 g.pixelsPerUnitMultiplier = 3f;
-                g.rectTransform.anchorMin = g.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                g.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 g.rectTransform.sizeDelta = new Vector2(34f, 34f);
                 g.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                g.rectTransform.anchoredPosition = new Vector2(mirror ? 370f : 30f, 0f);
-                ghostMarker = g.rectTransform;
+                ghostMarker = new GaugeMarker(g, gaugeTrack, mirror);
             }
             else
             {
@@ -199,14 +187,7 @@ namespace FluffyClimbers.Gameplay
                 int milli = TimeRecords.FloorsMilliAtTick(bestCurve, ticks);
                 if (ghostMarker != null)
                 {
-                    int key = milli / 100;
-                    if (key != lastGhostKey)
-                    {
-                        lastGhostKey = key;
-                        float f = Mathf.Clamp01(milli / 1000f / timedTarget);
-                        if (gaugeTrack != null && gaugeTrack.rect.width > 60f) gaugeW = gaugeTrack.rect.width;
-                        ghostMarker.anchoredPosition = new Vector2(30f + (mirror ? 1f - f : f) * (gaugeW - 60f), 0f);
-                    }
+                    ghostMarker.Set(milli / 100, milli / 1000f / timedTarget);
                 }
                 else if (ghostText != null)
                 {

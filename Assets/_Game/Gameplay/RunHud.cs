@@ -76,7 +76,7 @@ namespace FluffyClimbers.Gameplay
     /// painted icon and a number, a slim tower gauge instead of floor and goal sentences, icon banners for combo and speed-up, and round icon
     /// buttons with a one-word caption in the popups.
     /// </summary>
-    public sealed partial class RunHud : MonoBehaviour
+    public sealed partial class RunHud : MonoBehaviour, ILevelHudHost
     {
         public Action OnPause, OnResume, OnRetry, OnNext, OnMenu, OnRevive, OnReviveAd;
         /// <summary>The "x2" button of the result screen was tapped (RunController plays the rewarded ad and pays the coins again).</summary>
@@ -89,8 +89,8 @@ namespace FluffyClimbers.Gameplay
         ArtCatalog art;
         Canvas canvas;
         Text floorText, goalText, gemText, comboText, introText, speedText;
-        RectTransform comboRoot, speedRoot, introRoot, gaugeMarker;
-        float gaugeW;
+        RectTransform comboRoot, speedRoot, introRoot;
+        GaugeMarker heroMarker;   // the hero on the tower gauge (the rival and the pace ghost are GaugeMarkers too)
         RectTransform topStripRt;
         Camera aspectCam;
         float lastAspect, worldWidth;
@@ -135,24 +135,16 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
-        /// <summary>A dark pill with an icon at the left and a number after it, placed with <see cref="P"/>. Returns the number text.</summary>
-        Text Pill(RectTransform root, string name, Sprite icon, Vector2 anchor, Vector2 pos, Vector2 size, Color number, bool inLayoutRow = false)
+        /// <summary>Look of the three top-row pills (floor, goal, gems): icon at the start edge, the number right-aligned (a layout row shares the width).</summary>
+        static HudPillStyle BarStyle(float h)
         {
-            Image pill = Theme.GlassPanel(root, name, size.y * 0.25f);
-            if (!inLayoutRow) P(pill.rectTransform, anchor, pos, size);
-            Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
-            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.pivot = new Vector2(mirror ? 1f : 0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2((mirror ? -1f : 1f) * size.y * 0.2f, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(size.y * 0.72f, size.y * 0.72f);
-            Text t = UiKit.AddText(pill.transform, "Value", "", 46, number, mirror ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(mirror ? size.y * 0.25f : size.y * 0.95f, 0f);
-            trt.offsetMax = new Vector2(mirror ? -size.y * 0.95f : -size.y * 0.25f, 0f);
-            return t;
+            return new HudPillStyle { Radius = h * 0.25f, IconSize = h * 0.72f, IconInset = h * 0.2f, TextStart = h * 0.95f, TextEnd = h * 0.25f, Align = HudPillAlign.End, FontSize = 46, Layout = HudPillLayout.None };
+        }
+
+        /// <summary>A dark pill with an icon at the start edge and a number after it, a child of the top pill row. Returns the number text.</summary>
+        Text Pill(RectTransform row, string name, Sprite icon, float h, Color number)
+        {
+            return HudPill.Build(row, name, "Value", icon, Color.white, number, BarStyle(h), mirror).Value;
         }
 
         /// <summary>The run this HUD was built for (the pause pop-up reads it).</summary>
@@ -216,10 +208,10 @@ namespace FluffyClimbers.Gameplay
             hl.childControlWidth = hl.childControlHeight = true;
             hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             hl.reverseArrangement = mirror;
-            floorText = Pill(pillRow, "FloorPill", ToyKit.Get("icon_tower"), Vector2.zero, Vector2.zero, new Vector2(0f, rowH), Color.white, true);
-            goalText = Pill(pillRow, "GoalPill", ToyKit.Get("icon_flag"), Vector2.zero, Vector2.zero, new Vector2(0f, rowH), new Color(1f, 0.95f, 0.6f), true);
+            floorText = Pill(pillRow, "FloorPill", ToyKit.Get("icon_tower"), rowH, Color.white);
+            goalText = Pill(pillRow, "GoalPill", ToyKit.Get("icon_flag"), rowH, new Color(1f, 0.95f, 0.6f));
             UiKit.SetText(goalText, endless ? bestBefore.ToString() : session.Spec.TargetRow().ToString());
-            Text gems = Pill(pillRow, "GemPill", art != null ? art.GemIcon : null, Vector2.zero, Vector2.zero, new Vector2(0f, rowH), new Color(0.75f, 0.92f, 1f), true);
+            Text gems = Pill(pillRow, "GemPill", art != null ? art.GemIcon : null, rowH, new Color(0.75f, 0.92f, 1f));
             gemText = gems;
             if (endless) { gems.transform.parent.gameObject.SetActive(false); }   // endless has no gems or stars to collect
             Button pause = ToyKit.GlyphButton(root, "Pause", "Pause", 2, Glyphs.Pause, new Vector2(pauseS, pauseS), () => { if (OnPause != null) OnPause(); });
@@ -240,18 +232,14 @@ namespace FluffyClimbers.Gameplay
             grt.offsetMin = new Vector2(mirror ? gaugeRight : 18f, gy - trackH);
             grt.offsetMax = new Vector2(mirror ? -18f : -gaugeRight, gy);
             gaugeTrack = grt;
-            gaugeW = 400f;
             Image marker = UiKit.AddImage(gauge.transform, "Marker", Theme.RoundSprite, new Color(1f, 0.82f, 0.3f, 1f));
             marker.type = Image.Type.Sliced;
-            marker.rectTransform.anchorMin = marker.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            marker.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             marker.rectTransform.sizeDelta = new Vector2(40f, 40f);
-            marker.rectTransform.anchoredPosition = new Vector2(mirror ? 370f : 30f, 0f);
             Image mring = UiKit.AddImage(marker.transform, "Ring", Theme.RingSprite, Color.white);
             mring.type = Image.Type.Sliced;
             mring.preserveAspect = false;
             UiKit.Stretch(mring.rectTransform);
-            gaugeMarker = marker.rectTransform;
+            heroMarker = new GaugeMarker(marker, grt, mirror);
             gauge.gameObject.SetActive(!endless);
             starIcons = new Image[3];
             starOutlines = new Outline[3];
@@ -274,8 +262,9 @@ namespace FluffyClimbers.Gameplay
             comboRoot.gameObject.SetActive(false);
             speedRoot.gameObject.SetActive(false);
             BuildSpeedCueTexts(session.Cfg);
-            BuildSpecialCues(root, session);
-            levelChipWanted = rivalTexts != null || levelChipTexts != null || comboProgressTexts != null || keepMovingHud || session.Spec.Goal.Type == GoalType.Speedrun;
+            levelHuds = LevelHuds.For(session);   // the special level types of this run (one ILevelHud class each)
+            for (int i = 0; i < levelHuds.Length; i++) levelHuds[i].Build(this, session);
+            levelChipWanted = levelHuds.Length > 0;
 
             BuildTiming(root, session, row2Y);   // doc 46: timer, best pace and live delta in the third strip row, plus the optional Pace Ghost
             BuildIntro(root, session);
@@ -304,9 +293,7 @@ namespace FluffyClimbers.Gameplay
         public static readonly string[] KeepMovingCueTexts = { "MOVE!", "MOVE! 1", "MOVE! 2" };
         /// <summary>Base text of the level chip on a Keep Moving level (the cue replaces it for the last 2 seconds).</summary>
         public const string KeepMovingChipText = "Keep moving";
-        bool keepMovingHud;
-        int lastKeepSecs = -1, lastComboJumps = -1;
-        string[] comboProgressTexts;
+        ILevelHud[] levelHuds = new ILevelHud[0];
 
         // ---- ONE level chip (owner 2026-11-26): every in-run line about the level (Gates n / N, Rings n / N, Combo jumps, Rival, Shelter, Keep Moving and its MOVE! cue, REST cue,
         // the speedrun clock) is shown in a dark glass chip in the top strip, in the timer row right beside the run timer. Fixed height (RunLayout.Row3H), text shrinks to fit (two lines at most),
@@ -354,19 +341,21 @@ namespace FluffyClimbers.Gameplay
             le.flexibleWidth = LevelChipFlex;
             le.minHeight = h;
             float inset = 14f, startInset = inset;
-            if (rivalTexts != null)
+            TrendIcons trend = null;
+            for (int i = 0; i < levelHuds.Length && trend == null; i++) trend = levelHuds[i].Trend;
+            if (trend != null)
             {
-                rivalIconAhead = ToyKit.Get("icon_rival_ahead");
-                rivalIconBehind = ToyKit.Get("icon_rival_behind");
-                rivalIconEven = ToyKit.Get("icon_rival_marker");
-                if (rivalIconAhead != null && rivalIconBehind != null)
+                trendIconUp = ToyKit.Get(trend.Up);
+                trendIconDown = ToyKit.Get(trend.Down);
+                trendIconEven = ToyKit.Get(trend.Even);
+                if (trendIconUp != null && trendIconDown != null)
                 {
                     // the text always says it too (CUX-6); the badge is an extra, up arrow = the ghost leads, down arrow = you lead, pin = neck and neck
                     float isz = Mathf.Min(RivalChipIconSize, h - 12f);
-                    rivalChipIcon = UiKit.AddImage(pill.transform, RivalChipIconName, rivalIconEven != null ? rivalIconEven : rivalIconAhead, Color.white);
-                    rivalChipIcon.preserveAspect = true;
-                    rivalChipIcon.raycastTarget = false;
-                    RectTransform irt = rivalChipIcon.rectTransform;
+                    trendIcon = UiKit.AddImage(pill.transform, RivalChipIconName, trendIconEven != null ? trendIconEven : trendIconUp, Color.white);
+                    trendIcon.preserveAspect = true;
+                    trendIcon.raycastTarget = false;
+                    RectTransform irt = trendIcon.rectTransform;
                     irt.anchorMin = irt.anchorMax = new Vector2(mirror ? 1f : 0f, 0.5f);
                     irt.pivot = new Vector2(mirror ? 1f : 0f, 0.5f);
                     irt.anchoredPosition = new Vector2((mirror ? -1f : 1f) * 8f, 0f);
@@ -397,149 +386,21 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Name and size of the small badge left of the "Rival: N rows ahead" chip (up arrow = the ghost leads, down arrow = you lead, pin = neck and neck).</summary>
         public const string RivalChipIconName = "RivalChipIcon";
         public const float RivalChipIconSize = 52f;
-        Image rivalChipIcon;
-        Sprite rivalIconAhead, rivalIconBehind, rivalIconEven;
-        RectTransform rivalMarker;
-        string[] rivalTexts;
-        int rivalOffset, lastRivalAhead = int.MinValue, lastRivalRow = -1;
+        Image trendIcon;
+        Sprite trendIconUp, trendIconDown, trendIconEven;
 
-        // ---- Sprint and Rest cues (owner Final Change 6, 2026-11-25; moved into the top level chip 2026-11-26; Boss Rise removed 2026-11-26). The cue replaces the chip's base line while it lasts; all texts are cached once. ----
-        /// <summary>Sprint and Rest cue texts by whole seconds of rest left (index 0 = the last ticks, 3 = a full rest).</summary>
+        /// <summary>Sprint and Rest cue texts by whole seconds of rest left (index 0 = the last ticks, 3 = a full rest); the cue replaces the chip's base line while it lasts.</summary>
         public static readonly string[] RestCueTexts = { "REST", "REST 1", "REST 2", "REST 3" };
-        string[] levelChipTexts;
-        int lastPhaseCue = -2, lastLevelChip = -1;
-        bool restLevelHud;
 
-        /// <summary>
-        /// Sprint and Rest: "Shelter at floor F" over "Line +P%" (two deliberate lines, Final Bugs 2 #5; the "REST n" cue replaces them).
-        /// Cached strings only (CUX-1); the chip has an own text for every state the level can reach.
-        /// </summary>
-        void BuildLevelRuleCues(RectTransform root, RunSession session)
+        // ---- ILevelHudHost: what a special level's HUD (LevelHud.cs) may do to the run screen ----
+        bool ILevelHudHost.Mirror { get { return mirror; } }
+        RectTransform ILevelHudHost.GaugeTrack { get { return gaugeTrack; } }
+        void ILevelHudHost.SetLine(string s) { ChipBase(s); }
+        void ILevelHudHost.SetCue(string s) { ChipCue(s); }
+        void ILevelHudHost.SetInitialLine(string s) { chipBase = s; }
+        void ILevelHudHost.SetTrend(int sign)
         {
-            SimConfig cfg = session.Cfg;
-            if (session.Sim.SprintRest)
-            {
-                restLevelHud = true;
-                int shelters = 0;
-                while (SprintRestRules.IsShelterRow(cfg, (shelters + 1) * cfg.ShelterRows, session.Sim.LevelRows)) shelters++;
-                levelChipTexts = new string[shelters + 1];
-                for (int n = 0; n <= shelters; n++)
-                {
-                    string line = "Line +" + (n * cfg.ShelterSpeedPercent) + "%";
-                    levelChipTexts[n] = n < shelters ? "Shelter at floor " + ((n + 1) * cfg.ShelterRows) + "\n" + line : "No more shelters\n" + line;
-                }
-            }
-        }
-
-        /// <summary>Per frame: the shelter cue and chip line. Swaps cached strings only when the value changed; no allocation.</summary>
-        void RefreshLevelRuleCues(RunSession s, in SimState st)
-        {
-            if (!restLevelHud) return;
-            int cue;   // -1 none, otherwise the index into the cue texts
-            int rest = s.Sim.ShelterRestTicksLeft(in st);
-            cue = rest > 0 ? Mathf.Clamp((rest + SimConfig.TicksPerSecond - 1) / SimConfig.TicksPerSecond, 0, 3) : -1;
-            if (cue != lastPhaseCue)
-            {
-                lastPhaseCue = cue;
-                ChipCue(cue >= 0 ? RestCueTexts[cue] : null);
-            }
-            int chip = st.ShelterCount;
-            if (levelChipTexts != null && chip != lastLevelChip)
-            {
-                lastLevelChip = chip;
-                ChipBase(levelChipTexts[Mathf.Clamp(chip, 0, levelChipTexts.Length - 1)]);
-            }
-        }
-
-        /// <summary>
-        /// Builds what a special level adds to the HUD: the "MOVE!" cue of a Keep Moving level (hidden until the last 2 seconds on a platform) and the "Combo jumps n / N" line of a
-        /// Combo Climb level (in the slot of the old speedrun clock between the pads). All texts are built here once: Refresh only swaps cached strings (CUX-1).
-        /// </summary>
-        void BuildSpecialCues(RectTransform root, RunSession session)
-        {
-            if (session.IsEndless) return;
-            if (session.Spec.Goal.Type == GoalType.RivalRace && session.Sim.Level.GhostRowAtTick != null)
-            {
-                int target = Mathf.Max(1, session.Spec.TargetRow());
-                rivalOffset = target;
-                rivalTexts = new string[2 * target + 1];
-                for (int i = 0; i < rivalTexts.Length; i++) rivalTexts[i] = RivalRace.MarkerText(i - target);
-                if (gaugeTrack != null)
-                {
-                    // Painted round badge (owner Final Change 6, batch 7: icon_rival_marker, an orange pin with a face: another shape and colour than the gold hero dot); the square placeholder stays when the art is missing.
-                    Sprite markerArt = ToyKit.Get("icon_rival_marker");
-                    Image g = UiKit.AddImage(gaugeTrack, RivalMarkerName, markerArt != null ? markerArt : Theme.RoundSprite, markerArt != null ? Color.white : new Color(0.62f, 0.82f, 1f, 0.95f));
-                    if (markerArt != null) g.preserveAspect = true;
-                    else { g.type = Image.Type.Sliced; g.pixelsPerUnitMultiplier = 12f; }   // nearly square corners: a square next to the round hero marker
-                    g.raycastTarget = false;
-                    g.rectTransform.anchorMin = g.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                    g.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                    g.rectTransform.sizeDelta = markerArt != null ? new Vector2(RivalMarkerSize, RivalMarkerSize) : new Vector2(34f, 34f);
-                    g.rectTransform.anchoredPosition = new Vector2(mirror ? 370f : 30f, 0f);
-                    g.gameObject.AddComponent<A11yLabel>().Text = "Rival: the ghost hero on the tower gauge";
-                    rivalMarker = g.rectTransform;
-                }
-            }
-            BuildLevelRuleCues(root, session);
-            if (session.Sim.KeepMoving)
-            {
-                keepMovingHud = true;
-                chipBase = KeepMovingChipText;   // the chip says the rule all along; MOVE! replaces it for the last 2 seconds
-            }
-            if (session.Spec.Goal.Type == GoalType.SkyHoops)
-            {
-                int need = RingRules.Needed(session.Spec);   // "Rings 3 / 8" (the chip counts up to the 8 needed, the level holds 10)
-                comboProgressTexts = new string[need + 1];
-                for (int i = 0; i <= need; i++) comboProgressTexts[i] = "Rings " + i + " / " + need;
-            }
-        }
-
-        /// <summary>Per frame: swaps the cached cue texts when their value changed. No allocation.</summary>
-        void RefreshSpecialCues(RunSession s, in SimState st)
-        {
-            if (rivalTexts != null)
-            {
-                int ahead = s.RivalRowsAhead;
-                if (ahead != lastRivalAhead)
-                {
-                    lastRivalAhead = ahead;
-                    ChipBase(rivalTexts[Mathf.Clamp(ahead + rivalOffset, 0, rivalTexts.Length - 1)]);
-                    if (rivalChipIcon != null) rivalChipIcon.sprite = ahead > 0 ? rivalIconAhead : (ahead < 0 ? rivalIconBehind : (rivalIconEven != null ? rivalIconEven : rivalIconAhead));
-                }
-                if (rivalMarker != null)
-                {
-                    int gr = RivalRace.GhostRow(s.Sim, in st);
-                    if (gr != lastRivalRow)
-                    {
-                        lastRivalRow = gr;
-                        float f = Mathf.Clamp01(gr / (float)Mathf.Max(1, s.Spec.TargetRow()));
-                        if (gaugeTrack != null && gaugeTrack.rect.width > 60f) gaugeW = gaugeTrack.rect.width;
-                        rivalMarker.anchoredPosition = new Vector2(30f + (mirror ? 1f - f : f) * (gaugeW - 60f), 0f);
-                    }
-                }
-            }
-            RefreshLevelRuleCues(s, in st);
-            if (keepMovingHud)
-            {
-                bool warn = s.Sim.KeepMovingWarning(in st);
-                int secs = warn ? Mathf.Clamp((s.Sim.KeepMovingTicksLeft(in st) + SimConfig.TicksPerSecond - 1) / SimConfig.TicksPerSecond, 0, KeepMovingCueTexts.Length - 1) : -1;
-                if (secs != lastKeepSecs)
-                {
-                    bool starts = lastKeepSecs < 0 && secs >= 0;
-                    lastKeepSecs = secs;
-                    ChipCue(warn ? KeepMovingCueTexts[secs] : null);
-                    if (starts) AudioManager.Play(Sfx.SpeedUp);   // the warning is audible too (CUX-6: a cue is never only visual or only audible)
-                }
-            }
-            if (comboProgressTexts != null)
-            {
-                int made = RingRules.Made(s.Spec, st.Rings);   // only Sky Hoops builds this chip text (the Combo Climb and Combo Gates goals were removed 2026-11-26)
-                if (made != lastComboJumps)
-                {
-                    lastComboJumps = made;
-                    ChipBase(comboProgressTexts[Mathf.Clamp(made, 0, comboProgressTexts.Length - 1)]);
-                }
-            }
+            if (trendIcon != null) trendIcon.sprite = sign > 0 ? trendIconUp : (sign < 0 ? trendIconDown : (trendIconEven != null ? trendIconEven : trendIconUp));
         }
 
         /// <summary>Builds the "+N%" texts of the run's Gameplay setting once (step 1 .. ScrollStepMaxSteps: Normal "+30%" .. "+240%"; the longest, "+400%", is 5 characters and fits the banner like the old "+100%").</summary>
@@ -597,21 +458,9 @@ namespace FluffyClimbers.Gameplay
             return pill.rectTransform;
         }
 
-        /// <summary>The level intro: region and level, the goal as flag + target, and the three controls as icons (no sentences).</summary>
+        /// <summary>Names and size of the rival badges on the intro, the level-clear card and the game-over pop-up (tests, LevelHud.cs).</summary>
         public const string RivalStartIconName = "RivalStartIcon", RivalResultIconName = "RivalResultIcon";
-        const float RivalResultIconSize = 110f, RivalResultIconRoom = 125f;
-
-        /// <summary>Round rival badge (won / lost) centred under the popup content, y from the top of the panel; missing art draws nothing (the title and the reason carry the meaning).</summary>
-        static void AddRivalResultIcon(Transform panel, string spriteName, float y)
-        {
-            Sprite badge = ToyKit.Get(spriteName);
-            if (badge == null) return;
-            Image img = UiKit.AddImage(panel, RivalResultIconName, badge, Color.white);
-            img.preserveAspect = true;
-            img.raycastTarget = false;
-            UiKit.Place(img.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(RivalResultIconSize, RivalResultIconSize));
-            img.rectTransform.pivot = new Vector2(0.5f, 1f);
-        }
+        public const float RivalResultIconSize = 110f;
 
         void BuildIntro(RectTransform root, RunSession session)
         {
@@ -660,22 +509,7 @@ namespace FluffyClimbers.Gameplay
                 ruleText.gameObject.AddComponent<BalancedLines>().Init(ruleText, 720f);
                 back.rectTransform.sizeDelta = new Vector2(780f, 360f + nameH + 6f + ruleH + 28f);   // room for the name and the rule under the goal
             }
-            if (!endless && session.Spec.Goal.Type == GoalType.RivalRace)
-            {
-                // Race start (owner Final Change 6, batch 7): the crossed race flags in the top right corner of the intro panel; the rule text under the goal says it in words.
-                Sprite startArt = ToyKit.Get("icon_rival_start");
-                if (startArt != null)
-                {
-                    Image start = UiKit.AddImage(introRoot, RivalStartIconName, startArt, Color.white);
-                    start.preserveAspect = true;
-                    start.raycastTarget = false;
-                    RectTransform srt = start.rectTransform;
-                    srt.anchorMin = srt.anchorMax = new Vector2(1f, 1f);
-                    srt.pivot = new Vector2(1f, 1f);
-                    srt.anchoredPosition = new Vector2(-18f, -18f);
-                    srt.sizeDelta = new Vector2(96f, 96f);
-                }
-            }
+            for (int i = 0; i < levelHuds.Length; i++) levelHuds[i].BuildIntro(introRoot, session);   // a special level's own extras on the intro card
             // The small control-hint chips (left, right, jump) were removed on purpose (owner 2026-11-02): the intro shows the level number, the target and the rule only.
             AddPenaltyCue(back.rectTransform, session);
         }
@@ -855,7 +689,7 @@ namespace FluffyClimbers.Gameplay
         float lastGaugeW;
 
         Image[] starIcons;
-        int lastRow = -1, lastStarMask = -1, lastGems = -1, lastTimeKey = -1, lastCombo2 = -1, lastBest = -1;
+        int lastRow = -1, lastStarMask = -1, lastGems = -1, lastCombo2 = -1, lastBest = -1;
 
         /// <summary>
         /// The number in the top gem pill (Final Bugs 1 item 5). During a run: the wallet plus the gems picked up so far (Endless shows only the picked ones). Once the run has ended in a
@@ -886,7 +720,12 @@ namespace FluffyClimbers.Gameplay
             if (gaugeTrack != null)
             {
                 float width = gaugeTrack.rect.width;
-                if (Mathf.Abs(width - lastGaugeW) > 0.5f) { lastGaugeW = width; lastRow = -1; lastRivalRow = -1; lastGhostKey = -1; }
+                if (Mathf.Abs(width - lastGaugeW) > 0.5f)
+                {
+                    lastGaugeW = width; lastRow = -1; lastGhostKey = -1;
+                    for (int i = 0; i < levelHuds.Length; i++) levelHuds[i].GaugeResized();
+                    if (ghostMarker != null) ghostMarker.Invalidate();
+                }
             }
             if (Powers != null) Powers.SyncOwned();   // a power-up bought during the run gets its button now (RunSession.SyncStock)
             if (Powers != null && Powers.ButtonCount > 0)
@@ -904,12 +743,7 @@ namespace FluffyClimbers.Gameplay
                     int best = st.Row > bestBefore ? st.Row : bestBefore;   // the best floor follows the climb once it is beaten
                     if (best != lastBest) { lastBest = best; UiKit.SetText(goalText, best.ToString()); }
                 }
-                else if (gaugeMarker != null)
-                {
-                    float f = Mathf.Clamp01(st.Row / (float)Mathf.Max(1, s.Spec.TargetRow()));
-                    if (gaugeTrack != null && gaugeTrack.rect.width > 60f) gaugeW = gaugeTrack.rect.width;   // the real width once laid out
-                    gaugeMarker.anchoredPosition = new Vector2(30f + (mirror ? 1f - f : f) * (gaugeW - 60f), 0f);
-                }
+                else if (heroMarker != null) heroMarker.Place(st.Row / (float)Mathf.Max(1, s.Spec.TargetRow()));
             }
             RefreshTiming(s, st.Row);
             if (st.StarMask != lastStarMask)
@@ -925,12 +759,7 @@ namespace FluffyClimbers.Gameplay
             }
             int gems = GemPillValue(s.Over, s.GoalReached, endless, GameSession.Progress != null, GameSession.Progress != null ? GameSession.Progress.Gems : 0, st.Gems, st.HiddenGems, RunPaid);
             if (gems != lastGems) { lastGems = gems; UiKit.SetText(gemText, gems.ToString()); }
-            if (s.Spec.Goal.Type == GoalType.Speedrun)
-            {
-                int sec = st.Tick / 60;
-                if (sec != lastTimeKey) { lastTimeKey = sec; ChipBase(sec + " / " + s.Spec.Goal.TimeSec + " s"); }
-            }
-            RefreshSpecialCues(s, in st);
+            for (int i = 0; i < levelHuds.Length; i++) levelHuds[i].Refresh(this, s, in st);   // the level chip, cues and markers of the special level types
 
             if (st.Combo != lastCombo)
             {
@@ -1282,18 +1111,7 @@ namespace FluffyClimbers.Gameplay
                 UiKit.Place(star.rectTransform, new Vector2(0.5f, 1f), new Vector2((i - 1) * 130f, -starY), new Vector2(StarSize, StarSize));
                 star.rectTransform.pivot = new Vector2(0.5f, 1f);
             }
-            if (s.Spec.Goal.Type == GoalType.RivalRace && ToyKit.Get("icon_rival_won") != null)
-            {
-                // Rival Race cleared (owner Final Change 6, batch 7): the trophy badge in the top left corner, level with the title ("Level clear!" says it in words; the close X is top right).
-                Image won = UiKit.AddImage(panel, RivalResultIconName, ToyKit.Get("icon_rival_won"), Color.white);
-                won.preserveAspect = true;
-                won.raycastTarget = false;
-                RectTransform wrt = won.rectTransform;
-                wrt.anchorMin = wrt.anchorMax = new Vector2(0f, 1f);
-                wrt.pivot = new Vector2(0f, 1f);
-                wrt.anchoredPosition = new Vector2(28f, -TitleTop);
-                wrt.sizeDelta = new Vector2(StarSize, StarSize);
-            }
+            for (int i = 0; i < levelHuds.Length; i++) levelHuds[i].BuildResult(panel, s, TitleTop, StarSize);
             // What you earned, as icon pills (no sentences): coins and gems, then the best combo.
             if (medals)
             {

@@ -78,6 +78,18 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
+        /// <summary>The label inside the pop-up's progress bar: a special level's own words after a lost run (null: no label).</summary>
+        string FailProgressLabel(RunSession s, bool gameOver, int floors, int target)
+        {
+            if (!gameOver) return null;
+            for (int i = 0; i < levelHuds.Length; i++)
+            {
+                string l = levelHuds[i].FailProgressLabel(s, floors, target);
+                if (l != null) return l;
+            }
+            return null;
+        }
+
         void RebuildRunPopup()
         {
             bool hintShown = adHint != null && adHint.gameObject.activeSelf;
@@ -137,32 +149,23 @@ namespace FluffyClimbers.Gameplay
 
         const float StatIcon = 56f, StatLeft = 8f, StatTextLeft = 68f, StatRight = 14f;
 
-        /// <summary>A stat pill (icon and number) of the pop-up: ONE line that shrinks to stay inside the pill at 130 percent text; the pill carries a spoken label.</summary>
+        /// <summary>Look of a stat pill of the pop-up: one centred line that shrinks to stay inside the pill at 130 percent text.</summary>
+        static HudPillStyle StatStyle(float width)
+        {
+            return new HudPillStyle
+            {
+                Radius = 24f, IconSize = StatIcon, IconInset = StatLeft, IconKeepAspect = true, TextStart = StatTextLeft, TextEnd = StatRight,
+                Align = HudPillAlign.Center, FontSize = 46, Shrink = true, Layout = HudPillLayout.Fixed, Width = width, Height = 96f,
+            };
+        }
+
+        /// <summary>A stat pill (icon and number) of the pop-up; the pill carries a spoken label.</summary>
         static Text StatPill(RectTransform row, string name, string a11y, Sprite icon, string value, Color color, float width)
         {
-            Image pill = Theme.GlassPanel(row, "Pill", 24f);
-            var le = pill.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = le.minWidth = width;
-            le.preferredHeight = 96f;
-            le.flexibleWidth = 0f;
-            Image ic = UiKit.AddImage(pill.transform, "Icon", icon, Color.white);
-            ic.preserveAspect = true;
-            ic.rectTransform.anchorMin = ic.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            ic.rectTransform.pivot = new Vector2(0f, 0.5f);
-            ic.rectTransform.anchoredPosition = new Vector2(StatLeft, 0f);
-            ic.rectTransform.sizeDelta = new Vector2(StatIcon, StatIcon);
-            Text t = UiKit.AddText(pill.transform, name, value, 46, color, TextAnchor.MiddleCenter, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(StatTextLeft, 0f);
-            trt.offsetMax = new Vector2(-StatRight, 0f);
-            int min = Mathf.CeilToInt(UiKit.MinBodyTextPx);
-            float room = width - StatTextLeft - StatRight;
-            while (t.fontSize > min && t.preferredWidth > room) t.fontSize--;
-            pill.gameObject.AddComponent<A11yLabel>().Text = a11y;
-            return t;
+            HudPillStyle st = StatStyle(width);
+            HudPillParts p = HudPill.Build(row, "Pill", name, icon, Color.white, color, st, false, a11y);
+            HudPill.SetValue(p, st, value);
+            return p.Value;
         }
 
         /// <summary>The coins a level run would pay if it were cleared now (a failed run pays nothing).</summary>
@@ -233,14 +236,10 @@ namespace FluffyClimbers.Gameplay
             Transform panel = PanelOf();
             float y = Top;
 
-            // reason (with the grey race flag beside it after a lost race)
-            bool rivalLost = p.GameOver && s.RivalWon && ToyKit.Get("icon_rival_lost") != null;
-            if (rivalLost)
-            {
-                AddRivalResultIcon(panel, "icon_rival_lost", y + (ReasonH - RivalResultIconSize) * 0.5f);
-                ((RectTransform)panel.Find(RivalResultIconName)).anchoredPosition = new Vector2(-330f, -(y + (ReasonH - RivalResultIconSize) * 0.5f));
-            }
-            PopupLine(panel, ReasonName, p.Reason, y, rivalLost ? 640f : 780f, ReasonH, rivalLost ? 60f : 0f).fontStyle = FontStyle.Italic;
+            // reason (a special level may put a badge beside it, for example the grey race flag after a lost race)
+            bool badge = false;
+            if (p.GameOver) for (int i = 0; i < levelHuds.Length; i++) badge |= levelHuds[i].FailBadge(panel, s, y, ReasonH);
+            PopupLine(panel, ReasonName, p.Reason, y, badge ? 640f : 780f, ReasonH, badge ? 60f : 0f).fontStyle = FontStyle.Italic;
             y += ReasonH + Gap;
 
             // floors covered, with the bar
@@ -249,7 +248,7 @@ namespace FluffyClimbers.Gameplay
             if (!endlessRun) StatPill(row1, "TargetValue", "Floors to reach", ToyKit.Get("icon_flag"), target.ToString(), new Color(1f, 0.95f, 0.6f), 300f);
             else StatPill(row1, GameOverBestName, "Best floors", ToyKit.Get("icon_tower"), "Best " + best, new Color(1f, 0.9f, 0.4f), 420f);
             y += RowH + Gap;
-            ProgressBar(panel, y, floors / (float)Mathf.Max(1, endlessRun ? Mathf.Max(best, floors) : target), p.GameOver && s.RivalWon ? "Your climb: " + floors + " of " + target : null);
+            ProgressBar(panel, y, floors / (float)Mathf.Max(1, endlessRun ? Mathf.Max(best, floors) : target), FailProgressLabel(s, p.GameOver, floors, target));
             y += BarBlock;
 
             // stars (levels) or score (Endless), coins, time (the timed rows below show it when they are there)

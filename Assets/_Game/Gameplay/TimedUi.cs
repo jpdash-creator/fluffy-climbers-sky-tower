@@ -18,29 +18,14 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         public static Text StatPill(RectTransform row, Sprite icon, string text, Color color, float width, float height)
         {
-            Image pill = Theme.GlassPanel(row, "Pill", height * 0.25f);
-            var le = pill.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = width;
-            le.minWidth = width;
-            le.preferredHeight = height;
-            le.flexibleWidth = 0f;
-            if (icon != null)
+            var st = new HudPillStyle
             {
-                Image ic = UiKit.AddImage(pill.transform, "Icon", icon, icon == Glyphs.Check || icon == Glyphs.Cross ? color : Color.white);
-                var irt = ic.rectTransform;
-                irt.anchorMin = irt.anchorMax = new Vector2(0f, 0.5f);
-                irt.pivot = new Vector2(0f, 0.5f);
-                irt.anchoredPosition = new Vector2(height * 0.18f, 0f);
-                irt.sizeDelta = new Vector2(height * 0.62f, height * 0.62f);
-            }
-            Text t = UiKit.AddText(pill.transform, "Value", text, 50, color, TextAnchor.MiddleCenter, true);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var trt = (RectTransform)t.transform;
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(icon != null ? height * 0.9f : 14f, 0f);
-            trt.offsetMax = new Vector2(-14f, 0f);
-            return t;
+                Radius = height * 0.25f, IconSize = height * 0.62f, IconInset = height * 0.18f, OmitMissingIcon = true, TextStart = height * 0.9f, TextStartNoIcon = 14f, TextEnd = 14f,
+                Align = HudPillAlign.Center, FontSize = 50, Layout = HudPillLayout.Fixed, Width = width, Height = height,
+            };
+            HudPillParts p = HudPill.Build(row, "Pill", "Value", icon, icon == Glyphs.Check || icon == Glyphs.Cross ? color : Color.white, color, st);
+            UiKit.SetText(p.Value, text);
+            return p.Value;
         }
 
         /// <summary>A centred line of text (or up to <paramref name="lines"/> lines) under the top edge of a panel.</summary>

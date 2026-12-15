@@ -41,50 +41,26 @@ namespace FluffyClimbers.Gameplay
         {
             GameSession.EnsureInit();
             Input = new RunInputReader();
-            string kind, target;
+            RunTarget target = GameSession.SelectedTarget;
             // Signed in with consent: the first run of the scene needs a server seed. Wait briefly (the run has not started, nothing is on screen yet); a slow or failed call starts the run unranked.
-            if (LeaderboardHub.WantsTicket && SelectedTicketTarget(out kind, out target) && !LeaderboardHub.HasTicket(kind, target, GameSettings.Difficulty))
+            if (LeaderboardHub.WantsTicket && !LeaderboardHub.HasTicket(target.TicketKind, target.Id, GameSettings.Difficulty))
             {
-                StartCoroutine(StartAfterTicket(kind, target));
+                StartCoroutine(StartAfterTicket(target));
                 return;
             }
-            StartSelected();
+            Start(target);
         }
 
-        System.Collections.IEnumerator StartAfterTicket(string kind, string target)
+        System.Collections.IEnumerator StartAfterTicket(RunTarget target)
         {
             bool answered = false;
             int mode = GameSettings.Difficulty;
-            LeaderboardHub.RequestTicket(kind, target, mode, t => answered = true);
+            string kind = target.TicketKind, id = target.Id;
+            LeaderboardHub.RequestTicket(kind, id, mode, t => answered = true);
             float start = Time.unscaledTime;
             // up to TicketWaitPolicy.MaxWaitSeconds: a ticket that is still on its way (also an earlier prefetch) is awaited; a failed request ends the wait at once and the run starts unranked
-            while (TicketWaitPolicy.KeepWaiting(LeaderboardHub.HasTicket(kind, target, mode), !answered || LeaderboardHub.TicketInFlight(kind, target, mode), Time.unscaledTime - start)) yield return null;
-            StartSelected();   // a ticket that arrives after this point is only cached for the NEXT run: the run never reseeds mid-run
-        }
-
-        void StartSelected()
-        {
-            if (GameSession.EndlessMode && !string.IsNullOrEmpty(GameSession.EndlessRegionId))
-            {
-                if (GameSession.TimeAttackMode) StartTimeAttackRun(GameSession.EndlessRegionId); else StartEndlessRun(GameSession.EndlessRegionId);
-                return;
-            }
-            string id = string.IsNullOrEmpty(GameSession.CurrentLevelId) ? "lvl_001_01" : GameSession.CurrentLevelId;
-            StartRun(id);
-        }
-
-        /// <summary>The leaderboard kind and target (level id or region id) of the run the scene is about to start.</summary>
-        static bool SelectedTicketTarget(out string kind, out string target)
-        {
-            if (GameSession.EndlessMode && !string.IsNullOrEmpty(GameSession.EndlessRegionId))
-            {
-                kind = GameSession.TimeAttackMode ? "timeattack" : "endless";
-                target = GameSession.EndlessRegionId;
-                return true;
-            }
-            kind = "level";
-            target = string.IsNullOrEmpty(GameSession.CurrentLevelId) ? "lvl_001_01" : GameSession.CurrentLevelId;
-            return true;
+            while (TicketWaitPolicy.KeepWaiting(LeaderboardHub.HasTicket(kind, id, mode), !answered || LeaderboardHub.TicketInFlight(kind, id, mode), Time.unscaledTime - start)) yield return null;
+            Start(target);   // a ticket that arrives after this point is only cached for the NEXT run: the run never reseeds mid-run
         }
 
         /// <summary>Takes the cached server ticket of this exact run (null when there is none), and asks for the next one in the background (a retry or the next level uses it).</summary>
@@ -97,49 +73,31 @@ namespace FluffyClimbers.Gameplay
             return t;
         }
 
-        public void StartRun(string levelId)
-        {
-            GameSession.EndlessMode = false;
-            GameSession.TimeAttackMode = false;
-            GameSession.CurrentLevelId = levelId;
-            GameSession.ApplyDifficulty();
-            if (GameSession.Progress != null) GameSession.Progress.RecordLevelStarted(GameSettings.Difficulty);   // reward statistics: a hard level was played
-            // Every attempt (first start, retry, next level, re-entering the Run scene) gets a new layout seed; a revive keeps the same session and layout.
-            StartTicket ticket = GameSession.FixedAttemptSeed == 0 ? TakeTicket("level", levelId) : null;   // a QA seed override is never ranked
-            GameSession.AttemptSeed = ticket != null ? ticket.Seed : GameSession.NewAttemptSeed();
-            CurrentTicket = ticket;
-            UnrankedNoConnection = TicketWaitPolicy.ShowUnrankedNote(LeaderboardHub.WantsTicket && GameSession.FixedAttemptSeed == 0, ticket != null);
-            // Strip-gems flag: the gems of a level are paid once, so a level cleared in ANY Gameplay setting holds none on a replay (IsLevelCleared without a setting = any setting).
-            BeginRun(new RunSession(GameSession.Repo, GameSession.BuildRunCfg(GameSession.RegionIndexOfLevel(levelId)), levelId, GameSession.Progress != null && GameSession.Progress.IsLevelCleared(levelId), GameSession.AttemptSeed));
-            Debug.Log("Run layout: " + Session.LayoutInfo);
-        }
+        public void StartRun(string levelId) { Start(RunTarget.Level(levelId)); }
 
         /// <summary>Endless mode (owner decision 2026-10-20): a new tower of the region with a fresh seed, stored in GameSession.EndlessSeed.</summary>
-        public void StartEndlessRun(string regionId)
-        {
-            GameSession.EndlessMode = true;
-            GameSession.TimeAttackMode = false;
-            GameSession.EndlessRegionId = regionId;
-            GameSession.ApplyDifficulty();
-            StartTicket ticket = TakeTicket("endless", regionId);
-            GameSession.EndlessSeed = ticket != null ? ticket.Seed : GameSession.NewEndlessSeed();
-            CurrentTicket = ticket;
-            UnrankedNoConnection = TicketWaitPolicy.ShowUnrankedNote(LeaderboardHub.WantsTicket && GameSession.FixedAttemptSeed == 0, ticket != null);
-            BeginRun(new RunSession(GameSession.Repo, GameSession.BuildRunCfg(GameSession.RegionIndexOf(regionId)), GameSession.Repo.GetRegion(regionId), GameSession.EndlessSeed));
-        }
+        public void StartEndlessRun(string regionId) { Start(RunTarget.Endless(regionId)); }
 
         /// <summary>The 3:00 Time Attack (doc 46 section 7): a new tower of the region, a countdown from the first jump ("Time up!" can be revived for 30 s more); the score is the floors reached.</summary>
-        public void StartTimeAttackRun(string regionId)
+        public void StartTimeAttackRun(string regionId) { Start(RunTarget.TimeAttack(regionId)); }
+
+        /// <summary>
+        /// THE run start path: a campaign level, an Endless tower or a Time Attack tower, all through one sequence (select the target, apply the Gameplay setting, take the server ticket, draw the seed,
+        /// build the session, begin). Every attempt (first start, retry, next level, re-entering the Run scene) gets a new seed (the ticket's, else a local one); a revive keeps the same session and layout.
+        /// </summary>
+        public void Start(RunTarget target)
         {
-            GameSession.EndlessMode = true;
-            GameSession.TimeAttackMode = true;
-            GameSession.EndlessRegionId = regionId;
+            GameSession.ApplyTarget(target);
             GameSession.ApplyDifficulty();
-            StartTicket ticket = TakeTicket("timeattack", regionId);
-            GameSession.EndlessSeed = ticket != null ? ticket.Seed : GameSession.NewEndlessSeed();
+            if (target.IsLevel && GameSession.Progress != null) GameSession.Progress.RecordLevelStarted(GameSettings.Difficulty);   // reward statistics: a hard level was played
+            // a QA seed override on a level is never ranked
+            StartTicket ticket = target.IsLevel && GameSession.FixedAttemptSeed != 0 ? null : TakeTicket(target.TicketKind, target.Id);
+            if (target.IsLevel) GameSession.AttemptSeed = ticket != null ? ticket.Seed : GameSession.NewAttemptSeed();
+            else GameSession.EndlessSeed = ticket != null ? ticket.Seed : GameSession.NewEndlessSeed();
             CurrentTicket = ticket;
             UnrankedNoConnection = TicketWaitPolicy.ShowUnrankedNote(LeaderboardHub.WantsTicket && GameSession.FixedAttemptSeed == 0, ticket != null);
-            BeginRun(new RunSession(GameSession.Repo, GameSession.BuildRunCfg(GameSession.RegionIndexOf(regionId)), GameSession.Repo.GetRegion(regionId), GameSession.EndlessSeed, true));
+            BeginRun(GameSession.CreateSession(target));
+            if (target.IsLevel) Debug.Log("Run layout: " + Session.LayoutInfo);
         }
 
         void BeginRun(RunSession session)
@@ -432,9 +390,7 @@ namespace FluffyClimbers.Gameplay
         void RestartNow()
         {
             if (Session == null) return;
-            if (Session.IsTimeAttack) StartTimeAttackRun(Session.Region.Id);
-            else if (Session.IsEndless) StartEndlessRun(Session.Region.Id);
-            else StartRun(GameSession.CurrentLevelId);
+            Start(Session.IsTimeAttack ? RunTarget.TimeAttack(Session.Region.Id) : Session.IsEndless ? RunTarget.Endless(Session.Region.Id) : RunTarget.Level(GameSession.CurrentLevelId));
         }
 
         /// <summary>
