@@ -705,7 +705,7 @@ namespace FluffyClimbers.Simulation.Tests
                 double mean = LayoutMean(ll);   // owner 2026-12-01: the share of the level table
                 double got = sum / 10;
                 output.WriteLine("level " + idx + ": " + got.ToString("F1") + " percent of the rows (table " + mean + ")");
-                if (ll.Spec.Goal.Type != GoalType.ComboChain && ll.Spec.FixedChunks.Length == 0) Assert.InRange(got, mean - 5, mean + 5);
+                Assert.InRange(got, mean - 5, mean + 5);
             }
         }
 
@@ -713,7 +713,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void EveryAttemptSeedOfALevelHasTheSameNumberOfSpecialRows()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region2().Where(l => l.Spec.FixedChunks.Length == 0))
+            foreach (LoadedLevel ll in Region2())
             {
                 HashSet<int> counts = new HashSet<int>();
                 for (int i = 0; i < 20; i++)
@@ -805,7 +805,7 @@ namespace FluffyClimbers.Simulation.Tests
         public void KindMixIsEvenAndHazardTypesStayAFifthOfTheSpecialRows()
         {
             SimConfig cfg = new SimConfig();
-            foreach (LoadedLevel ll in Region2().Where(l => l.Spec.LevelIndex >= 3 && l.Spec.FixedChunks.Length == 0))
+            foreach (LoadedLevel ll in Region2().Where(l => l.Spec.LevelIndex >= 3))
             {
                 int special = 0, hazard = 0, launch = 0, demanding = 0;
                 const int Seeds = 10;
@@ -832,7 +832,7 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ bot proofs
 
         [Fact]
-        public void BotSolvesEveryRandomRegion2LayoutOfLevels1To15With24Seeds()
+        public void BotSolvesEveryRandomRegion2LayoutOfAllLevelsWith24Seeds()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Region2().ToList();

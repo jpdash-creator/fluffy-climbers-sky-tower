@@ -49,9 +49,6 @@ namespace FluffyClimbers.Simulation
             switch (g.Type)
             {
                 case GoalType.ReachFloor:
-                case GoalType.BossChase:
-                case GoalType.ComboChain:   // removed goals (owner 2026-11-26): old data decodes as a plain reach-the-top level
-                case GoalType.ComboGates:
                     return s.Row >= spec.TargetRow();
                 case GoalType.RivalRace:
                     // Rival Race: the top row, but only while the ghost has not got there first (RivalRace.Update sets RivalWon the step the ghost arrives; a tie goes to the player)

@@ -244,7 +244,7 @@ namespace FluffyClimbers.Simulation
         public readonly Hazard[] Hazards;
         public readonly Pickup[] Pickups;
         public readonly bool Endless;
-        /// <summary>Campaign scroll ramp (BossChase): endless step formula clamped to SimConfig.CampaignRampCapPercent.</summary>
+        /// <summary>Campaign scroll ramp: endless step formula clamped to SimConfig.CampaignRampCapPercent.</summary>
         public readonly bool CampaignRamp;
         /// <summary>
         /// Special level rules (owner Final Change 1, 2026-11-22), taken from the LevelSpec by the campaign constructor; false in endless and for every plain level.
@@ -1188,7 +1188,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>
         /// Scroll speed (units per tick) of the danger line at <paramref name="tick"/> before the Slow Time power-up and before the ceiling: base speed (Endless: the speed of the
         /// cycle level of the row), the Gameplay setting's time steps (additive on that base: +ScrollStepPercent every ScrollStepSeconds, at most ScrollStepMaxSteps steps) and,
-        /// on a ramp level (BossChase), the row ramp multiplied on top. Owner Final Change 1 (2026-11-22): the time steps apply on EVERY level, ramp levels included.
+        /// on a ramp level, the row ramp multiplied on top. Owner Final Change 1 (2026-11-22): the time steps apply on EVERY level, ramp levels included.
         /// </summary>
         private Fx UnclampedScrollPerTickAt(in SimState s, int tick)
         {

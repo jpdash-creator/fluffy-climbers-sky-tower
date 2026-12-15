@@ -55,7 +55,6 @@ namespace FluffyClimbers.Content
 
     public sealed class LevelOverridesDef
     {
-        [JsonProperty("fixedChunks")] public List<string> FixedChunks { get; set; }
         [JsonProperty("ramp")] public bool? Ramp { get; set; }
         /// <summary>Explicit platform rows of the level (LevelSpec.Rows). Needed by a Combo Climb level: its goal value is the floors per combo jump, not the height of the level.</summary>
         [JsonProperty("rows")] public int? Rows { get; set; }
@@ -115,7 +114,7 @@ namespace FluffyClimbers.Content
         [JsonProperty("rewards", Required = Required.Always)] public RewardsDef Rewards { get; set; }
         /// <summary>
         /// Rule of a special level that is not a goal (owner Final Change 1, 2026-11-22): "noPowerUps", "oneLife" or "keepMoving" (FluffyClimbers.Simulation.SpecialLevels);
-        /// absent on every other level. The goal-based special types (noWallBounce, comboChain, bossChase) are told by the goal. Use <see cref="SpecialType"/>.
+        /// absent on every other level. The goal-based special types (noWallBounce, skyHoops, rivalRace) are told by the goal. Use <see cref="SpecialType"/>.
         /// </summary>
         [JsonProperty("special")] public string Special { get; set; }
         /// <summary>Rival Race levels (goal rivalRace; Final Change 6): the baked ghost path, the ghost's row every 30 ticks from the first jump (Simulation.RivalRace). Written by Tools/content_cli/bake_rival.py; absent on every other level.</summary>

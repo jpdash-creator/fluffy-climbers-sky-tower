@@ -62,7 +62,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void TowersWithoutLayoutsAndTheRandomGeneratorFollowTheRuleToo()
+        public void TowersWithoutLayoutsFollowTheRuleToo()
         {
             SimConfig cfg = new SimConfig();
             var bad = new List<string>();
@@ -70,9 +70,6 @@ namespace FluffyClimbers.Simulation.Tests
                 for (int seed = 1; seed <= 4; seed++)
                 {
                     Check(EndlessTower.BuildFixed(cfg, EndlessTower.MakeSpec(seed, Fx.Zero, sig, 400), 2000), "tower " + sig + " " + seed, bad);
-                    var gp = new GeneratorParams { Seed = seed, Endless = true, Rows = 600, Specials = new[] { PlatformKind.Moving, PlatformKind.Vanishing } };
-                    var d = new LevelData { Platforms = LevelGenerator.Generate(cfg, gp) };
-                    Check(d, "generator " + seed, bad);
                 }
             Assert.True(bad.Count == 0, bad.Count + " rows, first: " + (bad.Count > 0 ? bad[0] : ""));
         }

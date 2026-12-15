@@ -155,18 +155,12 @@ namespace FluffyClimbers.Simulation.Tests
         {
             Assert.Equal(7, SpecialLevels.Count);
             Assert.Equal(7, SpecialLevels.All.Length);
-            Assert.False(SpecialLevels.IsActive((SpecialLevelType)9));   // Boss Rise was removed 2026-11-26: the value stays unused
+            foreach (int retired in new[] { 3, 4, 7, 9 }) Assert.False(SpecialLevels.IsActive((SpecialLevelType)retired));   // reserved, never reused (Combo Climb, Chase, Combo Gates, Boss Rise)
+            foreach (string retiredId in new[] { "comboChain", "bossChase", "comboGates" }) Assert.Equal(SpecialLevelType.None, SpecialLevels.TypeOf(retiredId, null));   // an old id decodes as a plain level
             Assert.Equal(6, SpecialLevels.RewardCount);
             Assert.Equal(6, SpecialLevels.RewardTypes.Length);
             foreach (SpecialLevelType t in SpecialLevels.RewardTypes) Assert.Contains(t, SpecialLevels.All);
-            Assert.DoesNotContain(SpecialLevelType.ComboClimb, SpecialLevels.All);
-            Assert.DoesNotContain(SpecialLevelType.Chase, SpecialLevels.All);
-            Assert.DoesNotContain(SpecialLevelType.ComboGates, SpecialLevels.All);   // retired 2026-11-26 (owner): Sky Hoops took its levels and its reward slot
-            Assert.DoesNotContain(SpecialLevelType.ComboGates, SpecialLevels.RewardTypes);
             Assert.Contains(SpecialLevelType.SkyHoops, SpecialLevels.RewardTypes);
-            Assert.False(SpecialLevels.IsActive(SpecialLevelType.ComboGates));
-            Assert.False(SpecialLevels.IsActive(SpecialLevelType.ComboClimb));
-            Assert.False(SpecialLevels.IsActive(SpecialLevelType.Chase));
             Assert.False(SpecialLevels.IsActive(SpecialLevelType.None));
             foreach (SpecialLevelType t in SpecialLevels.All) Assert.True(SpecialLevels.IsActive(t));
             var names = new HashSet<string>();
@@ -189,20 +183,13 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal("", SpecialLevels.Glyph(SpecialLevelType.None));
             Assert.Equal("No Wall Touch", SpecialLevels.Name(SpecialLevelType.NoWallTouch));
             Assert.Equal("No Power-ups", SpecialLevels.Name(SpecialLevelType.NoPowerUps));
-            Assert.Equal("Combo Climb", SpecialLevels.Name(SpecialLevelType.ComboClimb));   // retired, still named for old data
-            Assert.Equal("Chase", SpecialLevels.Name(SpecialLevelType.Chase));
             Assert.Equal("One Life", SpecialLevels.Name(SpecialLevelType.OneLife));
             Assert.Equal("Keep Moving", SpecialLevels.Name(SpecialLevelType.KeepMoving));
-            Assert.Equal("Combo Gates", SpecialLevels.Name(SpecialLevelType.ComboGates));
             Assert.Equal("Sky Hoops", SpecialLevels.Name(SpecialLevelType.SkyHoops));
             Assert.Equal("Sprint and Rest", SpecialLevels.Name(SpecialLevelType.SprintRest));
             Assert.Equal("Rival Race", SpecialLevels.Name(SpecialLevelType.RivalRace));
-            Assert.False(glyphs.Contains(SpecialLevels.Glyph(SpecialLevelType.ComboClimb)) && SpecialLevels.Glyph(SpecialLevelType.ComboClimb) == SpecialLevels.Glyph(SpecialLevelType.Chase));
 
             Assert.Equal(SpecialLevelType.NoWallTouch, SpecialLevels.TypeOf("noWallBounce", null));
-            Assert.Equal(SpecialLevelType.ComboClimb, SpecialLevels.TypeOf("comboChain", null));   // retired ids still decode
-            Assert.Equal(SpecialLevelType.Chase, SpecialLevels.TypeOf("bossChase", null));
-            Assert.Equal(SpecialLevelType.ComboGates, SpecialLevels.TypeOf("comboGates", null));
             Assert.Equal(SpecialLevelType.SkyHoops, SpecialLevels.TypeOf("skyHoops", null));
             Assert.Equal(SpecialLevelType.RivalRace, SpecialLevels.TypeOf("rivalRace", null));
             Assert.Equal(SpecialLevelType.None, SpecialLevels.TypeOf("reachFloor", "bossRise"));   // removed: an old id decodes as a plain level
@@ -227,8 +214,8 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(SpecialLevelType.None, SpecialLevels.TypeOf(endless));
             Assert.False(endless.KeepMoving);
             // stable numbers: saves and the server may store them
-            Assert.Equal(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 10, 11 }, new[] { (int)SpecialLevelType.NoWallTouch, (int)SpecialLevelType.NoPowerUps, (int)SpecialLevelType.ComboClimb, (int)SpecialLevelType.Chase, (int)SpecialLevelType.OneLife, (int)SpecialLevelType.KeepMoving,
-                (int)SpecialLevelType.ComboGates, (int)SpecialLevelType.SkyHoops, (int)SpecialLevelType.SprintRest, (int)SpecialLevelType.RivalRace });
+            Assert.Equal(new[] { 1, 2, 5, 6, 8, 10, 11 }, new[] { (int)SpecialLevelType.NoWallTouch, (int)SpecialLevelType.NoPowerUps, (int)SpecialLevelType.OneLife, (int)SpecialLevelType.KeepMoving,
+                (int)SpecialLevelType.SkyHoops, (int)SpecialLevelType.SprintRest, (int)SpecialLevelType.RivalRace });
         }
 
         // ------------------------------------------------------------------ hand-built world for the rule tests
@@ -743,37 +730,19 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(1, s.Rings);
         }
 
-        // ------------------------------------------------------------------ the removed Combo Climb, Combo Gates and Chase stay decodable
+        // ------------------------------------------------------------------ the retired goal ids
 
         [Fact]
-        public void TheRemovedComboClimbComboGatesAndChaseStillDecodeAndBuildPlainLevelsWithoutAnyLadder()
+        public void TheRetiredGoalIdsDecodeAsAPlainReachTheTopLevel()
         {
-            SimConfig cfg = new SimConfig();
-            LevelSpec combo = T3.Spec(1, 500, 14, SignatureKind.None, GoalType.ComboChain, 3, 3);
-            combo.Rows = 105;
-            LevelSpec gates = T3.Spec(1, 501, 16, SignatureKind.None, GoalType.ComboGates, 3, 3);
-            gates.Rows = 105;
-            Assert.Equal(SpecialLevelType.ComboClimb, SpecialLevels.TypeOf(combo));
-            Assert.Equal(SpecialLevelType.ComboGates, SpecialLevels.TypeOf(gates));
-            Assert.Equal(GoalType.ComboChain, GoalTypes.FromId("comboChain"));
-            Assert.Equal(GoalType.ComboGates, GoalTypes.FromId("comboGates"));
-            foreach (LevelSpec spec in new[] { combo, gates })
+            foreach (string id in new[] { "comboChain", "bossChase", "comboGates" })
             {
-                LevelData d = LevelBuilder.Build(cfg, spec);
-                Assert.Equal(105, d.Rows);
-                Assert.Equal(d.Rows, d.Platforms.Select(p => p.Row).Max());
-                SimState s = new SimState();
-                s.Row = 104;
-                Assert.False(GoalEvaluator.IsComplete(spec, s));
-                s.Row = 105;
-                Assert.True(GoalEvaluator.IsComplete(spec, s), "a removed goal plays as a plain reach-the-top level");
-                Assert.False(GoalEvaluator.IsFailed(spec, s));
-                Assert.Equal("", SpecialLevels.RuleText(SpecialLevels.TypeOf(spec)));
+                Assert.Equal(GoalType.ReachFloor, GoalTypes.FromId(id));
+                Assert.Equal(SpecialLevelType.None, SpecialLevels.TypeOf(id, null));
             }
-            LevelSpec chase = T3.Spec(1, 502, 14, SignatureKind.None, GoalType.BossChase, 105);
-            chase.Ramp = true;
-            Assert.Equal(SpecialLevelType.Chase, SpecialLevels.TypeOf(chase));
-            Assert.True(new Sim(cfg, LevelBuilder.Build(cfg, chase), chase).CampaignRamp);
+            // the goal numbers of the retired goals stay reserved
+            Assert.Equal(new[] { 0, 1, 3, 4, 5, 6, 8, 10 }, new[] { (int)GoalType.ReachFloor, (int)GoalType.CollectCoins, (int)GoalType.NoWallBounce, (int)GoalType.FindHiddenGem,
+                (int)GoalType.Speedrun, (int)GoalType.SurviveWave, (int)GoalType.RivalRace, (int)GoalType.SkyHoops });
         }
     }
 }

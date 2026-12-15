@@ -479,7 +479,7 @@ namespace FluffyClimbers.Simulation.Tests
         {
             SimConfig cfg = new SimConfig();
             int special = 0, jelly = 0, pier = 0, under = 0, foam = 0;
-            foreach (LoadedLevel ll in Region3().Where(l => l.Spec.LevelIndex >= 3 && l.Spec.FixedChunks.Length == 0))
+            foreach (LoadedLevel ll in Region3().Where(l => l.Spec.LevelIndex >= 3))
             {
                 for (int i = 0; i < 6; i++)
                 {
@@ -547,7 +547,7 @@ namespace FluffyClimbers.Simulation.Tests
         private static bool BotCanProve(LevelSpec s)
         {
             GoalType g = s.Goal.Type;
-            return g == GoalType.ReachFloor || g == GoalType.CollectCoins || g == GoalType.ComboChain || g == GoalType.NoWallBounce || g == GoalType.FindHiddenGem || g == GoalType.Speedrun || g == GoalType.SurviveWave || g == GoalType.BossChase;
+            return g == GoalType.ReachFloor || g == GoalType.CollectCoins || g == GoalType.NoWallBounce || g == GoalType.FindHiddenGem || g == GoalType.Speedrun || g == GoalType.SurviveWave;
         }
 
         /// <summary>Diagnostic (P3_DIAG=1): solves a few attempts per level with a small budget and appends one line per attempt to the file named by P3_DIAG_FILE; never part of the normal run.</summary>

@@ -18,10 +18,8 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void RetiredTypesKeepTheLetter()
+        public void TypesWithoutArtKeepTheLetter()
         {
-            Assert.IsNull(SpecialIcons.KitName(SpecialLevelType.ComboClimb));
-            Assert.IsNull(SpecialIcons.KitName(SpecialLevelType.Chase));
             Assert.IsNull(SpecialIcons.KitName(SpecialLevelType.None));
         }
     }

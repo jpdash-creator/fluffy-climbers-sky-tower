@@ -153,7 +153,6 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.Equal(ll.Spec.Stars[i].Kind, s1.Stars[i].Kind);
                     Assert.Equal(ll.Spec.Stars[i].Value, s1.Stars[i].Value);
                 }
-                Assert.Equal(ll.Spec.FixedChunks, s1.FixedChunks);
             }
         }
 
@@ -277,10 +276,8 @@ namespace FluffyClimbers.Simulation.Tests
                     if (m.MaxGap > limit.Raw / 65536.0 + 0.001) bad.Add(tag + "max gap " + m.MaxGap.ToString("F2") + " over the limit " + (limit.Raw / 65536.0).ToString("F2"));
                     if (Math.Abs(m.Height - bm.Height) > 0.12 * bm.Height) bad.Add(tag + "height " + m.Height.ToString("F1") + " vs base " + bm.Height.ToString("F1"));
                 }
-                // Same special mix in every attempt: chunk-free levels hold exactly the same number of signature platforms, chunk levels (fixed
-                // authored rows with their own flips) within 3; the base layout (independent draws) within a wide band of that number.
-                int spreadTol = ll.Spec.FixedChunks.Length > 0 ? 3 : 0;
-                if (maxSp - minSp > spreadTol) bad.Add(ll.Id + ": special platform count differs between seeds (" + minSp + ".." + maxSp + ")");
+                // Same special mix in every attempt: every level holds exactly the same number of signature platforms; the base layout (independent draws) within a wide band of that number.
+                if (maxSp - minSp > 0) bad.Add(ll.Id + ": special platform count differs between seeds (" + minSp + ".." + maxSp + ")");
                 if (Math.Abs(minSp - refSp) > Math.Max(4, 0.15 * refSp)) bad.Add(ll.Id + ": special count " + minSp + " vs independent-draw mean " + refSp.ToString("F1"));
                 if (maxCr > 2.5 * refCr + 8) bad.Add(ll.Id + ": crumble count up to " + maxCr + " vs independent-draw mean " + refCr.ToString("F1"));
                 if ((refHz > 0) != (maxHz > 0) && refHz >= 1 || (refHz >= 3 && minHz == 0 && !AcceptedHazardCounts.ContainsKey(ll.Id))) bad.Add(ll.Id + ": hazards " + minHz + ".." + maxHz + " vs independent-draw mean " + refHz.ToString("F1"));
@@ -335,7 +332,7 @@ namespace FluffyClimbers.Simulation.Tests
                 {
                     LevelData d = LevelBuilder.Build(cfg, ll.Spec.WithAttemptSeed(AttemptSeed(i)));
                     foreach (Platform p in d.Platforms)
-                        if (p.Row > d.Rows - 3 && (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap) && ll.Spec.FixedChunks.Length == 0)
+                        if (p.Row > d.Rows - 3 && (p.Kind == PlatformKind.Bounce || p.Kind == PlatformKind.BounceCap))
                             bad.Add(ll.Id + " seed " + i + " row " + p.Row);
                 }
             Assert.True(bad.Count == 0, bad.Count + " bounce platforms below the goal row, first: " + (bad.Count > 0 ? bad[0] : ""));
@@ -400,7 +397,7 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Fact]
-        public void BotSolvesEveryRandomLayoutOfAll75Levels()
+        public void BotSolvesEveryRandomLayoutOfAll125Levels()
         {
             SimConfig cfg = new SimConfig();
             List<LoadedLevel> levels = Levels();

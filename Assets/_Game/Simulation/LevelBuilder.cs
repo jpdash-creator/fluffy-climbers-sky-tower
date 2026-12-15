@@ -34,9 +34,6 @@ namespace FluffyClimbers.Simulation
             }
         }
 
-        /// <summary>Rows kept free at the top for the final chunk when chunks are spliced at intervals.</summary>
-        private const int ChunkEndReserve = 12;
-
         /// <summary>
         /// Balanced mode: the rows that carry the level's signature platform. Exactly round(share * free rows) of the generated rows (not chunk or
         /// hidden gem rows), picked by a seeded shuffle. Bounce kinds are never chained, so they take no row next to another bounce row or a chunk.
@@ -71,12 +68,6 @@ namespace FluffyClimbers.Simulation
         private static int PercentLerp(int easy, int hard, Fx d)
         {
             return Fx.Lerp(Fx.FromInt(easy), Fx.FromInt(hard), d).FloorToInt();
-        }
-
-        private static bool Overlaps(bool[] locked, int from, int to)
-        {
-            for (int r = from; r <= to; r++) if (r >= 0 && r < locked.Length && locked[r]) return true;
-            return false;
         }
 
         /// <summary>Largest allowed gap above or below a platform of width w: full jump height from 3.2 wide, shrinking to 55 percent at 1.5 wide.</summary>
@@ -151,49 +142,6 @@ namespace FluffyClimbers.Simulation
             // Only on a level that carries the rule, so every other level keeps its layout and its golden hash bit for bit.
             bool sprintLevel = spec.SprintRest;
             if (sprintLevel) for (int r = 1; r <= rows; r++) if (SprintRestRules.IsShelterRow(cfg, r, rows)) locked[r] = true;
-
-            int[] chunkAt = new int[rows + 3];
-            for (int i = 0; i < chunkAt.Length; i++) chunkAt[i] = -1;
-            List<Chunk> chunkList = new List<Chunk>();
-            if (spec.FixedChunks != null && spec.FixedChunks.Length > 0)
-            {
-                int n = spec.FixedChunks.Length;
-                int row = cfg.ChunkStartRow;
-                int ci = 0;
-                int lastEnd = 0;
-                int guard = 0;
-                while (guard++ < 64)
-                {
-                    Chunk ch = ChunkLibrary.Get(spec.FixedChunks[ci % n]);
-                    ci++;
-                    if (ch == null) { if (ci >= n && chunkList.Count == 0) break; continue; }
-                    int len = ch.Rows.Length;
-                    if (row + len > rows - ChunkEndReserve) break;
-                    if (Overlaps(locked, row - 1, row + len))
-                    {
-                        row++;
-                        ci--;
-                        continue;
-                    }
-                    chunkAt[row] = chunkList.Count;
-                    chunkList.Add(ch);
-                    for (int r = row; r < row + len; r++) locked[r] = true;
-                    lastEnd = row + len - 1;
-                    row += len + cfg.ChunkInterval;
-                }
-                // plus one chunk at the end of the level ("final rows")
-                Chunk fin = ChunkLibrary.Get(spec.FixedChunks[(ci > 0 ? ci - 1 : 0) % n]);
-                if (fin != null)
-                {
-                    int start = rows - fin.Rows.Length + 1;
-                    if (start > lastEnd + 3 && !Overlaps(locked, start - 1, rows + 1))
-                    {
-                        chunkAt[start] = chunkList.Count;
-                        chunkList.Add(fin);
-                        for (int r = start; r <= rows; r++) locked[r] = true;
-                    }
-                }
-            }
 
             int gemRow = -1;
             // The hidden gem is the goal object of a FindHiddenGem level (economy review 2026-11-13: the level 8 bonus gem is gone).
@@ -270,61 +218,6 @@ namespace FluffyClimbers.Simulation
             int jellyRun = -1;   // Final Change 6: position of the current row inside a Moon Jelly Chain (0 first pad, 1, 2), -1 when the row is no jelly pad
             while (rowNo <= rows)
             {
-                // ---------- authored chunk ----------
-                if (chunkAt[rowNo] >= 0)
-                {
-                    Chunk ch = chunkList[chunkAt[rowNo]];
-                    bool flip = rng.Next(2) == 1;
-                    Fx delta = Fx.Zero;
-                    for (int i = 0; i < ch.Rows.Length; i++)
-                    {
-                        ChunkRow cr = ch.Rows[i];
-                        Fx cgap = Fx.Min(Fx.FromRatio(cr.GapHundredths, 100), cfg.NormalGapMax);
-                        if (spec.Layout != null) cgap = Fx.Min(spec.Layout.GapAt(rowNo + i, rows), cfg.NormalGapMax);   // a chunk keeps the level's ramp (only its positions and kinds are authored)
-                        if (i == 0 && prevKind == PlatformKind.Sticky) cgap = Fx.Min(cgap, cfg.StickyNextGapMax);
-                        bool cAfterBounce = i == 0 && PlatformKinds.IsBouncePad(prevKind);
-                        if (cAfterBounce) cgap = Fx.Min(cgap, cfg.BounceNextGapMax);
-                        Fx cw = Fx.FromRatio(cr.WidthTenths, 10);
-                        if (spec.Layout != null) cw = spec.Layout.WidthAt(rowNo + i, rows);
-                        Fx ax = Fx.FromRatio(cr.XPermille, 1000) * screen;
-                        if (flip) ax = screen - ax;
-                        Fx cx;
-                        if (i == 0)
-                        {
-                            Fx jm1 = prevKind == PlatformKind.Sticky ? cfg.StickyJumpMultiplier : Fx.One;
-                            Fx lim1 = cfg.LayoutMaxReachDx(cgap, jm1) * 6 / 10 + (prevW + cw) / 2 + half;
-                            if (cAfterBounce) lim1 = Fx.Min(lim1, cfg.BounceNextDxMax + (prevW + cw) / 2);
-                            cx = prevX + Fx.Clamp(ax - prevX, -lim1, lim1);
-                            cx = Fx.Clamp(cx, cw / 2, screen - cw / 2);
-                            delta = cx - ax;
-                        }
-                        else
-                        {
-                            cx = Fx.Clamp(ax + delta, cw / 2, screen - cw / 2);
-                        }
-                        y = y + cgap;
-                        Fx camp = Fx.Zero;
-                        int cper = 0, cph = 0;
-                        if (cr.Kind == PlatformKind.Moving)
-                        {
-                            camp = Fx.Min(cfg.ChunkMovingAmplitude, Fx.Min(cx - cw / 2, screen - cw / 2 - cx));
-                            if (camp < Fx.Zero) camp = Fx.Zero;
-                            cper = cfg.ChunkMovingPeriod;
-                            cph = (i * 47) % cper;
-                        }
-                        else if (cr.Kind == PlatformKind.Vanishing)
-                        {
-                            cph = (i * 53) % (cfg.VanishVisibleTicks + cfg.VanishHiddenTicks);
-                        }
-                        int chunkFrom = ctx.Plats.Count;
-                        ctx.Add(rowNo + i, cr.Kind, cx, y, cw, camp, cper, cph);
-                        SettleRow(cfg, ctx, chunkFrom, spec.Seed, cgap, false, Movers.AimsNextRow(prevKind), false, Fx.Zero);
-                        prevX = ctx.X[rowNo + i]; prevW = cw; prevKind = cr.Kind;
-                    }
-                    rowNo += ch.Rows.Length;
-                    continue;
-                }
-
                 // ---------- generated row ----------
                 int row = rowNo;
                 // Owner rules (2026-10-19): fixed easy ladder for the first rows, then the layout pattern changes every 6 to 10 rows
@@ -1120,30 +1013,6 @@ namespace FluffyClimbers.Simulation
             p.Radius = kind == PickupKind.Star ? cfg.StarRadius : cfg.GemRadius;
             p.Tag = tag;
             return p;
-        }
-
-        private static Pickup MakeCoin(SimConfig cfg, PickupKind kind, Fx x, Fx y)
-        {
-            Pickup p = new Pickup();
-            p.Kind = kind;
-            p.X = x; p.Y = y;
-            p.Radius = kind == PickupKind.Gem ? cfg.GemRadius : cfg.CoinRadius;
-            return p;
-        }
-
-        private static void AddEdgeCoins(SimConfig cfg, List<Pickup> list, Ctx ctx, int row, Fx screen, Fx wallMin, Fx wallMax,
-            bool pair, PickupKind kind)
-        {
-            bool left = ctx.X[row] < screen / 2;
-            Fx ex = left ? ctx.X[row] - ctx.W[row] / 2 - Fx.FromRatio(7, 10) : ctx.X[row] + ctx.W[row] / 2 + Fx.FromRatio(7, 10);
-            ex = Fx.Clamp(ex, wallMin, wallMax);
-            Fx ey = ctx.Y[row] + Fx.FromRatio(12, 10);
-            list.Add(MakeCoin(cfg, kind, ex, ey));
-            if (pair)
-            {
-                Fx inward = left ? ex + Fx.FromRatio(5, 10) : ex - Fx.FromRatio(5, 10);
-                list.Add(MakeCoin(cfg, kind, Fx.Clamp(inward, wallMin, wallMax), ey + Fx.FromRatio(9, 10)));
-            }
         }
 
         private static int ComparePickup(Pickup a, Pickup b)

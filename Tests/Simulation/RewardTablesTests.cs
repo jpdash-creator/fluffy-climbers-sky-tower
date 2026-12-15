@@ -258,8 +258,8 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Same(RewardStat.PerMode(RewardStat.Levels, 4), RewardStat.PerMode(RewardStat.Levels, 4));   // cached: no string is built per run
             Assert.Equal("levels.0", RewardStat.PerMode(RewardStat.Levels, -3));
             Assert.Equal("levels.4", RewardStat.PerMode(RewardStat.Levels, 77));
-            Assert.Equal(SpecialLevelType.Chase, RewardStat.SpecialTypeOf(RewardStat.SpecialTypeStat(SpecialLevelType.Chase)));   // the retired types still decode
-            foreach (SpecialLevelType t in new[] { SpecialLevelType.ComboGates, SpecialLevelType.SkyHoops, SpecialLevelType.SprintRest, SpecialLevelType.RivalRace })
+            Assert.Equal(SpecialLevelType.None, RewardStat.SpecialTypeOf("specialType.4"));   // a retired type no longer decodes
+            foreach (SpecialLevelType t in new[] { SpecialLevelType.SkyHoops, SpecialLevelType.SprintRest, SpecialLevelType.RivalRace })
                 Assert.Equal(t, RewardStat.SpecialTypeOf(RewardStat.SpecialTypeStat(t)));   // two-digit values (10, 11) decode too
             Assert.Equal(SpecialLevelType.None, RewardStat.SpecialTypeOf("specialType.0"));
             Assert.Equal(SpecialLevelType.None, RewardStat.SpecialTypeOf("specialType.12"));

@@ -219,10 +219,9 @@ namespace FluffyClimbers.Simulation.Tests
         public void ReplayIsDeterministic()
         {
             SimConfig cfg = new SimConfig();
-            GeneratorParams gp = new GeneratorParams();
-            gp.Seed = 777; gp.Difficulty = Fx.FromRatio(3, 10); gp.Rows = 40;
-            Platform[] plats = LevelGenerator.Generate(cfg, gp);
-            Sim sim = new Sim(cfg, plats, gp.Difficulty, false);
+            LevelSpec spec = T3.Plain(777, 300, 40);
+            Platform[] plats = LevelBuilder.Build(cfg, spec).Platforms;
+            Sim sim = new Sim(cfg, plats, spec.Difficulty, false);
             Rng inputs = new Rng(5);
             int[] script = new int[600];
             for (int i = 0; i < script.Length; i++) script[i] = inputs.Next(8);

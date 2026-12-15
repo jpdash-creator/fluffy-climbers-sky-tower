@@ -600,7 +600,6 @@ namespace FluffyClimbers.Gameplay
                 case GoalType.FindHiddenGem: return "Find the hidden gem";
                 case GoalType.Speedrun: return "Reach floor " + g.Value + " in " + g.TimeSec + " s";
                 case GoalType.SurviveWave: return "Survive the wave and reach the top";
-                case GoalType.BossChase: return "Outclimb the chase: floor " + g.Value;
                 case GoalType.SkyHoops: return "Floor " + spec.TargetRow() + " with " + RingRules.Needed(spec) + " of " + RingRules.Total(spec) + " rings";
                 default: return "Reach the top";
             }
