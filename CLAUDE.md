@@ -26,7 +26,8 @@ User experience and accessibility are critical. Gameplay must be seamless and ne
 
 ## Layout
 ```
-Assets/_Game/{Core,Gameplay,Simulation,Content,Economy,Backend,Monetization,UI,Audio,Tools}  one asmdef per module (add when code appears)
+Assets/_Game/Core/{Sim,Economy,Services,Ui}  REUSABLE CORE, four asmdefs FluffyCore.* (no game names, no game references; README.md there, check: python Tools/check_core_deps.py)
+Assets/_Game/{Gameplay,Simulation,Content,Economy,Leaderboard,Services}  the game layer, one asmdef per module (namespaces stay FluffyClimbers.*)
 Assets/Art/                        source art, built into Addressables groups
 Content/schemas/*.schema.json      JSON schemas (RegionDef, LevelDef, ItemDef, GemPackDef, SignatureModuleDef)
 Content/{regions,levels,items,economy,config}  shipped content data
