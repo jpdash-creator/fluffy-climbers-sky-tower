@@ -129,13 +129,13 @@ namespace FluffyClimbers.Economy
         {
             if (Bundles.Count == 0) return BundleResult.Invalid;
             BundleSaveData b = BundleState;
-            if (Data.Gems < BundleRefreshGems) return BundleResult.NotEnoughGems;
+            if (!CanAfford(PowerUpCurrency.Gems, BundleRefreshGems)) return BundleResult.NotEnoughGems;
             List<BundleDef> old = CurrentBundleOffers();   // also makes sure the first set exists
             var avoid = new List<string>(old.Count);
             foreach (BundleDef d in old) avoid.Add(d.Id);
             EnsureBundleSeed(b);
             List<BundleDef> fresh = DrawBundleOffers(b, avoid);
-            Data.Gems -= BundleRefreshGems;
+            Debit(PowerUpCurrency.Gems, BundleRefreshGems);
             b.Offers.Clear();
             foreach (BundleDef d in fresh) b.Offers.Add(d.Id);
             Commit();
@@ -213,9 +213,9 @@ namespace FluffyClimbers.Economy
             if (price <= 0 || def.Coins < 0) return BundleResult.Invalid;
             foreach (BundlePowerUp p in def.PowerUps)
                 if (p == null || p.Count <= 0 || PowerUpDefs.Get(p.Id) == null) return BundleResult.Invalid;   // checked first: nothing is touched on failure
-            if (Data.Gems < price) return BundleResult.NotEnoughGems;
+            if (!CanAfford(PowerUpCurrency.Gems, price)) return BundleResult.NotEnoughGems;
 
-            Data.Gems -= price;   // bundles give no gems back
+            Debit(PowerUpCurrency.Gems, price);   // bundles give no gems back
             Data.Coins = SaturatingAdd(Data.Coins, def.Coins);
             LedgerAddCoins(def.Coins);   // a shop purchase: Reset progress keeps the whole bundle
             foreach (BundlePowerUp p in def.PowerUps)

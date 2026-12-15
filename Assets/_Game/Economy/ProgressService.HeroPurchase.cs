@@ -22,14 +22,12 @@ namespace FluffyClimbers.Economy
             int price = coins ? HeroPurchase.CoinPrice(rarity) : HeroPurchase.GemPrice(rarity);
             if (price <= 0 || (!coins && currency != PowerUpCurrency.Gems)) return HeroBuyResult.Invalid;
             if (HeroBuyPool(rarity).Count == 0) return HeroBuyResult.NoHeroes;   // nothing charged, nothing counted
-            if (coins && Data.Coins < price) return HeroBuyResult.NotEnoughCoins;
-            if (!coins && Data.Gems < price) return HeroBuyResult.NotEnoughGems;
+            if (!CanAfford(currency, price)) return coins ? HeroBuyResult.NotEnoughCoins : HeroBuyResult.NotEnoughGems;
             BundleSaveData b = BundleState;
             EnsureBundleSeed(b);
             CharacterSpec pick = HeroPurchase.Pick(rarity, CharacterDefs.All, IsBundleRegionOpen, HeroPurchase.Roll(b.Seed, b.HeroBuys, rarity));
             if (pick == null || !CharacterInventory.Exists(pick.Id)) return HeroBuyResult.Invalid;
-            if (coins) Data.Coins -= price;
-            else Data.Gems -= price;
+            Debit(currency, price);
             b.HeroBuys++;
             AddBoughtCopy(pick.Id);   // saves once: the payment, the counter, the copy and its purchase ledger entry (Reset progress keeps it)
             hero = pick;
