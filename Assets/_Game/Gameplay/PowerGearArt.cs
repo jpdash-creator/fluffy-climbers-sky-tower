@@ -8,14 +8,14 @@ namespace FluffyClimbers.Gameplay
     /// </summary>
     public static class PowerGearArt
     {
-        static Sprite wing, pack, flame, wingsPicture;
+        static Sprite wingsPicture;
         static bool wingsPictureTried;
         /// <summary>Resources path of the painted wing pair (one symmetric picture, owner pick A 2026-11-01).</summary>
         public const string WingsPath = "Art/Power/flight_wings";
         static readonly Color Navy = new Color(0.07f, 0.12f, 0.30f, 1f);
 
         /// <summary>Left wing, attached at its right edge (mirror it for the right side). 2 world units wide at scale 1.</summary>
-        public static Sprite Wing { get { return wing != null ? wing : (wing = BuildWing()); } }
+        public static Sprite Wing { get { return ProceduralSprites.Get("power.wing", BuildWing); } }
         /// <summary>The painted wing pair (both wings, centred, about 2:1), or null when the PNG is missing: callers then use the code-drawn <see cref="Wing"/> as a mirrored pair (CUX-10).</summary>
         public static Sprite WingsPicture
         {
@@ -30,9 +30,9 @@ namespace FluffyClimbers.Gameplay
         public static Sprite LoadWings(string path) { return Resources.Load<Sprite>(path); }
 
         /// <summary>A small rocket standing upright, worn on the back.</summary>
-        public static Sprite Pack { get { return pack != null ? pack : (pack = BuildPack()); } }
+        public static Sprite Pack { get { return ProceduralSprites.Get("power.pack", BuildPack); } }
         /// <summary>A flame pointing down, hangs under the pack.</summary>
-        public static Sprite Flame { get { return flame != null ? flame : (flame = BuildFlame()); } }
+        public static Sprite Flame { get { return ProceduralSprites.Get("power.flame", BuildFlame); } }
 
         static float Ellipse(float x, float y, float cx, float cy, float a, float b, float angleDeg)
         {
@@ -42,16 +42,10 @@ namespace FluffyClimbers.Gameplay
             return (Mathf.Sqrt(u * u + v * v) - 1f) * Mathf.Min(a, b);
         }
 
+        /// <summary>Bakes a shape: <paramref name="shade"/> gets the pixel centre (x + 0.5, y + 0.5); the sprite goes through the shared bake of ProceduralSprites.</summary>
         static Sprite Bake(int w, int h, System.Func<float, float, Color> shade, Vector2 pivot, float pixelsPerUnit, string name)
         {
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = name };
-            var px = new Color32[w * h];
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = shade(x + 0.5f, y + 0.5f);
-            tex.SetPixels32(px);
-            tex.Apply();
-            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, pixelsPerUnit);
-            sp.name = name;
-            return sp;
+            return ProceduralSprites.Bake(w, h, (x, y) => shade(x + 0.5f, y + 0.5f), pivot, pixelsPerUnit, FilterMode.Bilinear, TextureWrapMode.Clamp, name);
         }
 
         /// <summary>Colour of a point whose signed distance to the shape is sd: fill inside, a navy outline of 4 px, clear outside.</summary>

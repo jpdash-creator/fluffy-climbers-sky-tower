@@ -59,16 +59,14 @@ namespace FluffyClimbers.Gameplay
         readonly Stack<SpriteRenderer> platPool = new Stack<SpriteRenderer>();
         readonly Stack<SpriteRenderer> gongPool = new Stack<SpriteRenderer>();
         Sprite gongSprite;
-        static Sprite hazardSpikes;
-        static Sprite HazardSpikes() { if (hazardSpikes == null) hazardSpikes = MakeHazardSpikes(); return hazardSpikes; }
-        // Procedural sprites are baked ONCE per app run and reused by every run and retry (owner refactor RUN-8): they used to be rebuilt, with a new texture each, on every retry and never destroyed.
-        static Sprite galaxySprite, whiteSprite, ringSprite;
+        // Procedural sprites are baked ONCE per app run and reused by every run and retry (owner refactor RUN-8, ProceduralSprites): they used to be rebuilt, with a new texture each, on every retry and never destroyed.
+        static Sprite HazardSpikes() { return ProceduralSprites.Get("run.hazard_spikes", MakeHazardSpikes); }
         /// <summary>The shared galaxy swirl of the goal portal (baked once). Public for tests.</summary>
-        public static Sprite SharedGalaxy() { if (galaxySprite == null) galaxySprite = MakeGalaxy(); return galaxySprite; }
+        public static Sprite SharedGalaxy() { return ProceduralSprites.Get("run.galaxy", MakeGalaxy); }
         /// <summary>The shared 1 x 1 unit white sprite (baked once). Public for tests.</summary>
-        public static Sprite SharedWhite() { if (whiteSprite == null) whiteSprite = MakeWhite(); return whiteSprite; }
+        public static Sprite SharedWhite() { return ProceduralSprites.Get("run.white", MakeWhite); }
         /// <summary>The shared power ring sprite (baked once). Public for tests.</summary>
-        public static Sprite SharedRing() { if (ringSprite == null) ringSprite = MakeRing(); return ringSprite; }
+        public static Sprite SharedRing() { return ProceduralSprites.Get("run.ring", MakeRing); }
         /// <summary>Views kept below / above the screen edges in endless mode, world units.</summary>
         const float WindowBelow = 3f, WindowAbove = 8f;
 
@@ -103,32 +101,28 @@ namespace FluffyClimbers.Gameplay
 
         static Sprite MakeGalaxy()
         {
-            const int n = 192;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (r >= 1f) { px[y * n + x] = new Color32(0, 0, 0, 0); continue; }
-                    float ang = Mathf.Atan2(dy, dx);
-                    // two logarithmic spiral arms
-                    float arm = Mathf.Cos(2f * (ang - 3.2f * Mathf.Log(r + 0.08f)));
-                    float arms = Mathf.Clamp01(arm * 0.5f + 0.5f);
-                    float core = Mathf.Clamp01(1f - r * 1.6f);
-                    float edge = Mathf.Clamp01((1f - r) * 4f);
-                    Color c = Color.Lerp(new Color(0.18f, 0.10f, 0.45f), new Color(0.85f, 0.45f, 0.95f), arms * (1f - r * 0.5f));
-                    c = Color.Lerp(c, new Color(0.45f, 0.85f, 1f), Mathf.Pow(arms, 4f) * 0.6f);
-                    c = Color.Lerp(c, Color.white, core * core);
-                    float a = Mathf.Clamp01((0.35f + arms * 0.65f + core) * edge);
-                    px[y * n + x] = new Color(c.r, c.g, c.b, a);
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 64f);
+            return ProceduralSprites.Bake(GalaxySize, GalaxySize, GalaxyPixel, new Vector2(0.5f, 0.5f), 64f, FilterMode.Bilinear, TextureWrapMode.Clamp);
+        }
+
+        const int GalaxySize = 192;
+
+        static Color32 GalaxyPixel(int x, int y)
+        {
+            const int n = GalaxySize;
+            float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            if (r >= 1f) return new Color32(0, 0, 0, 0);
+            float ang = Mathf.Atan2(dy, dx);
+            // two logarithmic spiral arms
+            float arm = Mathf.Cos(2f * (ang - 3.2f * Mathf.Log(r + 0.08f)));
+            float arms = Mathf.Clamp01(arm * 0.5f + 0.5f);
+            float core = Mathf.Clamp01(1f - r * 1.6f);
+            float edge = Mathf.Clamp01((1f - r) * 4f);
+            Color c = Color.Lerp(new Color(0.18f, 0.10f, 0.45f), new Color(0.85f, 0.45f, 0.95f), arms * (1f - r * 0.5f));
+            c = Color.Lerp(c, new Color(0.45f, 0.85f, 1f), Mathf.Pow(arms, 4f) * 0.6f);
+            c = Color.Lerp(c, Color.white, core * core);
+            float a = Mathf.Clamp01((0.35f + arms * 0.65f + core) * edge);
+            return new Color(c.r, c.g, c.b, a);
         }
 
         void BuildPortal()
@@ -246,37 +240,30 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Red spiky ball with a dark outline (CUX-6: a hazard differs from every platform by shape, not by colour alone). 1 world unit wide, scaled by SetupHazard.</summary>
         static Sprite MakeHazardSpikes()
         {
-            const int n = 96;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
-            var px = new Color32[n * n];
+            return ProceduralSprites.Bake(SpikesSize, SpikesSize, SpikesPixel, new Vector2(0.5f, 0.5f), SpikesSize, FilterMode.Bilinear, TextureWrapMode.Repeat);
+        }
+
+        const int SpikesSize = 96;
+
+        static Color32 SpikesPixel(int x, int y)
+        {
+            const int n = SpikesSize;
             const float spikes = 10f, baseR = 28f, tipR = 46f, outline = 4f;
-            for (int y = 0; y < n; y++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = x - (n - 1) * 0.5f, dy = y - (n - 1) * 0.5f;
-                    float rho = Mathf.Sqrt(dx * dx + dy * dy);
-                    float a = Mathf.Atan2(dy, dx) / (2f * Mathf.PI) * spikes;
-                    float tri = 1f - Mathf.Abs(2f * (a - Mathf.Floor(a)) - 1f);   // 0 between spikes, 1 at a tip
-                    float edge = baseR + (tipR - baseR) * tri;
-                    Color32 c = new Color32(0, 0, 0, 0);
-                    if (rho <= edge) c = rho > edge - outline ? new Color32(40, 10, 20, 255) : (rho < 10f ? new Color32(255, 235, 150, 255) : new Color32(235, 55, 45, 255));
-                    px[y * n + x] = c;
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+            float dx = x - (n - 1) * 0.5f, dy = y - (n - 1) * 0.5f;
+            float rho = Mathf.Sqrt(dx * dx + dy * dy);
+            float a = Mathf.Atan2(dy, dx) / (2f * Mathf.PI) * spikes;
+            float tri = 1f - Mathf.Abs(2f * (a - Mathf.Floor(a)) - 1f);   // 0 between spikes, 1 at a tip
+            float edge = baseR + (tipR - baseR) * tri;
+            if (rho > edge) return new Color32(0, 0, 0, 0);
+            return rho > edge - outline ? new Color32(40, 10, 20, 255) : (rho < 10f ? new Color32(255, 235, 150, 255) : new Color32(235, 55, 45, 255));
         }
 
         static Sprite MakeWhite()
         {
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
-            tex.Apply();
-            tex.filterMode = FilterMode.Bilinear;
-            return Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2f);   // 1x1 world unit
+            return ProceduralSprites.Bake(2, 2, WhitePixel, new Vector2(0.5f, 0.5f), 2f, FilterMode.Bilinear, TextureWrapMode.Repeat);   // 1x1 world unit
         }
+
+        static Color32 WhitePixel(int x, int y) { return new Color32(255, 255, 255, 255); }
 
         SpriteRenderer NewSprite(string name, Sprite sprite, int order, Transform parent = null)
         {
@@ -398,47 +385,34 @@ namespace FluffyClimbers.Gameplay
             return sr;
         }
 
-        static readonly System.Collections.Generic.Dictionary<int, Sprite> slabs = new System.Collections.Generic.Dictionary<int, Sprite>();
-
-        /// <summary>A clean rounded slab: dark outline, light top band, darker body. 9-sliced, so it is never stretched out of shape.</summary>
+        /// <summary>A clean rounded slab: dark outline, light top band, darker body. 9-sliced, so it is never stretched out of shape. Cached per colour pair (ProceduralSprites).</summary>
         static Sprite MakeSlab(Color top, Color side)
         {
             int key = ((Color32)top).GetHashCode() * 31 + ((Color32)side).GetHashCode();
             Sprite cached;
-            if (slabs.TryGetValue(key, out cached) && cached != null) return cached;
+            if (ProceduralSprites.TryGet(key, out cached)) return cached;
             const int w = 64, h = 32, r = 10;
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            tex.filterMode = FilterMode.Bilinear;
-            tex.wrapMode = TextureWrapMode.Clamp;
-            var px = new Color32[w * h];
             Color outline = new Color(0.08f, 0.07f, 0.14f, 1f);
             Color hi = Color.Lerp(top, Color.white, 0.45f);
-            for (int y = 0; y < h; y++)
+            Sprite sp = ProceduralSprites.Bake(w, h, (x, y) =>
             {
-                for (int x = 0; x < w; x++)
-                {
-                    // distance to the rounded rectangle edge (0 at the border, growing inwards)
-                    float dx = Mathf.Min(x + 0.5f, w - x - 0.5f), dy = Mathf.Min(y + 0.5f, h - y - 0.5f);
-                    float inset;
-                    if (dx < r && dy < r) inset = r - Mathf.Sqrt((r - dx) * (r - dx) + (r - dy) * (r - dy));
-                    else inset = Mathf.Min(dx, dy);
-                    if (inset < 0f) { px[y * w + x] = new Color32(0, 0, 0, 0); continue; }
-                    Color c;
-                    float fromTop = h - 1 - y;     // y grows upwards in texture space
-                    if (inset < 2.2f) c = outline;
-                    else if (fromTop < 3.5f) c = outline;
-                    else if (fromTop < 6f) c = hi;
-                    else if (fromTop < 13f) c = top;
-                    else c = Color.Lerp(side, side * 0.78f, Mathf.Clamp01((fromTop - 13f) / 16f));
-                    c.a = 1f;
-                    px[y * w + x] = c;
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 64f, 0, SpriteMeshType.FullRect, new Vector4(14, 10, 14, 10));
-            slabs[key] = sp;
-            return sp;
+                // distance to the rounded rectangle edge (0 at the border, growing inwards)
+                float dx = Mathf.Min(x + 0.5f, w - x - 0.5f), dy = Mathf.Min(y + 0.5f, h - y - 0.5f);
+                float inset;
+                if (dx < r && dy < r) inset = r - Mathf.Sqrt((r - dx) * (r - dx) + (r - dy) * (r - dy));
+                else inset = Mathf.Min(dx, dy);
+                if (inset < 0f) return new Color32(0, 0, 0, 0);
+                Color c;
+                float fromTop = h - 1 - y;     // y grows upwards in texture space
+                if (inset < 2.2f) c = outline;
+                else if (fromTop < 3.5f) c = outline;
+                else if (fromTop < 6f) c = hi;
+                else if (fromTop < 13f) c = top;
+                else c = Color.Lerp(side, side * 0.78f, Mathf.Clamp01((fromTop - 13f) / 16f));
+                c.a = 1f;
+                return c;
+            }, new Vector2(0.5f, 0.5f), 64f, FilterMode.Bilinear, TextureWrapMode.Clamp, null, SpriteMeshType.FullRect, new Vector4(14, 10, 14, 10));
+            return ProceduralSprites.Store(key, sp);
         }
 
         /// <summary>Index into region.Pieces (long, medium, short, crumble, moving, bounce), or -1 when the region has no piece art.</summary>
@@ -1137,24 +1111,20 @@ namespace FluffyClimbers.Gameplay
 
         static Sprite MakeRing()
         {
-            const int n = 128;
-            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color32[n * n];
-            for (int y = 0; y < n; y++)
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
-                    float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.92f) / 0.06f);   // a 0.06 wide band near the rim
-                    float fill = r < 0.92f ? 0.10f : 0f;                             // a faint tint inside
-                    float a = Mathf.Max(ring, fill);
-                    px[y * n + x] = new Color(1f, 1f, 1f, a);
-                }
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 64f);   // 2 world units across
+            return ProceduralSprites.Bake(RingSize, RingSize, RingPixel, new Vector2(0.5f, 0.5f), 64f, FilterMode.Bilinear, TextureWrapMode.Clamp);   // 2 world units across
+        }
+
+        const int RingSize = 128;
+
+        static Color32 RingPixel(int x, int y)
+        {
+            const int n = RingSize;
+            float dx = (x + 0.5f) / n * 2f - 1f, dy = (y + 0.5f) / n * 2f - 1f;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float ring = Mathf.Clamp01(1f - Mathf.Abs(r - 0.92f) / 0.06f);   // a 0.06 wide band near the rim
+            float fill = r < 0.92f ? 0.10f : 0f;                             // a faint tint inside
+            float a = Mathf.Max(ring, fill);
+            return new Color(1f, 1f, 1f, a);
         }
 
         void BuildPowerFx()
