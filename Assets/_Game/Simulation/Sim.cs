@@ -589,19 +589,7 @@ namespace FluffyClimbers.Simulation
         }
 
         /// <summary>Small integer hash of two ints, 0 to int.MaxValue (deterministic, no System.Random): the per-platform variation of the Taffy Stretch.</summary>
-        private static int Mix(int a, int b)
-        {
-            unchecked
-            {
-                uint h = (uint)a * 2654435761u ^ (uint)b * 40503u;
-                h ^= h >> 15;
-                h *= 2246822519u;
-                h ^= h >> 13;
-                h *= 3266489917u;
-                h ^= h >> 16;
-                return (int)(h & 0x7FFFFFFF);
-            }
-        }
+        private static int Mix(int a, int b) { return SimMath.Mix(a, b); }
 
         /// <summary>Taffy Stretch: this platform's own breathing period in ticks (even, Platform.Period x TaffyPeriodMinPercent..MaxPercent), 0 when it has none.</summary>
         public int TaffyPeriodOf(in Platform p)
@@ -672,11 +660,7 @@ namespace FluffyClimbers.Simulation
             return w;
         }
 
-        private static Fx Ease(int t, int total)
-        {
-            Fx e = Fx.FromRatio(t, total);
-            return e * e * (Fx.FromInt(3) - e * 2);   // smoothstep
-        }
+        private static Fx Ease(int t, int total) { return SimMath.Ease(t, total); }
 
         /// <summary>Centre X of a platform as the run in <paramref name="s"/> sees it at the state's tick (includes the Ladybug boost).</summary>
         public Fx PlatformXAt(in SimState s, int id)

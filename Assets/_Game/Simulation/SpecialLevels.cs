@@ -46,6 +46,26 @@ namespace FluffyClimbers.Simulation
         /// <summary>Level JSON ids of the "special" field (the rule types).</summary>
         public const string NoPowerUpsId = "noPowerUps", OneLifeId = "oneLife", KeepMovingId = "keepMoving", SprintRestId = "sprintRest";
 
+        /// <summary>The one table of the special types: name, rule sentence, tile glyph and (for the rule types) the level JSON "special" id; RuleId is null for the goal types.</summary>
+        private static readonly SpecialDef[] Defs =
+        {
+            new SpecialDef(SpecialLevelType.NoWallTouch, "No Wall Touch", "Touching a wall ends the run.", "W", null),
+            new SpecialDef(SpecialLevelType.NoPowerUps, "No Power-ups", "Power-ups and your hero's power are off.", "P", NoPowerUpsId),
+            new SpecialDef(SpecialLevelType.OneLife, "One Life", "No revive, no Safety Net: one fall ends the run.", "1", OneLifeId),
+            new SpecialDef(SpecialLevelType.KeepMoving, "Keep Moving", "Over 3 seconds on one platform ends the run.", "M", KeepMovingId),
+            new SpecialDef(SpecialLevelType.SkyHoops, "Sky Hoops", "Fly through 8 of the 10 rings, then reach the top.", "O", null),
+            new SpecialDef(SpecialLevelType.SprintRest, "Sprint and Rest", "Sprint between shelters and rest on them.", "S", SprintRestId),
+            new SpecialDef(SpecialLevelType.RivalRace, "Rival Race", "Reach the top before your rival does.", "R", null),
+        };
+
+        private sealed class SpecialDef
+        {
+            public readonly SpecialLevelType Type;
+            public readonly string Name, RuleText, Glyph, RuleId;
+            public SpecialDef(SpecialLevelType type, string name, string ruleText, string glyph, string ruleId)
+            { Type = type; Name = name; RuleText = ruleText; Glyph = glyph; RuleId = ruleId; }
+        }
+
         /// <summary>All seven active types in the fixed display order.</summary>
         public static readonly SpecialLevelType[] All =
         {
@@ -69,46 +89,30 @@ namespace FluffyClimbers.Simulation
         /// <summary>Maps the level JSON field "special" to its rule type; null, empty or unknown gives None.</summary>
         public static SpecialLevelType RuleFromId(string specialId)
         {
-            switch (specialId)
-            {
-                case NoPowerUpsId: return SpecialLevelType.NoPowerUps;
-                case OneLifeId: return SpecialLevelType.OneLife;
-                case KeepMovingId: return SpecialLevelType.KeepMoving;
-                case SprintRestId: return SpecialLevelType.SprintRest;
-                default: return SpecialLevelType.None;
-            }
+            if (string.IsNullOrEmpty(specialId)) return SpecialLevelType.None;
+            for (int i = 0; i < Defs.Length; i++)
+                if (Defs[i].RuleId != null && Defs[i].RuleId == specialId) return Defs[i].Type;
+            return SpecialLevelType.None;
         }
 
         /// <summary>The level JSON "special" id of a rule type ("" for every other type).</summary>
         public static string RuleId(SpecialLevelType type)
         {
-            switch (type)
-            {
-                case SpecialLevelType.NoPowerUps: return NoPowerUpsId;
-                case SpecialLevelType.OneLife: return OneLifeId;
-                case SpecialLevelType.KeepMoving: return KeepMovingId;
-                case SpecialLevelType.SprintRest: return SprintRestId;
-                default: return "";
-            }
+            SpecialDef d = DefOf(type);
+            return d != null && d.RuleId != null ? d.RuleId : "";
         }
 
         /// <summary>The special type a goal alone stands for (No Wall Touch, Sky Hoops, Rival Race); None for every other goal.</summary>
         public static SpecialLevelType FromGoal(GoalType goal)
         {
-            switch (goal)
-            {
-                case GoalType.NoWallBounce: return SpecialLevelType.NoWallTouch;
-                case GoalType.SkyHoops: return SpecialLevelType.SkyHoops;
-                case GoalType.RivalRace: return SpecialLevelType.RivalRace;
-                default: return SpecialLevelType.None;
-            }
+            return GoalTypes.DefOf(goal).Special;
         }
 
         /// <summary>True for the types that are a rule on a plain reach-the-top level (level JSON field "special").</summary>
         public static bool IsRule(SpecialLevelType type)
         {
-            return type == SpecialLevelType.NoPowerUps || type == SpecialLevelType.OneLife || type == SpecialLevelType.KeepMoving
-                || type == SpecialLevelType.SprintRest;
+            SpecialDef d = DefOf(type);
+            return d != null && d.RuleId != null;
         }
 
         /// <summary>The special type of a level spec: its rule (LevelSpec.Special) or, without one, the type of its goal. Endless specs are never special.</summary>
@@ -128,33 +132,15 @@ namespace FluffyClimbers.Simulation
         /// <summary>Short name shown to the player ("No Wall Touch"); "Regular Run" for None. </summary>
         public static string Name(SpecialLevelType type)
         {
-            switch (type)
-            {
-                case SpecialLevelType.NoWallTouch: return "No Wall Touch";
-                case SpecialLevelType.NoPowerUps: return "No Power-ups";
-                case SpecialLevelType.OneLife: return "One Life";
-                case SpecialLevelType.KeepMoving: return "Keep Moving";
-                case SpecialLevelType.SkyHoops: return "Sky Hoops";
-                case SpecialLevelType.SprintRest: return "Sprint and Rest";
-                case SpecialLevelType.RivalRace: return "Rival Race";
-                default: return "Regular Run";
-            }
+            SpecialDef d = DefOf(type);
+            return d != null ? d.Name : "Regular Run";
         }
 
         /// <summary>One short sentence (at most 50 characters) that states the rule (level popup, run intro, accessibility label). Empty for None. Constant strings: no allocation.</summary>
         public static string RuleText(SpecialLevelType type)
         {
-            switch (type)
-            {
-                case SpecialLevelType.NoWallTouch: return "Touching a wall ends the run.";
-                case SpecialLevelType.NoPowerUps: return "Power-ups and your hero's power are off.";
-                case SpecialLevelType.OneLife: return "No revive, no Safety Net: one fall ends the run.";
-                case SpecialLevelType.KeepMoving: return "Over 3 seconds on one platform ends the run.";
-                case SpecialLevelType.SkyHoops: return "Fly through 8 of the 10 rings, then reach the top.";
-                case SpecialLevelType.SprintRest: return "Sprint between shelters and rest on them.";
-                case SpecialLevelType.RivalRace: return "Reach the top before your rival does.";
-                default: return "";
-            }
+            SpecialDef d = DefOf(type);
+            return d != null ? d.RuleText : "";
         }
 
         /// <summary>
@@ -163,17 +149,14 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static string Glyph(SpecialLevelType type)
         {
-            switch (type)
-            {
-                case SpecialLevelType.NoWallTouch: return "W";
-                case SpecialLevelType.NoPowerUps: return "P";
-                case SpecialLevelType.OneLife: return "1";
-                case SpecialLevelType.KeepMoving: return "M";
-                case SpecialLevelType.SkyHoops: return "O";
-                case SpecialLevelType.SprintRest: return "S";
-                case SpecialLevelType.RivalRace: return "R";
-                default: return "";
-            }
+            SpecialDef d = DefOf(type);
+            return d != null ? d.Glyph : "";
+        }
+
+        private static SpecialDef DefOf(SpecialLevelType type)
+        {
+            for (int i = 0; i < Defs.Length; i++) if (Defs[i].Type == type) return Defs[i];
+            return null;
         }
     }
 }

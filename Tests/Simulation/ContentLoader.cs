@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
+using FluffyClimbers.Content;
+using Newtonsoft.Json;
 
 namespace FluffyClimbers.Simulation.Tests
 {
@@ -16,8 +17,7 @@ namespace FluffyClimbers.Simulation.Tests
     }
 
     /// <summary>
-    /// Test-side mapping from the content JSON (Content/levels, Content/regions) to LevelSpec.
-    /// The Simulation assembly itself has no JSON dependency; the Unity side will do the same mapping.
+    /// Test-side reader of the content JSON (Content/levels, Content/regions). The mapping to LevelSpec is the game's own (Content/LevelSpecFactory.cs, linked into this test project).
     /// </summary>
     public static class ContentLoader
     {
@@ -31,23 +31,9 @@ namespace FluffyClimbers.Simulation.Tests
             return dir;
         }
 
-        public static int ClassFromName(string name)
+        private static T Read<T>(string path)
         {
-            switch (name)
-            {
-                case "simple": return 0;
-                case "medium": return 1;
-                case "hard": return 2;
-                case "complex": return 3;
-                case "highly_complex": return 4;
-                default: return 0;
-            }
-        }
-
-        private static int Int(JsonElement e, string name, int fallback)
-        {
-            JsonElement v;
-            return e.TryGetProperty(name, out v) ? v.GetInt32() : fallback;
+            return JsonConvert.DeserializeObject<T>(File.ReadAllText(path));
         }
 
         /// <summary>Region offset and signature as shipped in Content/regions (single source for tests that need them without levels).</summary>
@@ -56,31 +42,9 @@ namespace FluffyClimbers.Simulation.Tests
             string prefix = "region_" + region.ToString("D3") + "_";
             string[] regionFiles = Directory.GetFiles(Path.Combine(root, "Content", "regions"), prefix + "*.json");
             if (regionFiles.Length != 1) throw new InvalidOperationException("missing content for region " + region);
-            using (JsonDocument rd = JsonDocument.Parse(File.ReadAllText(regionFiles[0])))
-            {
-                JsonElement rules = rd.RootElement.GetProperty("rules");
-                offset = Fx.FromRatio((int)Math.Round(rules.GetProperty("difficultyOffset").GetDouble() * 10000), 10000);
-                signature = SignatureKinds.FromModuleId(rules.GetProperty("signatureModule").GetString());
-            }
-        }
-
-        /// <summary>The level's "layout" object as the Simulation takes it (same conversion as Content/LevelSpecFactory.ToLayout); null when absent.</summary>
-        private static LayoutSpec ReadLayout(JsonElement lv)
-        {
-            JsonElement l;
-            if (!lv.TryGetProperty("layout", out l)) return null;
-            LayoutSpec s = new LayoutSpec();
-            s.GapMinCenti = (int)Math.Round(l.GetProperty("gapMin").GetDouble() * 100);
-            s.GapMaxCenti = (int)Math.Round(l.GetProperty("gapMax").GetDouble() * 100);
-            s.OffsetPercent = l.GetProperty("offsetPercent").GetInt32();
-            JsonElement v;
-            if (l.TryGetProperty("gapMid", out v)) s.GapMidCenti = (int)Math.Round(v.GetDouble() * 100);
-            if (l.TryGetProperty("specialPercent", out v)) s.SpecialPercent = v.GetInt32();
-            if (l.TryGetProperty("liftPercent", out v)) s.LiftPercent = v.GetInt32();
-            if (l.TryGetProperty("maxGongs", out v)) s.MaxGongs = v.GetInt32();
-            JsonElement w = l.GetProperty("widthPercent");
-            s.Weight2 = w[0].GetInt32(); s.Weight3 = w[1].GetInt32(); s.Weight4 = w[2].GetInt32(); s.Weight6 = w[3].GetInt32();
-            return s;
+            RegionDef def = Read<RegionDef>(regionFiles[0]);
+            offset = Fx.FromRatio((int)Math.Round(def.Rules.DifficultyOffset * 10000), 10000);
+            signature = SignatureKinds.FromModuleId(def.Rules.SignatureModule);
         }
 
         private static readonly Dictionary<int, LayoutSpec[]> cycleCache = new Dictionary<int, LayoutSpec[]>();
@@ -102,6 +66,7 @@ namespace FluffyClimbers.Simulation.Tests
             }
         }
 
+        /// <summary>The shipped levels of the regions, mapped by the REAL game mapping (Content/LevelSpecFactory.Build, linked into this project), not by a copy of it.</summary>
         public static List<LoadedLevel> LoadRegions(string root, int firstRegion, int lastRegion)
         {
             List<LoadedLevel> result = new List<LoadedLevel>();
@@ -112,70 +77,17 @@ namespace FluffyClimbers.Simulation.Tests
                 string[] levelFiles = Directory.GetFiles(Path.Combine(root, "Content", "levels"), prefix + "*_levels.json");
                 if (regionFiles.Length != 1 || levelFiles.Length != 1) throw new InvalidOperationException("missing content for region " + region);
 
-                double offset;
-                SignatureKind signature;
-                using (JsonDocument rd = JsonDocument.Parse(File.ReadAllText(regionFiles[0])))
+                RegionDef regionDef = Read<RegionDef>(regionFiles[0]);
+                List<LevelDef> levels = Read<List<LevelDef>>(levelFiles[0]);
+                foreach (LevelDef lv in levels)
                 {
-                    JsonElement rules = rd.RootElement.GetProperty("rules");
-                    offset = rules.GetProperty("difficultyOffset").GetDouble();
-                    signature = SignatureKinds.FromModuleId(rules.GetProperty("signatureModule").GetString());
-                }
-                Fx regionOffset = Fx.FromRatio((int)Math.Round(offset * 10000), 10000);
-
-                using (JsonDocument doc = JsonDocument.Parse(File.ReadAllText(levelFiles[0])))
-                {
-                    int levelsInRegion = doc.RootElement.GetArrayLength();
-                    foreach (JsonElement lv in doc.RootElement.EnumerateArray())
-                    {
-                        LoadedLevel ll = new LoadedLevel();
-                        ll.Id = lv.GetProperty("id").GetString();
-                        ll.Region = region;
-                        ll.ClassName = lv.GetProperty("class").GetString();
-                        ll.BaseD = lv.GetProperty("difficulty").GetDouble();
-
-                        LevelSpec spec = new LevelSpec();
-                        spec.Seed = lv.GetProperty("seed").GetInt32();
-                        Fx baseD = Fx.FromRatio((int)Math.Round(ll.BaseD * 1000), 1000);
-                        spec.Difficulty = LevelGenerator.EffectiveDifficulty(baseD, regionOffset);
-                        spec.LevelIndex = lv.GetProperty("index").GetInt32();
-                        spec.Class = ClassFromName(ll.ClassName);
-                        spec.Signature = signature;
-                        spec.LevelsInRegion = levelsInRegion;
-
-                        JsonElement goal = lv.GetProperty("goal");
-                        GoalSpec g = new GoalSpec();
-                        g.Type = GoalTypes.FromId(goal.GetProperty("type").GetString());
-                        g.Value = Int(goal, "value", 0);
-                        g.Count = Int(goal, "count", 0);
-                        g.TimeSec = Int(goal, "timeSec", 0);
-                        spec.Goal = g;
-
-                        JsonElement ov;
-                        if (lv.TryGetProperty("overrides", out ov))
-                        {
-                            JsonElement ramp;
-                            if (ov.TryGetProperty("ramp", out ramp)) spec.Ramp = ramp.GetBoolean();
-                            JsonElement rows;
-                            if (ov.TryGetProperty("rows", out rows)) spec.Rows = rows.GetInt32();
-                        }
-                        JsonElement special;
-                        if (lv.TryGetProperty("special", out special))
-                        {
-                            spec.Special = SpecialLevels.RuleFromId(special.GetString());
-                            if (spec.Special == SpecialLevelType.None) throw new InvalidOperationException(ll.Id + ": unknown special level rule " + special.GetString());
-                            spec.SprintRestRule = spec.Special == SpecialLevelType.SprintRest;
-                        }
-                        JsonElement ghost;
-                        if (lv.TryGetProperty("ghostRowAtTick", out ghost))
-                        {
-                            List<int> rows = new List<int>();
-                            foreach (JsonElement r in ghost.EnumerateArray()) rows.Add(r.GetInt32());
-                            if (rows.Count > 0) spec.GhostRowAtTick = rows.ToArray();
-                        }
-                        spec.Layout = ReadLayout(lv);
-                        ll.Spec = spec;
-                        result.Add(ll);
-                    }
+                    LoadedLevel ll = new LoadedLevel();
+                    ll.Id = lv.Id;
+                    ll.Region = region;
+                    ll.ClassName = lv.LevelClass;
+                    ll.BaseD = lv.Difficulty;
+                    ll.Spec = LevelSpecFactory.Build(lv, regionDef);
+                    result.Add(ll);
                 }
             }
             return result;

@@ -167,47 +167,13 @@ namespace FluffyClimbers.Simulation
         /// <summary>The one category of a kind. Others = the everyday kinds (crumble, moving, vanishing, sticky, slippery) and the air-zone kinds.</summary>
         public static PlatformCategory CategoryOf(PlatformKind k)
         {
-            switch (k)
-            {
-                case PlatformKind.Normal:
-                    return PlatformCategory.Regular;
-                case PlatformKind.Moving:
-                case PlatformKind.Crumble:
-                case PlatformKind.Vanishing:
-                case PlatformKind.Sticky:
-                case PlatformKind.Slippery:
-                case PlatformKind.FizzVent:
-                case PlatformKind.PinwheelGust:
-                case PlatformKind.CaramelMagnet:
-                case PlatformKind.SourSprinklerCannon:
-                case PlatformKind.FogPuffDrift:
-                case PlatformKind.IncenseMistBank:
-                    return PlatformCategory.Others;
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap:
-                case PlatformKind.Dandelion:
-                case PlatformKind.ClamShellPad:
-                case PlatformKind.BambooFlick:
-                case PlatformKind.MoonJellyChain:
-                    return PlatformCategory.Launch;
-                default:
-                    if (IsDemanding(k)) return PlatformCategory.Demanding;   // before the hazard test: the Dewdrop Mirror Leaf is both
-                    return IsHazardType(k) ? PlatformCategory.Hazard : PlatformCategory.Helper;
-            }
+            return KindTable.Active.Of(k).Category;
         }
 
         /// <summary>Hazard-type new platforms: they cost the player something when misused (never a death).</summary>
         public static bool IsHazardType(PlatformKind k)
         {
-            return k == PlatformKind.ThornBush || k == PlatformKind.SnapDaisy || k == PlatformKind.DizzySpores || k == PlatformKind.SporePop
-                || k == PlatformKind.KelpTangle || k == PlatformKind.PufferfishPad || k == PlatformKind.JellyWobble || k == PlatformKind.PinwheelGust
-                || k == PlatformKind.MalletSmash || k == PlatformKind.RollingLog
-                || k == PlatformKind.UndertowPad || k == PlatformKind.SeaFoamPad   // Final Change 6, region 3
-                || k == PlatformKind.DragonflyDart   // Final Change 6, region 1
-                || k == PlatformKind.DewdropMirrorLeaf   // Final Change 6, region 1: also demanding; a hazard type so level 1 never has it and no two hazards touch
-                || k == PlatformKind.CaramelMagnet || k == PlatformKind.SourSprinklerCannon || k == PlatformKind.SugarGlassLedge   // Final Change 6, region 4
-                || k == PlatformKind.FogPuffDrift
-                || k == PlatformKind.ToriiLintel || k == PlatformKind.IncenseMistBank || k == PlatformKind.WaterBambooTipper;   // Final Change 6, region 5
+            return KindTable.Active.Has(k, KindTraits.Hazard);
         }
 
         /// <summary>
@@ -215,59 +181,55 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool NoTutorial(PlatformKind k)
         {
-            return IsHazardType(k)
-                || IsLaunch(k) || k == PlatformKind.MoonJellyChain || IsDemanding(k) || k == PlatformKind.FizzVent;   // owner 2026-11-25 (platform mix): the Demanding, Launch and Air zone groups are off level 1 too (air zone kinds are hazard types, the Fizz Vent is the one that is not)
+            return KindTable.Active.Has(k, KindTraits.Hazard | KindTraits.Launch | KindTraits.Demanding | KindTraits.NoTutorialExtra);
         }
 
         /// <summary>Platforms that launch the player (the landing speed on the next platform is not chosen by the player).</summary>
         public static bool IsLaunch(PlatformKind k)
         {
-            return k == PlatformKind.Bounce || k == PlatformKind.BounceCap || k == PlatformKind.Dandelion || k == PlatformKind.ClamShellPad || k == PlatformKind.BambooFlick;
+            return KindTable.Active.Has(k, KindTraits.Launch);
         }
 
         /// <summary>Pads whose launch speed is set by the previous flight and that the generator follows with a close next row (BounceNextGapMax, BounceNextDxMax): Bounce, BounceCap, Clam Shell Pad.</summary>
         public static bool IsBouncePad(PlatformKind k)
         {
-            return k == PlatformKind.Bounce || k == PlatformKind.BounceCap || k == PlatformKind.ClamShellPad;
+            return KindTable.Active.Has(k, KindTraits.BouncePad);
         }
 
         /// <summary>True for the seven region 1 platforms added by doc 24.</summary>
         public static bool IsRegion1New(PlatformKind k)
         {
-            return (k >= PlatformKind.WindPetal && k <= PlatformKind.Seesaw) || k == PlatformKind.DragonflyDart || k == PlatformKind.DewdropMirrorLeaf   // 44 and 45: Final Change 6
-                || k == PlatformKind.CloverSwap;   // 62: owner 2026-11-26
+            return KindTable.Active.Of(k).Region == 1;
         }
 
         /// <summary>True for the seven region 2 platforms added by doc 30.</summary>
         public static bool IsRegion2New(PlatformKind k)
         {
-            return (k >= PlatformKind.SquishCap && k <= PlatformKind.SporePop) || (k >= PlatformKind.TeeterCap && k <= PlatformKind.FogPuffDrift);   // 47 and 48: Final Change 6
+            return KindTable.Active.Of(k).Region == 2;
         }
 
         /// <summary>True for the seven region 3 platforms added by doc 30.</summary>
         public static bool IsRegion3New(PlatformKind k)
         {
-            return (k >= PlatformKind.SurfBoostWave && k <= PlatformKind.PufferfishPad) || (k >= PlatformKind.MoonJellyChain && k <= PlatformKind.SeaFoamPad);   // 50 to 53: Final Change 6
+            return KindTable.Active.Of(k).Region == 3;
         }
 
         /// <summary>True for the seven region 4 platforms added by doc 30.</summary>
         public static bool IsRegion4New(PlatformKind k)
         {
-            return (k >= PlatformKind.CandyBowl && k <= PlatformKind.PinwheelGust) || (k >= PlatformKind.MeltingScoop && k <= PlatformKind.SugarGlassLedge);   // 54 to 57: Final Change 6
+            return KindTable.Active.Of(k).Region == 4;
         }
 
         /// <summary>True for the seven region 5 platforms added by doc 30 (section 15).</summary>
         public static bool IsRegion5New(PlatformKind k)
         {
-            return (k >= PlatformKind.BambooFlick && k <= PlatformKind.RollingLog) || (k >= PlatformKind.PrayerScrollRunner && k <= PlatformKind.WaterBambooTipper);   // 58 to 61: Final Change 6
+            return KindTable.Active.Of(k).Region == 5;
         }
 
         /// <summary>True for every region special platform (regions 1 to 5): they carry Params, painted pieces and the view's motion layer.</summary>
         public static bool IsRegionNew(PlatformKind k)
         {
-            return (k >= PlatformKind.WindPetal && k <= PlatformKind.RollingLog) || (k >= PlatformKind.MoonJellyChain && k <= PlatformKind.SeaFoamPad) || (k >= PlatformKind.DragonflyDart && k <= PlatformKind.DewdropMirrorLeaf) || k == PlatformKind.CloverSwap || (k >= PlatformKind.TeeterCap && k <= PlatformKind.FogPuffDrift)
-                || (k >= PlatformKind.MeltingScoop && k <= PlatformKind.SugarGlassLedge)   // 54 to 57: Final Change 6, region 4
-                || (k >= PlatformKind.PrayerScrollRunner && k <= PlatformKind.WaterBambooTipper);   // 58 to 61: Final Change 6, region 5
+            return KindTable.Active.Of(k).Region != 0;
         }
 
         /// <summary>
@@ -276,32 +238,13 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool IsDemanding(PlatformKind k)
         {
-            return k == PlatformKind.FairyRing || k == PlatformKind.OrbitCap || k == PlatformKind.SinkingRaft || k == PlatformKind.TurtleShuttle
-                || k == PlatformKind.LicoriceBelt || k == PlatformKind.TaffyStretch || k == PlatformKind.SwingPlank || k == PlatformKind.PagodaRidge
-                || k == PlatformKind.TeeterCap
-                || k == PlatformKind.SplittingPier   // Final Change 6, region 3
-                || k == PlatformKind.DewdropMirrorLeaf   // Final Change 6, region 1
-                || k == PlatformKind.CloverSwap   // 2026-11-26, region 1: a timed pair (never level 1, never beside a hazard, launcher or another demanding kind, never in the restricted rows)
-                || k == PlatformKind.MeltingScoop   // Final Change 6, region 4
-                || k == PlatformKind.PrayerScrollRunner;   // Final Change 6, region 5
+            return KindTable.Active.Has(k, KindTraits.Demanding);
         }
 
         /// <summary>Platforms whose surface or position depends on the clock or on the player (the bot keys its states by time for them).</summary>
         public static bool IsTimeDependent(PlatformKind k)
         {
-            return k == PlatformKind.Moving || k == PlatformKind.Vanishing || k == PlatformKind.WindPetal || k == PlatformKind.HiveLift
-                || k == PlatformKind.SnapDaisy || k == PlatformKind.Ladybug || k == PlatformKind.OrbitCap || k == PlatformKind.SporePop
-                || k == PlatformKind.SproutLift || k == PlatformKind.ClamShellPad || k == PlatformKind.TurtleShuttle || k == PlatformKind.PufferfishPad
-                || k == PlatformKind.TaffyStretch || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.MalletSmash || k == PlatformKind.RollingLog
-                || k == PlatformKind.FogPuffDrift
-                || k == PlatformKind.SplittingPier   // Final Change 6, region 3: 240-tick cycle (own bot time bucket)
-                || k == PlatformKind.DragonflyDart   // Final Change 6, region 1: dart episode (own bot time bucket)
-                || k == PlatformKind.CloverSwap   // 2026-11-26, region 1: the global swap clock (own bot time bucket)
-                || k == PlatformKind.KelpTangle || k == PlatformKind.WaterBambooTipper   // 2026-12-01: the kelp drifts, the tipper cycles by itself
-                // owner 2026-11-30: these move or change all the time too
-                || k == PlatformKind.SurfBoostWave || k == PlatformKind.SinkingRaft || k == PlatformKind.SquishCap || k == PlatformKind.BambooFlick || k == PlatformKind.JellyWobble
-                || k == PlatformKind.PrayerScrollRunner || k == PlatformKind.TeeterCap || k == PlatformKind.DewdropMirrorLeaf
-                || k == PlatformKind.SourSprinklerCannon;   // Final Change 6, region 4: global 150-tick jet clock
+            return KindTable.Active.Has(k, KindTraits.TimeDependent);
         }
     }
 

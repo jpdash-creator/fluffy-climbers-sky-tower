@@ -62,7 +62,6 @@ namespace FluffyClimbers.Simulation
             Runs = new int[] { 0, 6, 14, 28 },
             AirHolds = new int[] { 0, 10, 24, 45 }
         };
-        private static readonly int[] CrumbleWaits = { 0 };
         private const int MaxAirTicks = 300;
         private static readonly int[] HomeRuns = { 0, 6, 14, 28, 40 };
         private static readonly int[] HomeRunsFast = { 0, 8, 20 };
@@ -357,15 +356,8 @@ namespace FluffyClimbers.Simulation
         /// <summary>Waits before a jump: a crumbling platform and a snap daisy (closes 90 ticks after the landing) allow only short ones.</summary>
         private static int[] WaitsFor(PlatformKind here, int[] normal)
         {
-            if (here == PlatformKind.Crumble) return CrumbleWaits;
-            if (here == PlatformKind.SnapDaisy || here == PlatformKind.SporePop || here == PlatformKind.MeltingScoop || here == PlatformKind.SugarGlassLedge) return SnapWaits;   // Final Change 6: the scoop melts and the glass end cracks (20 ticks) while he waits   // a spore pop flings the player 72 ticks after the landing
-            if (here == PlatformKind.DizzySpores) return DizzyWaits;                                  // steering is locked for the first 60 ticks
-            if (here == PlatformKind.KelpTangle) return KelpWaits;                                    // no jump for the first 36 ticks
-            if (here == PlatformKind.SinkingRaft) return RaftWaits;                                   // the raft sinks 1 u in 90 ticks: leave within about 1.3 s
-            if (here == PlatformKind.LanternLift) return LanternWaits;                                // rises 2 u in 90 ticks: waiting for the full rise is the point
-            if (here == PlatformKind.KoiStone) return KoiWaits;                                       // 30 still ticks (plus the braking after the landing) charge the next jump
-            if (here == PlatformKind.SquishCap) return SquishWaits;                                   // the high jump is charged after 0.5 s
-            return normal;
+            int[] own = KindTable.Active.Of(here).BotWaits;   // the kind rows: crumble, snap daisy, spore pop, dizzy spores, kelp, raft, lantern, koi, squish cap, scoop, glass ledge
+            return own != null ? own : normal;
         }
 
         /// <summary>The waits of a landing on <paramref name="groundId"/>: on a shelter with <see cref="RestOnShelters"/> only the full rest; everywhere else the given ones.</summary>
@@ -376,13 +368,6 @@ namespace FluffyClimbers.Simulation
             return shelterWaits;
         }
 
-        private static readonly int[] SnapWaits = { 0, 12, 30 };
-        private static readonly int[] DizzyWaits = { 0, 20, 62, 80 };
-        private static readonly int[] KelpWaits = { 0, 38, 50, 80 };
-        private static readonly int[] RaftWaits = { 0, 20, 45, 70 };
-        private static readonly int[] LanternWaits = { 0, 30, 95, 130 };
-        private static readonly int[] KoiWaits = { 0, 20, 55, 80 };
-        private static readonly int[] SquishWaits = { 0, 32, 50, 80 };
         private static readonly int[] SlowWaits = { 0, 20, 45, 80, 130, 200 };
         private static readonly int[] FastSlowWaits = { 0, 30, 70 };
         private static readonly int[] SlowRichWaits = { 0, 10, 20, 30, 45, 60, 80, 105, 130, 165, 200, 260 };
@@ -400,7 +385,7 @@ namespace FluffyClimbers.Simulation
 
         private static bool Slow(Platform p)
         {
-            return Movers.IsMover(p.Kind) || p.Kind == PlatformKind.SporePop || p.Kind == PlatformKind.WaterBambooTipper || p.Kind == PlatformKind.PrayerScrollRunner || p.Kind == PlatformKind.TeeterCap;
+            return KindTable.Active.Has(p.Kind, KindTraits.Mover | KindTraits.BotSlowExtra);
         }
 
         /// <summary>Platforms on the one or two rows above a bounce platform (where the bounce flight should go next).</summary>

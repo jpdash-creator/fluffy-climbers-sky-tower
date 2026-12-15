@@ -27,21 +27,28 @@ namespace FluffyClimbers.Simulation
         SwingingGongs = 5
     }
 
-    /// <summary>Id mapping helpers for content JSON (the Simulation assembly has no JSON dependency).</summary>
+    /// <summary>One region row: signature, content module id, the signature platform kind, hazard-art flag, the set of new special kinds, its generics and whether the signature kind is listed twice. The ORDER inside Set and Generics feeds the RNG: never reorder.</summary>
+    public sealed class RegionSetDef
+    {
+        public readonly SignatureKind Signature;
+        public readonly string ModuleId;
+        public readonly PlatformKind SignaturePlatform;
+        public readonly bool HazardsUseSignatureArt, SignatureListedTwice;
+        public readonly PlatformKind[] Set, Generics;
+        public RegionSetDef(SignatureKind signature, string moduleId, PlatformKind signaturePlatform, bool hazardArt, bool listedTwice, PlatformKind[] set, PlatformKind[] generics)
+        { Signature = signature; ModuleId = moduleId; SignaturePlatform = signaturePlatform; HazardsUseSignatureArt = hazardArt; SignatureListedTwice = listedTwice; Set = set; Generics = generics; }
+    }
+
+    /// <summary>Id mapping helpers for content JSON (the Simulation assembly has no JSON dependency); every lookup reads the one region table (<see cref="RegionPlatformSets.Rows"/>).</summary>
     public static class SignatureKinds
     {
         /// <summary>Maps a module id from Content/config/modules.json to a signature. Unknown or null ids give None.</summary>
         public static SignatureKind FromModuleId(string id)
         {
-            switch (id)
-            {
-                case "mod_bounce_flowers": return SignatureKind.BounceFlowers;
-                case "mod_bounce_caps": return SignatureKind.BounceCaps;
-                case "mod_drifting_platforms": return SignatureKind.DriftingPlatforms;
-                case "mod_sticky_gum": return SignatureKind.StickyGum;
-                case "mod_swinging_gongs": return SignatureKind.SwingingGongs;
-                default: return SignatureKind.None;
-            }
+            if (id == null) return SignatureKind.None;
+            RegionSetDef[] rows = RegionPlatformSets.Rows;
+            for (int i = 0; i < rows.Length; i++) if (rows[i].ModuleId == id) return rows[i].Signature;
+            return SignatureKind.None;
         }
 
         /// <summary>
@@ -50,20 +57,15 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool HazardsUseSignatureArt(SignatureKind kind)
         {
-            return kind == SignatureKind.SwingingGongs;
+            RegionSetDef d = RegionPlatformSets.DefOf(kind);
+            return d != null && d.HazardsUseSignatureArt;
         }
 
         /// <summary>The platform kind a signature adds to the spine (None for gongs, which are hazards).</summary>
         public static PlatformKind PlatformFor(SignatureKind kind)
         {
-            switch (kind)
-            {
-                case SignatureKind.BounceFlowers: return PlatformKind.Bounce;
-                case SignatureKind.BounceCaps: return PlatformKind.BounceCap;
-                case SignatureKind.DriftingPlatforms: return PlatformKind.Moving;
-                case SignatureKind.StickyGum: return PlatformKind.Sticky;
-                default: return PlatformKind.Normal;
-            }
+            RegionSetDef d = RegionPlatformSets.DefOf(kind);
+            return d != null ? d.SignaturePlatform : PlatformKind.Normal;
         }
     }
 
@@ -132,50 +134,90 @@ namespace FluffyClimbers.Simulation
         /// <summary>Region 5 keeps the paper-screen Vanishing and the rope-bridge Moving (doc 30 section 11 question 8); the swinging gongs are hazard OBJECTS, not a platform kind (the signature adds no platform option).</summary>
         private static readonly PlatformKind[] Region5Generics = { PlatformKind.Moving, PlatformKind.Vanishing };
 
+        /// <summary>The region table: one row per signature, in the order of the regions. Generic rows of the game; a game with other regions supplies its own.</summary>
+        public static readonly RegionSetDef[] Rows =
+        {
+            new RegionSetDef(SignatureKind.BounceFlowers, "mod_bounce_flowers", PlatformKind.Bounce, false, false, Region1Set, Region1Generics),
+            new RegionSetDef(SignatureKind.BounceCaps, "mod_bounce_caps", PlatformKind.BounceCap, false, false, Region2Set, Region2Generics),
+            new RegionSetDef(SignatureKind.DriftingPlatforms, "mod_drifting_platforms", PlatformKind.Moving, false, true, Region3Set, Region3Generics),   // the drifting signature is listed twice: it stays the most common kind
+            new RegionSetDef(SignatureKind.StickyGum, "mod_sticky_gum", PlatformKind.Sticky, false, false, Region4Set, Region4Generics),
+            new RegionSetDef(SignatureKind.SwingingGongs, "mod_swinging_gongs", PlatformKind.Normal, true, false, Region5Set, Region5Generics),
+        };
+
+        /// <summary>The row of a signature (null for None).</summary>
+        public static RegionSetDef DefOf(SignatureKind signature)
+        {
+            for (int i = 0; i < Rows.Length; i++) if (Rows[i].Signature == signature) return Rows[i];
+            return null;
+        }
+
         /// <summary>True when the signature platform of the region is listed twice among the special options (it stays the most common kind).</summary>
         public static bool SignatureListedTwice(SignatureKind signature)
         {
-            return signature == SignatureKind.DriftingPlatforms;
+            RegionSetDef d = DefOf(signature);
+            return d != null && d.SignatureListedTwice;
         }
 
         public static PlatformKind[] For(SignatureKind signature)
         {
-            if (signature == SignatureKind.BounceFlowers) return Region1Set;
-            if (signature == SignatureKind.BounceCaps) return Region2Set;
-            if (signature == SignatureKind.DriftingPlatforms) return Region3Set;
-            if (signature == SignatureKind.StickyGum) return Region4Set;
-            if (signature == SignatureKind.SwingingGongs) return Region5Set;
-            return NoneSet;
+            RegionSetDef d = DefOf(signature);
+            return d != null ? d.Set : NoneSet;
         }
 
         /// <summary>The generic kinds that join the new set of a region (empty for regions without a new set).</summary>
         public static PlatformKind[] GenericsFor(SignatureKind signature)
         {
-            if (signature == SignatureKind.BounceFlowers) return Region1Generics;
-            if (signature == SignatureKind.DriftingPlatforms) return Region3Generics;
-            if (signature == SignatureKind.StickyGum) return Region4Generics;
-            if (signature == SignatureKind.SwingingGongs) return Region5Generics;
-            return signature == SignatureKind.BounceCaps ? Region2Generics : NoneSet;
+            RegionSetDef d = DefOf(signature);
+            return d != null ? d.Generics : NoneSet;
         }
     }
 
+    /// <summary>
+    /// The one table of the goal types: the lowercase content id, whether Value is the target row (TargetRow) or the level height (RowsFor), and the special level type a goal alone stands for.
+    /// Generic piece: a game supplies its own goal rows; the lookups below never test a goal in a switch.
+    /// </summary>
     public static class GoalTypes
     {
+        /// <summary>One goal row: Id is the lowercase content id; ValueIsTargetRow = Value is the target row; ValueIsRows = Value is also the level height (rows); Special = the special type the goal stands for.</summary>
+        public sealed class GoalDef
+        {
+            public readonly GoalType Type;
+            public readonly string Id;
+            public readonly bool ValueIsTargetRow, ValueIsRows;
+            public readonly SpecialLevelType Special;
+            public GoalDef(GoalType type, string id, bool valueIsTargetRow, bool valueIsRows, SpecialLevelType special)
+            { Type = type; Id = id; ValueIsTargetRow = valueIsTargetRow; ValueIsRows = valueIsRows; Special = special; }
+        }
+
+        // FindHiddenGem (Bug List 6 item 4): Value is the level height, the gem sits half way and the level ends on its row, but the goal is not a row target.
+        private static readonly GoalDef[] Defs =
+        {
+            new GoalDef(GoalType.ReachFloor, "reachfloor", true, true, SpecialLevelType.None),
+            new GoalDef(GoalType.CollectCoins, "collectcoins", false, false, SpecialLevelType.None),
+            new GoalDef(GoalType.NoWallBounce, "nowallbounce", true, true, SpecialLevelType.NoWallTouch),
+            new GoalDef(GoalType.FindHiddenGem, "findhiddengem", false, true, SpecialLevelType.None),
+            new GoalDef(GoalType.Speedrun, "speedrun", true, true, SpecialLevelType.None),
+            new GoalDef(GoalType.SurviveWave, "survivewave", false, false, SpecialLevelType.None),
+            new GoalDef(GoalType.SkyHoops, "skyhoops", false, false, SpecialLevelType.SkyHoops),
+            new GoalDef(GoalType.RivalRace, "rivalrace", true, true, SpecialLevelType.RivalRace),
+        };
+
+        private static readonly GoalDef Unknown = new GoalDef(GoalType.ReachFloor, "", false, false, SpecialLevelType.None);
+
+        /// <summary>The row of a goal type (a neutral row for the retired values that only decode).</summary>
+        public static GoalDef DefOf(GoalType type)
+        {
+            for (int i = 0; i < Defs.Length; i++) if (Defs[i].Type == type) return Defs[i];
+            return Unknown;
+        }
+
         /// <summary>Maps the content JSON goal type string (reachFloor, collectCoins, ...) to GoalType; unknown gives ReachFloor.</summary>
         public static GoalType FromId(string id)
         {
             if (id == null) return GoalType.ReachFloor;
-            switch (id.ToLowerInvariant())
-            {
-                case "collectcoins": return GoalType.CollectCoins;
-                case "nowallbounce": return GoalType.NoWallBounce;
-                case "findhiddengem": return GoalType.FindHiddenGem;
-                case "speedrun": return GoalType.Speedrun;
-                case "survivewave": return GoalType.SurviveWave;
-                case "skyhoops": return GoalType.SkyHoops;
-                case "rivalrace": return GoalType.RivalRace;
-                default: return GoalType.ReachFloor;
-            }
+            string lower = id.ToLowerInvariant();
+            for (int i = 0; i < Defs.Length; i++) if (Defs[i].Id == lower) return Defs[i].Type;
+            return GoalType.ReachFloor;
         }
     }
 
@@ -427,19 +469,7 @@ namespace FluffyClimbers.Simulation
             int rows = Rows;
             if (rows <= 0)
             {
-                switch (Goal.Type)
-                {
-                    case GoalType.ReachFloor:
-                    case GoalType.Speedrun:
-                    case GoalType.RivalRace:
-                    case GoalType.NoWallBounce:
-                    case GoalType.FindHiddenGem:   // Bug List 6 item 4: a hidden gem level has Goal.Value rows (the gem sits half way, the level ends on its row)
-                        rows = Goal.Value > 0 ? Goal.Value : DefaultRows;
-                        break;
-                    default:
-                        rows = DefaultRows;
-                        break;
-                }
+                rows = GoalTypes.DefOf(Goal.Type).ValueIsRows && Goal.Value > 0 ? Goal.Value : DefaultRows;   // a hidden gem level has Goal.Value rows too (the gem sits half way, the level ends on its row)
             }
             return rows < MinRows ? MinRows : rows;
         }
@@ -447,16 +477,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Target row of the goal for the row-based goals (the top row for the others).</summary>
         public int TargetRow()
         {
-            switch (Goal.Type)
-            {
-                case GoalType.ReachFloor:
-                case GoalType.Speedrun:
-                case GoalType.RivalRace:
-                case GoalType.NoWallBounce:
-                    return Goal.Value > 0 ? Goal.Value : RowsFor();
-                default:
-                    return RowsFor();
-            }
+            return GoalTypes.DefOf(Goal.Type).ValueIsTargetRow && Goal.Value > 0 ? Goal.Value : RowsFor();
         }
     }
 }

@@ -13,6 +13,10 @@
 
   <ItemGroup>
     <Compile Include="../../Assets/_Game/Simulation/**/*.cs" />
+    <!-- the real content-to-LevelSpec mapping (SIM-11): the tests read the JSON into these data classes and call LevelSpecFactory.Build -->
+    <Compile Include="../../Assets/_Game/Content/LevelSpecFactory.cs" />
+    <Compile Include="../../Assets/_Game/Content/Models.cs" />
+    <Compile Include="../../Assets/_Game/Content/ContentException.cs" />
     <!-- Economy tier data is pure C# (Simulation types only), so the tier rules and rows are tested here too -->
     <Compile Include="../../Assets/_Game/Economy/HeroTable.cs" />
     <Compile Include="../../Assets/_Game/Economy/HeroVariants.cs" />
