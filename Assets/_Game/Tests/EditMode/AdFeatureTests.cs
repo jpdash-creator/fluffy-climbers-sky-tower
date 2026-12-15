@@ -33,7 +33,7 @@ namespace FluffyClimbers.Tests
             Services.Reset();
         }
 
-        ProgressService NewProgress(DateTime local) { return new ProgressService(repo, new MemorySaveStore(), 5) { Clock = () => local }; }
+        ProgressService NewProgress(DateTime local) { return TestSave.Service(repo, clock: () => local); }
 
         // ---- interstitial rule ----
 
@@ -143,14 +143,14 @@ namespace FluffyClimbers.Tests
         public void DoubleCoinsAddsThePayoutOnceMoreAndSaves()
         {
             var store = new MemorySaveStore();
-            var progress = new ProgressService(repo, store, 5);
+            var progress = TestSave.Service(repo, store);
             int before = progress.Coins;
             var reward = new RewardResult { PayoutCoins = 130, PickupCoins = 10, HeroBonusCoins = 50 };   // the results screen shows +190: that is what doubles
             Assert.AreEqual(190, reward.TotalCoins);
             Assert.AreEqual(190, ProgressService.DoubleCoinsAmount(reward));
             Assert.AreEqual(190, progress.GrantDoubleCoins(reward));
             Assert.AreEqual(before + 190, progress.Coins, "the shown coins are paid a second time");
-            Assert.AreEqual(before + 190, new ProgressService(repo, store, 5).Coins, "saved at once");
+            Assert.AreEqual(before + 190, TestSave.Service(repo, store).Coins, "saved at once");
             Assert.AreEqual(0, progress.GrantDoubleCoins(new RewardResult { PayoutCoins = 0 }));
         }
 
@@ -161,7 +161,7 @@ namespace FluffyClimbers.Tests
         {
             DateTime day = new DateTime(2026, 11, 17, 9, 0, 0);
             var store = new MemorySaveStore();
-            var progress = new ProgressService(repo, store, 5) { Clock = () => day };
+            var progress = TestSave.Service(repo, store, clock: () => day);
             Assert.IsFalse(progress.DailyAdPowerUpClaimed);
             int total = Total(progress);
             string id = progress.ClaimDailyAdPowerUp();
@@ -171,7 +171,7 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(progress.DailyAdPowerUpClaimed);
             Assert.IsNull(progress.ClaimDailyAdPowerUp(), "once per day");
             Assert.AreEqual(total + 1, Total(progress));
-            var reloaded = new ProgressService(repo, store, 5) { Clock = () => day };
+            var reloaded = TestSave.Service(repo, store, clock: () => day);
             Assert.IsTrue(reloaded.DailyAdPowerUpClaimed, "saved: a restart does not re-open it");
             day = day.AddDays(1);
             Assert.IsFalse(progress.DailyAdPowerUpClaimed, "a new local day opens it again");
@@ -207,13 +207,13 @@ namespace FluffyClimbers.Tests
         public void RemoveAdsPurchaseSetsTheFlagOnceAndSurvivesReloadAndReset()
         {
             var store = new MemorySaveStore();
-            var progress = new ProgressService(repo, store, 5);
+            var progress = TestSave.Service(repo, store);
             Assert.IsFalse(progress.AdsRemoved);
             Assert.AreEqual(StorePurchaseOutcome.Granted, progress.ApplyStorePurchase(ProductCatalog.AdsRemove, "GPA.9", Now));
             Assert.IsTrue(progress.AdsRemoved);
             Assert.AreEqual(StorePurchaseOutcome.Duplicate, progress.ApplyStorePurchase(ProductCatalog.AdsRemove, "GPA.9", Now), "the same order twice");
             Assert.AreEqual(1, progress.Purchases.Count);
-            Assert.IsTrue(new ProgressService(repo, store, 5).AdsRemoved, "saved");
+            Assert.IsTrue(TestSave.Service(repo, store).AdsRemoved, "saved");
             progress.ResetAll(Now);
             Assert.IsTrue(progress.AdsRemoved, "Reset progress never takes a purchase away");
         }
@@ -221,7 +221,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RestoreFromRecordsSetsTheFlagAgain()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             progress.ApplyStorePurchase(ProductCatalog.AdsRemove, "GPA.9", Now);
             progress.Data.AdsRemoved = false;   // a save that lost the flag but kept the purchase record (cloud save, another device)
             Assert.AreEqual(1, progress.RestoreFromRecords(Now));
@@ -232,7 +232,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RestoreFromTheStoreReGrantsAnOwnedRemoveAds()
         {
-            var progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            var progress = TestSave.Service(repo);
             var pay = new StubPaymentService();
             pay.Initialize();
             pay.Owned.Add(new PurchaseResult { Status = PurchaseStatus.Success, ProductId = ProductCatalog.AdsRemove, TransactionId = "GPA.77" });

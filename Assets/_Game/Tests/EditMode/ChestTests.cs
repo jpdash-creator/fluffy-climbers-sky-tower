@@ -14,7 +14,7 @@ namespace FluffyClimbers.Tests
 
         static ProgressService NewService()
         {
-            var svc = new ProgressService(Content.ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+            var svc = TestSave.Service();
             svc.Data.Bundles = new BundleSaveData { Seed = 4711 };   // a fixed per-account seed: every draw below is repeatable
             return svc;
         }

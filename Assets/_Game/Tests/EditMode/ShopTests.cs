@@ -26,8 +26,6 @@ namespace FluffyClimbers.Tests
             catalog = ShopCatalog.BuiltIn();
         }
 
-        ProgressService NewService() { return new ProgressService(repo, store); }
-
         CoinPackDef CoinPack(int coins) { return catalog.CoinPacks.First(p => p.Coins == coins); }
         GemPackDef GemPack(int gems) { return catalog.GemPacks.First(p => p.Gems == gems); }
 
@@ -117,20 +115,20 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TestGemPurchaseGrantsGemsAndSavesAtOnce()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             int changed = 0;
             svc.Changed += () => changed++;
             Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(GemPack(100)));
             Assert.AreEqual(100, svc.Gems);
             Assert.AreEqual(0, svc.Coins);
             Assert.AreEqual(1, changed);
-            Assert.AreEqual(100, NewService().Gems, "persisted through the save store");
+            Assert.AreEqual(100, TestSave.Service(repo, store).Gems, "persisted through the save store");
         }
 
         [Test]
         public void TestGemPurchaseOfNothingIsInvalid()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual(ShopResult.Invalid, svc.GrantTestGemPurchase(null));
             Assert.AreEqual(ShopResult.Invalid, svc.GrantTestGemPurchase(new GemPackDef { Id = "gempack_zero", Gems = 0 }));
             Assert.AreEqual(0, svc.Gems);
@@ -141,7 +139,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CoinPackDebitsGemsAndCreditsCoinsAtThePromoPrice()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(300);
             Assert.IsFalse(svc.LaunchPromoActive, "promo defaults to off");
             svc.LaunchPromoActive = true;
@@ -149,7 +147,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(5000)));
             Assert.AreEqual(175, svc.Gems);
             Assert.AreEqual(5000, svc.Coins);
-            ProgressService again = NewService();
+            ProgressService again = TestSave.Service(repo, store);
             Assert.AreEqual(175, again.Gems, "saved at once");
             Assert.AreEqual(5000, again.Coins, "saved at once");
         }
@@ -157,7 +155,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CoinPackUsesTheListPriceWhenThePromoIsOff()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(300);
             Assert.AreEqual(250, svc.CoinPackPrice(CoinPack(5000)));
             Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(5000)));
@@ -168,7 +166,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CoinPackWithTooFewGemsChangesNothing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.LaunchPromoActive = true;
             svc.AddGems(124);
             svc.AddCoins(7);
@@ -184,7 +182,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ExactBalanceBuysTheWholePack()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(4000);
             Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(100000)));
             Assert.AreEqual(0, svc.Gems);
@@ -194,7 +192,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CoinTotalsSaturateInsteadOfOverflowing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddCoins(int.MaxValue - 10);
             svc.AddGems(50);
             Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(1000)));
@@ -205,7 +203,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void InvalidCoinPacksAreRejected()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(50);
             Assert.AreEqual(ShopResult.Invalid, svc.TryBuyCoinPack(null));
             Assert.AreEqual(ShopResult.Invalid, svc.TryBuyCoinPack(new CoinPackDef { Id = "coinpack_free", Coins = 100, GemsList = 0, GemsPromo = 0 }));

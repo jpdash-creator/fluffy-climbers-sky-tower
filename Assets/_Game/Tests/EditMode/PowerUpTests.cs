@@ -26,8 +26,6 @@ namespace FluffyClimbers.Tests
             store = new MemorySaveStore();
         }
 
-        ProgressService NewService() { return new ProgressService(repo, store); }
-
         // ---- the table ----
 
         [Test]
@@ -130,7 +128,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ANewOrOldSaveHasAnEmptyInventory()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual(0, svc.PowerUpCount("pw_flight"));
             Assert.IsTrue(svc.BuildRunStock().All(x => x == 0));
 
@@ -141,7 +139,7 @@ namespace FluffyClimbers.Tests
             var nulled = JsonConvert.DeserializeObject<SaveData>("{\"version\":1,\"inventory\":null,\"loadout\":null,\"levels\":{},\"unlockedRegions\":[]}");
             var store2 = new MemorySaveStore();
             store2.Save(nulled);
-            var svc2 = new ProgressService(repo, store2);
+            var svc2 = TestSave.Service(repo, store2);
             Assert.AreEqual(0, svc2.PowerUpCount("pw_rocket"));
         }
 
@@ -151,7 +149,7 @@ namespace FluffyClimbers.Tests
             var data = JsonConvert.DeserializeObject<SaveData>("{\"version\":1,\"inventory\":{\"powerups\":{\"pw_flight\":99}},\"loadout\":[\"pw_flight\",\"\",\"\"],\"levels\":{},\"unlockedRegions\":[]}");
             var s = new MemorySaveStore();
             s.Save(data);
-            var svc = new ProgressService(repo, s);
+            var svc = TestSave.Service(repo, s);
             Assert.AreEqual(99, svc.PowerUpCount("pw_flight"));
             Assert.AreEqual(100, svc.GrantPowerUp("pw_flight", 100), "no cap: the old limit of 99 is gone");
             Assert.AreEqual(199, svc.PowerUpCount("pw_flight"));
@@ -160,7 +158,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GrantHasNoCap_AndSavesAtOnce()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual(5, svc.GrantPowerUp("pw_flight", 5));
             Assert.AreEqual(5, svc.PowerUpCount("pw_flight"));
             Assert.AreEqual(500, svc.GrantPowerUp("pw_flight", 500), "no stock cap of 99 any more");
@@ -168,13 +166,13 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, svc.GrantPowerUp("pw_unknown", 1));
             Assert.AreEqual(0, svc.GrantPowerUp("pw_rocket", 0));
             Assert.AreEqual(0, svc.GrantPowerUp("pw_rocket", -3));
-            Assert.AreEqual(505, NewService().PowerUpCount("pw_flight"), "saved");
+            Assert.AreEqual(505, TestSave.Service(repo, store).PowerUpCount("pw_flight"), "saved");
         }
 
         [Test]
         public void CountsSaturateInsteadOfOverflowing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual(int.MaxValue - 10, svc.GrantPowerUp("pw_safety_net", int.MaxValue - 10));
             Assert.AreEqual(10, svc.GrantPowerUp("pw_safety_net", 50), "only the room that is left below int.MaxValue");
             Assert.AreEqual(int.MaxValue, svc.PowerUpCount("pw_safety_net"));
@@ -189,12 +187,12 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ConsumeTakesUnitsOrChangesNothing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.GrantPowerUp("pw_safety_net", 3);
             Assert.IsFalse(svc.TryConsumePowerUp("pw_safety_net", 4));
             Assert.AreEqual(3, svc.PowerUpCount("pw_safety_net"));
             Assert.IsTrue(svc.TryConsumePowerUp("pw_safety_net", 2));
-            Assert.AreEqual(1, NewService().PowerUpCount("pw_safety_net"));
+            Assert.AreEqual(1, TestSave.Service(repo, store).PowerUpCount("pw_safety_net"));
             Assert.IsTrue(svc.TryConsumePowerUp("pw_safety_net"));
             Assert.AreEqual(0, svc.PowerUpCount("pw_safety_net"));
             Assert.IsFalse(svc.Data.Inventory.Powerups.ContainsKey("pw_safety_net"), "zero counts are removed");
@@ -207,12 +205,12 @@ namespace FluffyClimbers.Tests
         [Test]
         public void BuyWithCoinsDebitsAndAddsInOneSave()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddCoins(6000);
             Assert.AreEqual(PowerUpBuyResult.Ok, svc.TryBuyPowerUp("pw_flight", PowerUpCurrency.Coins));   // 4,000 coins
             Assert.AreEqual(2000, svc.Coins);
             Assert.AreEqual(1, svc.PowerUpCount("pw_flight"));
-            var again = NewService();
+            var again = TestSave.Service(repo, store);
             Assert.AreEqual(2000, again.Coins);
             Assert.AreEqual(1, again.PowerUpCount("pw_flight"));
         }
@@ -220,7 +218,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemsBuyPowerUpsAtTheirGemPrices()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(700);
             Assert.AreEqual(PowerUpBuyResult.Ok, svc.TryBuyPowerUp("pw_doublejump", PowerUpCurrency.Gems, 2));   // 2 x 150
             Assert.AreEqual(400, svc.Gems);
@@ -237,7 +235,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void BuyFailsWithoutChangingAnything()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddCoins(100);
             svc.AddGems(5);
             Assert.AreEqual(PowerUpBuyResult.NotEnoughCoins, svc.TryBuyPowerUp("pw_flight", PowerUpCurrency.Coins));
@@ -253,7 +251,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void BuyingHasNoStackLimit()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.AddCoins(10000000);
             svc.GrantPowerUp("pw_wallstick", 99);
             Assert.AreEqual(PowerUpBuyResult.Ok, svc.TryBuyPowerUp("pw_wallstick", PowerUpCurrency.Coins), "owning 99 does not block a purchase");
@@ -267,7 +265,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ResetAllClearsTheInventory()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.GrantPowerUp("pw_shield", 2);
             svc.ResetAll();
             Assert.AreEqual(0, svc.PowerUpCount("pw_shield"));
@@ -276,7 +274,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ChestsAlwaysGiveTheirPowerUps_EvenOnAFullFormerStackOf99()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             foreach (PowerUpDef d in svc.PowerUpDefs.Implemented) svc.GrantPowerUp(d.Id, 99);
             svc.Data.Gems = 100000;
             System.Collections.Generic.List<ChestContents> got;
@@ -294,7 +292,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ARunStartsWithEveryOwnedImplementedTypeAndTheFullCount()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.GrantPowerUp("pw_flight", 250);
             svc.GrantPowerUp("pw_doublejump", 2);
             svc.GrantPowerUp("pw_shield", 9);
@@ -357,7 +355,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void UsedUnitsLeaveTheStockWhenTheRunSettlesAndUnusedOnesStay()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.GrantPowerUp("pw_flight", 3);
             svc.GrantPowerUp("pw_shield", 2);
             var session = new RunSession(repo, new SimConfig(), "lvl_001_01");
@@ -377,7 +375,7 @@ namespace FluffyClimbers.Tests
         public void ARunWithoutPowerUpsHasNoButtons()
         {
             var session = new RunSession(repo, new SimConfig(), "lvl_001_01");
-            session.ApplyStock(NewService().BuildRunStock());
+            session.ApplyStock(TestSave.Service(repo, store).BuildRunStock());
             Assert.IsFalse(session.HasPowerUps);
             session.Step(SimInput.PowerMask);   // pressing with nothing owned does nothing
             Assert.AreEqual(0, session.State.PwUsed);
@@ -386,7 +384,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void APowerUpBoughtDuringTheRunIsUsableAtOnce_AndItsButtonAppears()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo, store);
             svc.Data.Coins = 100000;
             var session = new RunSession(repo, new SimConfig(), "lvl_001_01");
             session.ApplyStock(svc.BuildRunStock());

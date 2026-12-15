@@ -22,8 +22,6 @@ namespace FluffyClimbers.Tests
             region1 = repo.GetRegionByIndex(1);
         }
 
-        ProgressService NewService() { return new ProgressService(repo, new MemorySaveStore(), 5); }
-
         /// <summary>The base score of a run with the given floors and ONE combo chain: 1 per floor plus chain x chain.</summary>
         static int BaseOf(int floors, int chain)
         {
@@ -37,7 +35,7 @@ namespace FluffyClimbers.Tests
         {
             for (int mode = 0; mode < TimeRecords.ModeCount; mode++)
             {
-                var svc = NewService();
+                var svc = TestSave.Service(repo);
                 svc.ApplyRun("lvl_001_01", Run(37, 5, mode));
                 CrownBreakdown b = CrownBreakdown.From(svc.BestCrownRun("lvl_001_01", mode), mode);
                 Assert.IsTrue(b.HasRun, "mode " + mode);
@@ -58,7 +56,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ABetterRunReplacesTheRunBehindTheCrownAndAWorseOneDoesNot()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Run(30, 3, 2));
             svc.ApplyRun("lvl_001_01", Run(20, 1, 2));   // lower crown: the stored run stays
             CrownRun r = svc.BestCrownRun("lvl_001_01", 2);
@@ -74,7 +72,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void NoRunGivesTheFormulaWithPlaceholders()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             CrownBreakdown b = CrownBreakdown.From(svc.BestCrownRun("lvl_001_01", 3), 3);
             Assert.IsFalse(b.HasRun);
             Assert.AreEqual(0, b.Crown);
@@ -91,7 +89,7 @@ namespace FluffyClimbers.Tests
             data.Levels["lvl_001_02"] = TestSave.Cleared(1, 0, 1000, new[] { 0, 0, 0, 1400, 0 });   // an all-time crown without a weekly entry
             var store = new MemorySaveStore();
             store.Save(data);
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
 
             CrownBreakdown legacy = CrownBreakdown.From(svc.BestCrownRun("lvl_001_01", 0), 0, svc.BestCrown("lvl_001_01", 0));
             Assert.IsFalse(legacy.HasRun, "a mode-less old best score is not a crown in any setting");
@@ -123,7 +121,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheOwnerExampleGives14900AndTheChainListIsKeptForThePopup()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             // floors 80, one chain of 48, Insane (bonus 25 percent since 2026-11-22): (80 + 2304) x 5 x 1.25 = 14,900
             svc.ApplyRun("lvl_001_01", new RunOutcome { Completed = true, StarMask = 1, Score = 80 + 48 * 48, Floors = 80, BestCombo = 48, Mode = 4, Chains = new[] { 48 } });
             Assert.AreEqual(14900, svc.BestCrown("lvl_001_01", 4));
@@ -135,7 +133,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(11920L, b.BeforeBonus);
             Assert.AreEqual(25, b.BonusPercent);
             // several chains: 5, 10, 20 -> 25 + 100 + 400 = 525; floors 80
-            var svc2 = NewService();
+            var svc2 = TestSave.Service(repo);
             svc2.ApplyRun("lvl_001_01", new RunOutcome { Completed = true, StarMask = 1, Score = 80 + 525, Floors = 80, BestCombo = 20, Mode = 0, Chains = new[] { 5, 10, 20 } });
             CrownBreakdown c = CrownBreakdown.From(svc2.BestCrownRun("lvl_001_01", 0), 0);
             CollectionAssert.AreEqual(new[] { 5, 10, 20 }, c.Chains);
@@ -174,9 +172,9 @@ namespace FluffyClimbers.Tests
             string json = JsonConvert.SerializeObject(new LevelProgress { BestScore = 5 });
             Assert.IsFalse(json.Contains("crownRuns"), "a level without crown runs writes no field");
             var store = new MemorySaveStore();
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.ApplyRun("lvl_001_01", Run(12, 2, 1));
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             CrownRun r = again.BestCrownRun("lvl_001_01", 1);
             Assert.AreEqual(12, r.Floors);
             Assert.AreEqual(2, r.BestCombo);
@@ -194,7 +192,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void AnEndlessRunStoresItsCrownPerSettingAndOnlyImproves()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RecordResult rr;
             Assert.AreEqual(0, svc.EndlessBestCrown(region1.Id, 3), "a new save has no endless crown");
             svc.FinishEndlessRun(EndlessRun(80, 4, 3), "20261113", out rr);
@@ -216,12 +214,12 @@ namespace FluffyClimbers.Tests
         public void AnEndlessCrownSurvivesReloadAndTimeAttackStoresNone()
         {
             var store = new MemorySaveStore();
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             RecordResult rr;
             svc.FinishEndlessRun(EndlessRun(60, 3, 1), "20261113", out rr);
             var ta = new RunRecord { Kind = RunKind.TimeAttack, RegionId = region1.Id, Floors = 100, Ticks = TimeRecords.TimeAttackTicks, Mode = 1, Score = 5000, BestCombo = 9 };
             svc.FinishEndlessRun(ta, "20261113", out rr);
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             Assert.AreEqual(CrownScore.FromScore(BaseOf(60, 3), 1), again.EndlessBestCrown(region1.Id, 1), "Time Attack has no crown and never replaces the endless one");
         }
 
@@ -233,7 +231,7 @@ namespace FluffyClimbers.Tests
             var store = new MemorySaveStore();
             d.EndlessCrowns = null;   // even an explicit null is repaired
             store.Save(d);
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual(0, svc.EndlessBestCrown(region1.Id, 0));
             Assert.IsNull(svc.EndlessCrownRun(region1.Id, 0));
         }

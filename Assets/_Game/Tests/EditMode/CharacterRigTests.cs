@@ -75,7 +75,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ChestsGiveCoinsPowerUpsAndOneHero()
         {
-            var types = new System.Collections.Generic.List<PowerUpDef>(new ProgressService(Content.ContentRepository.LoadFromResources(), new MemorySaveStore(), 5).PowerUpDefs.Implemented);
+            var types = new System.Collections.Generic.List<PowerUpDef>(TestSave.Service().PowerUpDefs.Implemented);
             ChestContents iron = ChestRolls.Roll(ChestKind.Iron, 0, types);
             ChestContents gold = ChestRolls.Roll(ChestKind.Golden, 0, types);
             Assert.AreEqual(1, iron.PowerUps.Count);
@@ -89,7 +89,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void AChestHeroIsAnotherCopyAndNoGemsComeBack()
         {
-            var svc = new ProgressService(Content.ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
+            var svc = TestSave.Service();
             Assert.IsTrue(svc.OwnsCharacter("momo"));
             Assert.IsFalse(svc.OwnsCharacter("forestgirl"), "region 2 is still locked");
             svc.Data.Gems = 1000;

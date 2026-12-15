@@ -43,9 +43,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService()
         {
-            var svc = new ProgressService(repo, store, 5);
-            svc.Clock = () => now;
-            return svc;
+            return TestSave.Service(repo, store, clock: () => now);
         }
 
         static RunOutcome Won(int starMask = 1, int mode = 0) { return new RunOutcome { Completed = true, StarMask = starMask, Score = 100, Mode = mode }; }

@@ -26,7 +26,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService()
         {
-            var p = new ProgressService(repo, store);
+            var p = TestSave.Service(repo, store);
             p.SubscriptionLocalOffset = TimeSpan.Zero;       // local day = UTC day, deterministic on every machine
             p.SubscriptionClock = () => now;
             p.SubscriptionPick = n => 0;
@@ -589,7 +589,7 @@ namespace FluffyClimbers.Tests
         {
             var s = new MemorySaveStore();
             s.Save(new SaveData { Subscription = null });
-            var p = new ProgressService(repo, s);
+            var p = TestSave.Service(repo, s);
             Assert.IsFalse(p.IsActive());
             Assert.IsFalse(p.CanClaimToday());
             Assert.AreEqual(0, p.DaysLeft());

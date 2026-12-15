@@ -92,7 +92,7 @@ namespace FluffyClimbers.Tests
         public void TimeAttackComparesWithItsOwnBestAndLeavesTheEndlessBestAlone()
         {
             ContentRepository repo = ContentRepository.LoadFromResources();
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             string region = repo.GetRegionByIndex(1).Id;
             RecordResult rr;
             svc.FinishEndlessRun(new RunRecord { Kind = RunKind.Endless, RegionId = region, Floors = 300, Ticks = 9000, Mode = 0 }, "20261127", out rr);

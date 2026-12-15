@@ -25,8 +25,6 @@ namespace FluffyClimbers.Tests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
 
-        ProgressService NewService(int limit = 5) { return new ProgressService(repo, new MemorySaveStore(), limit); }
-
         static RunOutcome Won(int starMask = 1, int coins = 0, int gems = 0, int score = 100)
         {
             return new RunOutcome { Completed = true, StarMask = starMask, CoinsCollected = coins, GemsCollected = gems, Score = score };
@@ -43,7 +41,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void SpendingMoreThanOwnedFailsAndChangesNothing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.AddGems(10);
             Assert.IsFalse(svc.TrySpendGems(11));
             Assert.AreEqual(10, svc.Gems);
@@ -55,7 +53,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void NegativeAmountsAreRejected()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.Throws<ArgumentOutOfRangeException>(() => svc.AddCoins(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => svc.TrySpendGems(-5));
         }
@@ -63,7 +61,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void WalletSaturatesInsteadOfOverflowing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.AddCoins(int.MaxValue);
             svc.AddCoins(10);
             Assert.AreEqual(int.MaxValue, svc.Coins);
@@ -72,7 +70,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ChangedEventFiresOnEveryMutation()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             int n = 0;
             svc.Changed += () => n++;
             svc.AddCoins(5);
@@ -87,11 +85,11 @@ namespace FluffyClimbers.Tests
         public void ProgressSurvivesARestart()
         {
             string path = Path.Combine(tempDir, "save.json");
-            var svc = new ProgressService(repo, new FileSaveStore(path));
+            var svc = TestSave.Service(repo, new FileSaveStore(path));
             svc.ApplyRun("lvl_001_01", Won(starMask: 3, coins: 7, score: 555));
             int coins = svc.Coins;
 
-            var reloaded = new ProgressService(repo, new FileSaveStore(path));
+            var reloaded = TestSave.Service(repo, new FileSaveStore(path));
             Assert.AreEqual(coins, reloaded.Coins);
             LevelProgress p = reloaded.GetProgress("lvl_001_01");
             Assert.AreEqual(2, p.StarsIn(0));
@@ -106,13 +104,13 @@ namespace FluffyClimbers.Tests
         {
             string path = Path.Combine(tempDir, "save.json");
             var store = new FileSaveStore(path);
-            var svc = new ProgressService(repo, store);
+            var svc = TestSave.Service(repo, store);
             svc.AddGems(40);
             svc.AddGems(2); // second save creates the backup of the 40-gem state
             File.WriteAllText(path, "{ this is not json");
 
             var store2 = new FileSaveStore(path);
-            var recovered = new ProgressService(repo, store2);
+            var recovered = TestSave.Service(repo, store2);
             Assert.AreEqual("backup", store2.LastLoadSource);
             Assert.AreEqual(40, recovered.Gems);
         }
@@ -125,7 +123,7 @@ namespace FluffyClimbers.Tests
             File.WriteAllText(path, "garbage");
             File.WriteAllText(path + ".bak", "more garbage");
             var store = new FileSaveStore(path);
-            var svc = new ProgressService(repo, store);
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual("none", store.LastLoadSource);
             Assert.AreEqual(0, svc.Coins);
         }
@@ -136,7 +134,7 @@ namespace FluffyClimbers.Tests
             string path = Path.Combine(tempDir, "save.json");
             Directory.CreateDirectory(tempDir);
             File.WriteAllText(path, "{\"version\":99,\"coins\":5,\"gems\":5,\"levels\":{},\"unlockedRegions\":[]}");
-            var svc = new ProgressService(repo, new FileSaveStore(path));
+            var svc = TestSave.Service(repo, new FileSaveStore(path));
             Assert.AreEqual(0, svc.Coins);
         }
 
@@ -145,7 +143,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void LevelsUnlockInOrderAndLockedLevelsCannotBePlayed()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             LevelDef l1 = repo.GetLevel("lvl_001_01");
             LevelDef l2 = repo.GetLevel("lvl_001_02");
             Assert.IsTrue(svc.IsLevelUnlocked(l1, 0));
@@ -158,7 +156,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ClearingLevel15UnlocksTheNextRegion()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r2 = repo.GetRegionByIndex(2);
             Assert.IsFalse(svc.IsRegionUnlocked(r2));
             for (int m = 0; m < TimeRecords.ModeCount; m++) Assert.IsFalse(svc.IsLevelUnlocked(repo.GetLevel("lvl_002_01"), m));
@@ -170,7 +168,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void HomePageFollowsTheRegionBeingPlayed()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             Assert.AreEqual(1, svc.CurrentRegion().Index);
             ClearRegion(svc, 1, starMask: 3);                               // every level of region 1 with 2 stars
             Assert.AreEqual(2, svc.CurrentRegion().Index, "region 1 done: the home page shows region 2");
@@ -183,7 +181,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void Level15ReportsTheRegionItUnlocked()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r1 = repo.GetRegionByIndex(1);
             RewardResult last = default(RewardResult);
             foreach (LevelDef l in repo.LevelsOf(r1.Id)) last = svc.ApplyRun(l.Id, Won());
@@ -193,7 +191,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void Region5Level15DoesNotUnlockRegion6InTheFiveRegionBuild()
         {
-            var svc = NewService(5);
+            var svc = TestSave.Service(repo, regionLimit: 5);
             for (int r = 1; r <= 5; r++) ClearRegion(svc, r);
             RegionDef r6 = repo.GetRegionByIndex(6);
             Assert.IsTrue(r6.IsLive, "content still marks region 6 live");
@@ -204,7 +202,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RaisingThePlayableLimitUnlocksRegion6AfterRegion5()
         {
-            var svc = NewService(6);
+            var svc = TestSave.Service(repo, regionLimit: 6);
             for (int r = 1; r <= 5; r++) ClearRegion(svc, r);
             Assert.IsTrue(svc.CanEnterRegion(repo.GetRegionByIndex(6)));
         }
@@ -212,7 +210,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TeaserRegionsCanNeverBeEntered()
         {
-            var svc = NewService(30);
+            var svc = TestSave.Service(repo, regionLimit: 30);
             RegionDef teaser = repo.GetRegionByIndex(21);
             Assert.IsFalse(teaser.IsLive);
             Assert.IsFalse(svc.IsRegionPlayable(teaser));
@@ -224,7 +222,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemSkipCostsTheRegionPriceAndUnlocksTheNextRegion()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r2 = repo.GetRegionByIndex(2);
             Assert.AreEqual(500, svc.GemSkipPrice(r2), "region skip is 500 gems per region (owner 2026-11-13)");
             Assert.AreEqual(SkipResult.NotEnoughGems, svc.TrySkipToRegion(r2));
@@ -238,7 +236,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemSkipOnlyReachesTheNextRegionInSequence()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.AddGems(5000);
             Assert.AreEqual(SkipResult.NotNextRegion, svc.TrySkipToRegion(repo.GetRegionByIndex(4)));
             Assert.AreEqual(SkipResult.Ok, svc.TrySkipToRegion(repo.GetRegionByIndex(2)));
@@ -249,7 +247,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemSkipIsRefusedBeyondThePlayableLimit()
         {
-            var svc = NewService(5);
+            var svc = TestSave.Service(repo, regionLimit: 5);
             svc.AddGems(5000);
             for (int r = 2; r <= 5; r++) Assert.AreEqual(SkipResult.Ok, svc.TrySkipToRegion(repo.GetRegionByIndex(r)));
             Assert.AreEqual(SkipResult.NotPlayable, svc.TrySkipToRegion(repo.GetRegionByIndex(6)));
@@ -260,7 +258,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ClearPaysEightyToThreeHundredByStarsAndOnlyThreeStarReplaysPayAQuarter()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             LevelDef l = repo.GetLevel("lvl_001_01");
             double factor = repo.GetRegionByIndex(1).CoinFactor;
 
@@ -305,7 +303,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ThreeStarReplayPaysAQuarterWithComboAndNoGems()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Won(starMask: 7));
             RewardResult replay = svc.ApplyRun("lvl_001_01", Won(starMask: 7, coins: 40, gems: 3));
             Assert.AreEqual(90, replay.PayoutCoins);   // 40 sim coins = 8 combo steps = 32 level coins: (200 + 32) x 1.5 -> 350, a quarter -> 90
@@ -317,7 +315,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ReplayBelowThreeStarsPaysInFull()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Won(starMask: 3));
             RewardResult replay = svc.ApplyRun("lvl_001_01", Won(starMask: 3, gems: 2));
             Assert.AreEqual(230, replay.PayoutCoins);
@@ -327,19 +325,19 @@ namespace FluffyClimbers.Tests
         [Test]
         public void RegionFactorScalesThePayout()
         {
-            var svc = NewService(5);
+            var svc = TestSave.Service(repo, regionLimit: 5);
             svc.AddGems(5000);
             for (int r = 2; r <= 3; r++) svc.TrySkipToRegion(repo.GetRegionByIndex(r));
             RewardResult res = svc.ApplyRun("lvl_003_01", Won(starMask: 7));          // 210 x 1.5 = 315 -> 320
-            RewardResult base1 = NewService().ApplyRun("lvl_001_01", Won(starMask: 7));   // 300 (at 1 star both regions round to 160)
+            RewardResult base1 = TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 7));   // 300 (at 1 star both regions round to 160)
             Assert.Greater(res.PayoutCoins, base1.PayoutCoins, "a later region pays more");
         }
 
         [Test]
         public void EachStarAddsFortyEightCoins()
         {
-            var one = NewService().ApplyRun("lvl_001_01", Won(starMask: 1));
-            var three = NewService().ApplyRun("lvl_001_01", Won(starMask: 7));
+            var one = TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 1));
+            var three = TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 7));
             Assert.AreEqual(300 - 160, three.PayoutCoins - one.PayoutCoins);
             Assert.AreEqual(216, three.StarBonusCoins, "144 star coins x 1.5 (informational share)");
         }
@@ -347,7 +345,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ComboCoinsArePaidAtTheEndAtFourPerStepAndNoGemsDropOnAThreeStarReplay()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RewardResult first = svc.ApplyRun("lvl_001_01", Won(starMask: 7, coins: 25, gems: 1));   // 25 sim coins = 5 combo steps = 20 level coins
             Assert.AreEqual(30, first.ComboCoins, 1, "combo coins are part of the payout");
             Assert.AreEqual(0, first.PickupGems, "no gem pickups pay any more");
@@ -360,7 +358,7 @@ namespace FluffyClimbers.Tests
         public void OnlyTheGemsARunCollectedPayAndOnlyOnTheGemLevels()
         {
             // Main Bug List 7 item 2: fixed first-clear gems 1/2/2/3/4 on levels 5/10/15/20/25; those levels also hold 2 or 3 collectible gems (seeded 50 percent); only collected gems pay on top.
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             int total = 0;
             for (int i = 1; i <= 25; i++)
             {
@@ -376,7 +374,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(0, first.HiddenGemReward);
                 total += first.PickupGems;
             }
-            var none = NewService();
+            var none = TestSave.Service(repo);
             Assert.AreEqual(0, none.ApplyRun("lvl_001_01", Won(gems: 0)).PickupGems);
             RewardResult uncollected = none.ApplyRun("lvl_001_02", Won());
             Assert.AreEqual(0, uncollected.PickupGems, "nothing at the end for uncollected gems");
@@ -389,7 +387,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheSelectedHeroPaysItsRarityBonusOnTheFirstClearOfMilestoneLevelsOnly()
         {
-            var momo = NewService();
+            var momo = TestSave.Service(repo);
             for (int i = 1; i <= 4; i++) Assert.AreEqual(0, momo.ApplyRun("lvl_001_0" + i, Won()).HeroBonusCoins, "no bonus on level " + i);
             RewardResult c5 = momo.ApplyRun("lvl_001_05", Won());   // no hero id = a Common hero
             Assert.AreEqual(50, c5.HeroBonusCoins);
@@ -404,7 +402,7 @@ namespace FluffyClimbers.Tests
             for (int rarity = 1; rarity <= 4; rarity++)
             {
                 if (ids[rarity] == null) continue;
-                var svc = NewService();
+                var svc = TestSave.Service(repo);
                 for (int i = 1; i <= 4; i++) svc.ApplyRun("lvl_001_0" + i, Won());
                 RunOutcome run = Won();
                 run.HeroId = ids[rarity];
@@ -420,7 +418,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void NormalLevelsGiveNoGems()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RewardResult res = svc.ApplyRun("lvl_001_01", Won(gems: 0));
             Assert.AreEqual(0, res.RewardGems);
             Assert.AreEqual(0, res.TotalGems);
@@ -429,7 +427,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void FailedRunChangesNothing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RewardResult res = svc.ApplyRun("lvl_001_01", new RunOutcome { Completed = false, CoinsCollected = 99 });
             Assert.AreEqual(0, res.TotalCoins);
             Assert.AreEqual(0, svc.Coins);
@@ -439,7 +437,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void BestStarsAndScoreNeverDecrease()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Won(starMask: 7, score: 900));
             svc.ApplyRun("lvl_001_01", Won(starMask: 1, score: 100));
             LevelProgress p = svc.GetProgress("lvl_001_01");
@@ -452,7 +450,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void StarsAccumulateAcrossRunsByMask()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Won(starMask: 1));
             svc.ApplyRun("lvl_001_01", Won(starMask: 2)); // earned only star 2 this time
             Assert.AreEqual(2, svc.StarsOf("lvl_001_01", 0));
@@ -462,7 +460,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheHiddenGemOfLevel15IsOnlyTheGoalObjectAndPaysNothing()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             for (int i = 1; i <= 14; i++) svc.ApplyRun("lvl_001_" + i.ToString("D2"), Won());
             RunOutcome run = Won();
             run.HiddenGems = 2;
@@ -475,7 +473,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void HiddenGemOnOtherLevelsPaysNoExtraGem()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RunOutcome run = Won();
             run.HiddenGems = 1;
             RewardResult first = svc.ApplyRun("lvl_001_01", run);
@@ -506,7 +504,7 @@ namespace FluffyClimbers.Tests
         public void StarsAndClearsAreKeptApartPerGameplaySetting()
         {
             string path = Path.Combine(tempDir, "save.json");
-            var svc = new ProgressService(repo, new FileSaveStore(path));
+            var svc = TestSave.Service(repo, new FileSaveStore(path));
             const string id = "lvl_001_01";
             svc.ApplyRun(id, WonIn(Relaxed, starMask: 7));
             svc.ApplyRun(id, WonIn(Hard, starMask: 1));
@@ -514,7 +512,7 @@ namespace FluffyClimbers.Tests
             svc.ApplyRun("lvl_001_02", WonIn(Relaxed, starMask: 1));
             svc.ApplyRun("lvl_001_02", WonIn(Hard, starMask: 2));
 
-            foreach (ProgressService s in new[] { svc, new ProgressService(repo, new FileSaveStore(path)) })   // the same after a restart
+            foreach (ProgressService s in new[] { svc, TestSave.Service(repo, new FileSaveStore(path)) })   // the same after a restart
             {
                 Assert.AreEqual(3, s.StarsOf(id, Relaxed));
                 Assert.AreEqual(7, s.StarMaskOf(id, Relaxed));
@@ -570,7 +568,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void EverySettingHasItsOwnPathThroughTheLevels()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r1 = repo.GetRegionByIndex(1);
             LevelDef l1 = repo.GetLevel("lvl_001_01"), l2 = repo.GetLevel("lvl_001_02"), l3 = repo.GetLevel("lvl_001_03");
             for (int m = 0; m < TimeRecords.ModeCount; m++) Assert.IsTrue(svc.IsLevelUnlocked(l1, m), "level 1 is open in every setting");
@@ -609,7 +607,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheNextRegionOpensOnlyWhenEveryLevelIsClearedInOneSingleSetting()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r1 = repo.GetRegionByIndex(1), r2 = repo.GetRegionByIndex(2);
             Assert.AreEqual(25, r1.Levels.Count);
             ClearLevels(svc, 1, 12, Relaxed);
@@ -649,7 +647,7 @@ namespace FluffyClimbers.Tests
             }
             var store = new MemorySaveStore();
             store.Save(d);
-            var svc = new ProgressService(repo, store);
+            var svc = TestSave.Service(repo, store);
             Assert.AreEqual(12, svc.LevelsClearedInRegion(r1, Relaxed));
             Assert.AreEqual(13, svc.LevelsClearedInRegion(r1, Easy));
             Assert.IsFalse(svc.IsRegionCompleteInAnySetting(r1));
@@ -665,7 +663,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ALoadedSaveRepairsNullEntriesAndShortArraysAndKeepsEntriesWithoutClears()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             var data = new SaveData();
             data.Levels["lvl_001_01"] = new LevelProgress { ModeStarMasks = new[] { 3 }, ModeClears = new[] { 2, 1 } };   // short arrays
             data.Levels["lvl_001_04"] = new LevelProgress { BestScore = 5 };           // an entry with nothing per setting (for example only a record)
@@ -686,7 +684,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheReducedReplayIsJudgedPerSetting()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             const string id = "lvl_001_01";
             Assert.AreEqual(1.0, repo.GetRegionByIndex(1).CoinFactor, 1e-9);
             RewardResult a = svc.ApplyRun(id, WonIn(Relaxed, 7));          // (56 + 3 x 48) x 1.5 = 300
@@ -715,7 +713,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void GemsArePaidOncePerLevelWhateverTheSetting()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             ClearLevels(svc, 1, 4, Relaxed);
             ClearLevels(svc, 1, 4, Insane);
             int held = RewardCalculator.GemsInLevel(repo.GetLevel("lvl_001_05"));
@@ -740,7 +738,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(380, other.TotalCoins);
 
             // the other way round: the first clear ever on a harder setting pays the gems, and the fixed hero coins get no setting bonus
-            var hard = NewService();
+            var hard = TestSave.Service(repo);
             ClearLevels(hard, 1, 4, Hard);
             RewardResult h = hard.ApplyRun("lvl_001_05", WonIn(Hard, 1));
             Assert.AreEqual(1, h.RewardGems);
@@ -762,7 +760,7 @@ namespace FluffyClimbers.Tests
             int[] combo3 = { 350, 370, 380, 400, 440 };   // 3 stars and 8 combo steps (40 sim coins = 32): 232, 244, 255, 267, 290, x 1.5
             for (int mode = 0; mode < TimeRecords.ModeCount; mode++)
             {
-                var svc = NewService();
+                var svc = TestSave.Service(repo);
                 RewardResult r = svc.ApplyRun("lvl_001_01", WonIn(mode, 7));
                 Assert.AreEqual(mode, r.Mode);
                 Assert.AreEqual(percent[mode], r.SettingBonusPercent, "mode " + mode);
@@ -773,11 +771,11 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(total3[mode], ProgressService.DoubleCoinsAmount(r), "the x2 ad doubles the final total, mode " + mode);
                 Assert.AreEqual(total3[mode], svc.GrantDoubleCoins(r));
                 Assert.AreEqual(2 * total3[mode], svc.Coins);
-                Assert.AreEqual(total1[mode], NewService().ApplyRun("lvl_001_01", WonIn(mode, 1)).TotalCoins, "1 star, mode " + mode);
-                Assert.AreEqual(combo3[mode], NewService().ApplyRun("lvl_001_01", WonIn(mode, 7, coins: 40)).TotalCoins, "combo, mode " + mode);
+                Assert.AreEqual(total1[mode], TestSave.Service(repo).ApplyRun("lvl_001_01", WonIn(mode, 1)).TotalCoins, "1 star, mode " + mode);
+                Assert.AreEqual(combo3[mode], TestSave.Service(repo).ApplyRun("lvl_001_01", WonIn(mode, 7, coins: 40)).TotalCoins, "combo, mode " + mode);
             }
             // after the region factor: region 3 (1.05 since Final Change 1), 1 star = 104 x 1.05 = 109.2 -> 109, Normal +10 percent = 119.9 -> 120
-            var far = NewService();
+            var far = TestSave.Service(repo);
             far.AddGems(5000);
             for (int r = 2; r <= 3; r++) far.TrySkipToRegion(repo.GetRegionByIndex(r));
             Assert.AreEqual(1.05, repo.GetRegionByIndex(3).CoinFactor, 1e-9);
@@ -785,7 +783,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(160, f.PayoutCoins);
             Assert.AreEqual(180, f.TotalCoins);
             // a run that reports no setting is Relaxed: no bonus
-            Assert.AreEqual(0, NewService().ApplyRun("lvl_001_01", Won(starMask: 7)).SettingBonusCoins);
+            Assert.AreEqual(0, TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 7)).SettingBonusCoins);
         }
 
         [Test]
@@ -800,7 +798,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(390, EndlessRewards.FullRateCoins(250, 0, 1.0, Hard));    // 259 x 1.5 = 388.5 -> 390
             Assert.AreEqual(190, EndlessRewards.FullRateCoins(100, 0, 1.0, Insane));  // 187.5 -> 190
 
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             EndlessReward relaxed = svc.ApplyEndlessRun(r1.Id, 100, Day);                 // paying run 1 of the day
             Assert.AreEqual(150, relaxed.Coins);
             Assert.AreEqual(0, relaxed.SettingBonusPercent);
@@ -824,11 +822,11 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(150 + 190 + 170 + 90, svc.Coins);
 
             // combo coins are run coins too: 100 floors + 20 combo coins = 120, Hard = 138, x 1.5 = 207 -> 210
-            Assert.AreEqual(210, NewService().ApplyEndlessRun(r1.Id, 100, Day, 20, Hard).Coins);
+            Assert.AreEqual(210, TestSave.Service(repo).ApplyEndlessRun(r1.Id, 100, Day, 20, Hard).Coins);
 
             // the end-of-run call hands the run's setting on
             RecordResult rr;
-            var fin = NewService();
+            var fin = TestSave.Service(repo);
             EndlessReward e = fin.FinishEndlessRun(new RunRecord { Kind = RunKind.Endless, RegionId = r1.Id, Floors = 100, Ticks = 3600, Mode = Insane, Score = 100 }, Day, out rr);
             Assert.AreEqual(190, e.Coins);
             EndlessReward t = fin.FinishEndlessRun(new RunRecord { Kind = RunKind.TimeAttack, RegionId = r1.Id, Floors = 100, Ticks = TimeRecords.TimeAttackTicks, Mode = Easy, Score = 100 }, Day, out rr);
@@ -839,7 +837,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void StarTotalsSumAllSettingsAndTheLevelScreenReadsOneSetting()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r1 = repo.GetRegionByIndex(1), r2 = repo.GetRegionByIndex(2);
             svc.ApplyRun("lvl_001_01", WonIn(Relaxed, 7));
             svc.ApplyRun("lvl_001_01", WonIn(Hard, 3));
@@ -852,7 +850,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, svc.StarsInRegion(r2));
 
             // a region complete with 3 stars in every setting holds 3 x 25 x 5 = 375 stars, 75 per setting
-            var full = NewService();
+            var full = TestSave.Service(repo);
             for (int m = 0; m < TimeRecords.ModeCount; m++) Assert.AreEqual(125, full.AdminCompleteAllLevels(m), "5 regions x 25 levels, mode " + m);
             for (int m = 0; m < TimeRecords.ModeCount; m++)
             {
@@ -867,7 +865,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void AdminClearAllLevelsWorksInOneSettingAndLeavesTheOthersAlone()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             RegionDef r1 = repo.GetRegionByIndex(1), r5 = repo.GetRegionByIndex(5);
             Assert.AreEqual(125, svc.AdminCompleteAllLevels(Hard));
             Assert.AreEqual(25, svc.LevelsClearedInRegion(r1, Hard));

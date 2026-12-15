@@ -89,7 +89,7 @@ namespace FluffyClimbers.Tests
         public void LastOpenLevelFollowsTheSelectedSettingAndIsTheHighestUnlockedLevel()
         {
             ContentRepository repo = ContentRepository.LoadFromResources();
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             RegionDef r1 = repo.GetRegionByIndex(1);
             Assert.AreEqual(1, svc.LastOpenLevelIndex(r1, 0), "a fresh save: only level 1 is open");
             for (int i = 1; i <= 7; i++) svc.ApplyRun("lvl_001_" + i.ToString("D2"), new RunOutcome { Completed = true, StarMask = 1, Score = 100, Mode = 0 });

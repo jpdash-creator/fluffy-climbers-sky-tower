@@ -17,7 +17,7 @@ namespace FluffyClimbers.Tests
         {
             repo = ContentRepository.LoadFromResources();
             store = new MemorySaveStore();
-            progress = new ProgressService(repo, store, 5);
+            progress = TestSave.Service(repo, store);
             LeaderboardHub.ResetForTests();
         }
 
@@ -104,11 +104,11 @@ namespace FluffyClimbers.Tests
         {
             Assert.AreEqual("", progress.LeaderboardDisplayName);
             Assert.IsTrue(progress.SetLeaderboardDisplayName("Sky Fox"));
-            Assert.AreEqual("Sky Fox", new ProgressService(repo, store, 5).LeaderboardDisplayName, "saved at once");
+            Assert.AreEqual("Sky Fox", TestSave.Service(repo, store).LeaderboardDisplayName, "saved at once");
             Assert.IsFalse(progress.SetLeaderboardDisplayName(new string('x', 40)), "the safety cap");
             Assert.AreEqual("Sky Fox", progress.LeaderboardDisplayName);
             Assert.IsTrue(progress.SetLeaderboardDisplayName(""));
-            Assert.AreEqual("", new ProgressService(repo, store, 5).LeaderboardDisplayName);
+            Assert.AreEqual("", TestSave.Service(repo, store).LeaderboardDisplayName);
             Assert.IsNull(progress.Data.LeaderboardDisplayName, "stored as null, so the key is not written");
         }
 

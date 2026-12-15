@@ -31,7 +31,7 @@ namespace FluffyClimbers.Tests
             ProgressService.TestUnlockAll = false;
             savedSource = MedalTargets.Source;
             store = new MemorySaveStore();
-            svc = new ProgressService(repo, store, 5);
+            svc = TestSave.Service(repo, store);
             now = new DateTime(2026, 11, 9, 12, 0, 0);   // a Monday
             svc.Clock = () => now;
         }
@@ -60,7 +60,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(new[] { 1, 3, 6 }, svc.BestCurve(lvl1, 2));
             Assert.AreEqual(MedalLevel.None, svc.Medal(lvl1, 2));      // no target data yet
 
-            var again = new ProgressService(repo, store, 5);           // the save was written at once
+            var again = TestSave.Service(repo, store);           // the save was written at once
             Assert.AreEqual(60, again.BestPace(lvl1, 2).Floors);
             Assert.AreEqual(4344, again.BestTime(lvl1, 2));
             ModeRecord rec = again.GetModeRecord(lvl1, 2);
@@ -202,7 +202,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, svc.EndlessBestSplit(region1.Id, 3, 3));
             Assert.AreEqual(new[] { 5, 10 }, svc.EndlessBestCurve(region1.Id, 3));
             Assert.AreEqual(3000, svc.TimedSplit100TodayTicks());
-            Assert.AreEqual(3000, new ProgressService(repo, store, 5).EndlessBestSplit(region1.Id, 3, 1));   // saved
+            Assert.AreEqual(3000, TestSave.Service(repo, store).EndlessBestSplit(region1.Id, 3, 1));   // saved
             Assert.AreEqual(TimeRecords.PerMinuteX100(600, 12000), svc.BestCoinsPerMinX100(region1.Id));
             Assert.AreEqual(0, svc.EndlessBestFloor(region1.Id), "the old per-region best floor is still ApplyEndlessRun's job");
 
@@ -221,7 +221,7 @@ namespace FluffyClimbers.Tests
             const string oldJson = "{\"version\":3,\"coins\":50,\"gems\":2,\"levels\":{\"lvl_001_01\":{\"stars\":2,\"starMask\":3,\"bestScore\":900,\"clears\":4,\"starsByMode\":[2,0,0,0,0],\"starMaskByMode\":[3,0,0,0,0],\"clearsByMode\":[4,0,0,0,0]}},\"endlessBest\":{\"region_001_sunny_meadow\":120}}";
             SaveData data = JsonConvert.DeserializeObject<SaveData>(oldJson);
             Assert.IsNull(data.Levels["lvl_001_01"].Records);
-            var legacy = new ProgressService(repo, new FixedStore(data), 5);
+            var legacy = TestSave.Service(repo, new FixedStore(data));
             Assert.AreEqual(4, legacy.GetProgress("lvl_001_01").ClearsIn(0), "the Relaxed clears are kept");
             Assert.IsFalse(legacy.BestPace("lvl_001_01", 0).IsValid);
             Assert.AreEqual(MedalLevel.None, legacy.Medal("lvl_001_01", 0));
@@ -238,7 +238,7 @@ namespace FluffyClimbers.Tests
         public void NullContainersInAHandEditedSaveAreRepaired()
         {
             var data = new SaveData { EndlessRecords = null, TimeAttackRecords = null, RegionTimed = null, TimedCounters = null };
-            var s = new ProgressService(repo, new FixedStore(data), 5);
+            var s = TestSave.Service(repo, new FixedStore(data));
             Assert.AreEqual(0, s.TimeAttackBestFloors(region1.Id, 0));
             Assert.AreEqual(0, s.BestCoinsPerMinX100(region1.Id));
             Assert.AreEqual(0, s.TimedGoldThisWeek());

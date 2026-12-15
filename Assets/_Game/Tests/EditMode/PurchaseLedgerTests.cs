@@ -28,7 +28,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService(ISaveStore s = null)
         {
-            var svc = new ProgressService(repo, s ?? store, 5);
+            var svc = TestSave.Service(repo, s ?? store);
             svc.SubscriptionClock = () => Now;
             return svc;
         }

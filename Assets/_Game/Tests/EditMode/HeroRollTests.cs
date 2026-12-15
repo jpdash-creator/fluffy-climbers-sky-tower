@@ -29,7 +29,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewService(MemorySaveStore store = null, int seed = 12345)
         {
-            var svc = new ProgressService(repo, store ?? new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo, store);
             svc.Data.Bundles = new BundleSaveData { Seed = seed };
             svc.Data.Coins = 1000000;
             svc.Data.Gems = 100000;
@@ -248,7 +248,7 @@ namespace FluffyClimbers.Tests
             a.AddCopies("momo_l", 1);   // a second Legendary copy with its own roll
             int e = a.Data.HeroCopyRolls["momo_e"][0];
             List<int> l = new List<int>(a.Data.HeroCopyRolls["momo_l"]);
-            var b = new ProgressService(repo, store, 5);
+            var b = TestSave.Service(repo, store);
             Assert.AreEqual(e, b.Data.HeroCopyRolls["momo_e"][0]);
             CollectionAssert.AreEqual(l, b.Data.HeroCopyRolls["momo_l"]);
             Assert.AreEqual(3, b.Data.HeroRollCount);
@@ -265,7 +265,7 @@ namespace FluffyClimbers.Tests
             o.Remove("heroRolls"); o.Remove("heroRollNo"); o.Remove("heroRollCount"); o.Remove("heroCopyRolls"); o.Remove("heroCopyRollNos");
             var store = new MemorySaveStore();
             store.Save(JsonConvert.DeserializeObject<SaveData>(o.ToString()));
-            var b = new ProgressService(repo, store, 5);
+            var b = TestSave.Service(repo, store);
             Assert.IsNotNull(b.Data.HeroRolls);
             Assert.AreEqual(0, b.Data.HeroRolls.Count, "nothing stored yet");
             Assert.AreEqual(2, b.Copies("forestgirl_r"));
@@ -273,7 +273,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(HeroRolls.Pick(b.Data.Bundles.Seed, "forestgirl_r", 0), v);
             Assert.AreEqual(v, b.Data.HeroRolls["forestgirl_r"]);
             Assert.AreEqual(HeroRolls.Pick(b.Data.Bundles.Seed, "forestgirl_r", 1), b.HeroVariant("forestgirl_r", 1), "the second copy is dealt its own roll");
-            Assert.AreEqual(v, new ProgressService(repo, store, 5).HeroVariant("forestgirl_r"), "saved");
+            Assert.AreEqual(v, TestSave.Service(repo, store).HeroVariant("forestgirl_r"), "saved");
         }
 
         [Test]
@@ -294,7 +294,7 @@ namespace FluffyClimbers.Tests
             a.Data.HeroCopyRolls["momo_u"][0] = 99999;
             var store = new MemorySaveStore();
             store.Save(a.Data);
-            var b = new ProgressService(repo, store, 5);
+            var b = TestSave.Service(repo, store);
             Assert.IsFalse(b.Data.HeroRolls.ContainsKey("momo_u"));
             Assert.IsTrue(HeroRolls.IsValidVariant("momo_u", b.HeroVariant("momo_u")));
         }

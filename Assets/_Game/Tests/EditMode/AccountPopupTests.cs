@@ -32,7 +32,7 @@ namespace FluffyClimbers.Tests
 
         ProgressService NewHooked()
         {
-            var p = new ProgressService(repo, store);
+            var p = TestSave.Service(repo, store);
             AccountSync.Hook(p);
             return p;
         }
@@ -218,7 +218,7 @@ namespace FluffyClimbers.Tests
         public void GuestSaveProgressWritesTheSaveOnThePhoneAndNeverTouchesTheCloud()
         {
             var counting = new CountingStore();
-            var p = new ProgressService(repo, counting);
+            var p = TestSave.Service(repo, counting);
             AccountSync.Hook(p);
             p.AddCoins(5);
             int before = counting.Saves;
@@ -236,7 +236,7 @@ namespace FluffyClimbers.Tests
         public void SignedInSaveProgressPushesTheSaveToGoogle()
         {
             var counting = new CountingStore();
-            var p = new ProgressService(repo, counting);
+            var p = TestSave.Service(repo, counting);
             AccountSync.Hook(p);
             AccountSync.SignInAndLink((o, m) => { });
             AccountSync.TickForTests();
@@ -257,7 +257,7 @@ namespace FluffyClimbers.Tests
         public void SignedInSaveProgressFailureStillSavesOnThePhone()
         {
             var counting = new CountingStore();
-            var p = new ProgressService(repo, counting);
+            var p = TestSave.Service(repo, counting);
             AccountSync.Hook(p);
             AccountSync.SignInAndLink((o, m) => { });
             AccountSync.TickForTests();

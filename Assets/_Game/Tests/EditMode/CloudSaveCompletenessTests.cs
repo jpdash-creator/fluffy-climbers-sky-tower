@@ -149,7 +149,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CommitMarksDirtyForGoogleOnlyAndMarkCloudSyncedClearsIt()
         {
-            var p = new ProgressService(repo, new MemorySaveStore(), 5);
+            var p = TestSave.Service(repo);
             p.AddCoins(5);
             Assert.IsFalse(p.Data.CloudDirty, "a guest has no cloud copy to be behind");
             p.SetAccount(SaveSync.ModeGoogle, "p1");
@@ -163,7 +163,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void QuietSavesRaiseQuietChangedNotChangedAndMarkDirty()
         {
-            var p = new ProgressService(repo, new MemorySaveStore(), 5);
+            var p = TestSave.Service(repo);
             p.SetAccount(SaveSync.ModeGoogle, "p1");
             p.MarkCloudSynced();
             int changed = 0, quietEv = 0;

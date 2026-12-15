@@ -24,12 +24,10 @@ namespace FluffyClimbers.Tests
         [TearDown]
         public void TearDown() { ProgressService.TestAllCharacters = oldChars; }
 
-        ProgressService NewService(ISaveStore store = null) { return new ProgressService(repo, store ?? new MemorySaveStore(), 5); }
-
         [Test]
         public void CharacterInventoryHoldsEveryCharacterAndHeroInventoryOnlyTheOwnedOnes()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             Assert.AreEqual(CharacterDefs.All.Length, CharacterInventory.Count);
             List<CharacterSpec> owned = svc.HeroInventory.Owned();
             Assert.Less(owned.Count, CharacterInventory.Count, "a new player owns far fewer heroes than exist");
@@ -70,7 +68,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ApiWorksAndWrappersAgree()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             HeroInventory h = svc.HeroInventory;
             Assert.AreEqual(1, h.Copies("momo"));
             Assert.IsTrue(h.Owns("momo"));
@@ -88,7 +86,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void AddingCopiesOfANewCharacterAddsANewCard()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             int before = CharacterCatalog.Available(svc).Length;
             Assert.AreEqual(1, svc.HeroInventory.Owned().Count);
             svc.AddCopies("beachotter", 1);   // region 3 hero, region still locked: owned but its reveal is pending
@@ -103,7 +101,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void OwnedListIsOneCardPerCopyWithNoCounts()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             Assert.AreEqual(1, CharacterCatalog.OwnedCards(svc).Count, "a new player: one Momo card");
             svc.AddCopies("momo", 1);   // a second Common Momo
             List<HeroCard> cards = CharacterCatalog.OwnedCards(svc);
@@ -179,7 +177,7 @@ namespace FluffyClimbers.Tests
         public void CharacterTestOwnedListHasOnlyCommonHeroes()
         {
             ProgressService.TestAllCharacters = true;
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             List<HeroCard> cards = CharacterCatalog.OwnedCards(svc);
             Assert.AreEqual(5, cards.Count, "the five ACTIVE Common heroes (one per region), one card each");
             foreach (HeroCard c in cards) Assert.AreEqual(CharacterRarity.Common, c.Spec.Rarity, c.Id);
@@ -188,7 +186,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void MergeConsumesExactlyThreeCopiesAndTheNewTierJoinsTheOwnedList()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             svc.AddCopies("momo", 3);   // 4 copies = 4 cards
             Assert.AreEqual(4, CharacterCatalog.OwnedCards(svc).Count);
             Assert.AreEqual(MergeResult.Ok, svc.TryMerge("momo").Result);
@@ -206,7 +204,7 @@ namespace FluffyClimbers.Tests
             var old = new SaveData { Version = 2 };
             old.Characters.Add("beachotter");
             store.Save(old);
-            ProgressService svc = NewService(store);
+            ProgressService svc = TestSave.Service(repo, store);
             Assert.AreEqual(1, svc.HeroInventory.Copies("momo"));
             Assert.AreEqual(1, svc.HeroInventory.Copies("beachotter"));
             Assert.AreEqual(0, svc.HeroInventory.Copies("candygirl"));
@@ -217,11 +215,11 @@ namespace FluffyClimbers.Tests
         public void HeroInventoryIsPerSaveAndSurvivesReload()
         {
             var store = new MemorySaveStore();
-            ProgressService a = NewService(store);
+            ProgressService a = TestSave.Service(repo, store);
             a.AddCopies("momo_u", 4);
-            ProgressService b = NewService(store);
+            ProgressService b = TestSave.Service(repo, store);
             Assert.AreEqual(4, b.HeroInventory.Copies("momo_u"));
-            ProgressService other = NewService();
+            ProgressService other = TestSave.Service(repo);
             Assert.AreEqual(0, other.HeroInventory.Copies("momo_u"), "another profile has its own inventory");
         }
     }

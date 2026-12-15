@@ -26,11 +26,6 @@ namespace FluffyClimbers.Tests
             ProgressService.TestAllCharacters = oldChars;
         }
 
-        static ProgressService NewService()
-        {
-            return new ProgressService(ContentRepository.LoadFromResources(), new MemorySaveStore(), 5);
-        }
-
         [Test]
         public void ReleaseBuildsAreAlwaysReal()
         {
@@ -72,7 +67,7 @@ namespace FluffyClimbers.Tests
         public void CapiIsHiddenUntilRegion2IsUnlocked()
         {
             var repo = ContentRepository.LoadFromResources();
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             Assert.IsTrue(CharacterCatalog.Owns(svc, CharacterCatalog.Momo), "Momo is open by default");
             Assert.IsFalse(CharacterCatalog.Owns(svc, CharacterCatalog.ForestGirl));
             CollectionAssert.AreEqual(new[] { CharacterCatalog.Momo }, CharacterCatalog.Available(svc));
@@ -101,7 +96,7 @@ namespace FluffyClimbers.Tests
                 Assert.IsTrue(s.NeedsReveal, s.Id);
             }
             var repo = ContentRepository.LoadFromResources();
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             Assert.IsFalse(svc.OwnsCharacter("beachotter"));
             Assert.IsFalse(svc.OwnsCharacter("candygirl"));
             Assert.IsFalse(svc.OwnsCharacter("monk"));
@@ -126,7 +121,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void MomoIsAlwaysVisibleAndNeverNeedsAReveal()
         {
-            var svc = NewService();
+            var svc = TestSave.Service();
             Assert.IsFalse(CharacterDefs.Momo.NeedsReveal);
             Assert.IsTrue(CharacterDefs.ForestGirl.NeedsReveal);
             Assert.IsTrue(svc.IsCharacterVisible("momo"));
@@ -138,7 +133,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ARegionHeroIsHiddenBeforeItsRegionUnlocks()
         {
-            var svc = NewService();
+            var svc = TestSave.Service();
             Assert.IsFalse(svc.IsCharacterVisible("forestgirl"));
             CollectionAssert.IsEmpty(svc.PendingHeroReveals(), "no pop-up while the region is locked");
             Assert.IsFalse(svc.MarkHeroRevealed("forestgirl"), "a locked region's hero cannot be revealed");
@@ -150,7 +145,7 @@ namespace FluffyClimbers.Tests
         {
             var repo = ContentRepository.LoadFromResources();
             var store = new MemorySaveStore();
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             svc.Data.UnlockedRegions.Add(repo.GetRegionByIndex(2).Id);
             CollectionAssert.AreEqual(new[] { "forestgirl" }, svc.PendingHeroReveals(), "region 2 has Capi");
             Assert.IsFalse(svc.IsCharacterVisible("forestgirl"), "hidden until OK");
@@ -161,7 +156,7 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(svc.IsCharacterVisible("forestgirl"));
 
             // saved immediately: a new service on the same store still has it revealed (no second pop-up)
-            var again = new ProgressService(repo, store, 5);
+            var again = TestSave.Service(repo, store);
             CollectionAssert.Contains(again.Data.HeroesRevealed, "forestgirl");
             CollectionAssert.IsEmpty(again.PendingHeroReveals());
             Assert.IsTrue(again.IsCharacterVisible("forestgirl"));
@@ -176,7 +171,7 @@ namespace FluffyClimbers.Tests
             data.UnlockedRegions.Add(repo.GetRegionByIndex(2).Id);
             data.HeroesRevealed = null;   // a save written before this field existed
             store.Save(data);
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             Assert.IsNotNull(svc.Data.HeroesRevealed);
             CollectionAssert.AreEqual(new[] { "forestgirl" }, svc.PendingHeroReveals(), "region 2 has Capi");
         }
@@ -212,7 +207,7 @@ namespace FluffyClimbers.Tests
             data.HeroesRevealed.Add("sporeling");
             data.UnlockedRegions.Add(repo.GetRegionByIndex(2).Id);
             store.Save(data);
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             CollectionAssert.DoesNotContain(svc.Data.Characters, "sporeling");
             CollectionAssert.DoesNotContain(svc.Data.HeroesRevealed, "sporeling");
             Assert.IsFalse(svc.OwnsCharacter("sporeling"));
@@ -244,7 +239,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CharacterTestOwnsTheCommonHeroesOnly()
         {
-            var svc = NewService();
+            var svc = TestSave.Service();
             Assert.IsFalse(svc.OwnsCharacter("forestgirl"));
             ProgressService.TestAllCharacters = true;
             Assert.IsTrue(svc.OwnsCharacter("forestgirl"));
@@ -259,7 +254,7 @@ namespace FluffyClimbers.Tests
         public void TheTestUnlockStaticStillOpensLevelsAndRegions()
         {
             var repo = ContentRepository.LoadFromResources();
-            var svc = new ProgressService(repo, new MemorySaveStore(), 5);
+            var svc = TestSave.Service(repo);
             RegionDef r2 = repo.GetRegionByIndex(2);
             Assert.IsFalse(svc.IsRegionUnlocked(r2));
             ProgressService.TestUnlockAll = true;

@@ -13,14 +13,12 @@ namespace FluffyClimbers.Tests
         [SetUp]
         public void SetUp() { repo = ContentRepository.LoadFromResources(); }
 
-        ProgressService NewService() { return new ProgressService(repo, new MemorySaveStore(), 5); }
-
         static RunOutcome Run(int score, int mode) { return new RunOutcome { Completed = true, StarMask = 1, Score = score, Mode = mode }; }
 
         [Test]
         public void ARunStoresTheCrownOfItsSettingAndKeepsTheBestPerSetting()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Run(1000, 4));   // Insane: 1000 x 5 x 1.25
             Assert.AreEqual(6250, svc.BestCrown("lvl_001_01", 4));
             Assert.AreEqual(0, svc.BestCrown("lvl_001_01", 3), "other settings have no crown yet");
@@ -38,14 +36,14 @@ namespace FluffyClimbers.Tests
             data.Levels["lvl_001_01"] = TestSave.Cleared(1, 0, 1000);
             var store = new MemorySaveStore();
             store.Save(data);
-            var svc = new ProgressService(repo, store, 5);
+            var svc = TestSave.Service(repo, store);
             for (int mode = 0; mode < TimeRecords.ModeCount; mode++) Assert.AreEqual(0, svc.BestCrown("lvl_001_01", mode), "mode " + mode);
         }
 
         [Test]
         public void ARunInOneSettingNeverCreatesACrownInAnother()
         {
-            var svc = NewService();
+            var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Run(1945, 4));   // Insane only
             Assert.AreEqual(12156, svc.BestCrown("lvl_001_01", 4));   // 1945 x 5 x 1.25 = 12156.25
             for (int mode = 0; mode < 4; mode++) Assert.AreEqual(0, svc.BestCrown("lvl_001_01", mode), "mode " + mode + " was not played");

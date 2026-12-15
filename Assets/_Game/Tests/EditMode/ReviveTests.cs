@@ -17,7 +17,7 @@ namespace FluffyClimbers.Tests
         public void SetUp()
         {
             repo = ContentRepository.LoadFromResources();
-            progress = new ProgressService(repo, new MemorySaveStore(), 5);
+            progress = TestSave.Service(repo);
             Services.Ads = new StubAdService { Immediate = true };
         }
 

@@ -24,11 +24,6 @@ namespace FluffyClimbers.Tests
         [TearDown]
         public void TearDown() { ProgressService.TestAllCharacters = oldChars; }
 
-        ProgressService NewService(ISaveStore store = null)
-        {
-            return new ProgressService(repo, store ?? new MemorySaveStore(), 5);
-        }
-
         // ---- pure rules ----
 
         [Test]
@@ -210,7 +205,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void OwnedCharactersCountAsOneCopyAndTheRestAsNone()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             Assert.AreEqual(1, svc.Copies("momo"));
             Assert.AreEqual(0, svc.Copies("forestgirl"), "region 2 locked");
             Assert.AreEqual(0, svc.Copies("momo_u"));
@@ -223,7 +218,7 @@ namespace FluffyClimbers.Tests
         public void MergingConsumesThreeAndAddsTheNextTierAndSaves()
         {
             var store = new MemorySaveStore();
-            ProgressService svc = NewService(store);
+            ProgressService svc = TestSave.Service(repo, store);
             Assert.AreEqual(3, svc.AddCopies("momo", 2));
             Assert.IsTrue(svc.CanMerge("momo"));
             MergeOutcome o = svc.TryMerge("momo");
@@ -236,7 +231,7 @@ namespace FluffyClimbers.Tests
             Assert.IsFalse(svc.OwnsCharacter("momo"), "the lower tier stays owned only while copies are left");
             Assert.IsFalse(svc.CanMerge("momo"));
 
-            ProgressService again = NewService(store);   // saved at once: a fresh service reads the same counts
+            ProgressService again = TestSave.Service(repo, store);   // saved at once: a fresh service reads the same counts
             Assert.AreEqual(0, again.Copies("momo"));
             Assert.AreEqual(1, again.Copies("momo_u"));
             Assert.IsTrue(again.OwnsCharacter("momo_u"));
@@ -245,7 +240,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ExtraCopiesKeepTheLowerTierOwned()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             svc.AddCopies("momo", 3);   // 4 copies
             Assert.AreEqual(MergeResult.Ok, svc.TryMerge("momo").Result);
             Assert.AreEqual(1, svc.Copies("momo"));
@@ -256,7 +251,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void NotEnoughCopiesAndTopTierChangeNothing()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             svc.AddCopies("momo", 1);   // 2 copies
             MergeOutcome o = svc.TryMerge("momo");
             Assert.AreEqual(MergeResult.NotEnoughCopies, o.Result);
@@ -277,7 +272,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void MergedTierHeroIsListedAndSelectable()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             CharacterDef u = CharacterCatalog.Get("momo_u");
             Assert.AreEqual("momo_u", u.Id);
             Assert.AreEqual(CharacterRarity.Uncommon, u.Rarity);
@@ -324,7 +319,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void MomoMergeDoesNotTouchOtherRegionsCommons()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             svc.AddCopies("forestgirl", 1);
             int before = svc.Copies("forestgirl");
             svc.AddCopies("momo", 2);
@@ -349,7 +344,7 @@ namespace FluffyClimbers.Tests
             data.Copies["momo"] = -3;
             data.Copies["momo_u"] = 2;
             store.Save(data);
-            ProgressService svc = NewService(store);
+            ProgressService svc = TestSave.Service(repo, store);
             Assert.IsFalse(svc.Data.Copies.ContainsKey("ghost"));
             Assert.IsFalse(svc.Data.Copies.ContainsKey("momo"), "a negative count is dropped, so Momo counts as one owned copy again");
             Assert.AreEqual(1, svc.Copies("momo"));
@@ -359,7 +354,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ResettingTheSaveResetsTheCopies()
         {
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             svc.AddCopies("momo", 5);
             svc.TryMerge("momo");
             svc.ResetAll();
@@ -371,7 +366,7 @@ namespace FluffyClimbers.Tests
         public void CharacterTestOwnsTheCommonHeroesButNeverTheMergeTiers()
         {
             ProgressService.TestAllCharacters = true;
-            ProgressService svc = NewService();
+            ProgressService svc = TestSave.Service(repo);
             Assert.IsTrue(svc.OwnsCharacter("momo"));
             Assert.IsTrue(svc.OwnsCharacter("candygirl"), "Character Test: every Common hero is owned");
             Assert.AreEqual(1, svc.Copies("candygirl"));

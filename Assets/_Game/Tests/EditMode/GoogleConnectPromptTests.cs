@@ -73,7 +73,7 @@ namespace FluffyClimbers.Tests
         public void ShowingStoresTheStampAndKeepsOldSavesLoadable()
         {
             var store = new MemorySaveStore();
-            var p = new ProgressService(FluffyClimbers.Content.ContentRepository.LoadFromResources(), store);
+            var p = TestSave.Service(store);
             Assert.AreEqual("", p.Data.LastGooglePromptUtc);
             p.MarkGooglePromptShown(Now);
             Assert.AreEqual(0, GoogleConnectPrompt.DaysSinceLastPrompt(p.Data.LastGooglePromptUtc, Now));
