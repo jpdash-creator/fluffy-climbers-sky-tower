@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace FluffyClimbers.Simulation
@@ -532,83 +533,15 @@ namespace FluffyClimbers.Simulation
         /// <summary>Platform widths the art has real, unscaled pieces for (owner, 2026-10-23: platforms are never stretched). The 10 unit floor stays.</summary>
         private static readonly int[] NormalWidthsTenths = { 15, 20, 30, 40, 60, 80 };
         private static readonly int[] SpecialWidthsTenths = { 20, 30, 40 };
-        /// <summary>Taffy Stretch (doc 30 section 5): the narrow width every taffy is built with (SimConfig.TaffyMinWidth).</summary>
-        private static readonly Fx TaffyNarrowWidth = Fx.FromRatio(24, 10);
+        // The painted widths of the kinds with their own set live in the kind rows (FluffyKindRows: KindDef.SnapTenths); the two shared sets are above.
 
-        /// <summary>Painted widths (tenths of a unit) of the region 5 kinds: Flick 2 and 3, Lantern 2, 3 and 5, Koi 2, 3, 5 and 7, Swing Plank 2, 3, 4.5 and 6, Pagoda Ridge 2, 2.5, 3, 3.5 and 4.5, Mallet 3, 4.5 and 6, Log tracks 3 and 5; null for every other kind.</summary>
-        private static int[] Region5WidthsTenths(PlatformKind kind)
-        {
-            switch (kind)
-            {
-                case PlatformKind.BambooFlick: return FlickWidthsTenths;
-                case PlatformKind.LanternLift: return LanternWidthsTenths;
-                case PlatformKind.KoiStone: return KoiWidthsTenths;
-                case PlatformKind.SwingPlank: return PlankWidthsTenths;
-                case PlatformKind.PagodaRidge: return RidgeWidthsTenths;
-                case PlatformKind.MalletSmash: return MalletWidthsTenths;
-                case PlatformKind.RollingLog: return LogWidthsTenths;
-                case PlatformKind.PrayerScrollRunner: return ScrollWidthsTenths;   // Final Change 6, region 5
-                case PlatformKind.ToriiLintel: return LintelWidthsTenths;
-                case PlatformKind.IncenseMistBank: return MistWidthsTenths;
-                case PlatformKind.WaterBambooTipper: return TipperWidthsTenths;
-                default: return null;
-            }
-        }
-        private static readonly int[] FlickWidthsTenths = { 20, 30 };
-        private static readonly int[] LanternWidthsTenths = { 20, 30, 50 };
-        private static readonly int[] KoiWidthsTenths = { 20, 30, 50, 70 };
-        private static readonly int[] PlankWidthsTenths = { 20, 30, 45, 60 };
-        private static readonly int[] RidgeWidthsTenths = { 20, 25, 30, 35, 45 };
-        private static readonly int[] MalletWidthsTenths = { 30, 45, 60 };
-        private static readonly int[] LogWidthsTenths = { 30, 50 };
-        /// <summary>Final Change 6, region 5: Prayer Scroll Runner open 2, 3, 4.5, 6 u; Torii Lintel 3, 4.5, 6 u; Incense Mist Bank 2, 3, 4.5 u; Water Bamboo Tipper 2, 3, 4.5 u (each painted width is one baked piece).</summary>
-        private static readonly int[] ScrollWidthsTenths = { 20, 30, 45, 60 };
-        private static readonly int[] LintelWidthsTenths = { 30, 45, 60 };
-        private static readonly int[] MistWidthsTenths = { 20, 30, 45 };
-        private static readonly int[] TipperWidthsTenths = { 20, 30, 45 };
-
-        /// <summary>Painted widths (tenths of a unit) of the Final Change 6 region 4 kinds: Melting Scoop 2, 3, 4, 6; Caramel Magnet 2, 3, 4; Sour Sprinkler Cannon 2, 3; Sugar Glass Ledge 3, 4, 6, 8; null for every other kind.</summary>
-        private static int[] Region4NewWidthsTenths(PlatformKind kind)
-        {
-            switch (kind)
-            {
-                case PlatformKind.MeltingScoop: return ScoopWidthsTenths;
-                case PlatformKind.CaramelMagnet: return MagnetWidthsTenths;
-                case PlatformKind.SourSprinklerCannon: return SprinklerWidthsTenths;
-                case PlatformKind.SugarGlassLedge: return GlassWidthsTenths;
-                default: return null;
-            }
-        }
-        private static readonly int[] ScoopWidthsTenths = { 20, 30, 40, 60 };
-        private static readonly int[] MagnetWidthsTenths = { 20, 30, 40 };
-        private static readonly int[] SprinklerWidthsTenths = { 20, 30 };
-        private static readonly int[] GlassWidthsTenths = { 30, 40, 60, 80 };
-
-        /// <summary>Painted widths (tenths of a unit) of the Final Change 6 region 3 kinds: Moon Jelly Chain 2, 3, 4; Splitting Pier 3, 4, 6, 8 (one baked pair of halves per width); Sea Foam Pad 2, 3, 4, 6, 8; null for every other kind (Undertow Pad uses the normal set).</summary>
-        private static int[] Region3NewWidthsTenths(PlatformKind kind)
-        {
-            switch (kind)
-            {
-                case PlatformKind.MoonJellyChain: return JellyWidthsTenths;
-                case PlatformKind.SplittingPier: return PierWidthsTenths;
-                case PlatformKind.SeaFoamPad: return FoamWidthsTenths;
-                default: return null;
-            }
-        }
-        private static readonly int[] JellyWidthsTenths = { 20, 30, 40 };
-        private static readonly int[] PierWidthsTenths = { 30, 40, 60, 80 };
-        private static readonly int[] FoamWidthsTenths = { 20, 30, 40, 60, 80 };
 
         /// <summary>Snaps a width to the painted set of its kind (docs/16 section E): the campaign builder and the endless tower use the same set.</summary>
         public static Fx SnapWidth(Fx w, PlatformKind kind)
         {
             if (w >= Fx.FromInt(9)) return w;
-            if (kind == PlatformKind.TaffyStretch) return TaffyNarrowWidth;   // one painted narrow piece (2.4 u); the wide pose is the breathing
-            bool special = kind == PlatformKind.Crumble || kind == PlatformKind.Moving || kind == PlatformKind.TurtleShuttle || kind == PlatformKind.Bounce || kind == PlatformKind.BounceCap;
-            int[] own = Region5WidthsTenths(kind);   // region 5 kinds have painted widths of their own (doc 30 section 15)
-            if (own == null) own = Region4NewWidthsTenths(kind);   // Final Change 6: so do the four new region 4 kinds
-            if (own == null) own = Region3NewWidthsTenths(kind);   // Final Change 6: and the new region 3 kinds
-            int[] set = own != null ? own : (special ? SpecialWidthsTenths : NormalWidthsTenths);
+            KindDef def = KindTable.Active.Of(kind);
+            int[] set = def.SnapTenths != null ? def.SnapTenths : (def.Has(KindTraits.SpecialWidthSet) ? SpecialWidthsTenths : NormalWidthsTenths);   // some kinds have painted widths of their own (docs 30 section 15, Final Change 6); Taffy has one narrow piece (2.4 u)
             Fx best = Fx.FromRatio(set[0], 10);
             Fx bestDist = Fx.Abs(w - best);
             for (int i = 1; i < set.Length; i++)
@@ -635,7 +568,7 @@ namespace FluffyClimbers.Simulation
                 Platform p = plats[i];
                 Fx w = SnapWidth(p.Width, p.Kind);
                 p.Width = w;
-                Fx edge = w / 2 + (p.Kind == PlatformKind.Moving || p.Kind == PlatformKind.Ladybug || p.Kind == PlatformKind.OrbitCap || p.Kind == PlatformKind.TurtleShuttle || p.Kind == PlatformKind.TaffyStretch || p.Kind == PlatformKind.JellyWobble || p.Kind == PlatformKind.LanternLift || p.Kind == PlatformKind.SwingPlank || p.Kind == PlatformKind.DewdropMirrorLeaf ? p.Amplitude : Fx.Zero);
+                Fx edge = w / 2 + (KindTable.Active.Has(p.Kind, KindTraits.EdgeSwing) ? p.Amplitude : Fx.Zero);
                 p.X = Fx.Clamp(p.X, edge, screen - edge);
                 plats[i] = p;
             }
@@ -1075,27 +1008,11 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         private static void TryPlaceGong(SimConfig cfg, LevelSpec spec, Ctx ctx, Platform[] platforms, Pickup[] pickups, ref Rng r, int row, int side, bool inWave, Fx d, List<Hazard> list)
         {
-            Fx screen = cfg.ScreenWidth;
             Fx mx = (ctx.X[row - 1] + ctx.X[row]) / 2;
             Fx my = (ctx.Y[row - 1] + ctx.Y[row]) / 2;
-            for (int attempt = 0; attempt < GongPlacementTries; attempt++)
-            {
-                Hazard h = new Hazard();
-                h.Kind = HazardKind.Gong;
-                h.Radius = Fx.Lerp(cfg.GongRadiusEasy, cfg.GongRadiusHard, d);
-                h.Amplitude = r.Range(cfg.GongAmplitudeMin, cfg.GongAmplitudeMax);
-                Fx offset = r.Range(Fx.One, Fx.FromRatio(25, 10));
-                Fx ax = mx + offset * side;
-                Fx edge = h.Amplitude + h.Radius;
-                if (edge * 2 < screen) ax = Fx.Clamp(ax, edge, screen - edge);
-                h.X = ax;
-                h.Y = my + Fx.Half;
-                h.Period = 2 * (inWave ? r.Range(55, 90) : r.Range(70, 120));
-                h.Phase = r.Next(h.Period);
-                if (spec.Signature == SignatureKind.SwingingGongs && GongConflicts(cfg, h, platforms, pickups)) continue;
-                list.Add(h);
-                return;
-            }
+            Func<Hazard, bool> conflicts = spec.Signature == SignatureKind.SwingingGongs ? (Func<Hazard, bool>)(g => GongConflicts(cfg, g, platforms, pickups)) : null;
+            Hazard h;
+            if (GongFactory.TryMake(cfg, ref r, mx, my, side, inWave, d, GongPlacementTries, conflicts, out h)) list.Add(h);
         }
 
         private static int HazardChance(SimConfig cfg, LevelSpec spec, Fx d, bool inWave, bool gongRegion)

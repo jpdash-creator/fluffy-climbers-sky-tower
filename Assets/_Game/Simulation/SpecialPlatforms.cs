@@ -91,7 +91,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Final Change 6: kinds whose air zone bends the flight path above them (Caramel Magnet: sideways pull, Sour Sprinkler Cannon: downward jet).</summary>
         public static bool BendsFlight(PlatformKind k)
         {
-            return k == PlatformKind.CaramelMagnet || k == PlatformKind.SourSprinklerCannon;
+            return KindTable.Active.Has(k, KindTraits.BendsFlight);
         }
 
         private static bool Contains(PlatformKind[] set, PlatformKind k)
@@ -359,7 +359,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Kinds from which a jump two rows up is always possible (they lift or fling the hero): the layout may hold them below their equal share (LayoutSpec.LiftPercent).</summary>
         public static bool IsLift(PlatformKind k)
         {
-            return k == PlatformKind.BambooFlick || k == PlatformKind.LanternLift || k == PlatformKind.HiveLift;
+            return KindTable.Active.Has(k, KindTraits.Lift);
         }
 
         /// <summary>Most rows one lift kind may take: LiftPercent of an equal part per kind (at least one); no limit at 100.</summary>
@@ -509,37 +509,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool SideSafe(PlatformKind k)
         {
-            switch (k)
-            {
-                case PlatformKind.Crumble:
-                case PlatformKind.Slippery:
-                case PlatformKind.Vanishing:
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap:
-                case PlatformKind.ClamShellPad:
-                case PlatformKind.WindPetal:
-                case PlatformKind.Seesaw:
-                case PlatformKind.PuffFloat:
-                case PlatformKind.CandyBowl:
-                case PlatformKind.FlossGlide:
-                case PlatformKind.KoiStone:
-                case PlatformKind.PagodaRidge:
-                case PlatformKind.TeeterCap:
-                case PlatformKind.PrayerScrollRunner:
-                case PlatformKind.MeltingScoop:
-                case PlatformKind.SnapDaisy:
-                case PlatformKind.ThornBush:
-                case PlatformKind.SporePop:
-                case PlatformKind.PufferfishPad:
-                case PlatformKind.UndertowPad:
-                case PlatformKind.SeaFoamPad:
-                case PlatformKind.SugarGlassLedge:
-                case PlatformKind.MalletSmash:
-                case PlatformKind.RollingLog:
-                    return true;
-                default:
-                    return false;
-            }
+            return KindTable.Active.Has(k, KindTraits.SideSafe);
         }
 
         /// <summary>
@@ -726,59 +696,7 @@ namespace FluffyClimbers.Simulation
         /// <summary>Per-kind width limits (u): wind petals and seesaws need room, thorn bushes need a fair safe half, ladybugs and dandelions stay compact.</summary>
         public static Fx ConstrainWidth(SimConfig cfg, PlatformKind kind, Fx w, int level = 1)
         {
-            switch (kind)
-            {
-                case PlatformKind.WindPetal: return Fx.Max(w, level <= cfg.NarrowKindsMaxLevel ? cfg.WindMinWidth : Fx.FromInt(3));   // 2 u only on levels 1 to 8 (owner 2026-12-06: the level table needs the two-rows-up share above)
-                case PlatformKind.ThornBush: return Fx.Max(w, level <= cfg.NarrowKindsMaxLevel ? cfg.ThornMinWidth : Fx.FromInt(3));
-                case PlatformKind.Seesaw: return Fx.Clamp(w, cfg.SeesawMinWidth, Fx.FromInt(6));
-                case PlatformKind.Ladybug: return Fx.Clamp(w, Fx.FromInt(2), cfg.LadybugMaxWidth);
-                case PlatformKind.Dandelion: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.HiveLift: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.SnapDaisy: return Fx.Max(w, Fx.FromInt(2));
-                case PlatformKind.SproutLift: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.FairyRing: return cfg.FairyRingWidth;   // two halves of at least 1.4 u around the hole
-                case PlatformKind.OrbitCap: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.DizzySpores: return Fx.Max(w, Fx.FromInt(3));   // Quick Fixes 2 (owner 2026-12-06): 3 u and above only
-                case PlatformKind.SporePop: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(6));   // painted in 2, 3, 4 and 6 u; since Quick Fixes 2 only 3 u and above is built
-                case PlatformKind.SurfBoostWave: return Fx.Clamp(w, cfg.SurfMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
-                case PlatformKind.SandcastleStep: return Fx.Clamp(w, level <= cfg.SandcastleNarrowMaxLevel ? cfg.SandcastleMinWidth : Fx.FromInt(3), Fx.FromInt(6));   // 2 u up to level 23: at level 24 it pulled the typical gap 0.02 u under the table    // two halves of at least 1.5 u
-                case PlatformKind.ClamShellPad: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.SinkingRaft: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.TurtleShuttle: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.KelpTangle: return Fx.Max(w, Fx.FromInt(2));
-                case PlatformKind.PufferfishPad: return Fx.Clamp(w, cfg.PufferMinWidth, Fx.FromInt(6));         // room to stay clear of the centre while puffed
-                // Final Change 6, region 3: Moon Jelly Chain painted 2, 3, 4 u; Splitting Pier 3, 4, 6, 8 u (each half stays at least 1.5 u wide); Sea Foam Pad 2 to 8 u; Undertow Pad keeps every width
-                case PlatformKind.MoonJellyChain: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(4));   // integration 2026-11-25: 2 u pads made random chains unsolvable (the 2 u art stays painted but unused)
-                case PlatformKind.SplittingPier: return Fx.Clamp(w, cfg.PierMinWidth, Fx.FromInt(8));
-                case PlatformKind.SeaFoamPad: return Fx.Max(w, cfg.FoamMinWidth);
-                case PlatformKind.CandyBowl: return Fx.Clamp(w, cfg.BowlMinWidth, cfg.BowlMaxWidth);            // painted dish: 2, 3, 4, 6 or 8 u
-                case PlatformKind.FlossGlide: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));
-                case PlatformKind.FizzVent: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));                   // the bubble column is 1.8 u wide
-                case PlatformKind.LicoriceBelt: return Fx.Clamp(w, cfg.BeltMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
-                case PlatformKind.TaffyStretch: return cfg.TaffyMinWidth;                                       // the narrow width; the breathing is Platform.Amplitude per edge
-                case PlatformKind.JellyWobble: return Fx.Clamp(w, cfg.JellyMinWidth, Fx.FromInt(6));            // 3, 4 or 6 u
-                case PlatformKind.DragonflyDart: return Fx.Max(w, Fx.FromInt(3));       // Quick Fixes 3 (owner 2026-12-10): 3 u and above only
-                case PlatformKind.DewdropMirrorLeaf: return Fx.Max(w, Fx.FromInt(3));   // Quick Fixes 3: 3 u and above only
-                case PlatformKind.PinwheelGust: return Fx.Clamp(w, Fx.FromInt(3), Fx.FromInt(4));   // Quick Fixes 2: 3 u and above only
-                // Final Change 6, region 4 (painted widths: Scoop 2, 3, 4, 6; Magnet 2, 3, 4; Sprinkler 2, 3; Glass Ledge 3, 4, 6, 8; LevelBuilder.Region4NewWidthsTenths snaps to them)
-                case PlatformKind.MeltingScoop: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));
-                case PlatformKind.CaramelMagnet: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));
-                case PlatformKind.SourSprinklerCannon: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(3));
-                case PlatformKind.SugarGlassLedge: return Fx.Max(w, cfg.GlassMinWidth);   // a solid centre of at least 1.4 u
-                case PlatformKind.BambooFlick: return Fx.Clamp(w, Fx.FromInt(2), cfg.FlickWidth);               // painted 2 or 3 u
-                case PlatformKind.LanternLift: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(5));               // painted 2, 3 or 5 u
-                case PlatformKind.KoiStone: return Fx.Clamp(w, cfg.KoiMinWidth, cfg.KoiMaxWidth);               // painted 2, 3, 5 or 7 u
-                case PlatformKind.SwingPlank: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(6));               // painted 2, 3, 4.5 or 6 u
-                case PlatformKind.PagodaRidge: return Fx.Clamp(w, cfg.RidgeMinWidth, cfg.RidgeMaxWidth);       // painted 2, 2.5, 3, 3.5 or 4.5 u
-                case PlatformKind.MalletSmash: return Fx.Clamp(w, cfg.MalletMinWidth, cfg.MalletMaxWidth);     // painted 3, 4.5 or 6 u; the smash zone is the 2 u at one end
-                case PlatformKind.RollingLog: return Fx.Clamp(w, cfg.LogMinWidth, cfg.LogPlatformWidth);          // painted tracks of 3 and 5 u
-                case PlatformKind.CloverSwap: return Fx.Clamp(w, Fx.FromInt(2), Fx.FromInt(4));                   // 2026-11-26: painted 2, 3, 4 u (CloverPair may take it down to fit the pair between the walls)
-                case PlatformKind.PrayerScrollRunner: return Fx.Clamp(w, cfg.ScrollMinWidth, cfg.ScrollMaxWidth);   // Final Change 6: painted open 2, 3, 4.5 or 6 u
-                case PlatformKind.ToriiLintel: return Fx.Clamp(w, cfg.LintelMinWidth, cfg.LintelMaxWidth);          // the arch needs a base: 4.5 or 6 u (1.25 u of open slab each side of the 2 u lintel at 4.5; the painted 3 u slab is not used)
-                case PlatformKind.IncenseMistBank: return Fx.Clamp(w, cfg.MistMinWidth, cfg.MistMaxWidth);          // painted 2, 3 or 4.5 u
-                case PlatformKind.WaterBambooTipper: return Fx.Clamp(w, cfg.TipperMinWidth, cfg.TipperMaxWidth);    // painted 2, 3 or 4.5 u
-                default: return w;
-            }
+            return KindTable.Active.Of(kind).ConstrainWidth(cfg, w, level);
         }
 
         /// <summary>
@@ -823,7 +741,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static Fx FitSwing(PlatformKind kind, Fx x, Fx w, Fx amp, Fx screen)
         {
-            if (kind != PlatformKind.Ladybug && kind != PlatformKind.TurtleShuttle && kind != PlatformKind.Moving && kind != PlatformKind.TaffyStretch) return x;   // 2026-12-01: a taffy at a wall is moved in so it can stretch
+            if (!KindTable.Active.Has(kind, KindTraits.FitsSwing)) return x;   // 2026-12-01: a taffy at a wall is moved in so it can stretch
             Fx edge = w / 2 + amp;
             return Fx.Clamp(x, edge, screen - edge);
         }

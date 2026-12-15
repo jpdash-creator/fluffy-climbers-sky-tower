@@ -22,23 +22,19 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool IsMover(PlatformKind k)
         {
-            return k == PlatformKind.Moving || k == PlatformKind.Ladybug || k == PlatformKind.TurtleShuttle || k == PlatformKind.SurfBoostWave
-                || k == PlatformKind.SinkingRaft || k == PlatformKind.DragonflyDart || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.HiveLift
-                || k == PlatformKind.SproutLift || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.BambooFlick
-                || k == PlatformKind.OrbitCap || k == PlatformKind.CloverSwap || k == PlatformKind.KelpTangle;
+            return KindTable.Active.Has(k, KindTraits.Mover);
         }
 
         /// <summary>Movers that are ALWAYS alone on their row, whatever their path (circular and diagonal paths of the other kinds are alone too).</summary>
         public static bool AlwaysAlone(PlatformKind k)
         {
-            return k == PlatformKind.CloverSwap || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.Ladybug || k == PlatformKind.OrbitCap || k == PlatformKind.SwingPlank;
+            return KindTable.Active.Has(k, KindTraits.AlwaysAlone);
         }
 
         /// <summary>Movers whose centre sweeps the whole free row: where the platform is at a given moment is not where the layout drew it.</summary>
         public static bool SweepsRow(PlatformKind k)
         {
-            return k == PlatformKind.Moving || k == PlatformKind.Ladybug || k == PlatformKind.TurtleShuttle
-                || k == PlatformKind.DragonflyDart || k == PlatformKind.DewdropMirrorLeaf || k == PlatformKind.SwingPlank || k == PlatformKind.CloverSwap;
+            return KindTable.Active.Has(k, KindTraits.SweepsRow);
         }
 
         /// <summary>
@@ -47,7 +43,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool KeptOffAimedRows(PlatformKind k)
         {
-            return SweepsRow(k) || k == PlatformKind.SurfBoostWave || k == PlatformKind.SinkingRaft;
+            return KindTable.Active.Has(k, KindTraits.SweepsRow | KindTraits.KeptOffExtra);
         }
 
         /// <summary>
@@ -56,7 +52,7 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool AimsNextRow(PlatformKind k)
         {
-            return k == PlatformKind.Dandelion || k == PlatformKind.BambooFlick || k == PlatformKind.LicoriceBelt || k == PlatformKind.DizzySpores || k == PlatformKind.MoonJellyChain;
+            return KindTable.Active.Has(k, KindTraits.AimsNextRow);
         }
 
         /// <summary>
@@ -65,21 +61,19 @@ namespace FluffyClimbers.Simulation
         /// </summary>
         public static bool NoSweeperAbove(PlatformKind below)
         {
-            return AimsNextRow(below) || below == PlatformKind.Crumble || below == PlatformKind.Vanishing || below == PlatformKind.SnapDaisy
-                || below == PlatformKind.MeltingScoop || below == PlatformKind.SugarGlassLedge;
+            return KindTable.Active.Has(below, KindTraits.NoSweeperAbove);
         }
 
         /// <summary>A grounded hero is moved with the platform's own motion.</summary>
         public static bool Carries(PlatformKind k)
         {
-            return (IsMover(k) && k != PlatformKind.SinkingRaft) || k == PlatformKind.SinkingRaft || k == PlatformKind.JellyWobble;
+            return KindTable.Active.Has(k, KindTraits.Mover | KindTraits.CarriesExtra);
         }
 
         /// <summary>The surface height changes with the clock (the landing test follows it).</summary>
         public static bool MovesVertically(PlatformKind k)
         {
-            return k == PlatformKind.HiveLift || k == PlatformKind.OrbitCap || k == PlatformKind.SproutLift || k == PlatformKind.SinkingRaft
-                || k == PlatformKind.LanternLift || k == PlatformKind.SwingPlank || k == PlatformKind.SquishCap;
+            return KindTable.Active.Has(k, KindTraits.MovesVertically);
         }
 
         /// <summary>-1 to 1 triangle wave of <paramref name="period"/> ticks, -1 at phase 0.</summary>
@@ -109,29 +103,15 @@ namespace FluffyClimbers.Simulation
         /// <summary>How far above its base a platform of <paramref name="k"/> can rise at most (u).</summary>
         public static Fx MaxUp(SimConfig cfg, PlatformKind k)
         {
-            switch (k)
-            {
-                case PlatformKind.HiveLift: return cfg.HiveBobAmplitude;
-                case PlatformKind.SproutLift: return cfg.SproutRise;
-                case PlatformKind.LanternLift: return cfg.LanternRise;
-                case PlatformKind.OrbitCap: return cfg.OrbitAmplitudeY;
-                case PlatformKind.SwingPlank: return cfg.PlankRise;
-                case PlatformKind.SandcastleStep: return cfg.SandcastleRise;
-                default: return Fx.Zero;
-            }
+            KindDef d = KindTable.Active.Of(k);
+            return d.MaxUp != null ? d.MaxUp(cfg) : Fx.Zero;
         }
 
         /// <summary>The part of the downward travel of a kind that cannot be shrunk to fit a short gap (u); the row gap must leave room for it.</summary>
         public static Fx FixedDown(SimConfig cfg, PlatformKind k)
         {
-            switch (k)
-            {
-                case PlatformKind.SinkingRaft: return cfg.RaftSinkDepth;
-                case PlatformKind.OrbitCap: return cfg.OrbitAmplitudeY;
-                case PlatformKind.SquishCap: return cfg.SquishDepth;
-                case PlatformKind.HiveLift: return cfg.HiveMinBob;
-                default: return Fx.Zero;
-            }
+            KindDef d = KindTable.Active.Of(k);
+            return d.FixedDown != null ? d.FixedDown(cfg) : Fx.Zero;
         }
 
         // ------------------------------------------------------------------------------------------ motion
