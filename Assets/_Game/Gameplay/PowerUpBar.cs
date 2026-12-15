@@ -44,12 +44,12 @@ namespace FluffyClimbers.Gameplay
             public Image SecsPillImage;
             public Image Ring;
             public A11yLabel Label;
-            public int LastUnits = -1, LastSecs = -1, LastState = -1, LastRing = -1, LastFree = -1, LastCool = -1, LastInter = -1;
+            public int LastUnits = -1, LastSecs = -1, LastState = -1, LastRing = -1, LastFree = -1, LastInter = -1;
             public int PeakTicks;
         }
 
         const int Ready = 0, Active = 1, Spent = 2;
-        const int FreeNone = 0, FreeReady = 1, FreeCool = 2;
+        const int FreeNone = 0, FreeReady = 1;
 
         readonly Slot[] slots = new Slot[MaxButtons];
         RunSession session;
@@ -278,7 +278,7 @@ namespace FluffyClimbers.Gameplay
                 int units = (s.Bought || s.HeroIdx >= 0) && session != null ? session.PowerStock(s.Type) : 0;
                 int ticks = PowerUps.ActiveTicks(in st, s.Type);
                 int total = PowerUps.TotalTicks(cfg, s.Type);
-                int free = FreeNone, cool = 0;
+                int free = FreeNone;
                 // FREE ONCE PER RUN (owner 2026-11-16): the hero's own power is free until it was used once; then the button is the normal bought button (count, 0 shows 0)
                 if (s.HeroIdx >= 0 && hero != null && hero.FreeAvailable(s.HeroIdx)) free = FreeReady;
                 int state = ticks > 0 ? Active : (units > 0 || free == FreeReady ? Ready : Spent);
@@ -290,13 +290,12 @@ namespace FluffyClimbers.Gameplay
                 int inter = net ? ((units > 0 || free == FreeReady) && PowerUps.CanActivate(in st, PowerUp.SafetyNet) ? 1 : 0)
                                 : ((units > 0 || (free == FreeReady && PowerUps.CanActivateHero(in st, s.Type))) ? 1 : 0);
 
-                if (state != s.LastState || units != s.LastUnits || secs != s.LastSecs || free != s.LastFree || cool != s.LastCool)
+                if (state != s.LastState || units != s.LastUnits || secs != s.LastSecs || free != s.LastFree)
                 {
                     s.LastState = state;
                     s.LastUnits = units;
                     s.LastSecs = secs;
                     s.LastFree = free;
-                    s.LastCool = cool;
                     if (s.Bought || s.HeroIdx >= 0) UiKit.SetText(s.Count, FormatCount(units));   // "x0" when none is left: the count is always shown, 0 included
                     // top pill: running effect (gold seconds; the Safety Net shows ARMED), else the free hero power (green FREE word)
                     if (state == Active)
@@ -313,7 +312,7 @@ namespace FluffyClimbers.Gameplay
                     }
                     s.SecsPill.gameObject.SetActive(state == Active || free != FreeNone);
                     s.Background.color = state == Spent ? new Color(0.75f, 0.77f, 0.84f, 0.7f) : (state == Active ? new Color(1f, 0.93f, 0.6f, 1f) : new Color(1f, 1f, 1f, 0.95f));
-                    string spoken = Spoken(s.Type, s.Bought, units, free, cool);
+                    string spoken = Spoken(s.Type, s.Bought, units, free);
                     if (state == Active) spoken += net ? ", armed, catches your first fall" : ", active, " + secs + " seconds left" + (units > 0 ? ", tap to add more time" : "");
                     else if (state == Spent && (s.Bought || s.HeroIdx >= 0) && free == FreeNone) spoken += ", none left";
                     if (s.Label != null) s.Label.Text = spoken;
@@ -338,14 +337,13 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>
-        /// Spoken label. Bought part: "Magnet, 30 seconds, 2 left". Free hero part: ", free hero power, ready" or ", free hero power, cooling down, 22 seconds".
-        /// A hero-only button says no count; a bought-only button says no hero part. <paramref name="free"/>: 0 none, 1 ready, 2 cooling down.
+        /// Spoken label. Bought part: "Magnet, 30 seconds, 2 left". Free hero part: ", free hero power, ready".
+        /// A hero-only button says no count; a bought-only button says no hero part. <paramref name="free"/>: 0 none, 1 ready.
         /// </summary>
-        public static string Spoken(PowerUp p, bool bought, int units, int free, int cool)
+        public static string Spoken(PowerUp p, bool bought, int units, int free)
         {
             string s = bought ? PowerUpUi.Spoken(p, units) : PowerUpUi.Name(p);
             if (free == FreeReady) s += ", free hero power, ready";
-            else if (free == FreeCool) s += ", free hero power, cooling down, " + cool + " seconds";
             return s;
         }
 

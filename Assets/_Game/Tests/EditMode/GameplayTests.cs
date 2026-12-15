@@ -9,51 +9,6 @@ namespace FluffyClimbers.Tests
 {
     public class TouchControlTests
     {
-        static TouchSample S(int id, TouchPhaseKind phase, float x, float t) { return new TouchSample { Id = id, Phase = phase, X = x, Time = t }; }
-
-        [Test]
-        public void HoldingTheLeftHalfMovesLeftAndTheRightHalfMovesRight()
-        {
-            var logic = new TouchControlLogic();
-            logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Began, 100f, 0f) }, 1000f);
-            Assert.AreEqual(SimInput.Left, logic.Move);
-            logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Ended, 100f, 1f) }, 1000f);
-            Assert.AreEqual(0, logic.Move);
-            logic.Update(new List<TouchSample> { S(2, TouchPhaseKind.Began, 900f, 2f) }, 1000f);
-            Assert.AreEqual(SimInput.Right, logic.Move);
-        }
-
-        [Test]
-        public void ASecondFingerJumpsWhileTheFirstKeepsMoving()
-        {
-            var logic = new TouchControlLogic();
-            Assert.IsFalse(logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Began, 900f, 0f) }, 1000f));
-            bool jump = logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Held, 900f, 0.1f), S(2, TouchPhaseKind.Began, 100f, 0.1f) }, 1000f);
-            Assert.IsTrue(jump);
-            Assert.AreEqual(SimInput.Right, logic.Move, "the oldest finger still decides the direction");
-        }
-
-        [Test]
-        public void AQuickSingleTapJumpsButALongHoldDoesNot()
-        {
-            var logic = new TouchControlLogic();
-            logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Began, 500f, 0f) }, 1000f);
-            Assert.IsTrue(logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Ended, 500f, 0.12f) }, 1000f));
-
-            logic.Update(new List<TouchSample> { S(2, TouchPhaseKind.Began, 500f, 1f) }, 1000f);
-            Assert.IsFalse(logic.Update(new List<TouchSample> { S(2, TouchPhaseKind.Ended, 500f, 1.6f) }, 1000f));
-        }
-
-        [Test]
-        public void ReleasingTheSecondFingerKeepsTheFirstMoving()
-        {
-            var logic = new TouchControlLogic();
-            logic.Update(new List<TouchSample> { S(1, TouchPhaseKind.Began, 100f, 0f) }, 1000f);
-            logic.Update(new List<TouchSample> { S(2, TouchPhaseKind.Began, 900f, 0.2f) }, 1000f);
-            Assert.IsFalse(logic.Update(new List<TouchSample> { S(2, TouchPhaseKind.Ended, 900f, 0.3f) }, 1000f));
-            Assert.AreEqual(SimInput.Left, logic.Move);
-        }
-
         [Test]
         public void ReaderLatchesAJumpUntilTheNextTick()
         {

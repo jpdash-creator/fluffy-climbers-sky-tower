@@ -44,8 +44,6 @@ namespace FluffyClimbers.Gameplay
         SpriteRenderer[] wallL, wallR;
         float wallSegHeight = 3.2f;
         const float wallWidth = 1.0f;
-        SpriteRenderer killZone;
-        SpriteRenderer killLine;
         readonly Pop[] pops = new Pop[24];
         int nextPop;
         Sprite white;
@@ -80,7 +78,6 @@ namespace FluffyClimbers.Gameplay
         int prevHits;
         float squash;   // 0..1 landing squash timer
         bool reduced;   // reduced-motion setting, read once per run
-        SpriteRenderer dangerBand;
         SpecialPlatformFx specialFx;   // motion of the region 1 special platforms (squash, tilt, mirror; no drawn cues, doc 24)
 
         /// <summary>Tallest supported aspect (9:21 and a margin). The walls are sized for it so any phone is covered.</summary>
@@ -563,21 +560,6 @@ namespace FluffyClimbers.Gameplay
                     }
                 default: return 0;
             }
-        }
-
-        PlatformMetric PlatformMetricFor(Platform p)
-        {
-            if (region == null || region.Metrics == null) return default(PlatformMetric);
-            int k;
-            switch (p.Kind)
-            {
-                case PlatformKind.Moving: k = region.Moving != null ? 2 : 0; break;
-                case PlatformKind.Crumble: k = region.Crumble != null ? 3 : 0; break;
-                case PlatformKind.Bounce:
-                case PlatformKind.BounceCap: k = region.Bounce != null ? 4 : 0; break;
-                default: k = (p.Width.F() < 3.2f && region.Narrow != null) ? 1 : 0; break;
-            }
-            return k < region.Metrics.Length ? region.Metrics[k] : default(PlatformMetric);
         }
 
         Sprite PlatformSprite(Platform p)
@@ -1209,11 +1191,11 @@ namespace FluffyClimbers.Gameplay
 
 
         // ---------------- power-up effects (docs/15 FR-PWR-7) ----------------
-        // Rings around Momo for the Shield (cyan), Glide Cape (sky blue; fxMagnet is its renderer) and Flight/Rocket (white / orange), a burst when one starts
+        // Rings around Momo for the Shield (cyan), Glide Cape (no ring) and Flight/Rocket (wings / pack), a burst when one starts
         // and trail sparkles while flying. Everything reads the simulation state; nothing here feeds back. Reduced motion: static rings only,
         // no trail and no pops. Allocation free: three pooled renderers and the existing pop pool.
 
-        SpriteRenderer fxShield, fxMagnet, fxBoost;
+        SpriteRenderer fxShield;
         SpriteRenderer wingPair, wingL, wingR, rocketPack, rocketFlame;   // Flight puts wings on Momo, Rocket a rocket pack (owner 2026-10-24)
         /// <summary>Painted wing pair height relative to the player height (the picture is about 2:1, so its width is twice this).</summary>
         const float WingsHeightFactor = 0.8f;
@@ -1245,9 +1227,7 @@ namespace FluffyClimbers.Gameplay
         {
             Sprite ring = MakeRing();
             fxShield = NewSprite("FxShield", ring, 11);
-            fxMagnet = NewSprite("FxMagnet", ring, 9);
-            fxBoost = NewSprite("FxBoost", ring, 9);
-            fxShield.enabled = fxMagnet.enabled = fxBoost.enabled = false;
+            fxShield.enabled = false;
             if (session.Sim.KeepMoving)
             {
                 // Keep Moving level (owner Final Change 1, 2026-11-22): the countdown ring around the HERO (never on a platform), built once, shown for the last 2 seconds only
@@ -1343,32 +1323,16 @@ namespace FluffyClimbers.Gameplay
         {
             if (fxShield == null) return;
             SimState st = session.State;
-            bool shield = st.ShieldTicks > 0, magnet = false, boost = false;   // fxMagnet is unused (Magnet removed 2026-11-16); the Glide draws NO cape and no ring on the hero (owner), only a small air swirl trail below while the slow-mo runs
+            bool shield = st.ShieldTicks > 0;   // the Glide draws NO cape and no ring on the hero (owner), only a small air swirl trail below while the slow-mo runs
             if (!reduced && session.Sim.GlideSlowed(in st) && st.Tick % 9 == 0)
                 Spawn(cx - (st.Vx.Raw >= 0 ? 0.35f : -0.35f), cy + 0.15f, 0.5f, new Color(0.85f, 0.95f, 1f, 0.35f), 0.4f, 0.2f, ArtCatalog.Pick(art != null ? art.Sparkles : null, 2));   // subtle, small, low contrast, pooled; off with reduced motion   // the old ring is gone: Flight shows wings and Rocket a rocket pack
             if (fxShield.enabled != shield) fxShield.enabled = shield;
-            if (fxMagnet.enabled != magnet) fxMagnet.enabled = magnet;
-            if (fxBoost.enabled != boost) fxBoost.enabled = boost;
             if (shield)
             {
                 float k = 2.1f * (reduced ? 1f : 1f + 0.05f * Mathf.Sin(st.Tick * 0.1f));
                 fxShield.transform.position = new Vector3(cx, cy, 0f);
                 fxShield.transform.localScale = new Vector3(k * 0.5f, k * 0.5f, 1f);
                 fxShield.color = new Color(0.5f, 0.95f, 0.95f, 0.85f);
-            }
-            if (magnet)
-            {
-                float d = 2.6f;   // a soft sky-blue ring round the hero while the cape runs
-                fxMagnet.transform.position = new Vector3(cx, cy, 0f);
-                fxMagnet.transform.localScale = new Vector3(d * 0.5f, d * 0.5f, 1f);
-                fxMagnet.color = new Color(0.55f, 0.8f, 1f, 0.45f);
-            }
-            if (boost)
-            {
-                float k = st.RocketTicks > 0 ? 2.8f : 3.2f;
-                fxBoost.transform.position = new Vector3(cx, cy - 0.2f, 0f);
-                fxBoost.transform.localScale = new Vector3(k * 0.5f, k * 0.5f, 1f);
-                fxBoost.color = st.RocketTicks > 0 ? new Color(1f, 0.6f, 0.25f, 0.7f) : new Color(0.75f, 0.92f, 1f, 0.7f);
             }
         }
 
@@ -1786,14 +1750,5 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>Tint of a Sprint and Rest shelter platform while no painted shelter art exists (a warm mint, never the only cue: it is the one 8 u wide platform of its row).</summary>
         static readonly Color ShelterTint = new Color(0.62f, 1f, 0.78f, 1f);
-
-        void UpdateKillZone(float killY)
-        {
-            killZone.transform.position = new Vector3(camHalfW, killY - 4f, 0f);
-            killZone.transform.localScale = new Vector3(camHalfW * 2f + 2f, 8f, 1f);
-            killLine.transform.position = new Vector3(camHalfW, killY, 0f);
-            killLine.transform.localScale = new Vector3(camHalfW * 2f + 2f, 0.08f, 1f);
-            dangerBand.transform.position = new Vector3(camHalfW, killY + 0.19f, 0f);
-        }
     }
 }
