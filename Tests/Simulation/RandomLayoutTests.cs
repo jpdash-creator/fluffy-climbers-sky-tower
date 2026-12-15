@@ -119,7 +119,7 @@ namespace FluffyClimbers.Simulation.Tests
             return null;
         }
 
-        private static int Budget(LevelSpec spec) { return SolvabilityT4Tests.NodeBudget * Math.Max(1, spec.RowsFor() / 60); }
+        internal static int Budget(LevelSpec spec) { return SolvabilityT4Tests.NodeBudget * Math.Max(1, spec.RowsFor() / 60); }
 
         // ---------------------------------------------------------------- tests
 
