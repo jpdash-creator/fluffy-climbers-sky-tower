@@ -198,22 +198,14 @@ namespace FluffyClimbers.Simulation
 
             Fx prevX = screen / 2, prevW = screen, y = Fx.Zero;
             PlatformKind prevKind = PlatformKind.Normal;
+            RowRules rules = RowRules.Campaign;                // the row engine (RowEngine): the campaign follows every rule set
+            RowState st = RowEngine.Start(screen);              // JellyRun persists in it; the rest is copied in before every row
 
-            Fx widthEasyLo = Fx.FromInt(6), widthEasyHi = Fx.FromInt(8);
-            Fx widthHardLo = Fx.FromRatio(16, 10), widthHardHi = Fx.FromRatio(24, 10);
-            Fx gapEasyLo = Fx.FromInt(2), gapEasyHi = Fx.FromInt(3);
-            Fx gapHardLo = Fx.FromRatio(38, 10), gapHardHi = Fx.FromRatio(52, 10);
-            Fx offEasyLo = Fx.Zero, offEasyHi = Fx.FromRatio(2, 5);
-            Fx offHardLo = Fx.FromRatio(1, 5), offHardHi = Fx.FromRatio(9, 10);
-            Fx jitterLo = Fx.FromRatio(85, 100), jitterHi = Fx.FromRatio(115, 100);
-            Fx minWidth = Fx.FromRatio(14, 10);
-            Fx maxWidth = Fx.FromRatio(95, 10);
             Fx hiddenGemX = Fx.Zero, hiddenGemY = Fx.Zero;
             bool hiddenGemPlaced = false;
 
             int rowNo = 1;
             int pattern = 0, patternLeft = 0;
-            int jellyRun = -1;   // Final Change 6: position of the current row inside a Moon Jelly Chain (0 first pad, 1, 2), -1 when the row is no jelly pad
             while (rowNo <= rows)
             {
                 // ---------- generated row ----------
@@ -237,12 +229,11 @@ namespace FluffyClimbers.Simulation
                 }
                 patternLeft--;
                 int rowPattern = row > LevelGenerator.FixedRows ? pattern : 0;
-                Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
-                if (spec.Layout != null) gap = spec.Layout.GapAt(row, rows);   // the level's ramp (the draw above stays, so the stream does not move)
-                gap = Fx.Min(gap, cfg.NormalGapMax);
-                if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
-                bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // a jelly pad launches too: the row after it (and after the chain) stays close
-                if (afterBounce) gap = Fx.Min(gap, cfg.BounceNextGapMax);
+                st.PrevX = prevX; st.PrevW = prevW; st.PrevY = y; st.PrevKind = prevKind; st.PrevDir = prevDir; st.PrevAmp = prevAmp;
+                RowDraw rd = new RowDraw();
+                rd.D = d; rd.Layout = spec.Layout; rd.Pos = row; rd.PosRows = rows; rd.RowPattern = rowPattern; rd.LevelIndex = spec.LevelIndex; rd.Signature = spec.Signature;
+                bool afterBounce;
+                Fx gap = RowEngine.DrawGap(cfg, ref rng, in rd, in st, out afterBounce);   // the level's ramp over the difficulty draw (the draw stays, so the stream does not move)
 
                 PlatformKind kind = PlatformKind.Normal;
                 if (specials) kind = specialPlan[row];
@@ -257,107 +248,25 @@ namespace FluffyClimbers.Simulation
                 bool shelterRow = sprintLevel && SprintRestRules.IsShelterRow(cfg, row, rows);
                 if (shelterRow) kind = PlatformKind.Normal;
 
-                Fx w = rng.Range(Fx.Lerp(widthEasyLo, widthHardLo, d), Fx.Lerp(widthEasyHi, widthHardHi, d));
-                w = w * rng.Range(jitterLo, jitterHi);
-                if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
-                else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
-                w = Fx.Clamp(w, minWidth, maxWidth);
-                if (spec.Layout != null) w = spec.Layout.WidthAt(row, rows);
+                Fx w = RowEngine.DrawWidth(ref rng, in rd);
                 Fx plannedW = w;                                          // the width of the row's block: row mates take it too
-                if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
-                if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w, spec.LevelIndex);
+                w = RowEngine.ClampWidth(cfg, kind, w, spec.LevelIndex);
                 if (row == gemRow && w > Fx.FromRatio(35, 10)) w = Fx.FromRatio(35, 10);
                 if (spec.Layout == null && extraRow[row] && w > Fx.FromInt(4) && kind != PlatformKind.FairyRing) w = Fx.FromInt(4);   // old draws only: a row with a mate keeps room for it. A ramped level never narrows its main path for a mate (owner 2026-11-30)
                 if (shelterRow) w = cfg.ShelterWidth;                    // Sprint and Rest shelter: 8 u
                 if (prevKind == PlatformKind.MoonJellyChain && kind != PlatformKind.MoonJellyChain && w < cfg.JellyExitMinWidth) w = cfg.JellyExitMinWidth;   // integration 2026-11-26: the landing after a chain's big flight is at least 3 u wide (a 2 u platform at a wall after the chain had no way on at the Insane setting)
-                w = SnapWidth(w, kind);                                       // painted widths only; the final snap pass finds nothing left to change
-                // Narrow platforms get smaller gaps so one jump always works (owner, 2026-10-20).
-                gap = Fx.Min(gap, spec.Layout != null ? LayoutGapCap(maxGap, Fx.Min(w, prevW)) : SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
-                gap = SpecialPlatforms.ConstrainGap(cfg, kind, prevKind, gap);   // hive neighbours: room for the bob
-                // Moon Jelly Chain (Final Change 6): the rows of pad 1 and pad 2 sit JellyGap1 (4.6 u) and JellyGap2 (5.8 u) above the pad below: only the stepped launches (x1.15, x1.30) reach them
-                jellyRun = kind == PlatformKind.MoonJellyChain ? (prevKind == PlatformKind.MoonJellyChain ? jellyRun + 1 : 0) : -1;
-                if (jellyRun >= 1) gap = jellyRun == 1 ? cfg.JellyGap1 : cfg.JellyGap2;
-                else if (jellyRun == 0) gap = Fx.Min(gap, cfg.JellyEntryGapMax);
+                w = RowEngine.SnapRow(cfg, rules, kind, w);                   // painted widths only; the final snap pass finds nothing left to change
+                // Narrow platforms get smaller gaps so one jump always works (owner, 2026-10-20); hive neighbours, jelly chain steps.
+                gap = RowEngine.FitGap(cfg, rules, ref st, spec.Layout != null, maxGap, kind, w, gap);
                 y = y + gap;
 
-                Fx jm = prevKind == PlatformKind.Sticky ? cfg.StickyJumpMultiplier : Fx.One;
-                if (jellyRun >= 1) jm = cfg.JellyLaunchOf(jellyRun - 1);                  // the flight between two jelly pads is a launch
-                if (prevKind == PlatformKind.UndertowPad) jm = cfg.UndertowReachFactor;   // layout rule only (Undertow Pad has no physics of its own since 2026-11-27; kept so layouts do not change)
-                if (prevKind == PlatformKind.TeeterCap) jm = Fx.FromRatio(94, 100);   // Final Change 6: the fair jump from a Teeter Cap is x0.94 or better
-                Fx offFrac = rng.Range(Fx.Lerp(offEasyLo, offHardLo, d), Fx.Lerp(offEasyHi, offHardHi, d));
-                if (spec.Layout != null) offFrac = offFrac * spec.Layout.OffsetPercent / 100;
-                Fx dx = offFrac * screen;
-                Fx dxLimit = cfg.LayoutMaxReachDx(gap, jm) * 6 / 10 + (prevW + w) / 2 + half;
-                if (afterBounce) dxLimit = Fx.Min(dxLimit, cfg.BounceNextDxMax + (prevW + w) / 2);
-                if (prevKind == PlatformKind.MoonJellyChain) dxLimit = Fx.Min(dxLimit, cfg.JellyExitDxMax + (prevW + w) / 2);   // integration 2026-11-26: the flight after the last pad lands at most JellyExitDxMax beyond its edges (3.0 u layouts had no solution at the Insane setting)
-                if (prevKind == PlatformKind.KelpTangle) dxLimit = Fx.Min(dxLimit, cfg.KelpNextDxMax + (prevW + w) / 2);   // integration 2026-11-25
-                if (prevKind == PlatformKind.IncenseMistBank) dxLimit = Fx.Min(dxLimit, cfg.MistNextDxMax + (prevW + w) / 2);   // Final Change 6: a damped jump reaches less
-                dx = Fx.Min(dx, dxLimit);
-                if (jellyRun == 0) dx = Fx.Min(dx, cfg.JellyEntryDxMax);
-                if (jellyRun >= 1) dx = Fx.Min(dx, cfg.JellyNextDxMax);   // chained pads sit close together: the stepped flight must land inside the chain window
-
-                int dir = rng.Next(2) == 0 ? -1 : 1;
-                Fx lo = w / 2, hi = screen - w / 2;
-                if (rowPattern == 2)
-                {
-                    // Zigzag: sweep to the far side each row; the reach limit still bounds the distance.
-                    dir = prevX < screen / 2 ? 1 : -1;
-                    dx = Fx.Max(dx, spec.Layout != null ? screen / 3 * spec.Layout.OffsetPercent / 100 : screen / 3);
-                    dx = Fx.Min(dx, dxLimit);
-                }
-                if (jellyRun >= 1) dx = Fx.Min(dx, cfg.JellyNextDxMax);   // (again after the zigzag sweep)
-                if (jellyRun == 0) dx = Fx.Min(dx, cfg.JellyEntryDxMax);
-                // the row after a clover pair is reachable from either home
-                if (prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes (2026-11-26)
-                Fx x = prevX + dx * dir;
-                if (x < lo || x > hi) x = prevX - dx * dir;
-                x = Fx.Clamp(x, lo, hi);
-                // After a dandelion the next platform sits where the arrow points (the launch carries the player sideways).
-                if (prevKind == PlatformKind.Dandelion && prevDir != 0) x = SpecialPlatforms.DandelionNextX(cfg, ref rng, prevX, prevDir, w, screen);
-                // After a licorice belt the next platform sits where the belt does not carry (toward the middle): the belt runs away from it.
-                if (prevKind == PlatformKind.LicoriceBelt && prevDir != 0) x = SpecialPlatforms.BeltNextX(prevX, prevDir, dx, w, screen);
-                // After a bamboo flick the next platform sits where the stalk flings you (toward the middle), FlickNextDxMin..Max away.
-                if (prevKind == PlatformKind.BambooFlick && prevDir != 0) x = SpecialPlatforms.FlickNextX(cfg, ref rng, prevX, prevDir, w, screen);
-                // After Dizzy Spores steering is locked: the next platform overlaps the spores, so a straight jump reaches it.
-                if (prevKind == PlatformKind.DizzySpores) x = SpecialPlatforms.DizzyNextX(cfg, prevX, prevW, w, x, screen);
-                // After a dragonfly dart the next platform sits over the dart path, reachable from the resting and from the darted position.
-                if (prevKind == PlatformKind.DragonflyDart && prevDir != 0) x = SpecialPlatforms.DartNextX(prevX, prevDir, prevAmp, x, dxLimit, w, screen);
-
-                // Clover Swap (2026-11-26): a PAIR of slabs on this row (homes x -/+ h), both inside the walls and within reach of the row below; the stack rule leaves room for the pair (at most one other platform in the window).
-                // No pair fits = one lone clover slab (Amplitude 0).
-                bool clover = false;
-                Fx cloverH = Fx.Zero;
-                if (kind == PlatformKind.CloverSwap)
-                {
-                    Fx cc = x, cw = w;
-                    if (CountInWindow(ctx.Plats, y) <= MaxPerWindow - 3 && SpecialPlatforms.CloverPair(cfg, prevX, dxLimit - w / 2, screen, ref cc, ref cw, out cloverH)) { clover = true; x = cc; w = cw; }
-                    // no pair fits here: the row keeps the kind (the special row count never depends on the seed) as ONE lone clover slab: Amplitude 0, so it never moves and lands like a Normal slab (the view shows it calm)
-                }
-
-                Fx amp = Fx.Zero;
-                int period = 0, phase = 0, pdir = 0;
-                if (clover)
-                {
-                    amp = cloverH * 2;   // Platform.Amplitude = the distance between the two homes
-                }
-                else if (PlatformKinds.IsRegionNew(kind))
-                {
-                    SpecialPlatforms.Params(cfg, ref rng, kind, x, Fx.Min(x - lo, hi - x), screen, out amp, out period, out phase, out pdir);
-                    SpecialPlatforms.FinishParams(cfg, kind, x, w, screen, prevKind, ref amp, ref period, ref phase, ref pdir);   // dart length, mirror limit (Final Change 6)
-                    x = SpecialPlatforms.FitSwing(kind, x, w, amp, screen, prevX, dxLimit);   // Ladybug / Turtle keep their whole path (never amplitude 0 at a wall)
-                }
-                else if (kind == PlatformKind.Moving)
-                {
-                    Fx room = Fx.Min(x - lo, hi - x);
-                    Fx want = spec.Signature == SignatureKind.DriftingPlatforms
-                        ? rng.Range(cfg.DriftAmplitudeMin, cfg.DriftAmplitudeMax)
-                        : rng.Range(Fx.Half, Fx.One);
-                    amp = want;   // the full drawn amplitude (owner 2026-11-25: a Moving platform at a wall got amplitude 0 and never moved); FitSwing moves it inward so the path fits
-                x = SpecialPlatforms.FitSwing(kind, x, w, amp, screen, prevX, dxLimit);
-                    period = 2 * rng.Range(90, 150);
-                    phase = rng.Next(period);
-                }
-                else if (kind == PlatformKind.Vanishing) phase = rng.Next(cfg.VanishVisibleTicks + cfg.VanishHiddenTicks);
+                // The spine platform: reach, sideways step, next-x rules, Clover Swap pair, motion numbers (RowEngine.Place)
+                bool cloverRoom = kind == PlatformKind.CloverSwap && CountInWindow(ctx.Plats, y) <= MaxPerWindow - 3;
+                RowOut placed = RowEngine.Place(cfg, rules, ref rng, ref rng, in st, in rd, kind, w, gap, afterBounce, cloverRoom);
+                Fx x = placed.X, amp = placed.Amp, cloverH = placed.CloverH, jm = placed.Jm;
+                int period = placed.Period, phase = placed.Phase, pdir = placed.PDir;
+                bool clover = placed.Clover;
+                w = placed.W;
                 int rowFrom = ctx.Plats.Count;
                 if (extraRow[row]) owed++;
                 if (clover)

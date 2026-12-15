@@ -1,0 +1,15 @@
+{
+  "_doc": "Treasure Chests (owner Bug List 5 F3; gem prices of Final Change 1, 2026-11-22; odds 2026-11-13; docs/26, docs/37). Each chest holds coins in [minCoins, maxCoins], powerUps random power-up units and ONE hero card drawn by the tier weights (they add up to 100) from a hero of an open region. price = gems for one chest, priceTen = gems for Open 10 (ten times, no discount). worth must stay inside [worthMin, worthMax] (ChestTests). Read by ChestRolls (Economy/ChestCards.cs); the kind is iron or gold (Golden in code).",
+  "worthMin": 2.0,
+  "worthMax": 6.0,
+  "chests": [
+    {
+      "kind": "iron", "powerUps": 1, "minCoins": 800, "maxCoins": 1200, "price": 400, "priceTen": 4000,
+      "tiers": [ { "rarity": "Common", "weight": 50 }, { "rarity": "Uncommon", "weight": 30 }, { "rarity": "Rare", "weight": 20 } ]
+    },
+    {
+      "kind": "gold", "powerUps": 3, "minCoins": 3000, "maxCoins": 4200, "price": 1500, "priceTen": 15000,
+      "tiers": [ { "rarity": "Rare", "weight": 60 }, { "rarity": "Epic", "weight": 30 }, { "rarity": "Legendary", "weight": 10 } ]
+    }
+  ]
+}

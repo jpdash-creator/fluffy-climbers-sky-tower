@@ -183,3 +183,6 @@ Every Rewards task card sizes its height to its wrapped title at the REAL text-c
 - Removed 2026-12-15 (refactor DEL-6): the old-save converter that stood here (crown formula reset / hero re-roll). The `SaveData` fields stay for the cloud file format; saves of older builds are no longer converted.
 - `HeroRegionPenalty.PointsByRarity` 0 / 7 / 5 / 10 / 10; power rules unchanged.
 - `TierRules.JumpBandText` ("Jump power +5 to +10%") and `StatBandText` (all four bands) feed the (i) popups.
+
+## Economy tables are data (ECO-2, 2026-12-16)
+Powerups, subscriptions, rewards (Daily/Weekly), region goals, chests, hero prices, bundle card odds and the shop packs are `Content/economy/*.json` (the source; never hand-edit the Resources copies). The game reads the copies in `Assets/Resources/Content/economy` through `ContentTexts.Get("economy/<name>")` (generic kit in `Catalog.cs`: `Catalog<T>` load/validate/by id/ordered, `CatalogSource<T>` cached, `ContentTable` for one-object tuning files). After editing a file run `python Tools/content_cli/sync_economy.py` (`content.py validate` fails when a copy differs). New table = new schema in `Content/schemas`, a name in `sync_economy.RUNTIME_FILES`, a rule block in `content.validate_economy_tables`. Weekly prizes stay in `LeaderboardContract.PrizeFor` (shared with the server).

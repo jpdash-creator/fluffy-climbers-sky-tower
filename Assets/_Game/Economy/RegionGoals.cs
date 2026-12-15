@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FluffyClimbers.Simulation;
+using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
 {
@@ -140,97 +141,59 @@ namespace FluffyClimbers.Economy
             return (int)(((long)coins * CoinPayoutRules.RegionFactorPercentOf(region) + 500) / 1000 * 10);
         }
 
-        static string Thousands(int n) { return n.ToString("N0", System.Globalization.CultureInfo.InvariantCulture); }
+        // ---- the owner table (region 1 amounts) lives in Content/economy/region_goals.json (ECO-2c); the order of the rows is the listing order ----
 
-        // ---- the owner table (region 1 coins). Each array is one line of the table; the order of the lines is the listing order. ----
+        public const string ContentName = "economy/region_goals";
 
-        static readonly int[] ClearTargets = { 5, 10, 15, 20, 25 }, ClearCoins = { 200, 400, 600, 600, 1000 };
-        static readonly int[] StarTargets = { 25, 75, 150, 250, 375 }, StarCoins = { 200, 400, 600, 800, 1400 };
-        static readonly int[] ThreeStarTargets = { 5, 15, 25 }, ThreeStarCoins = { 400, 600, 1000 };
-        static readonly int[] GoldTargets = { 10, 25 }, GoldCoins = { 600, 1000 };
-        // per setting: Relaxed, Easy, Normal, Hard, Insane
-        static readonly int[] SetClear10Coins = { 200, 200, 400, 600, 800 }, SetClear25Coins = { 600, 600, 800, 1000, 1600 }, SetClear25PowerUps = { 0, 0, 0, 3, 3 };
-        static readonly int[] SetStars40Coins = { 200, 200, 400, 600, 800 }, SetStars75Coins = { 600, 600, 800, 1000, 1600 }, SetStars75PowerUps = { 0, 0, 0, 0, 3 };
-        static readonly int[] SetMedals10Coins = { 200, 400, 600, 600, 1000 };
-        static readonly int[] EndlessTargets = { 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000 }, EndlessCoins = { 200, 400, 600, 600, 800, 1000, 1200, 1400, 1800, 2400 };
-        static readonly int[] SetEndless200Coins = { 200, 400, 600, 800, 1000 }, SetEndless200PowerUps = { 0, 0, 0, 3, 3 };
-        static readonly int[] TimeAttackTargets = { 50, 100, 150, 200 }, TimeAttackCoins = { 200, 400, 600, 800 };
-        static readonly int[] TimeAttackRunTargets = { 5, 20 }, TimeAttackRunCoins = { 200, 600 };
-        /// <summary>The goals that pay one hero card of the region's Common hero (the ten hardest ones): <see cref="HeroCardsPerRegion"/> a region.</summary>
-        static readonly string[] HeroCardTokens =
+        sealed class GoalRow
         {
-            "clear_25", "stars_375", "stars3_25", "gold_25", "insane_clear_25", "insane_stars_75", "endless_3000", "endless_5000", "insane_endless_200", "insane_special_all"
-        };
+            public string Token, Title;
+            public RewardGroup Group;
+            public RegionGoalType Type;
+            public int Tier, Target, Coins, Gems, PowerUps, HeroCards, Mode, MinMode;
+            public SpecialLevelType Special;
+        }
+
+        static GoalRow ParseRow(JToken t)
+        {
+            return new GoalRow
+            {
+                Token = (string)t["token"], Title = (string)t["title"], Group = RewardGroups.FromId((string)t["group"]),
+                Type = (RegionGoalType)System.Enum.Parse(typeof(RegionGoalType), (string)t["type"]),
+                Tier = (int)t["tier"], Target = (int)t["target"], Coins = (int)t["coins"], Gems = (int?)t["gems"] ?? 0, PowerUps = (int?)t["powerups"] ?? 0,
+                HeroCards = (int?)t["herocards"] ?? 0, Mode = (int?)t["mode"] ?? -1, MinMode = (int?)t["minMode"] ?? 0,
+                Special = (SpecialLevelType)System.Enum.Parse(typeof(SpecialLevelType), (string)t["special"] ?? "None")
+            };
+        }
+
+        static string RowError(GoalRow r)
+        {
+            if (r.Target <= 0 || r.Coins < 0 || r.Gems < 0 || r.PowerUps < 0 || r.HeroCards < 0) return "bad target or reward";
+            if (r.Mode < -1 || r.Mode >= TimeRecords.ModeCount || r.MinMode < 0 || r.MinMode >= TimeRecords.ModeCount) return "bad Gameplay setting";
+            return null;
+        }
+
+        static readonly CatalogSource<Catalog<GoalRow>> rows = new CatalogSource<Catalog<GoalRow>>(() =>
+            Catalog<GoalRow>.FromJson(ContentName, ContentTexts.Get(ContentName), ParseRow, r => r.Token, null, RowError, false, "goals"));
 
         /// <summary>The goals of a region in listing order (empty for a Coming Soon region or an invalid index).</summary>
         public static List<RegionGoal> Build(int region)
         {
             var list = new List<RegionGoal>(GoalsPerRegion);
             if (!IsPlayable(region)) return list;
-            int modes = TimeRecords.ModeCount;
-
-            // ---- Levels (15 goals, 9,800 coins, 380 gems, 4 hero cards) ----
-            for (int i = 0; i < ClearTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.ClearLevels, i + 1, "clear_" + ClearTargets[i], "Clear " + ClearTargets[i] + " levels (best single setting)", ClearTargets[i], ClearCoins[i], ClearTargets[i] == 25 ? 100 : 0, 0);
-            for (int i = 0; i < StarTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.Stars, i + 1, "stars_" + StarTargets[i], "Earn " + StarTargets[i] + " stars (all settings)", StarTargets[i], StarCoins[i], StarTargets[i] == 375 ? 80 : 0, 0);
-            for (int i = 0; i < ThreeStarTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.ThreeStarLevels, i + 1, "stars3_" + ThreeStarTargets[i], "Get 3 stars on " + ThreeStarTargets[i] + " levels", ThreeStarTargets[i], ThreeStarCoins[i], ThreeStarTargets[i] == 25 ? 100 : 0, 0);
-            for (int i = 0; i < GoldTargets.Length; i++)
-                Add(list, region, RewardGroup.Levels, RegionGoalType.GoldMedalLevels, i + 1, "gold_" + GoldTargets[i], "Gold medals on " + GoldTargets[i] + " levels", GoldTargets[i], GoldCoins[i], GoldTargets[i] == 25 ? 100 : 0, 0);
-
-            // ---- Gameplay setting (25 goals, 16,400 coins, 9 power-ups, 2 hero cards): five lines of the table, each with one goal per setting ----
-            for (int m = 0; m < modes; m++)
-                Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingClears, 1, SettingTokens[m] + "_clear_10", "Clear 10 levels on " + SettingNames[m], 10, SetClear10Coins[m], 0, 0, m);
-            for (int m = 0; m < modes; m++)
-                Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingClears, 2, SettingTokens[m] + "_clear_25", "Clear all 25 levels on " + SettingNames[m], 25, SetClear25Coins[m], 0, SetClear25PowerUps[m], m);
-            for (int m = 0; m < modes; m++)
-                Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingStars, 1, SettingTokens[m] + "_stars_40", "Earn 40 stars on " + SettingNames[m], 40, SetStars40Coins[m], 0, 0, m);
-            for (int m = 0; m < modes; m++)
-                Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingStars, 2, SettingTokens[m] + "_stars_75", "Earn 75 stars on " + SettingNames[m], 75, SetStars75Coins[m], 0, SetStars75PowerUps[m], m);
-            for (int m = 0; m < modes; m++)
-                Add(list, region, RewardGroup.GameplaySetting, RegionGoalType.SettingMedals, 1, SettingTokens[m] + "_medals_10", "Earn 10 medals on " + SettingNames[m], 10, SetMedals10Coins[m], 0, 0, m);
-
-            // ---- Endless (15 goals, 13,400 coins, 60 gems, 6 power-ups, 3 hero cards) ----
-            for (int i = 0; i < EndlessTargets.Length; i++)
-                Add(list, region, RewardGroup.Endless, RegionGoalType.EndlessFloor, i + 1, "endless_" + EndlessTargets[i], "Reach floor " + Thousands(EndlessTargets[i]), EndlessTargets[i], EndlessCoins[i], EndlessTargets[i] == 500 || EndlessTargets[i] == 1000 ? 30 : 0, 0);
-            for (int m = 0; m < modes; m++)
-                Add(list, region, RewardGroup.Endless, RegionGoalType.EndlessFloorSetting, 1, SettingTokens[m] + "_endless_200", "Reach floor 200 in Endless on " + SettingNames[m], 200, SetEndless200Coins[m], 0, SetEndless200PowerUps[m], m);
-
-            // ---- Time Attack (8 goals, 4,400 coins) ----
-            for (int i = 0; i < TimeAttackTargets.Length; i++)
-                Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, i + 1, "ta_" + TimeAttackTargets[i], "Time Attack: " + TimeAttackTargets[i] + " floors", TimeAttackTargets[i], TimeAttackCoins[i], 0, 0);
-            for (int i = 0; i < TimeAttackRunTargets.Length; i++)
-                Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackRuns, i + 1, "taruns_" + TimeAttackRunTargets[i], "Finish " + TimeAttackRunTargets[i] + " Time Attack runs", TimeAttackRunTargets[i], TimeAttackRunCoins[i], 0, 0);
-            Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, 5, "normalup_ta_100", "Time Attack: 100 floors on Normal or harder", 100, 600, 0, 0, -1, 2);
-            Add(list, region, RewardGroup.TimeAttack, RegionGoalType.TimeAttackFloors, 6, "hardup_ta_100", "Time Attack: 100 floors on Hard or Insane", 100, 1000, 0, 0, -1, 3);
-
-            // ---- Special levels (12 goals, 6,000 coins, 60 gems, 1 hero card) ----
-            for (int i = 0; i < SpecialLevels.RewardTypes.Length; i++)
-            {
-                SpecialLevelType type = SpecialLevels.RewardTypes[i];   // Final Change 6: the six reward slots (see SpecialLevels.RewardTypes)
-                Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialClear, i + 1, "special_" + RewardTables.SpecialToken(type), RewardTables.SpecialClearTitle(type), 1, 200, 0, 0, -1, 0, type);
-            }
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 1, "special_all", "Clear all 6 special levels", SpecialLevels.RewardCount, 600, 0, 0);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAllSettings, 1, "special_allsettings", "Clear a special level on all 5 settings", modes, 600, 0, 0);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialThreeStars, 1, "special_stars3", "Get 3 stars on all 6 special levels", SpecialLevels.RewardCount, 800, 20, 0);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 2, "normalup_special_all", "Clear all 6 special levels on Normal or harder", SpecialLevels.RewardCount, 800, 0, 0, -1, 2);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 3, "hardup_special_all", "Clear all 6 special levels on Hard or Insane", SpecialLevels.RewardCount, 1000, 40, 0, -1, 3);
-            Add(list, region, RewardGroup.SpecialLevels, RegionGoalType.SpecialAll, 4, "insane_special_all", "Clear all 6 special levels on Insane", SpecialLevels.RewardCount, 1000, 0, 0, -1, 4);
+            foreach (GoalRow r in rows.Value.All) Add(list, region, r);
             return list;
         }
 
         /// <summary>Id of a goal: "g2_" + region + "_" + token.</summary>
         public static string GoalId(int region, string token) { return IdPrefix + region + "_" + token; }
 
-        static void Add(List<RegionGoal> list, int region, RewardGroup group, RegionGoalType type, int tier, string token, string title, int target, int coins, int gems, int powerUps,
-            int mode = -1, int minMode = 0, SpecialLevelType special = SpecialLevelType.None)
+        static void Add(List<RegionGoal> list, int region, GoalRow r)
         {
             list.Add(new RegionGoal
             {
-                Id = GoalId(region, token), Title = title, Stat = Token(type), Target = target, Gems = gems, Coins = ScaledCoins(coins, region), PowerUps = powerUps,
-                Group = group, Region = region, Type = type, Tier = tier, Mode = mode, MinMode = minMode, Special = special,
-                HeroCards = System.Array.IndexOf(HeroCardTokens, token) >= 0 ? 1 : 0
+                Id = GoalId(region, r.Token), Title = r.Title, Stat = Token(r.Type), Target = r.Target, Gems = r.Gems, Coins = ScaledCoins(r.Coins, region), PowerUps = r.PowerUps,
+                Group = r.Group, Region = region, Type = r.Type, Tier = r.Tier, Mode = r.Mode, MinMode = r.MinMode, Special = r.Special, HeroCards = r.HeroCards
             });
         }
     }

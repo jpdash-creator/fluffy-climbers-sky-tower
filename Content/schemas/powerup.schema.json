@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PowerUpDef",
+  "description": "One sellable power-up (Content/economy/powerups.json, read by Economy/PowerUpCatalog.cs). Ids are permanent (they are also the Simulation ids, PowerUps.IdOf).",
+  "type": "object",
+  "required": ["id", "order", "name", "description", "trigger", "durationSec", "uses", "price", "unlockRegion", "implemented", "icon"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^pw_[a-z_]+$"},
+    "order": {"type": "integer", "minimum": 1},
+    "name": {"type": "string", "minLength": 3},
+    "description": {"type": "string", "minLength": 10},
+    "trigger": {"type": "string", "enum": ["button", "auto"]},
+    "durationSec": {"type": "integer", "minimum": 0},
+    "uses": {"type": "integer", "minimum": 1},
+    "stack": {"type": "string", "enum": ["add", "refresh", "none"]},
+    "price": {
+      "type": "object",
+      "required": ["coins", "gems"],
+      "additionalProperties": false,
+      "properties": {"coins": {"type": "integer", "minimum": 0}, "gems": {"type": "integer", "minimum": 0}}
+    },
+    "unlockRegion": {"type": "integer", "minimum": 1, "maximum": 30},
+    "implemented": {"type": "boolean"},
+    "simParams": {"type": "object"},
+    "icon": {"type": "string", "pattern": "^pw_[a-z_]+$"}
+  }
+}

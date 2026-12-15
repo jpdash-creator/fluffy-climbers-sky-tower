@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FluffyClimbers.Simulation;
 using Newtonsoft.Json;
@@ -109,63 +110,55 @@ namespace FluffyClimbers.Economy
         /// </summary>
         public const int PoolVersion = 5;
 
-        readonly List<BundleDef> all = new List<BundleDef>();
-        readonly Dictionary<string, BundleDef> byId = new Dictionary<string, BundleDef>();
+        readonly Catalog<BundleDef> catalog;
 
-        public IReadOnlyList<BundleDef> All { get { return all; } }
-        public int Count { get { return all.Count; } }
+        BundleCatalog(Catalog<BundleDef> catalog) { this.catalog = catalog; }
 
-        public BundleDef Get(string id)
-        {
-            BundleDef d;
-            return id != null && byId.TryGetValue(id, out d) ? d : null;
-        }
+        public IReadOnlyList<BundleDef> All { get { return catalog.All; } }
+        public int Count { get { return catalog.Count; } }
+        /// <summary>One line per entry the loader skipped (bad price, repeated id, unknown power-up, unreadable entry); empty for a clean file.</summary>
+        public IReadOnlyList<string> Skipped { get { return catalog.Skipped; } }
+
+        public BundleDef Get(string id) { return catalog.Get(id); }
+
+        static string IdOf(BundleDef d) { return d.Id; }
+        static string Validate(BundleDef d) { return d.PriceGems <= 0 ? "price must be positive" : null; }
 
         public static BundleCatalog FromDefs(IEnumerable<BundleDef> defs)
         {
-            var c = new BundleCatalog();
-            foreach (BundleDef d in defs)
-            {
-                if (d == null || string.IsNullOrEmpty(d.Id) || d.PriceGems <= 0 || c.byId.ContainsKey(d.Id)) continue;
-                c.all.Add(d);
-                c.byId[d.Id] = d;
-            }
-            return c;
+            var list = new List<BundleDef>();
+            if (defs != null) foreach (BundleDef d in defs) if (d != null) list.Add(d);
+            return new BundleCatalog(Catalog<BundleDef>.Build("bundles", list, IdOf, null, Validate));
         }
 
-        /// <summary>Parses the JSON array. Never throws: bad JSON gives an empty catalog, bad entries are skipped.</summary>
-        public static BundleCatalog FromJson(string json)
+        static BundleDef Parse(JToken t)
         {
-            var list = new List<BundleDef>();
-            try
+            var d = new BundleDef
             {
-                JArray arr = JArray.Parse(json);
-                foreach (JToken t in arr)
+                Id = (string)t["id"], Name = (string)t["name"], Tier = (int?)t["tier"] ?? 1, PriceGems = (int?)t["priceGems"] ?? 0,
+                Coins = (int?)t["coins"] ?? 0, Joke = (string)t["joke"] ?? ""
+            };
+            JToken hc = t["hiddenCard"];
+            d.HiddenCard = hc != null && hc.Type == JTokenType.Boolean && (bool)hc;
+            if (d.Coins < 0) throw new FormatException("negative coins");
+            JArray pw = t["powerups"] as JArray;
+            if (pw != null)
+            {
+                foreach (JToken p in pw)
                 {
-                    var d = new BundleDef
-                    {
-                        Id = (string)t["id"], Name = (string)t["name"], Tier = (int?)t["tier"] ?? 1, PriceGems = (int?)t["priceGems"] ?? 0,
-                        Coins = (int?)t["coins"] ?? 0, Joke = (string)t["joke"] ?? ""
-                    };
-                    JToken hc = t["hiddenCard"];
-                    d.HiddenCard = hc != null && hc.Type == JTokenType.Boolean && (bool)hc;
-                    bool ok = d.Coins >= 0;
-                    JArray pw = t["powerups"] as JArray;
-                    if (pw != null)
-                    {
-                        foreach (JToken p in pw)
-                        {
-                            string pid = (string)p["id"];
-                            int count = (int?)p["count"] ?? 0;
-                            if (PowerUps.FromId(pid) == PowerUp.None || count <= 0) { ok = false; break; }
-                            d.PowerUps.Add(new BundlePowerUp { Id = pid, Count = count });
-                        }
-                    }
-                    if (ok) list.Add(d);
+                    string pid = (string)p["id"];
+                    int count = (int?)p["count"] ?? 0;
+                    if (PowerUps.FromId(pid) == PowerUp.None || count <= 0) throw new FormatException("unknown power-up or bad count");
+                    d.PowerUps.Add(new BundlePowerUp { Id = pid, Count = count });
                 }
             }
-            catch (JsonException) { list.Clear(); }
-            return FromDefs(list);
+            return d;
+        }
+
+        /// <summary>Parses the JSON array. Never throws: bad JSON gives an empty catalog, bad entries are skipped (see <see cref="Skipped"/>).</summary>
+        public static BundleCatalog FromJson(string json)
+        {
+            return new BundleCatalog(Catalog<BundleDef>.FromJson("bundles", json, Parse, IdOf, null, Validate));
         }
 
         static BundleCatalog shared;
@@ -175,7 +168,7 @@ namespace FluffyClimbers.Economy
         {
             if (shared != null) return shared;
             var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>(ResourcePath);
-            shared = asset != null ? FromJson(asset.text) : new BundleCatalog();
+            shared = FromJson(asset != null ? asset.text : "[]");   // missing file: an empty catalog
             return shared;
         }
     }

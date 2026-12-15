@@ -1,0 +1,627 @@
+{
+  "_doc": "Owner Final Bugs 3 (2026-11-28), docs/26 section 4 and docs/39: Daily 30 tasks = 500 points with five gifts (8,000 coins and 80 gems a day), Weekly 40 tasks (40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards). Kept identical to RewardCatalog.BuiltIn() (Economy/RewardTables.cs) by RewardsTests. Fields: group (general, levels, setting, endless, timeAttack, endlessTimeAttack, special), stat (the counter; name@N = Gameplay setting N or harder, 1 Easy .. 4 Insane), target, points (daily tasks), gems, coins, powerups (random units), herocards (random Common hero of an open region). The Main tab region goals are NOT here: they come from RegionGoalTable (Economy/RegionGoals.cs).",
+  "dailyActions": [
+    {
+      "id": "d2_login",
+      "title": "Log in today",
+      "group": "general",
+      "stat": "login",
+      "target": 1,
+      "points": 10
+    },
+    {
+      "id": "d2_play10",
+      "title": "Play for 10 minutes",
+      "group": "general",
+      "stat": "playSec",
+      "target": 600,
+      "points": 10
+    },
+    {
+      "id": "d2_play30",
+      "title": "Play for 30 minutes",
+      "group": "general",
+      "stat": "playSec",
+      "target": 1800,
+      "points": 15
+    },
+    {
+      "id": "d2_powerups2",
+      "title": "Use 2 power-ups",
+      "group": "general",
+      "stat": "powerups",
+      "target": 2,
+      "points": 10
+    },
+    {
+      "id": "d2_coins2000",
+      "title": "Earn 2,000 coins",
+      "group": "general",
+      "stat": "coinsEarned",
+      "target": 2000,
+      "points": 15
+    },
+    {
+      "id": "d2_levels3",
+      "title": "Clear 3 levels",
+      "group": "levels",
+      "stat": "levels",
+      "target": 3,
+      "points": 10
+    },
+    {
+      "id": "d2_levels6",
+      "title": "Clear 6 levels",
+      "group": "levels",
+      "stat": "levels",
+      "target": 6,
+      "points": 15
+    },
+    {
+      "id": "d2_levels10",
+      "title": "Clear 10 levels",
+      "group": "levels",
+      "stat": "levels",
+      "target": 10,
+      "points": 25
+    },
+    {
+      "id": "d2_stars9",
+      "title": "Earn 9 stars",
+      "group": "levels",
+      "stat": "starsEarned",
+      "target": 9,
+      "points": 15
+    },
+    {
+      "id": "d2_3star2",
+      "title": "Get 3 stars on 2 levels",
+      "group": "levels",
+      "stat": "stars3",
+      "target": 2,
+      "points": 15
+    },
+    {
+      "id": "d2_combos20",
+      "title": "Make 20 combos",
+      "group": "levels",
+      "stat": "combos",
+      "target": 20,
+      "points": 10
+    },
+    {
+      "id": "d2_medal",
+      "title": "Earn a medal",
+      "group": "levels",
+      "stat": "medals",
+      "target": 1,
+      "points": 10
+    },
+    {
+      "id": "d2_settings2",
+      "title": "Clear a level on 2 different settings",
+      "group": "setting",
+      "stat": "settings",
+      "target": 2,
+      "points": 15
+    },
+    {
+      "id": "d2_easy_levels2",
+      "title": "Clear 2 levels on Easy or harder",
+      "group": "setting",
+      "stat": "levels@1",
+      "target": 2,
+      "points": 10
+    },
+    {
+      "id": "d2_normal_levels2",
+      "title": "Clear 2 levels on Normal or harder",
+      "group": "setting",
+      "stat": "levels@2",
+      "target": 2,
+      "points": 15
+    },
+    {
+      "id": "d2_hard_levels2",
+      "title": "Clear 2 levels on Hard or Insane",
+      "group": "setting",
+      "stat": "levels@3",
+      "target": 2,
+      "points": 20
+    },
+    {
+      "id": "d2_insane_level",
+      "title": "Clear a level on Insane",
+      "group": "setting",
+      "stat": "levels@4",
+      "target": 1,
+      "points": 25
+    },
+    {
+      "id": "d2_normal_stars6",
+      "title": "Earn 6 stars on Normal or harder",
+      "group": "setting",
+      "stat": "starsEarned@2",
+      "target": 6,
+      "points": 20
+    },
+    {
+      "id": "d2_hard_stars3",
+      "title": "Earn 3 stars on Hard or Insane",
+      "group": "setting",
+      "stat": "starsEarned@3",
+      "target": 3,
+      "points": 20
+    },
+    {
+      "id": "d2_normal_medal",
+      "title": "Earn a medal on Normal or harder",
+      "group": "setting",
+      "stat": "medals@2",
+      "target": 1,
+      "points": 20
+    },
+    {
+      "id": "d2_endlessruns2",
+      "title": "Finish 2 Endless runs",
+      "group": "endless",
+      "stat": "endlessRuns",
+      "target": 2,
+      "points": 10
+    },
+    {
+      "id": "d2_endless50",
+      "title": "Reach floor 50 in Endless",
+      "group": "endless",
+      "stat": "endlessFloor",
+      "target": 50,
+      "points": 10
+    },
+    {
+      "id": "d2_endless100",
+      "title": "Reach floor 100 in Endless",
+      "group": "endless",
+      "stat": "endlessFloor",
+      "target": 100,
+      "points": 25
+    },
+    {
+      "id": "d2_normal_endless50",
+      "title": "Reach floor 50 in Endless on Normal or harder",
+      "group": "endless",
+      "stat": "endlessFloor@2",
+      "target": 50,
+      "points": 20
+    },
+    {
+      "id": "d2_hard_endless50",
+      "title": "Reach floor 50 in Endless on Hard or Insane",
+      "group": "endless",
+      "stat": "endlessFloor@3",
+      "target": 50,
+      "points": 25
+    },
+    {
+      "id": "d2_ta_run",
+      "title": "Finish a Time Attack run",
+      "group": "timeAttack",
+      "stat": "taRuns",
+      "target": 1,
+      "points": 10
+    },
+    {
+      "id": "d2_ta60",
+      "title": "Time Attack: 60 floors",
+      "group": "timeAttack",
+      "stat": "taRun",
+      "target": 60,
+      "points": 25
+    },
+    {
+      "id": "d2_special1",
+      "title": "Clear a special level",
+      "group": "special",
+      "stat": "special",
+      "target": 1,
+      "points": 20
+    },
+    {
+      "id": "d2_special2",
+      "title": "Clear 2 different special levels",
+      "group": "special",
+      "stat": "special",
+      "target": 2,
+      "points": 25
+    },
+    {
+      "id": "d2_normal_special",
+      "title": "Clear a special level on Normal or harder",
+      "group": "special",
+      "stat": "special@2",
+      "target": 1,
+      "points": 25
+    }
+  ],
+  "dailyMilestones": [
+    {
+      "id": "dp2_100",
+      "title": "100 points",
+      "group": "general",
+      "target": 100,
+      "coins": 500
+    },
+    {
+      "id": "dp2_200",
+      "title": "200 points",
+      "group": "general",
+      "target": 200,
+      "coins": 1000
+    },
+    {
+      "id": "dp2_300",
+      "title": "300 points",
+      "group": "general",
+      "target": 300,
+      "coins": 1500,
+      "gems": 10
+    },
+    {
+      "id": "dp2_400",
+      "title": "400 points",
+      "group": "general",
+      "target": 400,
+      "coins": 2000,
+      "gems": 20
+    },
+    {
+      "id": "dp2_500",
+      "title": "500 points",
+      "group": "general",
+      "target": 500,
+      "coins": 3000,
+      "gems": 50
+    }
+  ],
+  "weekly": [
+    {
+      "id": "w2_login5",
+      "title": "Log in on 5 days",
+      "group": "general",
+      "stat": "loginDays",
+      "target": 5,
+      "coins": 550
+    },
+    {
+      "id": "w2_login7",
+      "title": "Log in every day",
+      "group": "general",
+      "stat": "loginDays",
+      "target": 7,
+      "coins": 750
+    },
+    {
+      "id": "w2_play120",
+      "title": "Play for 120 minutes",
+      "group": "general",
+      "stat": "playMin",
+      "target": 120,
+      "coins": 750
+    },
+    {
+      "id": "w2_play300",
+      "title": "Play for 300 minutes",
+      "group": "general",
+      "stat": "playMin",
+      "target": 300,
+      "coins": 1000
+    },
+    {
+      "id": "w2_powerups10",
+      "title": "Use 10 power-ups",
+      "group": "general",
+      "stat": "powerups",
+      "target": 10,
+      "coins": 750
+    },
+    {
+      "id": "w2_levels20",
+      "title": "Clear 20 levels",
+      "group": "levels",
+      "stat": "levels",
+      "target": 20,
+      "coins": 750
+    },
+    {
+      "id": "w2_levels40",
+      "title": "Clear 40 levels",
+      "group": "levels",
+      "stat": "levels",
+      "target": 40,
+      "coins": 1000,
+      "powerups": 1
+    },
+    {
+      "id": "w2_stars30",
+      "title": "Earn 30 stars",
+      "group": "levels",
+      "stat": "starsEarned",
+      "target": 30,
+      "coins": 750
+    },
+    {
+      "id": "w2_stars60",
+      "title": "Earn 60 stars",
+      "group": "levels",
+      "stat": "starsEarned",
+      "target": 60,
+      "coins": 1000,
+      "gems": 20
+    },
+    {
+      "id": "w2_3star10",
+      "title": "Get 3 stars on 10 levels",
+      "group": "levels",
+      "stat": "stars3",
+      "target": 10,
+      "coins": 1000
+    },
+    {
+      "id": "w2_combos150",
+      "title": "Make 150 combos",
+      "group": "levels",
+      "stat": "combos",
+      "target": 150,
+      "coins": 750
+    },
+    {
+      "id": "w2_combos300",
+      "title": "Make 300 combos",
+      "group": "levels",
+      "stat": "combos",
+      "target": 300,
+      "coins": 1000,
+      "gems": 20
+    },
+    {
+      "id": "w2_medals8",
+      "title": "Earn 8 medals",
+      "group": "levels",
+      "stat": "medals",
+      "target": 8,
+      "coins": 750
+    },
+    {
+      "id": "w2_gold5",
+      "title": "Earn 5 gold medals",
+      "group": "levels",
+      "stat": "goldMedals",
+      "target": 5,
+      "coins": 1000,
+      "gems": 20
+    },
+    {
+      "id": "w2_settings3",
+      "title": "Clear levels on 3 different settings",
+      "group": "setting",
+      "stat": "settings",
+      "target": 3,
+      "coins": 750
+    },
+    {
+      "id": "w2_settings5",
+      "title": "Clear a level on all 5 settings",
+      "group": "setting",
+      "stat": "settings",
+      "target": 5,
+      "coins": 1000,
+      "powerups": 1
+    },
+    {
+      "id": "w2_easy_levels15",
+      "title": "Clear 15 levels on Easy or harder",
+      "group": "setting",
+      "stat": "levels@1",
+      "target": 15,
+      "coins": 750
+    },
+    {
+      "id": "w2_normal_levels15",
+      "title": "Clear 15 levels on Normal or harder",
+      "group": "setting",
+      "stat": "levels@2",
+      "target": 15,
+      "coins": 1000
+    },
+    {
+      "id": "w2_hard_levels10",
+      "title": "Clear 10 levels on Hard or Insane",
+      "group": "setting",
+      "stat": "levels@3",
+      "target": 10,
+      "coins": 1300,
+      "powerups": 1
+    },
+    {
+      "id": "w2_insane_levels5",
+      "title": "Clear 5 levels on Insane",
+      "group": "setting",
+      "stat": "levels@4",
+      "target": 5,
+      "coins": 1550,
+      "powerups": 1,
+      "herocards": 1
+    },
+    {
+      "id": "w2_normal_stars30",
+      "title": "Earn 30 stars on Normal or harder",
+      "group": "setting",
+      "stat": "starsEarned@2",
+      "target": 30,
+      "coins": 1000
+    },
+    {
+      "id": "w2_hard_stars20",
+      "title": "Earn 20 stars on Hard or Insane",
+      "group": "setting",
+      "stat": "starsEarned@3",
+      "target": 20,
+      "coins": 1300,
+      "gems": 20,
+      "herocards": 1
+    },
+    {
+      "id": "w2_hard_medals5",
+      "title": "Earn 5 medals on Hard or Insane",
+      "group": "setting",
+      "stat": "medals@3",
+      "target": 5,
+      "coins": 1300,
+      "gems": 20
+    },
+    {
+      "id": "w2_normal_gold3",
+      "title": "Earn 3 gold medals on Normal or harder",
+      "group": "setting",
+      "stat": "goldMedals@2",
+      "target": 3,
+      "coins": 1300,
+      "gems": 20
+    },
+    {
+      "id": "w2_endlessruns15",
+      "title": "Finish 15 Endless runs",
+      "group": "endlessTimeAttack",
+      "stat": "endlessRuns",
+      "target": 15,
+      "coins": 750
+    },
+    {
+      "id": "w2_endless100",
+      "title": "Reach floor 100 in Endless",
+      "group": "endlessTimeAttack",
+      "stat": "endlessFloor",
+      "target": 100,
+      "coins": 750
+    },
+    {
+      "id": "w2_endless200",
+      "title": "Reach floor 200 in Endless",
+      "group": "endlessTimeAttack",
+      "stat": "endlessFloor",
+      "target": 200,
+      "coins": 1000,
+      "gems": 20
+    },
+    {
+      "id": "w2_endless300",
+      "title": "Reach floor 300 in Endless",
+      "group": "endlessTimeAttack",
+      "stat": "endlessFloor",
+      "target": 300,
+      "coins": 1300,
+      "gems": 20
+    },
+    {
+      "id": "w2_normal_endless150",
+      "title": "Reach floor 150 in Endless on Normal or harder",
+      "group": "endlessTimeAttack",
+      "stat": "endlessFloor@2",
+      "target": 150,
+      "coins": 1000
+    },
+    {
+      "id": "w2_hard_endless150",
+      "title": "Reach floor 150 in Endless on Hard or Insane",
+      "group": "endlessTimeAttack",
+      "stat": "endlessFloor@3",
+      "target": 150,
+      "coins": 1550,
+      "powerups": 1,
+      "herocards": 1
+    },
+    {
+      "id": "w2_ta100",
+      "title": "Time Attack: 100 floors",
+      "group": "endlessTimeAttack",
+      "stat": "taFloors",
+      "target": 100,
+      "coins": 750
+    },
+    {
+      "id": "w2_taruns5",
+      "title": "Finish 5 Time Attack runs",
+      "group": "endlessTimeAttack",
+      "stat": "taRuns",
+      "target": 5,
+      "coins": 750
+    },
+    {
+      "id": "w2_special_nowall",
+      "title": "Clear the No Wall Touch level",
+      "group": "special",
+      "stat": "specialType.1",
+      "target": 1,
+      "coins": 1000
+    },
+    {
+      "id": "w2_special_nopowerups",
+      "title": "Clear the No Power-ups level",
+      "group": "special",
+      "stat": "specialType.2",
+      "target": 1,
+      "coins": 1000
+    },
+    {
+      "id": "w2_special_skyhoops",
+      "title": "Clear the Sky Hoops level",
+      "group": "special",
+      "stat": "specialType.8",
+      "target": 1,
+      "coins": 1000
+    },
+    {
+      "id": "w2_special_sprintrest",
+      "title": "Clear the Sprint and Rest level",
+      "group": "special",
+      "stat": "specialType.10",
+      "target": 1,
+      "coins": 1000
+    },
+    {
+      "id": "w2_special_onelife",
+      "title": "Clear the One Life level",
+      "group": "special",
+      "stat": "specialType.5",
+      "target": 1,
+      "coins": 1000
+    },
+    {
+      "id": "w2_special_keepmoving",
+      "title": "Clear the Keep Moving level",
+      "group": "special",
+      "stat": "specialType.6",
+      "target": 1,
+      "coins": 1000
+    },
+    {
+      "id": "w2_special_all6",
+      "title": "Clear all 6 special level types",
+      "group": "special",
+      "stat": "specialTypes",
+      "target": 6,
+      "coins": 1550,
+      "gems": 20,
+      "herocards": 1
+    },
+    {
+      "id": "w2_hard_special3",
+      "title": "Clear 3 special levels on Hard or Insane",
+      "group": "special",
+      "stat": "special@3",
+      "target": 3,
+      "coins": 1550,
+      "gems": 20,
+      "herocards": 1
+    }
+  ]
+}

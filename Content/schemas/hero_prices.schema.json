@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HeroPrices",
+  "description": "Shop Heroes prices (Content/economy/hero_prices.json, read by Economy/HeroPurchase.cs): one row per sold tier in card order, each for coins OR gems.",
+  "type": "object",
+  "required": ["tiers"],
+  "properties": {
+    "_doc": {"type": "string"},
+    "tiers": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["rarity", "coins", "gems"],
+        "additionalProperties": false,
+        "properties": {
+          "rarity": {"type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"]},
+          "coins": {"type": "integer", "minimum": 1},
+          "gems": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  }
+}

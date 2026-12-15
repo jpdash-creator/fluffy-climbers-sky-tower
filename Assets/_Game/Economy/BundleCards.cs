@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
 {
@@ -12,18 +13,51 @@ namespace FluffyClimbers.Economy
     /// </summary>
     public static class BundleCards
     {
-        /// <summary>The tiers a bundle card can be, lowest first: Common, Uncommon, Rare (owner Final Change 1, 2026-11-22). Elite and Legendary are never a bundle card.</summary>
-        public static readonly CharacterRarity[] Tiers = { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare };
+        public const string ContentName = "economy/bundle_cards";
 
-        /// <summary>Draw weights per tier, same order as <see cref="Tiers"/> (they add up to 100, so they are also the percentages): Common 50, Uncommon 40, Rare 10.</summary>
-        public static readonly int[] Weights = { 50, 40, 10 };
+        sealed class CardTable
+        {
+            public CharacterRarity[] Tiers;
+            public int[] Weights;
+        }
+
+        static CardTable LoadTable()
+        {
+            JArray rows = ContentTable.Array(ContentName, ContentTable.Load(ContentName), "tiers", 1);
+            var t = new CardTable { Tiers = new CharacterRarity[rows.Count], Weights = new int[rows.Count] };
+            int sum = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                t.Tiers[i] = ContentTable.Enum<CharacterRarity>(ContentName, rows[i], "rarity");
+                t.Weights[i] = ContentTable.Int(ContentName, rows[i], "weight");
+                if (t.Weights[i] <= 0) throw new CatalogException(ContentName, "weights must be positive");
+                sum += t.Weights[i];
+            }
+            if (sum != 100) throw new CatalogException(ContentName, "weights must add up to 100, they add up to " + sum);
+            return t;
+        }
+
+        static readonly CardTable table = LoadTable();
+
+        /// <summary>The tiers a bundle card can be, lowest first: Common, Uncommon, Rare (owner Final Change 1, 2026-11-22). Elite and Legendary are never a bundle card. From Content/economy/bundle_cards.json.</summary>
+        public static readonly CharacterRarity[] Tiers = table.Tiers;
+
+        /// <summary>Draw weights per tier, same order as <see cref="Tiers"/> (they add up to 100, so they are also the percentages): Common 50, Uncommon 40, Rare 10 (Content/economy/bundle_cards.json).</summary>
+        public static readonly int[] Weights = table.Weights;
 
         /// <summary>
-        /// THE ONE TABLE: gem value of one hero card per tier (Common, Uncommon, Rare) = the shop gem price of the card (<see cref="HeroPurchase.GemPrices"/>, owner Final Bugs 3, 2026-11-28; the same values as before). The owner may change the numbers here only; the generator reads the same numbers
+        /// THE ONE TABLE: gem value of one hero card per tier (Common, Uncommon, Rare) = the shop gem price of the card (<see cref="HeroPurchase.GemPrices"/>, owner Final Bugs 3, 2026-11-28; the same values as before). The owner changes the numbers in hero_prices.json only; the generator reads the same numbers
         /// from Tools/content_cli/gen_bundles.py (keep both in step: a test compares them). The EXPECTED value of the card (<see cref="ExpectedGems"/>) is part of every
         /// bundle's worth, so a bundle shows its worth with the card at its expected value.
         /// </summary>
-        public static readonly int[] TierGems = { HeroPurchase.GemPrices[0], HeroPurchase.GemPrices[1], HeroPurchase.GemPrices[2] };   // derived: the shop table is the only place the numbers are written
+        public static readonly int[] TierGems = BuildTierGems();   // derived: the shop table is the only place the numbers are written
+
+        static int[] BuildTierGems()
+        {
+            var gems = new int[table.Tiers.Length];
+            for (int i = 0; i < gems.Length; i++) gems[i] = HeroPurchase.GemPrice(table.Tiers[i]);
+            return gems;
+        }
 
         public static int WeightTotal { get { return WeightedDraw.Total(Weights); } }
 

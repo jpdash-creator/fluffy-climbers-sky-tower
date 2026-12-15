@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 
 namespace FluffyClimbers.Economy
 {
@@ -21,16 +22,40 @@ namespace FluffyClimbers.Economy
     /// </summary>
     public static class HeroPurchase
     {
-        /// <summary>The sold tiers, in card order: Common, Uncommon, Rare, Elite, Legendary (the shop grid shows them 2 per row, Common first).</summary>
-        public static readonly CharacterRarity[] Tiers = { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare, CharacterRarity.Epic, CharacterRarity.Legendary };
+        public const string ContentName = "economy/hero_prices";
+
+        sealed class PriceTable
+        {
+            public CharacterRarity[] Tiers;
+            public int[] Coins, Gems;
+        }
+
+        static PriceTable LoadPrices()
+        {
+            JArray rows = ContentTable.Array(ContentName, ContentTable.Load(ContentName), "tiers", 1);
+            var t = new PriceTable { Tiers = new CharacterRarity[rows.Count], Coins = new int[rows.Count], Gems = new int[rows.Count] };
+            for (int i = 0; i < rows.Count; i++)
+            {
+                t.Tiers[i] = ContentTable.Enum<CharacterRarity>(ContentName, rows[i], "rarity");
+                t.Coins[i] = ContentTable.Int(ContentName, rows[i], "coins");
+                t.Gems[i] = ContentTable.Int(ContentName, rows[i], "gems");
+                if (t.Coins[i] <= 0 || t.Gems[i] <= 0) throw new CatalogException(ContentName, "prices must be positive");
+            }
+            return t;
+        }
+
+        static readonly PriceTable prices = LoadPrices();
+
+        /// <summary>The sold tiers, in card order: Common, Uncommon, Rare, Elite, Legendary (the shop grid shows them 2 per row, Common first). Read from Content/economy/hero_prices.json.</summary>
+        public static readonly CharacterRarity[] Tiers = prices.Tiers;
 
         /// <summary>
-        /// THE TWO PRICE TABLES, same order as <see cref="Tiers"/> (owner Final Bugs 3, 2026-11-28). Coins: Common 8,000, Uncommon 24,000, Rare 72,000, Epic (Elite) 200,000,
+        /// THE TWO PRICE TABLES, same order as <see cref="Tiers"/> (owner Final Bugs 3, 2026-11-28), from Content/economy/hero_prices.json. Coins: Common 8,000, Uncommon 24,000, Rare 72,000, Epic (Elite) 200,000,
         /// Legendary 500,000 (as since 2026-11-22). Gems: 400 / 1,200 / 3,600 / 10,000 / 25,000 = coins / 20; the gem prices are also the gem value of a card in the chest and
-        /// bundle worth. The owner may change the numbers here only.
+        /// bundle worth. The owner changes the numbers in the file only.
         /// </summary>
-        public static readonly int[] CoinPrices = { 8000, 24000, 72000, 200000, 500000 };
-        public static readonly int[] GemPrices = { 400, 1200, 3600, 10000, 25000 };
+        public static readonly int[] CoinPrices = prices.Coins;
+        public static readonly int[] GemPrices = prices.Gems;
 
         /// <summary>Coin price of a hero card of this rarity, 0 when the rarity is not sold.</summary>
         public static int CoinPrice(CharacterRarity rarity)

@@ -1,0 +1,10 @@
+{
+  "_doc": "Shop Heroes section (owner Final Bugs 3, 2026-11-28; prices of Final Change 1, 2026-11-22). One row per sold tier, in card order. Each card is sold for coins OR gems (the player chooses). The gem price is also the gem value of a card in every chest and bundle worth number (ChestRolls.CardGems, BundleCards.TierGems). Read by HeroPurchase (Economy/HeroPurchase.cs); the rarity is a CharacterRarity name (Elite is Epic in code).",
+  "tiers": [
+    { "rarity": "Common", "coins": 8000, "gems": 400 },
+    { "rarity": "Uncommon", "coins": 24000, "gems": 1200 },
+    { "rarity": "Rare", "coins": 72000, "gems": 3600 },
+    { "rarity": "Epic", "coins": 200000, "gems": 10000 },
+    { "rarity": "Legendary", "coins": 500000, "gems": 25000 }
+  ]
+}

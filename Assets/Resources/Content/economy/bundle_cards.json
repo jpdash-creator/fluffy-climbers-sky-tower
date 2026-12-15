@@ -1,0 +1,8 @@
+{
+  "_doc": "The hidden hero card inside every bundle (owner Final Change 1, 2026-11-22; docs/37). Exactly one card per bundle, drawn when the bundle is bought: tier by these weights (they add up to 100, so they are also the percentages), then a hero of that tier whose region is open. The gem value of a tier is its shop gem price (hero_prices.json). Tools/content_cli/gen_bundles.py CARD_TIERS must keep the same weights (a content test compares). Read by BundleCards (Economy/BundleCards.cs).",
+  "tiers": [
+    { "rarity": "Common", "weight": 50 },
+    { "rarity": "Uncommon", "weight": 40 },
+    { "rarity": "Rare", "weight": 10 }
+  ]
+}

@@ -137,6 +137,8 @@ namespace FluffyClimbers.Simulation
         private readonly PlatformKind sigKind;
         // Region special platforms (doc 24): own Rng stream, so the base geometry of the tower is independent of them; prefix stable like the rest.
         private Rng specRng;
+        /// <summary>The row-engine rule sets the tower follows: none of the campaign's jelly chain, Kelp and Teeter rules (audit bug B9, SIM-15 flips them with a simulation version).</summary>
+        private static readonly RowRules towerRules = RowRules.Tower;
         /// <summary>Per campaign level 1..15: the layout difficulty (index 0 unused).</summary>
         private readonly Fx[] levelD = new Fx[MaxLevel + 1];
         /// <summary>Per campaign level: the kinds a special row may draw (the region's level-N list).</summary>
@@ -414,20 +416,9 @@ namespace FluffyClimbers.Simulation
         private void AddRow(int r)
         {
             Fx screen = cfg.ScreenWidth;
-            Fx half = cfg.PlayerHalfWidth;
             Fx maxGap = cfg.LayoutMaxJumpHeight() * 9 / 10;
             int level = LevelForFloor(r, levels, timeAttack);
             Fx d = levelD[level];
-
-            Fx widthEasyLo = Fx.FromInt(6), widthEasyHi = Fx.FromInt(8);
-            Fx widthHardLo = Fx.FromRatio(16, 10), widthHardHi = Fx.FromRatio(24, 10);
-            Fx gapEasyLo = Fx.FromInt(2), gapEasyHi = Fx.FromInt(3);
-            Fx gapHardLo = Fx.FromRatio(38, 10), gapHardHi = Fx.FromRatio(52, 10);
-            Fx offEasyLo = Fx.Zero, offEasyHi = Fx.FromRatio(2, 5);
-            Fx offHardLo = Fx.FromRatio(1, 5), offHardHi = Fx.FromRatio(9, 10);
-            Fx jitterLo = Fx.FromRatio(85, 100), jitterHi = Fx.FromRatio(115, 100);
-            Fx minWidth = Fx.FromRatio(14, 10);
-            Fx maxWidth = Fx.FromRatio(95, 10);
 
             if (r > LevelGenerator.FixedRows && patternLeft <= 0)
             {
@@ -443,12 +434,12 @@ namespace FluffyClimbers.Simulation
             int pos = PositionInLevel(rampFloor);   // a block of 100 floors plays like its level: width blocks and gap curve over the block
             bool shared = ramped && layout.SpecialPercent >= 0 && levelOptions[level].Length > 0;
             if (shared && (rampFloor - 1) / FloorsPerLevel != planBlock) PlanBlock((rampFloor - 1) / FloorsPerLevel, level, layout);
-            Fx gap = rng.Range(Fx.Lerp(gapEasyLo, gapHardLo, d), Fx.Lerp(gapEasyHi, gapHardHi, d));
-            if (ramped) gap = layout.GapAt(pos, FloorsPerLevel);
-            gap = Fx.Min(gap, cfg.NormalGapMax);
-            if (prevKind == PlatformKind.Sticky) gap = Fx.Min(gap, cfg.StickyNextGapMax);
-            bool afterBounce = PlatformKinds.IsBouncePad(prevKind) || prevKind == PlatformKind.MoonJellyChain;   // Final Change 6: a lone jelly pad launches; the next row stays close
-            if (afterBounce) gap = Fx.Min(gap, cfg.BounceNextGapMax);
+            RowState st = RowEngine.Start(screen);   // the previous spine platform (JellyRun stays -1: the tower follows no jelly chain rules)
+            st.PrevX = prevX; st.PrevW = prevW; st.PrevY = prevY; st.PrevKind = prevKind; st.PrevDir = prevDir; st.PrevAmp = prevAmp;
+            RowDraw rd = new RowDraw();
+            rd.D = d; rd.Layout = layout; rd.Pos = pos; rd.PosRows = FloorsPerLevel; rd.RowPattern = rowPattern; rd.LevelIndex = level; rd.Signature = signature;
+            bool afterBounce;
+            Fx gap = RowEngine.DrawGap(cfg, ref rng, in rd, in st, out afterBounce);   // a laid-out tower block follows its level's gap curve over the difficulty draw
 
             // Special platforms of the row: the region's level-N list at the level-N share (the first fixed rows stay plain).
             PlatformKind kind = PlatformKind.Normal;
@@ -469,83 +460,21 @@ namespace FluffyClimbers.Simulation
             }
             if (afterBounce && PlatformKinds.IsBouncePad(kind)) kind = PlatformKind.Normal;
 
-            Fx w = rng.Range(Fx.Lerp(widthEasyLo, widthHardLo, d), Fx.Lerp(widthEasyHi, widthHardHi, d));
-            w = w * rng.Range(jitterLo, jitterHi);
-            if (rowPattern == 1) w = rng.Range(Fx.Lerp(Fx.FromRatio(26, 10), Fx.FromRatio(15, 10), d), Fx.Lerp(Fx.FromRatio(32, 10), Fx.FromRatio(24, 10), d));
-            else if (rowPattern == 2) w = rng.Range(Fx.FromRatio(28, 10), Fx.FromRatio(40, 10));
-            w = Fx.Clamp(w, minWidth, maxWidth);
-            if (ramped) w = layout.WidthAt(pos, FloorsPerLevel);
+            Fx w = RowEngine.DrawWidth(ref rng, in rd);
             Fx plannedW = w;
-            if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = cfg.DriftMaxWidth;
-            if (PlatformKinds.IsRegionNew(kind)) w = SpecialPlatforms.ConstrainWidth(cfg, kind, w, level);
-            w = LevelBuilder.SnapWidth(w, kind);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
-            if (kind == PlatformKind.Moving && w > cfg.DriftMaxWidth) w = Fx.FromInt(2);
-            gap = Fx.Min(gap, ramped ? LevelBuilder.LayoutGapCap(maxGap, Fx.Min(w, prevW)) : LevelBuilder.SmallPlatformGapCap(maxGap, Fx.Min(w, prevW)));
-            gap = SpecialPlatforms.ConstrainGap(cfg, kind, prevKind, gap);
+            w = RowEngine.ClampWidth(cfg, kind, w, level);
+            w = RowEngine.SnapRow(cfg, towerRules, kind, w);   // only painted widths exist (owner 2026-10-24: endless follows the campaign rules, no stretching)
+            gap = RowEngine.FitGap(cfg, towerRules, ref st, ramped, maxGap, kind, w, gap);
             Fx y = prevY + gap;
 
-            Fx jm = prevKind == PlatformKind.Sticky ? cfg.StickyJumpMultiplier : Fx.One;
-            if (prevKind == PlatformKind.UndertowPad) jm = cfg.UndertowReachFactor;   // layout rule only (Undertow Pad has no physics of its own since 2026-11-27; kept so layouts do not change)
-            Fx offFrac = rng.Range(Fx.Lerp(offEasyLo, offHardLo, d), Fx.Lerp(offEasyHi, offHardHi, d));
-            if (layout != null) offFrac = offFrac * layout.OffsetPercent / 100;
-            Fx dx = offFrac * screen;
-            Fx dxLimit = cfg.LayoutMaxReachDx(gap, jm) * 6 / 10 + (prevW + w) / 2 + half;
-            if (afterBounce) dxLimit = Fx.Min(dxLimit, cfg.BounceNextDxMax + (prevW + w) / 2);
-            if (prevKind == PlatformKind.IncenseMistBank) dxLimit = Fx.Min(dxLimit, cfg.MistNextDxMax + (prevW + w) / 2);   // Final Change 6: a damped jump reaches less
-            dx = Fx.Min(dx, dxLimit);
-
-            int dir = rng.Next(2) == 0 ? -1 : 1;
-            Fx lo = w / 2, hi = screen - w / 2;
-            if (rowPattern == 2)
-            {
-                dir = prevX < screen / 2 ? 1 : -1;
-                dx = Fx.Max(dx, layout != null ? screen / 3 * layout.OffsetPercent / 100 : screen / 3);
-                dx = Fx.Min(dx, dxLimit);
-            }
-            if (prevKind == PlatformKind.CloverSwap) dx = Fx.Min(dx, Fx.Max(Fx.Zero, dxLimit - prevAmp));   // a Clover Swap pair: prevX is its centre, prevAmp the half distance between the homes
-            Fx x = prevX + dx * dir;
-            if (x < lo || x > hi) x = prevX - dx * dir;
-            x = Fx.Clamp(x, lo, hi);
-            if (prevKind == PlatformKind.Dandelion && prevDir != 0) x = SpecialPlatforms.DandelionNextX(cfg, ref specRng, prevX, prevDir, w, screen);
-            if (prevKind == PlatformKind.LicoriceBelt && prevDir != 0) x = SpecialPlatforms.BeltNextX(prevX, prevDir, dx, w, screen);
-            if (prevKind == PlatformKind.BambooFlick && prevDir != 0) x = SpecialPlatforms.FlickNextX(cfg, ref specRng, prevX, prevDir, w, screen);
-            if (prevKind == PlatformKind.DizzySpores) x = SpecialPlatforms.DizzyNextX(cfg, prevX, prevW, w, x, screen);
-            if (prevKind == PlatformKind.DragonflyDart && prevDir != 0) x = SpecialPlatforms.DartNextX(prevX, prevDir, prevAmp, x, dxLimit, w, screen);
-
-            // Clover Swap (2026-11-26): a PAIR of slabs on this row, same rules as LevelBuilder (both homes inside the walls and within reach of the row below, room in the stack window); no pair fits = a Normal row
-            bool clover = false;
-            Fx cloverH = Fx.Zero;
-            if (kind == PlatformKind.CloverSwap)
-            {
-                Fx cc = x, cw = w;
-                if (OptionalFits(y, 3) && SpecialPlatforms.CloverPair(cfg, prevX, dxLimit - w / 2, screen, ref cc, ref cw, out cloverH)) { clover = true; x = cc; w = cw; }
-                // no pair fits: a lone clover slab (Amplitude 0, never moves) keeps the row special, same rule as LevelBuilder
-            }
-
-            Fx amp = Fx.Zero;
-            int period = 0, phase = 0, pdir = 0;
-            if (clover)
-            {
-                amp = cloverH * 2;
-            }
-            else if (PlatformKinds.IsRegionNew(kind))
-            {
-                SpecialPlatforms.Params(cfg, ref specRng, kind, x, Fx.Min(x - lo, hi - x), screen, out amp, out period, out phase, out pdir);
-                SpecialPlatforms.FinishParams(cfg, kind, x, w, screen, prevKind, ref amp, ref period, ref phase, ref pdir);
-                x = SpecialPlatforms.FitSwing(kind, x, w, amp, screen, prevX, dxLimit);   // Ladybug / Turtle keep their whole path (never amplitude 0 at a wall)
-                if (PlatformKinds.IsHazardType(kind)) lastHazardRow = r;
-            }
-            else if (kind == PlatformKind.Moving)
-            {
-                Fx room = Fx.Min(x - lo, hi - x);
-                Fx want = signature == SignatureKind.DriftingPlatforms
-                    ? rng.Range(cfg.DriftAmplitudeMin, cfg.DriftAmplitudeMax)
-                    : rng.Range(Fx.Half, Fx.One);
-                amp = want;   // the full drawn amplitude (owner 2026-11-25: a Moving platform at a wall got amplitude 0 and never moved); FitSwing moves it inward so the path fits
-                x = SpecialPlatforms.FitSwing(kind, x, w, amp, screen, prevX, dxLimit);
-                period = 2 * rng.Range(90, 150);
-                phase = rng.Next(period);
-            }
+            // the spine platform (RowEngine.Place): a Clover Swap pair needs room in the stack window; region kinds draw from their own stream
+            bool cloverRoom = kind == PlatformKind.CloverSwap && OptionalFits(y, 3);
+            RowOut placed = RowEngine.Place(cfg, towerRules, ref rng, ref specRng, in st, in rd, kind, w, gap, afterBounce, cloverRoom);
+            Fx x = placed.X, amp = placed.Amp, cloverH = placed.CloverH, lo = placed.Lo, hi = placed.Hi;
+            int period = placed.Period, phase = placed.Phase, pdir = placed.PDir;
+            bool clover = placed.Clover;
+            w = placed.W;
+            if (!clover && PlatformKinds.IsRegionNew(kind) && PlatformKinds.IsHazardType(kind)) lastHazardRow = r;
             int rowStart = plats.Count;
             Fx belowUp = Fx.Zero;
             for (int i = rowStart - 1; i >= 0 && plats[i].Row == r - 1; i--)
