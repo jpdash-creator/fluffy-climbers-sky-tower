@@ -1850,11 +1850,9 @@ namespace FluffyClimbers.Gameplay
         void OpenPopup(string title, string body, float height = 1180f, int bodyFont = 44, float bodyMax = 520f)
         {
             ClosePopup();
-            popup = UiKit.Rect(canvas.transform, "Popup");
-            UiKit.Stretch(popup);
-            var dim = popup.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.65f);
-            RectTransform panel = UiKit.BuildPopupFrame(popup, title, art, new Vector2(860f, height), ClosePopup);
+            PopupShell.Card card = PopupShell.Open(canvas.transform, title, art, new Vector2(860f, height), ClosePopup);
+            popup = card.Root;
+            RectTransform panel = card.Panel;
             Text b = UiKit.AddText(panel, "Body", body, bodyFont, Color.white);
             UiKit.OnPanel(b);
             UiKit.Place((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, Mathf.Min(bodyMax, height - 214f - 200f)));   // centred in the space between the title and the buttons
@@ -1883,10 +1881,7 @@ namespace FluffyClimbers.Gameplay
         RectTransform NewOverlay()
         {
             ClosePopup();
-            popup = UiKit.Rect(canvas.transform, "Popup");
-            UiKit.Stretch(popup);
-            var dim = popup.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.65f);
+            popup = PopupShell.NewLayer(canvas.transform);
             return popup;
         }
 

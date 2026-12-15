@@ -84,10 +84,7 @@ namespace FluffyClimbers.Gameplay
         void ShowNotificationCard(string title, string body, string yesLabel, Action yes)
         {
             ClosePopup();
-            RectTransform root = UiKit.Rect(canvas.transform, LoginScreen.ConflictRootName);
-            UiKit.Stretch(root);
-            var dim = root.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.8f);
+            RectTransform root = PopupShell.NewLayer(canvas.transform, PopupShell.DimStrong, LoginScreen.ConflictRootName);
             popup = root;
 
             const float W = 860f, pad = 40f, momoSize = 220f;
@@ -119,8 +116,8 @@ namespace FluffyClimbers.Gameplay
             Button later = UiKit.AddButton(panel, NotifyNotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, size, ClosePopup, 46);
             UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
-            root.gameObject.AddComponent<GoogleConnectPrompt.BackKey>().OnBack = ClosePopup;
+            PopupShell.Fit(panel, y);
+            PopupShell.SetBack(root, ClosePopup);
         }
     }
 }

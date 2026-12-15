@@ -316,16 +316,7 @@ namespace FluffyClimbers.Gameplay
         float BuildTopBar()
         {
             float bs = headerBs;
-            Button back = ToyKit.GlyphButton(body, "Back", "Back", 2, Glyphs.Left, new Vector2(bs, bs), () => { if (host != null && host.Back != null) host.Back(); });
-            UiKit.Place((RectTransform)back.transform, new Vector2(0f, 1f), new Vector2(20f, -16f), new Vector2(bs, bs));
-
-            Text title = UiKit.AddText(body, "Title", "MERGE", 72, Color.white, TextAnchor.MiddleCenter, true);
-            RectTransform tr = title.rectTransform;
-            tr.anchorMin = new Vector2(0f, 1f);
-            tr.anchorMax = new Vector2(1f, 1f);
-            tr.pivot = new Vector2(0.5f, 1f);
-            tr.offsetMin = new Vector2(bs + 40f, -(16f + bs));
-            tr.offsetMax = new Vector2(-(bs + 40f), -16f);
+            HeroPage.Header(body, "MERGE", bs, host != null ? host.Back : null);
 
             Image icon = UiKit.AddImage(body, "MergeIcon", MergeArt.Icon, Color.white);
             float isz = Mathf.Min(bs, 112f);
@@ -564,11 +555,7 @@ namespace FluffyClimbers.Gameplay
                 bool isPicked = HeroCards.IndexOf(picked, card) >= 0;
                 RectTransform inner = RarityUi.Box(content, TileName(card), s.Rarity, false, new Vector2(100f, TileH));
                 RectTransform outer = (RectTransform)inner.parent;
-                outer.anchorMin = new Vector2(col / (float)Columns, 1f);
-                outer.anchorMax = new Vector2((col + 1) / (float)Columns, 1f);
-                outer.pivot = new Vector2(0.5f, 1f);
-                outer.sizeDelta = new Vector2(-TileGap, TileH - TileGap);
-                outer.anchoredPosition = new Vector2(0f, -(row * TileH + TileGap * 0.5f));
+                HeroPage.PlaceTile(inner, col, Columns, row * TileH + TileGap * 0.5f, TileH - TileGap, TileGap);
 
                 RectTransform area = UiKit.Rect(inner, "FaceArea");
                 UiKit.Anchors(area, new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), new Vector2(0f, 6f), new Vector2(0f, -6f));

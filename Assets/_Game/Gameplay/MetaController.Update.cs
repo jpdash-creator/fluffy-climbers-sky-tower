@@ -33,10 +33,7 @@ namespace FluffyClimbers.Gameplay
 
         void ShowUpdatePopup()
         {
-            updatePopup = UiKit.Rect(canvas.transform, LoginScreen.ConflictRootName);
-            UiKit.Stretch(updatePopup);
-            var dim = updatePopup.gameObject.AddComponent<Image>();
-            dim.color = new Color(0f, 0f, 0f, 0.75f);
+            updatePopup = PopupShell.NewLayer(canvas.transform, 0.75f, LoginScreen.ConflictRootName);
 
             const float W = 820f, pad = 40f, gap = 24f, bodyH = 220f;
             float btnH = Mathf.Max(150f, UiKit.MinTouchRef);
@@ -54,7 +51,7 @@ namespace FluffyClimbers.Gameplay
             Button close = UiKit.AddButton(panel, UpdateCloseName, "Close game", ToyKit.Button(0), Color.white, size, QuitGame, 46);
             UiKit.Place((RectTransform)close.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
-            panel.sizeDelta = new Vector2(W, y);
+            PopupShell.Fit(panel, y);
         }
 
         void StartInstall()

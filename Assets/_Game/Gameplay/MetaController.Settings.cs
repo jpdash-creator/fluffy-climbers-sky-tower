@@ -236,24 +236,8 @@ namespace FluffyClimbers.Gameplay
         void SettingsSwitchAt(RectTransform c, string label, string icon, float x, float y, float cellW, float rowH, Func<bool> get, Action<bool> set, float iconSize = 88f, float sw = 200f, float inset = 14f)
         {
             SettingsIconAt(c, label, icon, x + inset, y, rowH, iconSize);
-            Button b = UiKit.AddButton(c, label + "Toggle", "", ToyKit.Button(get() ? 1 : 2), Color.white, new Vector2(sw, rowH), null);
+            Button b = ControlKit.Switch(c, label, new Vector2(sw, rowH), get, set);
             UiKit.Place((RectTransform)b.transform, TopLeft, new Vector2(x + cellW - inset - sw, -y), new Vector2(sw, rowH));
-            Image knob = UiKit.AddImage(b.transform, "Knob", Theme.RoundSprite, Color.white);
-            knob.type = Image.Type.Sliced;
-            UiKit.Anchor(knob.rectTransform, new Vector2(get() ? 0.74f : 0.26f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
-            Image ring = UiKit.AddImage(knob.transform, "Ring", Theme.RingSprite, UiKit.ButtonInk);
-            ring.type = Image.Type.Sliced;
-            ring.preserveAspect = false;
-            UiKit.Stretch(ring.rectTransform);
-            b.GetComponent<A11yLabel>().Text = label + (get() ? ", on" : ", off");
-            b.onClick.AddListener(() =>
-            {
-                set(!get());
-                bool on = get();
-                b.GetComponent<Image>().sprite = ToyKit.Button(on ? 1 : 2);
-                knob.rectTransform.anchorMin = knob.rectTransform.anchorMax = new Vector2(on ? 0.74f : 0.26f, 0.5f);
-                b.GetComponent<A11yLabel>().Text = label + (on ? ", on" : ", off");
-            });
         }
 
         /// <summary>A value cell: the icon at the left and a yellow value button at the right (text size).</summary>
@@ -269,18 +253,10 @@ namespace FluffyClimbers.Gameplay
         /// <summary>A kit button with a painted icon on the left and a short label (Reset, Restore): the icon explains it, the word removes any doubt.</summary>
         Button SettingsIconButton(RectTransform c, string name, string label, string icon, int role, string a11y, float x, float y, float w, float h, Action onClick)
         {
-            Button b = UiKit.AddButton(c, name, "", ToyKit.Button(role), Color.white, new Vector2(w, h), onClick);
+            Button b = UiKit.AddButton(c, name, label, ToyKit.Button(role), Color.white, new Vector2(w, h), onClick, 40);
             UiKit.Place((RectTransform)b.transform, TopLeft, new Vector2(x, -y), new Vector2(w, h));
             b.GetComponent<A11yLabel>().Text = a11y;
-            float icon0 = Mathf.Min(h * 0.62f, 84f);
-            Image ic = UiKit.AddImage(b.transform, "Icon", ToyKit.Get(icon), Color.white);
-            ic.preserveAspect = true;
-            var irt = ic.rectTransform;
-            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(20f, 0f), new Vector2(icon0, icon0));
-            Text t = UiKit.AddText(b.transform, "Label", label, 40, UiKit.ButtonInk, TextAnchor.MiddleCenter, true);
-            UiText.Plain(t);
-            var trt = (RectTransform)t.transform;
-            UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(20f + icon0 + 6f, 0f), new Vector2(-12f, 0f));
+            ControlKit.LeadingIcon(b, ToyKit.Get(icon), Mathf.Min(h * 0.62f, 84f), 20f, 6f, -12f, true);
             return b;
         }
 
@@ -291,21 +267,9 @@ namespace FluffyClimbers.Gameplay
         public static Button SettingsIconWordButton(RectTransform c, string name, string label, string icon, int role, string a11y, float x, float y, float w, float h, Action onClick)
         {
             Button b = SettingsWordButton(c, name, label, role, a11y, x, y, w, h, onClick);
-            Sprite sp = ToyKit.Get(icon);
-            if (sp == null) return b;
-            float side = Mathf.Min(h * 0.6f, 72f);
-            Image ic = UiKit.AddImage(b.transform, "Icon", sp, Color.white);
-            ic.preserveAspect = true;
-            ic.raycastTarget = false;
-            var irt = ic.rectTransform;
-            UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(side, side));
+            if (ControlKit.LeadingIcon(b, ToyKit.Get(icon), Mathf.Min(h * 0.6f, 72f), 14f, 4f, -8f, false) == null) return b;
             Transform t = b.transform.Find("Label");
-            if (t != null)
-            {
-                var trt = (RectTransform)t;
-                UiKit.Anchors(trt, Vector2.zero, Vector2.one, new Vector2(14f + side + 4f, 0f), new Vector2(-8f, 0f));
-                FitLabel(t.GetComponent<Text>());
-            }
+            if (t != null) FitLabel(t.GetComponent<Text>());
             return b;
         }
 

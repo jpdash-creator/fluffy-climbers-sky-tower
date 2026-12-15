@@ -62,23 +62,7 @@ namespace FluffyClimbers.Gameplay
             Transform panel = popup.Find("Panel");
             Transform emptyBody = panel.Find("Body");
             if (emptyBody != null) Destroy(emptyBody.gameObject);   // this popup has no text, only the field
-            RectTransform fieldRt = UiKit.Rect(panel, "CodeField");
-            UiKit.Place(fieldRt, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(660f, Mathf.Max(132f, UiKit.MinTouchRef)));
-            var bg = fieldRt.gameObject.AddComponent<Image>();
-            bg.color = Theme.SurfaceDim;
-            Text input = UiKit.AddText(fieldRt, "Text", "", 52, Theme.Ink, TextAnchor.MiddleCenter);
-            UiText.Plain(input);
-            input.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Stretch((RectTransform)input.transform);
-            Text hint = UiKit.AddText(fieldRt, "Placeholder", "code", 44, Theme.InkSoft, TextAnchor.MiddleCenter);
-            UiText.Plain(hint);
-            UiKit.Stretch((RectTransform)hint.transform);
-            codeField = fieldRt.gameObject.AddComponent<InputField>();
-            codeField.textComponent = input;
-            codeField.placeholder = hint;
-            codeField.characterLimit = 32;
-            codeField.contentType = InputField.ContentType.Standard;
-            fieldRt.gameObject.AddComponent<A11yLabel>().Text = "Admin code";
+            codeField = ControlKit.InputBox(panel, "CodeField", "code", "Admin code", 250f, 660f, Mathf.Max(132f, UiKit.MinTouchRef), 32);
             PopupButton("OK", Btn(1), Color.white, 60f, () => SubmitAdminCode(codeField != null ? codeField.text : ""));
         }
 
@@ -308,21 +292,8 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place(ic.rectTransform, new Vector2(0f, 1f), new Vector2(8f, -(y + (rowH - 88f) * 0.5f)), new Vector2(88f, 88f));
             UiKit.Place((RectTransform)t.transform, new Vector2(0f, 1f), new Vector2(110f, -y), new Vector2(lw, rowH));
             bool on = get();
-            Button b = UiKit.AddButton(c, label + "Toggle", "", ToyKit.Button(on ? 1 : 2), Color.white, new Vector2(sw, bh), null);
+            Button b = ControlKit.Switch(c, label, new Vector2(sw, bh), get, set, AdminRebuild);
             UiKit.Place((RectTransform)b.transform, new Vector2(1f, 1f), new Vector2(-8f, -y - (rowH - bh) * 0.5f), new Vector2(sw, bh));
-            Image knob = UiKit.AddImage(b.transform, "Knob", Theme.RoundSprite, Color.white);
-            knob.type = Image.Type.Sliced;
-            UiKit.Anchor(knob.rectTransform, new Vector2(on ? 0.74f : 0.26f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(86f, 86f));
-            Image ring = UiKit.AddImage(knob.transform, "Ring", Theme.RingSprite, UiKit.ButtonInk);
-            ring.type = Image.Type.Sliced;
-            ring.preserveAspect = false;
-            UiKit.Stretch(ring.rectTransform);
-            b.GetComponent<A11yLabel>().Text = label + (on ? ", on" : ", off");
-            b.onClick.AddListener(() =>
-            {
-                set(!get());
-                AdminRebuild();
-            });
             AdminDim(ic, enabled);
             AdminDim(t, enabled);
             AdminDim(b, enabled);
@@ -344,16 +315,7 @@ namespace FluffyClimbers.Gameplay
                     Button b = UiKit.AddButton(c, d.Label.Replace(' ', '_') + "Button", d.Label, ToyKit.Button(d.Role), Color.white, new Vector2(bw, bh), d.Click, 40);
                     UiKit.Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(k * (half + gap), -y), new Vector2(bw, bh));
                     b.GetComponent<A11yLabel>().Text = d.A11y;
-                    if (d.Icon != null)
-                    {
-                        Image ic = UiKit.AddImage(b.transform, "Icon", ToyKit.Get(d.Icon), Color.white);
-                        ic.preserveAspect = true;
-                        ic.raycastTarget = false;
-                        RectTransform irt = ic.rectTransform;
-                        UiKit.Anchor(irt, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(72f, 72f));
-                        Text lt = b.GetComponentInChildren<Text>();
-                        if (lt != null) { RectTransform lrt = lt.rectTransform; lrt.offsetMin = new Vector2(96f, lrt.offsetMin.y); }
-                    }
+                    if (d.Icon != null) ControlKit.LeadingIcon(b, ToyKit.Get(d.Icon), 72f, 16f, 8f, float.NaN, true);
                     AdminDim(b, enabled);
                 }
                 y += bh + gap;
