@@ -232,8 +232,7 @@ namespace FluffyClimbers.Simulation
                     if (share)
                     {
                         if (!FitsRow(cfg, k, planned, spec.LevelIndex)) continue;   // only kinds that exist at the row's width
-                        if (IsLift(k) && used[o] >= liftCap) continue;
-                        if (lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k)) continue;   // the builder would turn the pad into a plain row
+                        if (!FitsContext(k, lower, used[o], liftCap)) continue;
                         if (k == PlatformKind.MoonJellyChain && !JellyWidthsFit(cfg, spec.Layout, r, rows)) continue;
                     }
                     if (beside && (k == PlatformKind.HiveLift || k == PlatformKind.Sticky || k == PlatformKind.SproutLift || k == PlatformKind.OrbitCap || k == PlatformKind.SinkingRaft || k == PlatformKind.SandcastleStep
@@ -253,9 +252,7 @@ namespace FluffyClimbers.Simulation
                 {
                     if (pool.Count == 0) { missed++; continue; }   // nothing fits this row: another row takes the special later
                     PlatformCategory cat = PickCategory(options, pool, quota, got, weightC, ref pr);
-                    int kept = 0;
-                    for (int p = 0; p < pool.Count; p++) if (PlatformKinds.CategoryOf(options[pool[p]]) == cat) pool[kept++] = pool[p];
-                    pool.RemoveRange(kept, pool.Count - kept);
+                    KeepCategory(options, pool, cat);
                 }
                 else if (pool.Count == 0)
                 {
@@ -272,10 +269,7 @@ namespace FluffyClimbers.Simulation
                     if (pool.Count == 0) continue;
                 }
                 // Even mix: draw among the allowed kinds that were used least so far.
-                int minUsed = int.MaxValue;
-                for (int p = 0; p < pool.Count; p++) if (used[pool[p]] < minUsed) minUsed = used[pool[p]];
-                int n = 0;
-                for (int p = 0; p < pool.Count; p++) if (used[pool[p]] <= minUsed + 1) pool[n++] = pool[p];
+                int n = PickLeastUsed(pool, used, 1);
                 int o2 = pool[pr.Next(n)];
                 used[o2]++;
                 plan[r] = options[o2];
@@ -459,6 +453,31 @@ namespace FluffyClimbers.Simulation
             return pick;
         }
 
+        /// <summary>Row-context filter shared by the main draw and the make-up pass: a lift kind past its cap, and a bounce pad right above a Moon Jelly Chain (the builder would turn the pad into a plain row), do not fit.</summary>
+        private static bool FitsContext(PlatformKind k, PlatformKind lower, int usedOfKind, int liftCap)
+        {
+            if (IsLift(k) && usedOfKind >= liftCap) return false;
+            return !(lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k));
+        }
+
+        /// <summary>Keeps only the pool entries whose kind is of <paramref name="cat"/> (order kept, no allocation).</summary>
+        private static void KeepCategory(PlatformKind[] options, List<int> pool, PlatformCategory cat)
+        {
+            int kept = 0;
+            for (int p = 0; p < pool.Count; p++) if (PlatformKinds.CategoryOf(options[pool[p]]) == cat) pool[kept++] = pool[p];
+            pool.RemoveRange(kept, pool.Count - kept);
+        }
+
+        /// <summary>Even mix: keeps the pool entries used at most <paramref name="slack"/> more often than the least used one (order kept) and returns how many remain; entries past the count are stale.</summary>
+        private static int PickLeastUsed(List<int> pool, int[] used, int slack)
+        {
+            int min = int.MaxValue;
+            for (int p = 0; p < pool.Count; p++) if (used[pool[p]] < min) min = used[pool[p]];
+            int n = 0;
+            for (int p = 0; p < pool.Count; p++) if (used[pool[p]] <= min + slack) pool[n++] = pool[p];
+            return n;
+        }
+
         /// <summary>Rows that found no kind are made up on other free rows (random order), checked against both neighbours.</summary>
         private static void FillMissed(SimConfig cfg, LevelSpec spec, PlatformKind[] options, PlatformKind[] plan, int rows, bool[] locked, int gemRow, int first, int spacing, int[] quota, int[] got, int[] used, int liftCap, int missed, ref Rng rng)
         {
@@ -480,8 +499,8 @@ namespace FluffyClimbers.Simulation
                 for (int o = 0; o < options.Length; o++)
                 {
                     PlatformKind k = options[o];
-                    if (k == PlatformKind.MoonJellyChain || !FitsRow(cfg, k, planned, spec.LevelIndex) || (restricted && k == PlatformKind.Vanishing) || (IsLift(k) && used[o] >= liftCap)) continue;
-                    if (lower == PlatformKind.MoonJellyChain && PlatformKinds.IsBouncePad(k)) continue;
+                    if (k == PlatformKind.MoonJellyChain || !FitsRow(cfg, k, planned, spec.LevelIndex) || (restricted && k == PlatformKind.Vanishing)) continue;
+                    if (!FitsContext(k, lower, used[o], liftCap)) continue;
                     if (PlatformKinds.IsHazardType(k) && above < spacing) continue;
                     if (!Allowed(k, lower, below, spacing, restricted)) continue;
                     if (upper != PlatformKind.Normal && !Allowed(upper, k, PlatformKinds.IsHazardType(k) ? 1 : 1000, 2, Restricted(r + 1, rows, gemRow))) continue;
@@ -489,10 +508,8 @@ namespace FluffyClimbers.Simulation
                 }
                 if (pool.Count == 0) continue;
                 PlatformCategory cat = PickCategory(options, pool, quota, got, weight, ref rng);
-                int n = 0, min = int.MaxValue;
-                for (int p = 0; p < pool.Count; p++) if (PlatformKinds.CategoryOf(options[pool[p]]) == cat) { pool[n++] = pool[p]; if (used[pool[p]] < min) min = used[pool[p]]; }
-                int m = 0;
-                for (int p = 0; p < n; p++) if (used[pool[p]] <= min + 1) pool[m++] = pool[p];
+                KeepCategory(options, pool, cat);
+                int m = PickLeastUsed(pool, used, 1);
                 int o2 = pool[rng.Next(m)];
                 used[o2]++;
                 got[(int)cat]++;
@@ -553,10 +570,8 @@ namespace FluffyClimbers.Simulation
             if (pool.Count == 0) return false;
             // a random category among the tied ones, then the least used kind of it
             PlatformCategory cat = PlatformKinds.CategoryOf(options[pool[rng.Next(pool.Count)]]);
-            int n = 0, min = int.MaxValue;
-            for (int i = 0; i < pool.Count; i++) if (PlatformKinds.CategoryOf(options[pool[i]]) == cat) { pool[n++] = pool[i]; if (used[pool[i]] < min) min = used[pool[i]]; }
-            int m = 0;
-            for (int i = 0; i < n; i++) if (used[pool[i]] == min) pool[m++] = pool[i];
+            KeepCategory(options, pool, cat);
+            int m = PickLeastUsed(pool, used, 0);
             int pick = pool[rng.Next(m)];
             PlatformKind kind = options[pick];
             used[pick]++;
