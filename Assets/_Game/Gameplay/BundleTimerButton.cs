@@ -53,6 +53,8 @@ namespace FluffyClimbers.Gameplay
             t.progress = progress;
             t.art = art;
             t.host = host;
+            // DEC-2: too few gems goes to the shop's Gems tab; the Home and map host has no shop of its own, so the tap finds the meta controller (looked up on the tap only)
+            if (host != null && host.OpenGemsTab == null) host.OpenGemsTab = () => { MetaController m = FindFirstObjectByType<MetaController>(); if (m != null) m.ShowShop(ShopScreen.TabGems); };
             t.refreshWallet = refreshWallet;
             t.visible = visible;
             t.Build(root);
@@ -144,8 +146,7 @@ namespace FluffyClimbers.Gameplay
 
         void Info(string title, string body)
         {
-            host.OpenPopup(title, body, 860f);
-            host.PopupButton("OK", false, 60f, host.ClosePopup);
+            Purchases.Info(host.Popups(), title, body, 860f, 60f);
         }
 
         /// <summary>Opens the offer popup (the button's tap; also called by the layout test).</summary>
@@ -248,7 +249,7 @@ namespace FluffyClimbers.Gameplay
             if (progress.Gems < price)
             {
                 host.CloseOverlay();
-                Info("Not enough gems", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nOpen the Gems tab in the shop to get more.");
+                Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // DEC-2: to the Gems tab
                 return;
             }
             CharacterSpec card;

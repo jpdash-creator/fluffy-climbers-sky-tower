@@ -31,6 +31,14 @@ namespace FluffyClimbers.Gameplay
             public Action CloseOverlay;
             /// <summary>Unused (the Chests tab is part of the shop); kept so hosts that still set it compile.</summary>
             public Action OpenTreasureChests;
+            /// <summary>Takes the player to the Gems tab (DEC-2: too few gems always goes there). The shop sets it itself; a host without a shop leaves it null.</summary>
+            public Action OpenGemsTab;
+
+            /// <summary>The pop-up services in the form the generic purchase flow (<see cref="Purchases"/>) uses; read at call time, so hooks set later are included.</summary>
+            public Purchases.Popups Popups()
+            {
+                return new Purchases.Popups { OpenPopup = OpenPopup, PopupButton = PopupButton, ClosePopup = ClosePopup, OpenGems = OpenGemsTab };
+            }
         }
 
         public const int TabBundles = ShopChrome.TabBundles, TabVip = ShopChrome.TabVip, TabCharacter = ShopChrome.TabCharacter, TabGems = ShopChrome.TabGems;
@@ -94,6 +102,7 @@ namespace FluffyClimbers.Gameplay
             this.catalog = catalog;
             this.art = art;
             this.host = host;
+            if (host != null && host.OpenGemsTab == null) host.OpenGemsTab = () => SelectTab(TabGems, GemsSection);
         }
 
         Sprite Btn(int i) { return ToyKit.Button(i == 1 ? 1 : 0) ?? (art != null ? ArtCatalog.Pick(art.Buttons, i) : null); }
@@ -338,13 +347,11 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The short "Not enough coins" popup of the Heroes and Power-ups sections: price and balance, a button to the coin packs, Close. Nothing is charged.</summary>
         void ShowNotEnoughCoins(int price)
         {
-            host.OpenPopup("Not enough coins", "You need " + UiNumber.Full(price) + " coins and have " + UiNumber.Full(progress.Coins) + ".\nEarn coins in levels or get a coin pack.", 1180f);
-            host.PopupButton("Get coins", true, 230f, () =>
+            Purchases.NotEnough(host.Popups(), "coins", price, progress.Coins, "Earn coins in levels or get a coin pack.", "Get coins", () =>
             {
                 host.ClosePopup();
                 SelectTab(TabGems, CoinsSection);
             });
-            host.PopupButton("Close", false, 60f, host.ClosePopup);
         }
 
         void CompletePowerUpPurchase(PowerUpDef def)
@@ -354,7 +361,7 @@ namespace FluffyClimbers.Gameplay
             switch (result)
             {
                 case PowerUpBuyResult.Ok:
-                    AudioManager.Play(Sfx.PowerUp);
+                    Purchases.PlaySuccess();
                     RebuildKeepScroll();   // the card text stays "x1"; the wallet follows through the host
                     break;
                 case PowerUpBuyResult.NotEnoughCoins:
@@ -574,8 +581,7 @@ namespace FluffyClimbers.Gameplay
 
         void Info(string title, string body)
         {
-            host.OpenPopup(title, body, 720f);   // small info card (owner 2026-10-24)
-            host.PopupButton("OK", false, 40f, host.ClosePopup);
+            Purchases.Info(host.Popups(), title, body, 720f, 40f);   // small info card (owner 2026-10-24)
         }
 
         /// <summary>Tap on a gem pack. Development builds: confirm, then a TEST purchase grants the gems at once. Release builds: no billing yet.</summary>
@@ -591,18 +597,17 @@ namespace FluffyClimbers.Gameplay
             progress.FirstPurchaseDoubleActive = GameSettings.FirstPurchaseDouble;
             string price = PriceText(pack);
             int credit = progress.GemsFromPack(pack);
-            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + UiNumber.Full(pack.Gems) + " gems for " + price + ".\n" + (credit > pack.Gems ? FirstPurchaseText + ": you get " + UiNumber.Full(credit) + " gems.\n" : "") + "No money is charged.", 1180f);
-            host.PopupButton("Confirm", true, 230f, () =>
+            Purchases.Confirm(host.Popups(), "Confirm test buy", "TEST PURCHASE\n" + UiNumber.Full(pack.Gems) + " gems for " + price + ".\n" + (credit > pack.Gems ? FirstPurchaseText + ": you get " + UiNumber.Full(credit) + " gems.\n" : "") + "No money is charged.", "Confirm", () =>
             {
                 host.ClosePopup();
                 int added = progress.GemsFromPack(pack);
                 if (progress.GrantTestGemPurchase(pack) == ShopResult.Ok)
                 {
+                    Purchases.PlaySuccess();
                     RebuildKeepScroll();   // the first-purchase text goes away and the coin cards re-check what the player can afford
                     Info("Test buy complete", "+" + UiNumber.Full(added) + " gems added.\nThis was a test purchase.");
                 }
             });
-            host.PopupButton("Cancel", false, 60f, host.ClosePopup);
         }
 
         // The pending-purchase flag is the shared PurchaseGate (survives screen rebuilds, audit B7).
@@ -615,28 +620,23 @@ namespace FluffyClimbers.Gameplay
         {
             ProductDef def = ProductCatalog.ForGemPack(pack.Gems);
             if (def == null || !def.Live) { Info("Not available", "This pack cannot be bought right now."); return; }
-            if (PurchaseGate.IsPending) return;
-            IPaymentService pay = Services.Payments;
-            pay.Initialize();
             progress.FirstPurchaseDoubleActive = GameSettings.FirstPurchaseDouble;
             int added = progress.GemsFromPack(pack);
-            PurchaseGate.Run(pay, def.Id, r =>
+            Purchases.Store(Services.Payments, def.Id, r =>
             {
-                string message = null, title = "Purchase";
-                if (r.Status == PurchaseStatus.Success)
-                {
-                    StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted) { title = "Purchase complete"; message = "+" + UiNumber.Full(added) + " gems added."; }
-                    else if (o == StorePurchaseOutcome.Duplicate) { title = "Already added"; message = "This purchase was already added to your gems."; }
-                    else { r.Reject = true; title = "Could not add gems"; message = "Your purchase could not be added. It will be refunded by Google Play if this keeps happening."; }
-                }
-                else if (r.Status == PurchaseStatus.Cancelled) { return; }
-                else if (r.Status == PurchaseStatus.Pending) { title = "Purchase pending"; message = "Your payment is waiting for approval. The gems arrive when it is approved."; }
-                else { title = "Purchase failed"; message = r.Status == PurchaseStatus.Unavailable ? "The store is not available right now. Check your connection and try again." : "The purchase did not go through. You were not charged."; }
-                if (screen == null) return;
-                RebuildKeepScroll();
-                Info(title, message);
-            });
+                StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
+                if (o == StorePurchaseOutcome.Granted) return new Purchases.StoreReply { Title = "Purchase complete", Text = "+" + UiNumber.Full(added) + " gems added.", Granted = true };
+                if (o == StorePurchaseOutcome.Duplicate) return new Purchases.StoreReply { Title = "Already added", Text = "This purchase was already added to your gems." };
+                return Purchases.Rejected(r, "Could not add gems", "Your purchase could not be added. It will be refunded by Google Play if this keeps happening.");
+            }, "Your payment is waiting for approval. The gems arrive when it is approved.", ShowStoreReply);
+        }
+
+        /// <summary>The answer of a store purchase: redraws the page and tells the player, if the shop is still on screen (the grant was saved either way).</summary>
+        void ShowStoreReply(Purchases.StoreReply reply)
+        {
+            if (screen == null) return;
+            RebuildKeepScroll();
+            Info(reply.Title, reply.Text);
         }
 
         /// <summary>
@@ -649,12 +649,10 @@ namespace FluffyClimbers.Gameplay
             int price = progress.CoinPackPrice(pack);
             if (progress.Gems < price)
             {
-                SelectTab(TabGems, GemsSection);   // not enough gems: straight to the Gems banner at the top of the page
+                Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // not enough gems: straight to the Gems banner at the top of the page (DEC-2)
                 return;
             }
-            host.OpenPopup("Confirm purchase", "Buy " + UiNumber.Full(pack.Coins) + " coins for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.", 1180f);
-            host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, () => CompleteCoinPurchase(pack));
-            host.PopupButton("Cancel", false, 60f, host.ClosePopup);
+            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + UiNumber.Full(pack.Coins) + " coins for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.", "Buy for " + UiNumber.Full(price) + " gems", () => CompleteCoinPurchase(pack));
         }
 
         void CompleteCoinPurchase(CoinPackDef pack)
@@ -663,10 +661,11 @@ namespace FluffyClimbers.Gameplay
             ShopResult result = progress.TryBuyCoinPack(pack);
             if (result == ShopResult.Ok)
             {
+                Purchases.PlaySuccess();
                 RebuildKeepScroll();   // cards the player can no longer afford now show their gem shortfall
                 Info("Coins purchased", "+" + UiNumber.Full(pack.Coins) + " coins added.");
             }
-            else Info("Not enough gems", "You do not have enough gems for this pack.");
+            else Purchases.TooFewGems(host.Popups(), progress.CoinPackPrice(pack), progress.Gems);   // DEC-2
         }
     }
 }

@@ -500,8 +500,7 @@ namespace FluffyClimbers.Gameplay
         {
             int lines = 1;
             for (int i = 0; i < text.Length; i++) if (text[i] == '\n') lines++;
-            host.OpenPopup(title, text, Mathf.Max(900f, 520f + 62f * lines));   // a claim that opened chests lists their contents: the popup grows with the lines
-            host.PopupButton("OK", false, 40f, host.ClosePopup);
+            Purchases.Info(host.Popups(), title, text, Mathf.Max(900f, 520f + 62f * lines), 40f);   // a claim that opened chests lists their contents: the popup grows with the lines
         }
 
         /// <summary>Tap on a plan's price button. Release builds: "Not available yet". Development builds: confirm, then a TEST purchase.</summary>
@@ -518,9 +517,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (!ShopScreen.TestPurchasesEnabled) { BuyWithStore(def); return; }   // the real store (Services.Payments); the Google sheet is the confirmation
             string extend = running != null ? "\nThis adds " + def.Days + " days to your current time." : "";
-            host.OpenPopup("Confirm test buy", "TEST PURCHASE\n" + def.Name + " for " + SubscriptionCatalog.AmountText(def) + ".\nYou get " + UiNumber.Full(def.InstantGems) + " gems now and a daily reward for " + def.Days + " days." + (def.Chests.Count > 0 ? "\nIncludes chests on set days." : "") + extend + "\nNo money is charged.", 1180f);
-            host.PopupButton("Confirm", true, 230f, () => CompleteBuy(def));
-            host.PopupButton("Cancel", false, 60f, host.ClosePopup);
+            Purchases.Confirm(host.Popups(), "Confirm test buy", "TEST PURCHASE\n" + def.Name + " for " + SubscriptionCatalog.AmountText(def) + ".\nYou get " + UiNumber.Full(def.InstantGems) + " gems now and a daily reward for " + def.Days + " days." + (def.Chests.Count > 0 ? "\nIncludes chests on set days." : "") + extend + "\nNo money is charged.", "Confirm", () => CompleteBuy(def));
         }
 
         // The pending-purchase flag is the shared PurchaseGate (survives screen rebuilds, audit B7).
@@ -536,26 +533,18 @@ namespace FluffyClimbers.Gameplay
         {
             string productId = ProductCatalog.ForSubscription(def.Id);
             if (productId == null) { Info("Not available", def.Name + " cannot be bought right now."); return; }
-            if (PurchaseGate.IsPending) return;
-            IPaymentService pay = Services.Payments;
-            pay.Initialize();
-            PurchaseGate.Run(pay, productId, r =>
+            Purchases.Store(Services.Payments, productId, r =>
             {
-                string title, text;
-                if (r.Status == PurchaseStatus.Success)
-                {
-                    StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted) { title = "Subscription active"; text = "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day."; }
-                    else if (o == StorePurchaseOutcome.Duplicate) { title = "Already added"; text = "This purchase was already added."; }
-                    else { r.Reject = true; title = "Could not start the plan"; text = "Your purchase could not be added. Google Play refunds it if this keeps happening."; }
-                }
-                else if (r.Status == PurchaseStatus.Cancelled) return;
-                else if (r.Status == PurchaseStatus.Pending) { title = "Purchase pending"; text = "Your payment is waiting for approval."; }
-                else { title = "Purchase failed"; text = r.Status == PurchaseStatus.Unavailable ? "The store is not available right now. Check your connection and try again." : "The purchase did not go through. You were not charged."; }
+                StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
+                if (o == StorePurchaseOutcome.Granted)
+                    return new Purchases.StoreReply { Title = "Subscription active", Text = "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day.", Granted = true };
+                if (o == StorePurchaseOutcome.Duplicate) return new Purchases.StoreReply { Title = "Already added", Text = "This purchase was already added." };
+                return Purchases.Rejected(r, "Could not start the plan", "Your purchase could not be added. Google Play refunds it if this keeps happening.");
+            }, "Your payment is waiting for approval.", reply =>
+            {
                 if (!PageAlive) return;
-                if (r.Success && !r.Reject) AudioManager.Play(Sfx.PowerUp);
                 Refresh();
-                Info(title, text);
+                Info(reply.Title, reply.Text);
             });
         }
 
@@ -565,7 +554,7 @@ namespace FluffyClimbers.Gameplay
             switch (progress.GrantTestSubscriptionPurchase(def.Id, ShopScreen.TestPurchasesEnabled))
             {
                 case SubscriptionBuyResult.Ok:
-                    AudioManager.Play(Sfx.PowerUp);
+                    Purchases.PlaySuccess();
                     Refresh();   // days left, Claim button and the wallet follow
                     Info("Subscription active", "+" + UiNumber.Full(def.InstantGems) + " gems added.\n" + def.Name + ": " + progress.DaysLeft() + " days left.\nClaim your reward every day.\nThis was a test purchase.");
                     break;

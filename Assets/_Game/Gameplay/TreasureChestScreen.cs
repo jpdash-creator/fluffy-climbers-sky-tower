@@ -23,9 +23,12 @@ namespace FluffyClimbers.Gameplay
         {
             public Func<RectTransform> NewOverlay;
             public Action CloseOverlay;
-            /// <summary>Opens the shop's gem purchase flow for the pack at this index of the shop catalog.</summary>
-            public Action<int> BuyGemPack;
+            /// <summary>Takes the player to the shop's Gems tab (DEC-2: too few gems always goes there).</summary>
+            public Action OpenGemsTab;
         }
+
+        /// <summary>The pop-up services of the generic purchase flow: this page only has overlays, so closing means closing the overlay.</summary>
+        Purchases.Popups Popups() { return new Purchases.Popups { ClosePopup = host.CloseOverlay, OpenGems = host.OpenGemsTab }; }
 
         // Cards: the top row (info + name + worth) is 48 dp or the name line, the right column holds two chip rows above the open buttons. At 130 percent the page scrolls.
         const float CardBaseH = 470f;
@@ -327,12 +330,12 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- buying ----------------
 
-        /// <summary>Tap on Buy or Buy 10: too few gems offers the gem packs; otherwise a confirmation (every price is above 50 gems) comes first.</summary>
+        /// <summary>Tap on Buy or Buy 10: too few gems goes to the Gems tab (DEC-2); otherwise a confirmation (every price is above 50 gems) comes first.</summary>
         public void TapBuy(ChestKind kind, int opens)
         {
             int price = ChestRolls.Price(kind, opens);
             if (price <= 0 || host.NewOverlay == null) return;
-            if (progress.Gems < price) { ShowNeedGems(price); return; }
+            if (progress.Gems < price) { Purchases.TooFewGems(Popups(), price, progress.Gems); return; }
             if (price > ShopScreen.ConfirmGemThreshold) { ShowConfirm(kind, opens, price); return; }
             OpenNow(kind, opens);
         }
@@ -342,11 +345,11 @@ namespace FluffyClimbers.Gameplay
         {
             int price = ChestRolls.Price(kind, opens);
             if (price <= 0 || host.NewOverlay == null) return;
-            if (progress.Gems < price) { ShowNeedGems(price); return; }
+            if (progress.Gems < price) { Purchases.TooFewGems(Popups(), price, progress.Gems); return; }
             List<ChestContents> contents;
             ChestOpenResult res = progress.TryOpenChests(kind, opens, out contents);
-            if (res == ChestOpenResult.Ok) ShowReveal(kind, opens, contents);
-            else if (res == ChestOpenResult.NotEnoughGems) ShowNeedGems(price);
+            if (res == ChestOpenResult.Ok) { Purchases.PlaySuccess(); ShowReveal(kind, opens, contents); }
+            else if (res == ChestOpenResult.NotEnoughGems) Purchases.TooFewGems(Popups(), price, progress.Gems);
         }
 
         void ShowConfirm(ChestKind kind, int opens, int price)
@@ -362,38 +365,6 @@ namespace FluffyClimbers.Gameplay
             Button go = UiKit.AddButton(panel, "ConfirmOpen", "Open for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { host.CloseOverlay(); OpenNow(kind, opens); }, 44);
             UiKit.Place((RectTransform)go.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
             ToyKit.PopupAction(panel, "Cancel", null, Color.white, 60f, host.CloseOverlay);
-        }
-
-        /// <summary>Smallest gem pack that covers the shortfall; the largest one when none does; -1 without packs.</summary>
-        public int PackIndexFor(int shortfall)
-        {
-            int best = -1, largest = -1;
-            for (int i = 0; i < catalog.GemPacks.Count; i++)
-            {
-                int g = catalog.GemPacks[i].Gems;
-                if (largest < 0 || g > catalog.GemPacks[largest].Gems) largest = i;
-                if (g >= shortfall && (best < 0 || g < catalog.GemPacks[best].Gems)) best = i;
-            }
-            return best >= 0 ? best : largest;
-        }
-
-        void ShowNeedGems(int price)
-        {
-            RectTransform overlay = host.NewOverlay();
-            RectTransform panel = UiKit.BuildPopupFrame(overlay, "Need more gems", art, new Vector2(860f, 1180f), host.CloseOverlay);
-            int shortfall = Mathf.Max(1, price - progress.Gems);
-            Text t = UiKit.AddText(panel, "Body", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nYou are " + UiNumber.Full(shortfall) + " short.", 44, Theme.Ink);
-            UiKit.OnPanel(t);
-            UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, 520f));
-            int idx = PackIndexFor(shortfall);
-            if (idx >= 0)
-            {
-                GemPackDef pack = catalog.GemPacks[idx];
-                string label = "Get " + UiNumber.Full(pack.Gems) + " gems (" + ShopScreen.GemPackPriceText(pack, progress.LaunchPromoActive) + ")";
-                Button buy = UiKit.AddButton(panel, "GetGems", label, ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { if (host.BuyGemPack != null) host.BuyGemPack(idx); }, 44);
-                UiKit.Place((RectTransform)buy.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
-            }
-            ToyKit.PopupAction(panel, "Close", null, Color.white, 60f, host.CloseOverlay);
         }
 
         // ---------------- reveal ----------------

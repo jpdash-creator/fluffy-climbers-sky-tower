@@ -67,12 +67,7 @@ namespace FluffyClimbers.Gameplay
             {
                 NewOverlay = host.NewOverlay,
                 CloseOverlay = host.CloseOverlay,
-                BuyGemPack = index =>
-                {
-                    if (host.CloseOverlay != null) host.CloseOverlay();
-                    SelectTab(TabGems);
-                    TapGemPack(index);
-                },
+                OpenGemsTab = () => SelectTab(TabGems, GemsSection),
             };
             treasure = new TreasureChestScreen(screen, progress, catalog, art, h);
             treasure.BuildCards(chestSection);

@@ -79,24 +79,13 @@ namespace FluffyClimbers.Gameplay
             if (progress.AdsRemoved || PurchaseGate.IsPending) return;
             ProductDef def = ProductCatalog.Get(ProductCatalog.AdsRemove);
             if (def == null || !def.Live) { Info("Not available", "This cannot be bought right now."); return; }
-            IPaymentService pay = Services.Payments;
-            pay.Initialize();
-            PurchaseGate.Run(pay, def.Id, r =>
+            Purchases.Store(Services.Payments, def.Id, r =>
             {
-                string message, title = "Purchase";
-                if (r.Status == PurchaseStatus.Success)
-                {
-                    StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
-                    if (o == StorePurchaseOutcome.Granted || o == StorePurchaseOutcome.Duplicate) { title = "Ads removed"; message = "Thank you! No more ads, and every ad reward is now given at once."; }
-                    else { r.Reject = true; title = "Could not remove ads"; message = "Your purchase could not be added. It will be refunded by Google Play if this keeps happening."; }
-                }
-                else if (r.Status == PurchaseStatus.Cancelled) return;
-                else if (r.Status == PurchaseStatus.Pending) { title = "Purchase pending"; message = "Your payment is waiting for approval. Ads are removed when it is approved."; }
-                else { title = "Purchase failed"; message = r.Status == PurchaseStatus.Unavailable ? "The store is not available right now. Check your connection and try again." : "The purchase did not go through. You were not charged."; }
-                if (screen == null) return;
-                RebuildKeepScroll();
-                Info(title, message);
-            });
+                StorePurchaseOutcome o = progress.ApplyStorePurchase(r.ProductId, r.TransactionId, DateTime.UtcNow);
+                if (o == StorePurchaseOutcome.Granted || o == StorePurchaseOutcome.Duplicate)
+                    return new Purchases.StoreReply { Title = "Ads removed", Text = "Thank you! No more ads, and every ad reward is now given at once.", Granted = o == StorePurchaseOutcome.Granted };
+                return Purchases.Rejected(r, "Could not remove ads", "Your purchase could not be added. It will be refunded by Google Play if this keeps happening.");
+            }, "Your payment is waiting for approval. Ads are removed when it is approved.", ShowStoreReply);
         }
     }
 }

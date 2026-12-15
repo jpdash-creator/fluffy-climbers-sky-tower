@@ -210,16 +210,14 @@ namespace FluffyClimbers.Gameplay
                 return;
             }
             string unit = coins ? " coins" : " gems";
-            host.OpenPopup("Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", 1180f);
-            host.PopupButton("Buy for " + UiNumber.Full(price) + unit, true, 230f, () => CompleteHeroBuy(rarity, currency));
-            host.PopupButton("Cancel", false, 60f, host.ClosePopup);
+            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", "Buy for " + UiNumber.Full(price) + unit, () => CompleteHeroBuy(rarity, currency));
         }
 
         /// <summary>Too little of the chosen currency: coins open the "Not enough coins" popup with the coin packs, gems go straight to the Gems banner.</summary>
         void ShowHeroShort(PowerUpCurrency currency, int price)
         {
             if (currency == PowerUpCurrency.Coins) ShowNotEnoughCoins(price);
-            else SelectTab(TabGems, GemsSection);
+            else Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // DEC-2
         }
 
         void CompleteHeroBuy(CharacterRarity rarity, PowerUpCurrency currency)
@@ -232,7 +230,7 @@ namespace FluffyClimbers.Gameplay
             switch (result)
             {
                 case HeroBuyResult.Ok:
-                    AudioManager.Play(Sfx.PowerUp);
+                    Purchases.PlaySuccess();
                     RebuildKeepScroll();   // the wallet follows
                     ShowHeroReveal(hero, price, coins ? " coins" : " gems");
                     break;

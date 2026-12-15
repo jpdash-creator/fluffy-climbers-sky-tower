@@ -635,8 +635,7 @@ namespace FluffyClimbers.Gameplay
 
         static void Info(ShopScreen.Host host, string title, string body, float height = 860f)
         {
-            host.OpenPopup(title, body, height);
-            host.PopupButton("OK", false, 60f, host.ClosePopup);
+            Purchases.Info(host.Popups(), title, body, height, 60f);
         }
 
         static void TapBuy(RectTransform body, ProgressService progress, ArtCatalog art, ShopScreen.Host host, Action refreshWallet, BundleDef def)
@@ -644,15 +643,12 @@ namespace FluffyClimbers.Gameplay
             int price = def.PriceGems;
             if (progress.Gems < price)
             {
-                host.OpenPopup("Not enough gems", "You need " + UiNumber.Full(price) + " gems and have " + UiNumber.Full(progress.Gems) + ".\nOpen the Gems tab to get more.", 1180f);
-                host.PopupButton("Close", false, 60f, host.ClosePopup);
+                Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // DEC-2: to the Gems tab
                 return;
             }
             if (price > ProgressService.BundleConfirmAboveGems)
             {
-                host.OpenPopup("Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), 1180f);
-                host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, () => CompleteBuy(body, progress, art, host, refreshWallet, def));
-                host.PopupButton("Cancel", false, 60f, host.ClosePopup);
+                Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), "Buy for " + UiNumber.Full(price) + " gems", () => CompleteBuy(body, progress, art, host, refreshWallet, def));
                 return;
             }
             CompleteBuy(body, progress, art, host, refreshWallet, def);
@@ -672,12 +668,12 @@ namespace FluffyClimbers.Gameplay
             switch (result)
             {
                 case BundleResult.Ok:
-                    AudioManager.Play(Sfx.PowerUp);
+                    Purchases.PlaySuccess();
                     if (refreshWallet != null) refreshWallet();
                     ShowReveal(host, def, card, paid);
                     break;
                 case BundleResult.NotEnoughGems:
-                    Info(host, "Not enough gems", "You do not have enough gems for " + def.Name + ".");
+                    Purchases.TooFewGems(host.Popups(), paid > 0 ? paid : def.PriceGems, GameSession.Progress != null ? GameSession.Progress.Gems : 0);   // DEC-2
                     break;
                 default:
                     Info(host, "Not available", "This bundle cannot be bought right now.");
@@ -837,6 +833,11 @@ namespace FluffyClimbers.Gameplay
                 AudioManager.Play(Sfx.Tap);
                 if (refreshWallet != null) refreshWallet();
                 Build(body, progress, art, host, refreshWallet);
+                return;
+            }
+            if (r == BundleResult.NotEnoughGems && host != null && host.OpenGemsTab != null)
+            {
+                Purchases.TooFewGems(host.Popups(), ProgressService.BundleRefreshGems, progress.Gems);   // DEC-2: to the Gems tab
                 return;
             }
             // nothing was spent: a short message in the caption's place
