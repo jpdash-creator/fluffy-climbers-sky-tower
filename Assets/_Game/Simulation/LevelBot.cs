@@ -577,24 +577,9 @@ namespace FluffyClimbers.Simulation
             // the movers have their own periods: 24 buckets per period
             if (p.Kind == PlatformKind.DewdropMirrorLeaf && p.Period > 0) return (tick + p.Phase % p.Period) % (p.Period * 2 * SimConfig.WanderLegs) / (p.Period / 2 + 1);   // dash and stop: half-leg buckets
             if (Movers.IsMover(p.Kind) && p.Period >= 24) return (long)((tick + p.Phase) % p.Period) * 24 / p.Period;
-            switch (p.Kind)
-            {
-                case PlatformKind.DragonflyDart: { int total = sim.DartTotalTicks(in p); return total > 0 ? (tick + p.Phase) % total / 12 : 0; }
-                case PlatformKind.ClamShellPad: return ((tick + p.Phase) % sim.Cfg.ClamCycleTicks) / 12;
-                case PlatformKind.PufferfishPad: return ((tick + p.Phase) % sim.Cfg.PufferCycleTicks) / 12;
-                case PlatformKind.SplittingPier: return ((tick + p.Phase) % sim.Cfg.PierCycleTicks) / 12;   // Final Change 6: 240-tick cycle, 20 buckets
-                case PlatformKind.TurtleShuttle: return ((tick + p.Phase) % sim.Cfg.TurtlePeriodTicks) / 12;
-                case PlatformKind.TaffyStretch: { int tp = sim.TaffyPeriodOf(in p); return tp > 0 ? ((tick + p.Phase) % tp) / 12 : 0; }
-                case PlatformKind.LanternLift: return ((tick + p.Phase) % sim.Cfg.LanternSwayTicks) / 12;
-                case PlatformKind.SwingPlank: return ((tick + p.Phase) % sim.Cfg.PlankPeriodTicks) / 12;
-                case PlatformKind.MalletSmash: return ((tick + p.Phase) % sim.Cfg.MalletCycleTicks) / 12;
-                case PlatformKind.RollingLog: return ((tick + p.Phase) % sim.Cfg.LogPeriodTicks) / 12;
-                case PlatformKind.SourSprinklerCannon: return ((tick + p.Phase) % sim.Cfg.SprinklerCycleTicks) / 12;   // Final Change 6: the jet clock
-                case PlatformKind.CloverSwap: return p.Amplitude.Raw == 0 ? 0 : tick % sim.Cfg.CloverSwapPeriodTicks / 12;   // the swap clock of a pair (240 ticks); a lone slider has its own Period (the mover buckets above)
-                case PlatformKind.SporePop: return sim.SporePopClock(in p, tick) / 6;
-                case PlatformKind.WaterBambooTipper: return sim.TipperClock(in p, tick) / 6;
-                default: return (tick / 20) % 24;
-            }
+            int clock = sim.KindClock(in p, tick);   // the sim's own clock of the kind: 12-tick buckets (6 for the two short cycles)
+            if (clock >= 0) return clock / (p.Kind == PlatformKind.SporePop || p.Kind == PlatformKind.WaterBambooTipper ? 6 : 12);
+            return (tick / 20) % 24;
         }
 
         // Scratch state reused by every TryJump so that failed attempts do not allocate; only a landing is cloned.
