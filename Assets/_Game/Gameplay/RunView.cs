@@ -65,6 +65,14 @@ namespace FluffyClimbers.Gameplay
         Sprite gongSprite;
         static Sprite hazardSpikes;
         static Sprite HazardSpikes() { if (hazardSpikes == null) hazardSpikes = MakeHazardSpikes(); return hazardSpikes; }
+        // Procedural sprites are baked ONCE per app run and reused by every run and retry (owner refactor RUN-8): they used to be rebuilt, with a new texture each, on every retry and never destroyed.
+        static Sprite galaxySprite, whiteSprite, ringSprite;
+        /// <summary>The shared galaxy swirl of the goal portal (baked once). Public for tests.</summary>
+        public static Sprite SharedGalaxy() { if (galaxySprite == null) galaxySprite = MakeGalaxy(); return galaxySprite; }
+        /// <summary>The shared 1 x 1 unit white sprite (baked once). Public for tests.</summary>
+        public static Sprite SharedWhite() { if (whiteSprite == null) whiteSprite = MakeWhite(); return whiteSprite; }
+        /// <summary>The shared power ring sprite (baked once). Public for tests.</summary>
+        public static Sprite SharedRing() { if (ringSprite == null) ringSprite = MakeRing(); return ringSprite; }
         /// <summary>Views kept below / above the screen edges in endless mode, world units.</summary>
         const float WindowBelow = 3f, WindowAbove = 8f;
 
@@ -135,7 +143,7 @@ namespace FluffyClimbers.Gameplay
             for (int i = 0; i < plats.Length; i++) if (plats[i].Row == target) topY = Mathf.Max(topY, plats[i].Y.F());
             if (topY <= 0f) for (int i = 0; i < plats.Length; i++) topY = Mathf.Max(topY, plats[i].Y.F());
             portalPos = new Vector3(camHalfW, topY + 4.2f, 0f);
-            Sprite g = MakeGalaxy();
+            Sprite g = SharedGalaxy();
             portalGlow = NewSprite("PortalGlow", g, -50);
             portalGlow.color = new Color(0.6f, 0.4f, 1f, 0.35f);
             portalGlow.transform.position = portalPos;
@@ -206,7 +214,7 @@ namespace FluffyClimbers.Gameplay
             art = catalog;
             cam = camera;
             region = art != null ? art.ForRegion(s.Region.Index) : null;
-            white = MakeWhite();
+            white = SharedWhite();
             specialFx = new SpecialPlatformFx((n, sp, o) => NewSprite(n, sp, o), reduced);
 
             worldRoot = new GameObject("RunWorld").transform;
@@ -1225,7 +1233,7 @@ namespace FluffyClimbers.Gameplay
 
         void BuildPowerFx()
         {
-            Sprite ring = MakeRing();
+            Sprite ring = SharedRing();
             fxShield = NewSprite("FxShield", ring, 11);
             fxShield.enabled = false;
             if (session.Sim.KeepMoving)
@@ -1429,6 +1437,9 @@ namespace FluffyClimbers.Gameplay
             if (coinTaken) SpawnPickupEffects();
         }
 
+        /// <summary>True when a takeoff from this kind is a launch (bounce sound): the launch kinds (flower, cap, dandelion, clam, bamboo) and the Moon Jelly Chain, which launches too (the bot counts it as a bounce as well; it is not IsLaunch only because the generator and spacing rules treat it separately). Public for tests.</summary>
+        public static bool IsBounceSound(PlatformKind k) { return PlatformKinds.IsLaunch(k) || k == PlatformKind.MoonJellyChain; }
+
         /// <summary>Jump, bounce, land, hit and fall sounds, from the change between the previous and the current simulation state (no allocation).</summary>
         void DeriveAudio(bool grounded)
         {
@@ -1441,7 +1452,7 @@ namespace FluffyClimbers.Gameplay
                 if (prevVy < 0f && st.GroundId >= 0 && st.GroundId < plats.Length)
                 {
                     PlatformKind k = plats[st.GroundId].Kind;
-                    bounce = PlatformKinds.IsLaunch(k);   // flower, cap and dandelion launch
+                    bounce = IsBounceSound(k);
                 }
                 AudioManager.Play(bounce ? Sfx.Bounce : Sfx.Jump);
             }
