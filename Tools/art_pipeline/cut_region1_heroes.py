@@ -19,7 +19,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cut_polygon_character as cp  # noqa: E402
 
 W, H = cp.W, cp.H
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
+ROOT = toolpaths.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates")
 
 # id: (file under Art/_candidates, key mode, head_y, xl, xr, leg_y)

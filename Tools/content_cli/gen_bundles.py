@@ -26,8 +26,12 @@ Rules:
 """
 import json
 import os
+import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 OUT_SOURCE = os.path.join(ROOT, "Content", "economy", "bundles.json")
 OUT_GAME = os.path.join(ROOT, "Assets", "Resources", "Content", "bundles.json")
 

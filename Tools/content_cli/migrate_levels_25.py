@@ -14,8 +14,12 @@ Idempotent. Never touches regions above MIGRATED_REGIONS.
 import glob
 import json
 import os
+import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 CONTENT = os.path.join(ROOT, "Content")
 MIGRATED_REGIONS = 5          # TODO(regions 6-30 migration): raise to 30 when the other regions are migrated
 LEVELS = 25

@@ -12,7 +12,9 @@ import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parent.parent
+import toolpaths  # noqa: E402
+
+ROOT = Path(toolpaths.ROOT)
 OUT = ROOT / "docs"
 IMG = OUT / "img"
 FONTS = OUT / "fonts"

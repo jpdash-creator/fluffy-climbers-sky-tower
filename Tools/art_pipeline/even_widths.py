@@ -20,7 +20,9 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import numpy as np  # noqa: E402
@@ -41,11 +43,11 @@ META = {2: (48, 131, 18, 19), 3: (45, 128, 12, 12)}
 PAD = {2: 0, 3: 4}      # clear border in 2x pixels: the beach row is cropped so tight that its glow touched the picture edge
 R5_SURFACE = {1.5: 60, 2.0: 59}
 SPECIALS = {2: [4.0], 3: [3.0], 5: [2.0]}
-PPU = 167.0
+PPU = toolpaths.PLATFORM_PPU
 
 
 def raw_row(r):
-    a = np.array(Image.open(os.path.join(pa.ROOT, "Art", "_candidates", "reg00%d_widths" % r, "raw", "row3.png")).convert("RGBA"))
+    a = np.array(Image.open(os.path.join(pa.ROOT, "Art", "_candidates", "reg%03d_widths" % r, "raw", "row3.png")).convert("RGBA"))
     if r == 3:      # drop the loose palm leaf of the next sheet row that the crop caught under row 3
         op = a[:, :, 3] > 60
         lab, n = ndi.label(op)
@@ -217,8 +219,8 @@ def main():
     review = sys.argv[1] if len(sys.argv) > 1 else None
     parts = {n: Image.open(os.path.join(pa.ROOT, "Art", "_candidates", "reg001_overlays", "parts", n + ".png")).convert("RGBA") for n in bs.NAMES}
     for r in (2, 3, 5):
-        srcdir = glob.glob(os.path.join(pa.ROOT, "Assets", "Art", "Regions", "region_00%d_*" % r, "tiles", "reg00%d_widths" % r))[0]
-        outdir = os.path.join(review, "reg00%d_widths" % r) if review else srcdir
+        srcdir = os.path.join(toolpaths.region_tiles_dir(r), toolpaths.reg_prefix(r) + "_widths")
+        outdir = os.path.join(review, "reg%03d_widths" % r) if review else srcdir
         os.makedirs(outdir, exist_ok=True)
         data = json.load(open(os.path.join(srcdir, "platform_set.json"), encoding="utf-8"))
         normal = {p["width"]: p for p in data["pieces"] if p.get("kind", "normal") == "normal"}

@@ -13,7 +13,9 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -74,13 +76,13 @@ def paste(canvas, im, x, y):
 def main():
     sheet, region = sys.argv[1], int(sys.argv[2])
     widths = [float(x) for x in sys.argv[3:]] or [2.0, 3.0, 4.0]
-    regionDir = glob.glob(os.path.join(pa.ROOT, "Assets", "Art", "Regions", "region_00%d_*" % region))[0]
-    outdir = os.path.join(regionDir, "tiles", "reg00%d_widths" % region)
+    regionDir = toolpaths.region_dir(region)
+    outdir = os.path.join(regionDir, "tiles", "reg%03d_widths" % region)
     setPath = os.path.join(outdir, "platform_set.json")
     data = json.load(open(setPath, encoding="utf-8"))
     pieces = [p for p in data["pieces"] if p.get("kind", "normal") == "normal"]
     parts = cut_parts(sheet, os.path.join(os.path.dirname(os.path.abspath(sheet)), "parts"))
-    for f in glob.glob(os.path.join(outdir, "reg00%d_[cmb]*.png" % region)):
+    for f in glob.glob(os.path.join(outdir, "reg%03d_[cmb]*.png" % region)):
         os.remove(f)
 
     PADX, PADB = 96, 260
@@ -109,7 +111,7 @@ def main():
                 spring = uniform(parts["spring_tall"], height=2.6 * t)
                 paste(canvas, spring, L + bodyW / 2 - spring.width / 2, BB - 0.6 * t)   # drawn first: the spring sits BEHIND the slab
                 canvas.alpha_composite(slab, (PADX, 0))
-            name = "reg00%d_%s_w%s.png" % (region, kind, ("%g" % w).replace(".", "_"))
+            name = "reg%03d_%s_w%s.png" % (region, kind, ("%g" % w).replace(".", "_"))
             canvas.save(os.path.join(outdir, name))
             ent = {"w": canvas.width, "h": canvas.height, "bodyLeft": L, "bodyRight": R, "surfaceY": SY, "bodyBottom": BB,
                    "width": w, "file": name, "ppu": round(bodyW / w, 3), "kind": kind}

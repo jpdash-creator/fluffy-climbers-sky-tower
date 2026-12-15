@@ -15,7 +15,10 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
+ROOT = toolpaths.ROOT
 SRC = os.path.join(ROOT, "Art", "_candidates", "leaderboard_ui")
 DST = os.path.join(ROOT, "Assets", "Resources", "Art", "Ui")
 

@@ -16,7 +16,9 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
@@ -26,8 +28,8 @@ import slice_width_sheet as sws  # noqa: E402
 
 ROOT = pa.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates", "reg001_new_platforms")
-OUT = os.path.join(ROOT, "Assets", "Art", "Regions", "region_001_meadow_springs", "tiles")
-PPU = 167.0                     # pixels per world unit of every baked piece (same as reg001_widths)
+OUT = toolpaths.region_tiles_dir(1)
+PPU = toolpaths.PLATFORM_PPU                     # pixels per world unit of every baked piece (same as reg001_widths)
 PADPX = 6
 THICK_PX = 0.5 * PPU            # walking surface to bottom: 0.5 u like the normal platforms
 SURF_FRAC = 0.10                # surface sits this share of the full height below the top (feet sink into grass / fluff slightly)

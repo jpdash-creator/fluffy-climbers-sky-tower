@@ -12,9 +12,13 @@ NOTHING here spends credits. Generation requires the owner's explicit approval p
 """
 import json
 import os
+import sys
 import re
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 OUT = os.path.join(ROOT, "Content", "assets")
 
 STYLE = ("cute chibi cartoon with neon rim light and glow, thick consistent dark-hue outline, "

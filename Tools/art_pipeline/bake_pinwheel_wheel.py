@@ -14,13 +14,15 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from scipy import ndimage as ndi  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "Assets", "Art", "Regions", "region_004_candy_canyon", "tiles", "pinwheelgust_widths")
+ROOT = toolpaths.ROOT
+SRC = os.path.join(toolpaths.region_tiles_dir(4), "pinwheelgust_widths")
 WHEEL = os.path.join(ROOT, "Assets", "Resources", "Art", "Fc6", "r4", "pinwheel_wheel.png")
 WIDTHS = (2, 3, 4)
 

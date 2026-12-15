@@ -12,7 +12,9 @@ from pathlib import Path
 
 from markdown_it import MarkdownIt
 
-ROOT = Path(__file__).resolve().parent.parent
+import toolpaths  # noqa: E402
+
+ROOT = Path(toolpaths.ROOT)
 OUT = ROOT / "docs"
 SITE = "Fluffy Climbers: Tower Jump"
 EMAIL = "jpdash.creator@gmail.com"

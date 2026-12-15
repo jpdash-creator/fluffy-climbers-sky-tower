@@ -11,11 +11,13 @@ import os
 import sys
 import urllib.request
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 import numpy as np  # noqa: E402
 from PIL import Image, ImageFilter  # noqa: E402
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ROOT = toolpaths.ROOT
 SEG = os.path.join(ROOT, "Art", "Map", "segments")
 OVERLAP = 0.20
 

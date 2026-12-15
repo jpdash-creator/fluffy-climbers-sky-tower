@@ -11,7 +11,10 @@ import numpy as np
 import soundfile as sf
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else "E:/Unity/music_candidates"
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 OUT = os.path.join(ROOT, "Assets", "Resources", "Audio")
 
 # slug (file prefix) per region, in game order; chosen by mood and theme

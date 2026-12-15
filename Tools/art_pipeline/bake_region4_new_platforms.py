@@ -18,7 +18,9 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -32,7 +34,7 @@ import bake_region3_new_platforms as b3  # noqa: E402
 
 ROOT = pa.ROOT
 CAND = os.path.join(ROOT, "Art", "_candidates", "reg004_new_platforms")
-OUT = os.path.join(ROOT, "Assets", "Art", "Regions", "region_004_candy_canyon", "tiles")
+OUT = toolpaths.region_tiles_dir(4)
 PPU = b1.PPU
 PADPX = b1.PADPX
 THICK_PX = b1.THICK_PX

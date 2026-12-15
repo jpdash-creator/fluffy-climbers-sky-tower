@@ -22,7 +22,9 @@ import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 DEFAULT_CSV = os.path.join(ROOT, "Tests", "Simulation", "hero_gen", "heroes.csv")
 DEFAULT_OUT = os.path.join(ROOT, "Assets", "_Game", "Economy", "HeroTable.cs")
 DEFAULT_VCSV = os.path.join(ROOT, "Tests", "Simulation", "hero_gen", "variants.csv")

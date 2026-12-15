@@ -16,7 +16,9 @@ import os
 import sys
 
 NL = chr(10)
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import toolpaths  # noqa: E402
+
+ROOT = toolpaths.ROOT
 GEN = os.path.join(ROOT, "Tests", "Simulation", "hero_gen")
 CELLS = os.path.join(GEN, "fi_cells.csv")
 LINES = ["momo", "forestgirl", "beachotter", "candygirl", "monk"]

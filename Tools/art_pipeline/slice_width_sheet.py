@@ -15,7 +15,9 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "E:/pylibs")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import toolpaths  # noqa: E402  (ROOT, pylibs, region registry: one place for every script)
+toolpaths.use_pylibs()
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -119,8 +121,8 @@ def main():
         del args[i:i + 2]
     sheet, region = args[0], int(args[1])
     widths = [float(x) for x in args[2:]]
-    regionDir = glob.glob(os.path.join(pa.ROOT, "Assets", "Art", "Regions", "region_00%d_*" % region))[0]
-    outdir = os.path.join(regionDir, "tiles", "reg00%d_widths" % region)
+    regionDir = toolpaths.region_dir(region)
+    outdir = os.path.join(regionDir, "tiles", "reg%03d_widths" % region)
     rawdir = os.path.join(os.path.dirname(os.path.abspath(sheet)), "raw")
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(rawdir, exist_ok=True)
@@ -159,7 +161,7 @@ def main():
             a = cut_out(a, -delta)
         elif delta > 0:
             a = repeat(a, delta)
-        name = "reg00%d_w%s.png" % (region, ("%g" % w).replace(".", "_"))
+        name = "reg%03d_w%s.png" % (region, ("%g" % w).replace(".", "_"))
         path = os.path.join(outdir, name)
         im = Image.fromarray(a)
         im = im.resize((max(1, round(im.width * SCALE)), max(1, round(im.height * SCALE))), Image.LANCZOS)   # ONE uniform shrink for every piece (texture size)
@@ -171,7 +173,7 @@ def main():
         print("%-16s target %.1f u: body %d px = %.2f u at ppu %.0f  thickness %.2f u  (from natural %.2f u)" % (
             name, w, body, body / ppu, ppu, (m["bodyBottom"] - m["surfaceY"]) / ppu, src["natural"]))
     with open(os.path.join(outdir, "platform_set.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"asset": "reg00%d_widths" % region, "ppuBake": ppu, "pieces": pieces}, f, indent=2)
+        json.dump({"asset": "reg%03d_widths" % region, "ppuBake": ppu, "pieces": pieces}, f, indent=2)
         f.write("\n")
 
 
