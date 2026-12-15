@@ -22,7 +22,6 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Space between the two price buttons: at least 8 dp (a sixth of the 48 dp touch size) on the real density (CUX-4).</summary>
         static float HeroButtonGap { get { return Mathf.Max(24f, Mathf.Ceil(UiKit.MinTouchRef / 6f)); } }
         static float HeroStripH { get { return 20f + 2f * HeroButtonH + HeroButtonGap + 12f; } }
-        static readonly Color HeroStripBrown = new Color(0.66f, 0.36f, 0.08f, 1f);   // the Power-up card strip
 
         /// <summary>The card plate of a tier: a light tint of its colour, dark text on it stays above 4.5:1.</summary>
         public static Color HeroPlateColor(CharacterRarity r) { return Color.Lerp(BundlesScreen.RarityInk(r), Color.white, 0.84f); }
@@ -60,13 +59,7 @@ namespace FluffyClimbers.Gameplay
             crt.GetChild(1).GetComponent<Image>().color = HeroPlateColor(rarity);
             crt.gameObject.AddComponent<A11yLabel>().Text = rname + " hero card, " + UiNumber.Full(coinPrice) + " coins or " + UiNumber.Full(gemPrice) + " gems";
 
-            Image strip = ToyKit.Sliced(crt, "Strip", Theme.RoundSprite, 26f);
-            strip.color = HeroStripBrown;
-            strip.rectTransform.anchorMin = new Vector2(0f, 0f);
-            strip.rectTransform.anchorMax = new Vector2(1f, 0f);
-            strip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            strip.rectTransform.offsetMin = new Vector2(9f, 9f);
-            strip.rectTransform.offsetMax = new Vector2(-9f, 9f + HeroStripH);
+            ShopKit.PriceStrip(crt, "Strip", HeroStripH);
 
             BundlesScreen.AddHeroCardIcon(crt, new Vector2(0.5f, 1f), new Vector2(0f, -12f), HeroIconSize);   // the "?" hero card, icon and mark only
 

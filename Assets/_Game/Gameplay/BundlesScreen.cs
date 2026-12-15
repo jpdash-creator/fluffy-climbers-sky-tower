@@ -45,8 +45,6 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Header fonts: the caption is 48 (was 42), the title 52.</summary>
         const float CaptionFont = 48f, TitleFont = 52f;
 
-        static readonly Color ChipFrame = new Color(0.42f, 0.24f, 0.10f, 1f);
-        static readonly Color ChipFill = new Color(0.99f, 0.95f, 0.84f, 1f);
 
         // ---------------- shared helpers (also used by the timer popup) ----------------
 
@@ -165,12 +163,7 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform root = UiKit.Rect(parent, "Chip");
             UiKit.Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(c.Width, ChipH));
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = ChipFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(5f, 5f), new Vector2(-5f, -5f));
+            ShopKit.FramedPlate(root, 5f);
             if (c.IsHero)
             {
                 AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, 112f);   // icon and "?" only
@@ -244,12 +237,7 @@ namespace FluffyClimbers.Gameplay
             float w = WorthPillW(text, maxW), h = WorthPillH();
             RectTransform root = UiKit.Rect(parent, "WorthPill");
             UiKit.Place(root, anchor, pos, new Vector2(w, h));
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = PillFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            ShopKit.FramedPlate(root, 4f, null, PillFill);
             Image star = UiKit.AddImage(root, "Star", ToyKit.Get("icon_star"), new Color(1f, 0.98f, 0.9f, 1f));
             star.preserveAspect = true;
             UiKit.Place(star.rectTransform, new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(40f, 40f));
@@ -270,21 +258,7 @@ namespace FluffyClimbers.Gameplay
         /// </summary>
         public static Button AddInfoButton(Transform parent, string name, Vector2 anchor, Vector2 pos, string a11y, Action onTap)
         {
-            Image hit = UiKit.AddImage(parent, name, null, new Color(0f, 0f, 0f, 0f));
-            hit.raycastTarget = true;
-            UiKit.Place(hit.rectTransform, anchor, pos, new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
-            var b = hit.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { AudioManager.Play(Sfx.Tap); if (onTap != null) onTap(); });
-            hit.gameObject.AddComponent<A11yLabel>().Text = a11y;
-            Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, Theme.Ink);
-            ring.raycastTarget = false;
-            UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
-            Text i = UiKit.AddText(ring.transform, "I", "i", 32, Theme.Ink, TextAnchor.MiddleCenter, true);
-            i.raycastTarget = false;
-            UiText.Plain(i);
-            UiKit.Stretch((RectTransform)i.transform);
-            return b;
+            return ShopKit.InfoButton(parent, name, anchor, anchor, pos, a11y, Theme.Ink, onTap);
         }
 
         static TextGenerator heightMeasurer;
@@ -456,12 +430,7 @@ namespace FluffyClimbers.Gameplay
             float w = CompactChipW(c);
             RectTransform root = UiKit.Rect(parent, "Chip");
             UiKit.Anchor(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, -y), new Vector2(w, CompactChipH));
-            Image frame = ToyKit.Sliced(root, "Frame", Theme.RoundSprite, 22f);
-            frame.color = ChipFrame;
-            UiKit.Stretch(frame.rectTransform);
-            Image fill = ToyKit.Sliced(root, "Fill", Theme.RoundSprite, 18f);
-            fill.color = ChipFill;
-            UiKit.Anchors(fill.rectTransform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            ShopKit.FramedPlate(root, 4f);
             if (c.IsHero)
             {
                 AddHeroCardIcon(root, new Vector2(0.5f, 0.5f), Vector2.zero, 60f);   // icon and "?" only

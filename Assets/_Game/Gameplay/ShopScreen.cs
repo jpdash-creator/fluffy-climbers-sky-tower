@@ -256,13 +256,7 @@ namespace FluffyClimbers.Gameplay
             float lineH = RewardsScreen.LineH(36);
             float nameH = 2f * lineH;   // room for two lines: "Wide Platforms" wraps at its space instead of running past the card (Final Bugs 2 #34)
 
-            Image strip = ToyKit.Sliced(card, "Fill", Theme.RoundSprite, 26f);
-            strip.color = new Color(0.66f, 0.36f, 0.08f, 1f);
-            strip.rectTransform.anchorMin = new Vector2(0f, 0f);
-            strip.rectTransform.anchorMax = new Vector2(1f, 0f);
-            strip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            strip.rectTransform.offsetMin = new Vector2(9f, 9f);
-            strip.rectTransform.offsetMax = new Vector2(-9f, 9f + PowerStripH);
+            ShopKit.PriceStrip(card, "Fill", PowerStripH);
 
             // the icon, centred across the face (the (i) sits at the top left, clear of it)
             Image icon = PowerUpUi.AddIcon(card, "Icon", def.Type, new Vector2(0.5f, 1f), new Vector2(0f, -12f), 110f, false);
@@ -303,31 +297,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Same, with its own tap action (the Heroes cards open a tier popup instead of the plain text card).</summary>
         void AddInfoButton(Transform card, string title, Action onTap)
         {
-            Image hit = UiKit.AddImage(card, "Info", null, new Color(0f, 0f, 0f, 0f));
-            UiKit.Anchor(hit.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -4f), new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
-            MakeInfo(hit, title, onTap);
-            Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, Theme.Ink);
-            ring.raycastTarget = false;
-            UiKit.Anchor(ring.rectTransform, new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(34f, -34f), new Vector2(50f, 50f));
-            Text i = UiKit.AddText(ring.transform, "I", "i", 28, Theme.Ink, TextAnchor.MiddleCenter, true);
-            i.raycastTarget = false;
-            UiText.Plain(i);
-            UiKit.Stretch((RectTransform)i.transform);
-        }
-
-        /// <summary>Makes a card image the tap target for its details popup.</summary>
-        void MakeInfo(Image img, string title, string body)
-        {
-            MakeInfo(img, title, () => Info(title, body));
-        }
-
-        void MakeInfo(Image img, string title, Action onTap)
-        {
-            img.raycastTarget = true;
-            var b = img.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => onTap());
-            img.gameObject.AddComponent<A11yLabel>().Text = "More about " + title;
+            ShopKit.InfoButton(card, "Info", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -4f), "More about " + title, Theme.Ink, onTap, true);
         }
 
         void TestGrantAll()
@@ -527,13 +497,7 @@ namespace FluffyClimbers.Gameplay
             PlaceCell(crt, y, col, cols, packCardH, packOffsetCols);
 
             // dark price strip along the bottom, like the reference
-            Image strip = ToyKit.Sliced(card, "Fill", Theme.RoundSprite, 26f);
-            strip.color = new Color(0.66f, 0.36f, 0.08f, 1f);
-            strip.rectTransform.anchorMin = new Vector2(0f, 0f);
-            strip.rectTransform.anchorMax = new Vector2(1f, 0f);
-            strip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            strip.rectTransform.offsetMin = new Vector2(9f, 9f);
-            strip.rectTransform.offsetMax = new Vector2(-9f, 9f + StripH);
+            ShopKit.PriceStrip(card, "Fill", StripH);
 
             // the pile picture (or the code-drawn pile of icons)
             RectTransform area = UiKit.Rect(card, "PileArea");

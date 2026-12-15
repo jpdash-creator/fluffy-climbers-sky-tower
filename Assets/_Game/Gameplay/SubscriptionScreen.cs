@@ -193,21 +193,8 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The 48 dp "i" button (circled i in the card ink), like the chest cards.</summary>
         static Button AddInfoButton(Transform parent, string a11y, Color ink, Action onTap)
         {
-            Image hit = UiKit.AddImage(parent, "PlanInfo", null, new Color(0f, 0f, 0f, 0f));
-            hit.raycastTarget = true;
-            UiKit.Place(hit.rectTransform, new Vector2(0f, 1f), new Vector2(6f, -TextTop), new Vector2(UiKit.MinTouchPx, UiKit.MinTouchPx));
-            var b = hit.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { AudioManager.Play(Sfx.Tap); if (onTap != null) onTap(); });
-            hit.gameObject.AddComponent<A11yLabel>().Text = a11y;
-            Image ring = UiKit.AddImage(hit.transform, "Ring", Glyphs.Ring, ink);
-            ring.raycastTarget = false;
-            UiKit.Place(ring.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 64f));
-            Text i = UiKit.AddText(ring.transform, "I", "i", 32, ink, TextAnchor.MiddleCenter, true);
-            i.raycastTarget = false;
-            UiText.Plain(i);
-            UiKit.Stretch((RectTransform)i.transform);
-            return b;
+            var top = new Vector2(0f, 1f);
+            return ShopKit.InfoButton(parent, "PlanInfo", top, top, new Vector2(6f, -TextTop), a11y, ink, onTap);
         }
 
         /// <summary>

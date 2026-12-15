@@ -46,13 +46,7 @@ namespace FluffyClimbers.Gameplay
             crt.anchoredPosition = Vector2.zero;
             crt.sizeDelta = new Vector2(0f, cardH);
 
-            Image strip = ToyKit.Sliced(crt, "Fill", Theme.RoundSprite, 26f);   // the dark price strip, like the pack cards
-            strip.color = new Color(0.66f, 0.36f, 0.08f, 1f);
-            strip.rectTransform.anchorMin = new Vector2(0f, 0f);
-            strip.rectTransform.anchorMax = new Vector2(1f, 0f);
-            strip.rectTransform.pivot = new Vector2(0.5f, 0f);
-            strip.rectTransform.offsetMin = new Vector2(9f, 9f);
-            strip.rectTransform.offsetMax = new Vector2(-9f, 9f + StripH);
+            ShopKit.PriceStrip(crt, "Fill", StripH);   // the dark price strip, like the pack cards
 
             Image icon = UiKit.AddImage(crt, "NoAdsIcon", ToyKit.NoAdsIcon, Color.white);   // decorative: the title says it
             icon.preserveAspect = true;
