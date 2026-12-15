@@ -339,9 +339,6 @@ namespace FluffyClimbers.Tests
             }, problems);
             if (notice != null) Object.DestroyImmediate(notice.gameObject);
             yield return CheckScreen("menu-signed-in", () => { AccountScenario("signed-in"); meta.ShowMenu(); }, problems);
-            yield return CheckScreen("account-popup-guest", () => { AccountScenario("guest"); meta.ShowMenu(); meta.ShowAccount(); }, problems);
-            yield return CheckScreen("account-popup-signed-in", () => { AccountScenario("signed-in"); meta.ShowMenu(); meta.ShowAccount(); }, problems);
-            yield return CheckScreen("account-popup-unavailable", () => { AccountScenario("unavailable"); meta.ShowMenu(); meta.ShowAccount(); }, problems);
             // Settings (Bug List 1 B2): the compact popup as guest, signed in (Unlink Google Account), in a build without sign-in, with the Admin icon, and with the Save Progress result on its button.
             yield return CheckScreen("settings-signed-in", () => { AccountScenario("signed-in"); meta.ShowSettings(); }, problems);
             yield return CheckScreen("settings-unavailable", () => { AccountScenario("unavailable"); meta.ShowSettings(); }, problems);
@@ -866,43 +863,6 @@ namespace FluffyClimbers.Tests
             AccountCleanup();
             GoogleConnectPrompt.ResetForTests();
             GoogleConnectPrompt.AutoShow = false;
-        }
-
-        /// <summary>The Account pop-up in each state: the right buttons, the right texts, taps do what they say and the pop-up rebuilds into the new state.</summary>
-        [UnityTest]
-        public IEnumerator AccountPopupStatesAndActions()
-        {
-            yield return Load("Meta");
-            var meta = Object.FindFirstObjectByType<MetaController>();
-            AccountScenario("guest");
-            meta.ShowMenu();
-            meta.ShowAccount();
-            yield return null;
-            Assert.IsNotNull(FindRt("Google"), "guest: Sign in with Google Play");
-            Assert.IsNull(FindRt("SyncNow"), "guest: no Sync now");
-            Assert.IsNotNull(FindRt("CloseX"), "a Close X");
-            FindRt("Google").GetComponent<Button>().onClick.Invoke();   // the notice comes first
-            yield return null;
-            FindRt(SignInNotice.AgreeName).GetComponent<Button>().onClick.Invoke();   // the stub signs in at once
-            yield return null;
-            yield return null;
-            Assert.IsTrue(AccountSync.IsSignedIn, "signed in after the tap");
-            Assert.IsNotNull(FindRt("SyncNow"), "signed in: Sync now");
-            Assert.IsNotNull(FindRt("SignOut"), "signed in: Sign out");
-            Assert.IsNull(FindRt("Google"), "signed in: no sign-in button");
-            FindRt("SignOut").GetComponent<Button>().onClick.Invoke();
-            yield return null;
-            yield return null;
-            Assert.IsFalse(AccountSync.IsGoogleMode, "guest again after Sign out");
-            Assert.IsNotNull(FindRt("Google"), "guest again: Sign in with Google Play");
-            AccountScenario("unavailable");
-            meta.ShowMenu();
-            meta.ShowAccount();
-            yield return null;
-            Assert.IsNull(FindRt("Google"), "unavailable: no sign-in button");
-            Assert.IsNull(FindRt("SyncNow"), "unavailable: no Sync now");
-            Assert.IsNotNull(FindRt("CloseX"), "unavailable: only close");
-            AccountCleanup();
         }
 
         /// <summary>Level popup: exactly one close control, PLAY and the close X at least 48 dp, and no big empty middle between the pills and PLAY.</summary>

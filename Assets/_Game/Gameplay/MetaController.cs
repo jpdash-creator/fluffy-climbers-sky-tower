@@ -4,7 +4,6 @@ using FluffyClimbers.Content;
 using FluffyClimbers.Economy;
 using FluffyClimbers.Simulation;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -112,62 +111,6 @@ namespace FluffyClimbers.Gameplay
             if (momo != null && !GameSettings.ReducedMotion) momo.anchoredPosition = momoBase + new Vector2(0f, Mathf.Sin(Time.unscaledTime * 2.2f) * 22f);
         }
 
-        /// <summary>
-        /// Lays out the level screen inside its rectangle (wallet above, Endless button below): the region title, then the 15 level circles
-        /// (3 columns x 5 rows, level 1 at the bottom). The gaps above the title, between title and circles and under the circles are equal, so
-        /// the title is centred between the top and the first circle and the circles are centred between the title and the Endless button, on
-        /// every screen shape. Circles are 150 units (never under 130, the 48 dp touch minimum) and their stars scale with them.
-        /// </summary>
-        sealed class LevelGridFit : MonoBehaviour
-        {
-            public RectTransform Title, TitleExtra;
-            public RectTransform[] Nodes;
-            public int[] Cols, Rows;
-            public bool[] Current;
-
-            void Start() { Apply(); }
-            void OnRectTransformDimensionsChange() { Apply(); }
-
-            public void Apply()
-            {
-                if (Nodes == null) return;
-                float h = ((RectTransform)transform).rect.height;
-                if (h < 10f) return;
-                const float titleH = 100f, gMin = 20f, rgMin = 8f, baseNode = 190f, starExtent = 50f / 190f;   // star rows hang 50 base units under a circle
-                float rowFactor = 1f + starExtent;                                  // row height (circle + stars) as a multiple of the circle size
-                float nodePx = Mathf.Clamp((h - titleH - 3f * gMin - 4f * rgMin) / (5f * rowFactor), 130f, 150f);
-                float rowCell = nodePx * rowFactor;
-                float spare = h - titleH - 5f * rowCell - 4f * rgMin;                  // what is left for the three equal gaps and wider row gaps
-                float g = Mathf.Clamp(spare / 3f, 6f, 90f);
-                float rg = rgMin + Mathf.Max(0f, spare - 3f * g) / 4f;
-                float pitch = rowCell + rg;
-                float k = nodePx / baseNode;
-                if (Title != null)
-                {
-                    Title.anchorMin = new Vector2(0f, 0f);
-                    Title.anchorMax = new Vector2(1f, 0f);
-                    Title.pivot = new Vector2(0.5f, 0.5f);
-                    Title.sizeDelta = new Vector2(TitleExtra != null ? -48f - 180f : -48f, titleH);
-                    Title.anchoredPosition = new Vector2(TitleExtra != null ? -90f : 0f, h - g - titleH * 0.5f);
-                    if (TitleExtra != null)
-                    {
-                        TitleExtra.anchorMin = TitleExtra.anchorMax = new Vector2(1f, 0f);
-                        TitleExtra.pivot = new Vector2(1f, 0.5f);
-                        TitleExtra.anchoredPosition = new Vector2(-24f, h - g - titleH * 0.5f);
-                    }
-                }
-                for (int i = 0; i < Nodes.Length; i++)
-                {
-                    RectTransform rt = Nodes[i];
-                    if (rt == null) continue;
-                    rt.anchorMin = rt.anchorMax = new Vector2(0.2f + 0.3f * Cols[i], 0f);
-                    rt.pivot = new Vector2(0.5f, 0.5f);
-                    rt.anchoredPosition = new Vector2(0f, g + Rows[i] * pitch + nodePx * starExtent + nodePx * 0.5f);
-                    rt.localScale = Vector3.one * (k * (Current[i] ? 1.12f : 1f));
-                }
-            }
-        }
-
         // ---------------- helpers ----------------
 
         RectTransform NewScreen(string name)
@@ -227,57 +170,6 @@ namespace FluffyClimbers.Gameplay
         }
 
         Text starText;
-
-        /// <summary>Stretches a header between the icon button (left) and the wallet panel (right) so the two can never overlap.</summary>
-        static void BesideWallet(RectTransform rt, float yFromTop, float height, float rightInset = 310f)
-        {
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.offsetMin = new Vector2(190f, yFromTop - height);
-            rt.offsetMax = new Vector2(-rightInset, yFromTop);
-        }
-
-        /// <summary>Wallet: one dark rounded panel at the top-right with three aligned rows (coins, gems, stars): [icon][number].</summary>
-        void AddWallet(float panelAlpha = 0.92f)
-        {
-            const float rowH = 84f, panelW = 270f;
-            Image panel = Theme.GlassPanel(screen, "WalletPanel");
-            panel.color = new Color(Theme.Glass.r, Theme.Glass.g, Theme.Glass.b, Theme.Glass.a * Mathf.Clamp01(panelAlpha / 0.92f));
-            UiKit.Place(panel.rectTransform, new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(panelW, rowH * 3f + 30f));
-            coinText = WalletRow(panel.transform, 0, art != null ? art.CoinIcon : null, Color.white);
-            gemText = WalletRow(panel.transform, 1, art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f));
-            starText = WalletRow(panel.transform, 2, art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f));
-            RefreshWallet();
-        }
-
-        // Centre of mass of each currency sprite (fraction of its width and height, measured from the art): the icons are shifted by it so
-        // coin, gem and star sit on one vertical line and one centre line in every wallet row (owner list 9).
-        static Vector2 IconMass(Sprite icon)
-        {
-            if (icon == null) return new Vector2(0.5f, 0.5f);
-            switch (icon.name)
-            {
-                case "cur_coin_single": return new Vector2(0.594f, 0.617f);
-                case "cur_gem_single": return new Vector2(0.446f, 0.478f);
-                case "cur_star_filled": return new Vector2(0.494f, 0.542f);
-                default: return new Vector2(0.5f, 0.5f);
-            }
-        }
-
-        /// <summary>One wallet row: icon on the left of its column (centred on its visual mass), value right-aligned. Column 0 is the left one.</summary>
-        Text WalletRow(Transform parent, int row, Sprite icon, Color numberColor, int column = 0, float valueWidth = 140f, float x0 = 0f, float colWidth = 270f, int fontSize = 48, float iconX = 22f)
-        {
-            const float box = 68f;
-            float y = -15f - row * 84f;
-            Vector2 mass = IconMass(icon);
-            Image ic = UiKit.AddImage(parent, "Icon" + column + "_" + row, icon, Color.white);
-            UiKit.Place(ic.rectTransform, new Vector2(0f, 1f), new Vector2(x0 + iconX + box * 0.5f + (0.5f - mass.x) * box, y - 8f - box * 0.5f + (mass.y - 0.5f) * box), new Vector2(box, box));
-            ic.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            Text t = UiKit.AddText(parent, "Value" + column + "_" + row, "", fontSize, numberColor, TextAnchor.MiddleRight, true);
-            UiKit.Place((RectTransform)t.transform, new Vector2(0f, 1f), new Vector2(x0 + colWidth - 22f - valueWidth, y), new Vector2(valueWidth, 84f));
-            return t;
-        }
 
         Text levelsText, regionStarsText;
 
@@ -417,47 +309,6 @@ namespace FluffyClimbers.Gameplay
                 ClosePopup();
                 MaybeShowHeroReveal();
             });
-        }
-
-        /// <summary>
-        /// Rewards (daily gift) button, owner issue 29: bottom right, directly ABOVE the Heroes tab with ToyKit.RewardsButtonGap between them (same on home and the world map).
-        /// 140 px (at least 48 dp), red dot when something is claimable. Subscription moved into the bottom bar; Bundles live in the Shop's Bundles tab.
-        /// </summary>
-        void AddRewardsButton()
-        {
-            bool claim = progress != null && progress.HasClaimable();
-            Button b = ToyKit.IconButton(screen, "Rewards", claim ? "Rewards, something to claim" : "Rewards", 2, ToyKit.Get("icon_daily"), new Vector2(ToyKit.RewardsButtonSize, ToyKit.RewardsButtonSize), ShowRewards, 0.5f);
-            var rt = (RectTransform)b.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(1f, 0f);
-            rt.sizeDelta = new Vector2(ToyKit.RewardsButtonSize, ToyKit.RewardsButtonSize);
-            rt.anchoredPosition = new Vector2(-18f, ToyKit.RewardsButtonBottom);   // 18 = bar side margin 12 + half the bar gap 6: right edge lines up with the Heroes button
-            if (claim) ToyKit.AddBadge(b.transform);   // red dot: something to claim
-        }
-
-        /// <summary>Currency pills (coins, gems, total stars) with the round settings gear at the right (owner issue 14, SS2).</summary>
-        void AddCurrencyBar(bool withAccount = false)
-        {
-            RectTransform row = UiKit.Rect(screen, "CurrencyBar");
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0.5f, 1f);
-            row.anchoredPosition = new Vector2(0f, -16f);
-            row.sizeDelta = new Vector2(-32f, 128f);
-            var hl = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 10f;
-            hl.childControlWidth = hl.childControlHeight = true;
-            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            if (withAccount) AddAccountButton(row);
-            coinText = ToyKit.WalletPillFlex(row, "CoinsPill", art != null ? art.CoinIcon : null, Color.white, 104f);
-            gemText = ToyKit.WalletPillFlex(row, "GemsPill", art != null ? art.GemIcon : null, new Color(0.75f, 0.92f, 1f), 104f);
-            starText = ToyKit.WalletPillFlex(row, "StarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 104f);
-            Button gear = ToyKit.IconButton(row, "Settings", "Settings", 2, ToyKit.Get("icon_settings"), new Vector2(130f, 128f), ShowSettings, 0.62f);
-            var le = gear.gameObject.AddComponent<LayoutElement>();
-            le.minWidth = 130f;
-            le.preferredWidth = 130f;
-            le.flexibleWidth = 0f;
-            RefreshWallet();
         }
 
         /// <summary>
@@ -736,221 +587,6 @@ namespace FluffyClimbers.Gameplay
         }
 
         // ---------------- world map ----------------
-
-        // ---------------- world map: 6 swipe pages of 5 region medallions (docs/16 section D) ----------------
-
-        const int MapPages = 6, RegionsPerPage = 5;
-
-        /// <summary>Snaps a horizontally scrolling set of equal pages to the nearest page when the finger lifts.</summary>
-        sealed class PageSnap : MonoBehaviour, IBeginDragHandler, IEndDragHandler
-        {
-            public ScrollRect Scroll;
-            public int Pages = 1;
-            public RectTransform Content, Viewport;
-            public Image[] Dots;
-            bool dragging;
-            float target = -1f;
-
-            public int Page { get { return Mathf.Clamp(Mathf.RoundToInt(Scroll.horizontalNormalizedPosition * (Pages - 1)), 0, Pages - 1); } }
-            public void OnBeginDrag(PointerEventData e) { dragging = true; target = -1f; }
-            public void OnEndDrag(PointerEventData e) { dragging = false; target = Page / (float)Mathf.Max(1, Pages - 1); }
-            public void GoTo(int page) { Scroll.horizontalNormalizedPosition = Mathf.Clamp01(page / (float)Mathf.Max(1, Pages - 1)); }
-
-            void Update()
-            {
-                if (Viewport != null && Content != null)
-                {
-                    float w = Viewport.rect.width * Pages;
-                    if (Mathf.Abs(Content.sizeDelta.x - w) > 0.5f) Content.sizeDelta = new Vector2(w, 0f);
-                }
-                if (!dragging && target >= 0f)
-                {
-                    float n = Mathf.MoveTowards(Scroll.horizontalNormalizedPosition, target, Time.unscaledDeltaTime * 3.5f);
-                    Scroll.horizontalNormalizedPosition = n;
-                    if (Mathf.Approximately(n, target)) target = -1f;
-                }
-                if (Dots != null)
-                {
-                    int p = Page;
-                    for (int i = 0; i < Dots.Length; i++) Dots[i].color = i == p ? new Color(1f, 0.82f, 0.2f, 1f) : new Color(1f, 1f, 1f, 0.65f);
-                }
-            }
-        }
-
-        static Color PaletteColor(string name)
-        {
-            switch ((name ?? "").ToLowerInvariant())
-            {
-                case "green": return new Color(0.42f, 0.78f, 0.34f);
-                case "pink": return new Color(1f, 0.55f, 0.72f);
-                case "sky blue": return new Color(0.45f, 0.75f, 1f);
-                case "purple": return new Color(0.66f, 0.45f, 0.9f);
-                case "teal": return new Color(0.25f, 0.78f, 0.75f);
-                case "gold": return new Color(1f, 0.8f, 0.3f);
-                case "aqua": return new Color(0.35f, 0.82f, 0.95f);
-                case "mint": return new Color(0.55f, 0.92f, 0.72f);
-                case "jade": return new Color(0.28f, 0.72f, 0.5f);
-                case "red": return new Color(0.92f, 0.32f, 0.3f);
-                case "orange": return new Color(1f, 0.6f, 0.25f);
-                case "white": return new Color(0.92f, 0.96f, 1f);
-                case "blue": return new Color(0.3f, 0.55f, 0.95f);
-                default: return new Color(0.7f, 0.78f, 0.95f);
-            }
-        }
-
-        /// <summary>The swipe pages of medallions (docs/16 section D). Not the main map for now: the owner prefers the painted world map.</summary>
-        public void ShowMapPages()
-        {
-            NewScreen("Map");
-            currentRegionId = null;
-            mapContent = null;
-            mapScroll = null;
-            SkyBackground();
-            AddPillRow();
-            AddBack("Menu", ShowMenu);
-            AddTabBar(-1, false);
-
-            RectTransform vp = UiKit.Rect(screen, "MapPages");
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(0f, ToyKit.TabBarReserve + 70f);
-            vp.offsetMax = new Vector2(0f, -150f);
-            vp.gameObject.AddComponent<RectMask2D>();
-            var vhit = vp.gameObject.AddComponent<Image>();
-            vhit.color = new Color(0f, 0f, 0f, 0f);
-            RectTransform content = UiKit.Rect(vp, "PagesContent");
-            content.anchorMin = new Vector2(0f, 0f);
-            content.anchorMax = new Vector2(0f, 1f);
-            content.pivot = new Vector2(0f, 0.5f);
-            content.anchoredPosition = Vector2.zero;
-            content.sizeDelta = new Vector2(1080f * MapPages, 0f);
-            var scroll = vp.gameObject.AddComponent<ScrollRect>();
-            scroll.content = content;
-            scroll.viewport = vp;
-            scroll.horizontal = true;
-            scroll.vertical = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            var snap = vp.gameObject.AddComponent<PageSnap>();
-            snap.Scroll = scroll;
-            snap.Pages = MapPages;
-            snap.Content = content;
-            snap.Viewport = vp;
-
-            int current = Mathf.Clamp(progress.HighestUnlockedRegionIndex(), 1, Mathf.Max(1, GameSession.PlayableRegions));
-            float[] lanes = { 0.3f, 0.7f, 0.3f, 0.7f, 0.3f };
-            for (int p = 0; p < MapPages; p++)
-            {
-                RectTransform page = UiKit.Rect(content, "Page" + (p + 1));
-                page.anchorMin = new Vector2(p / (float)MapPages, 0f);
-                page.anchorMax = new Vector2((p + 1) / (float)MapPages, 1f);
-                page.offsetMin = page.offsetMax = Vector2.zero;
-                ToyKit.Ribbon(page, (p * RegionsPerPage + 1) + " - " + (p * RegionsPerPage + RegionsPerPage), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(460f, 164f));
-                float top = 200f;   // below the ribbon
-                float[] mx = new float[RegionsPerPage], my = new float[RegionsPerPage];
-                for (int k = 0; k < RegionsPerPage; k++) { mx[k] = lanes[k]; my[k] = 0.17f + k * 0.15f; }
-                for (int k = 0; k + 1 < RegionsPerPage; k++)
-                {
-                    for (int d = 1; d <= 9; d++)
-                    {
-                        float t = d / 10f;
-                        float curve = (1f - Mathf.Cos(t * Mathf.PI)) * 0.5f;   // S-curve: the path bends instead of running straight
-                        Image dot = UiKit.AddImage(page, "Dot", Theme.RoundSprite, new Color(1f, 1f, 1f, 0.8f));
-                        dot.type = Image.Type.Sliced;
-                        dot.rectTransform.anchorMin = dot.rectTransform.anchorMax = new Vector2(Mathf.Lerp(mx[k], mx[k + 1], curve), Mathf.Lerp(my[k], my[k + 1], t));
-                        dot.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                        dot.rectTransform.anchoredPosition = Vector2.zero;
-                        dot.rectTransform.sizeDelta = new Vector2(20f, 20f);
-                    }
-                }
-                for (int k = 0; k < RegionsPerPage; k++)
-                {
-                    int idx = p * RegionsPerPage + k + 1;
-                    RegionDef region = repo.TryGetRegionByIndex(idx);
-                    if (region == null) continue;
-                    AddMedallion(page, region, mx[k], my[k], idx == current);
-                }
-            }
-
-            // page dots
-            var dots = new Image[MapPages];
-            RectTransform dotRow = UiKit.Rect(screen, "PageDots");
-            UiKit.Place(dotRow, new Vector2(0.5f, 0f), new Vector2(0f, ToyKit.TabBarReserve + 18f), new Vector2(MapPages * 44f, 30f));
-            for (int i = 0; i < MapPages; i++)
-            {
-                dots[i] = UiKit.AddImage(dotRow, "Dot" + i, Theme.RoundSprite, Color.white);
-                dots[i].type = Image.Type.Sliced;
-                dots[i].rectTransform.anchorMin = dots[i].rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                dots[i].rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                dots[i].rectTransform.anchoredPosition = new Vector2(22f + i * 44f, 0f);
-                dots[i].rectTransform.sizeDelta = new Vector2(26f, 26f);
-            }
-            snap.Dots = dots;
-            StartCoroutine(OpenMapPage(snap, (current - 1) / RegionsPerPage));
-        }
-
-        System.Collections.IEnumerator OpenMapPage(PageSnap snap, int page)
-        {
-            yield return null;
-            if (snap != null) snap.GoTo(page);
-            yield return null;
-            if (snap != null) snap.GoTo(page);
-        }
-
-        /// <summary>One round region medallion: the region colour, its signature picture (or a padlock), the name and the stars earned.</summary>
-        void AddMedallion(RectTransform page, RegionDef region, float lane, float frac, bool isCurrent)
-        {
-            bool playable = progress.IsRegionPlayable(region);
-            bool unlocked = playable && progress.IsRegionUnlocked(region);
-            const float size = 210f;
-            Color col = unlocked ? PaletteColor(region.Theme.Palette != null && region.Theme.Palette.Count > 0 ? region.Theme.Palette[0] : null) : new Color(0.36f, 0.42f, 0.55f);
-            RegionDef r = region;
-            Button b = UiKit.AddButton(page, "Region" + region.Index, "", Theme.RoundSprite, col, new Vector2(size, size), () => OnRegionTapped(r), 40);
-            b.GetComponent<A11yLabel>().Text = MapLabel(region) + (unlocked ? "" : (playable ? ", locked" : ", coming soon"));
-            var brt = (RectTransform)b.transform;
-            brt.anchorMin = brt.anchorMax = new Vector2(lane, frac);
-            brt.pivot = new Vector2(0.5f, 0.5f);
-            brt.anchoredPosition = Vector2.zero;
-            brt.sizeDelta = new Vector2(size, size);
-            brt.localScale = Vector3.one * (isCurrent ? 1.12f : 1f);
-            Image face = b.GetComponent<Image>();
-            face.type = Image.Type.Sliced;
-            face.pixelsPerUnitMultiplier = Mathf.Max(0.2f, 44f / (size * 0.5f));
-            Image ring = UiKit.AddImage(b.transform, "Ring", Glyphs.Ring, isCurrent ? new Color(1f, 0.82f, 0.2f, 1f) : UiKit.ButtonInk);
-            ring.rectTransform.anchorMin = Vector2.zero;
-            ring.rectTransform.anchorMax = Vector2.one;
-            ring.rectTransform.offsetMin = new Vector2(-8f, -8f);
-            ring.rectTransform.offsetMax = new Vector2(8f, 8f);
-            RegionArt ra = art != null ? art.ForRegion(region.Index) : null;
-            Sprite pic = unlocked && ra != null && ra.Signature != null && ra.Signature.Length > 0 ? ra.Signature[0] : ToyKit.Get(unlocked ? "icon_flag" : "icon_lock");
-            Image icon = UiKit.AddImage(b.transform, "Icon", pic, Color.white);
-            icon.preserveAspect = true;
-            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            icon.rectTransform.sizeDelta = new Vector2(size * 0.62f, size * 0.62f);
-            Text name = UiKit.AddText(page, "Name" + region.Index, region.Name, 42, Color.white, TextAnchor.MiddleCenter, true);
-            name.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var nrt = (RectTransform)name.transform;
-            nrt.anchorMin = nrt.anchorMax = new Vector2(lane, frac);
-            nrt.pivot = new Vector2(0.5f, 1f);
-            nrt.anchoredPosition = new Vector2(0f, -(size * 0.5f + 12f));
-            nrt.sizeDelta = new Vector2(400f, 56f);
-            if (unlocked)
-            {
-                // Region badge (Final Change 1): the stars of all five Gameplay settings added up, of 25 levels x 3 stars x 5 settings = 375.
-                int stars = progress.StarsInRegion(region);
-                int starsMax = region.Levels.Count * 3 * GameSettings.DifficultyNames.Length;
-                RectTransform pillRow = UiKit.Rect(page, "Stars" + region.Index);
-                pillRow.anchorMin = pillRow.anchorMax = new Vector2(lane, frac);
-                pillRow.pivot = new Vector2(0.5f, 1f);
-                pillRow.anchoredPosition = new Vector2(0f, -(size * 0.5f + 74f));
-                pillRow.sizeDelta = new Vector2(Mathf.Ceil(300f * Mathf.Max(1f, UiKit.TextScale)), 62f);   // wide enough for "375/375" at 130 percent text
-                Text st = ToyKit.WalletPillFlex(pillRow, "StarsPill", art != null ? art.StarFilled : null, new Color(1f, 0.92f, 0.5f), 62f);
-                UiKit.SetText(st, stars + "/" + starsMax);
-                var hl = pillRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-                hl.childControlWidth = hl.childControlHeight = true;
-                hl.childForceExpandWidth = hl.childForceExpandHeight = true;
-            }
-        }
 
         /// <summary>The painted world map (the 10 stitched region paintings with a pin for every region): the main map (owner, 2026-10-24).</summary>
         public void ShowMap()
@@ -1926,9 +1562,6 @@ namespace FluffyClimbers.Gameplay
             AddTimeAttackEntry((RectTransform)panel, region, mode, taLineTop);
             AddEndlessActionRow((RectTransform)panel, region, penalisedHero, () => OnEndlessTapped(region));   // START (Endless) and Time Attack: two green buttons on one row
         }
-
-        /// <summary>Height reserved at the bottom of the level screen for the Endless button (button 130 + 24 margin + 16 gap).</summary>
-        const float EndlessBarHeight = 170f;
 
         /// <summary>Opens the endless tower of a region in the Run scene.</summary>
         public void StartEndless(RegionDef region)

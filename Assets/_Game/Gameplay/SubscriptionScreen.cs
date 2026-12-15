@@ -12,7 +12,7 @@ namespace FluffyClimbers.Gameplay
     /// <summary>
     /// The VIP page (docs/26 section 2; the owner renamed the Subscription screen to VIP, issue list 30 item 4). A full page in the shop look
     /// (ShopChrome: Momo scene, wood background, yellow italic ribbon "VIP") whose body is a LIST OF SECTIONS, each a header plus content (add a section by
-    /// calling BuildSection in BuildSections). The first section is "Subscription": ONE card per plan, four in all (owner 2026-11-13: Weekly Starter and Weekly Plus in blue,
+    /// calling NewSection). The first section is "Subscription": ONE card per plan, four in all (owner 2026-11-13: Weekly Starter and Weekly Plus in blue,
     /// Monthly Standard and Monthly Premium in gold; Plus and Premium carry a BEST VALUE tag under the ticket), built like the chest cards (Main Bug List 3 item 4): the (i) button top left, plan name and
     /// "Worth x3.9" badge, the ticket on the left, the line "Daily rewards. Renews weekly/monthly until cancelled" and icon chips (gems, coins, power-ups, chests, days: totals over the period) on the right, and as the last row the
     /// PAY button with the price (an active plan shows the days left and a Claim button, or the countdown to local midnight, instead). The long text lines live in the (i) pop-up (ShowInfo). The four cards share one height
@@ -27,7 +27,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The first section header, under the title.</summary>
         public const string SubscriptionSectionTitle = "Subscription";
 
-        const float SectionGap = 12f, CardGap = 10f;
+        const float CardGap = 10f;
         const float TextTop = 14f, BuyBottom = 14f, ChipH = 72f, ChipGap = 8f, WorthW = 260f;
         /// <summary>Clear space between the "Worth x.." tag and the right edge of the card: more than the painted border (Final Bugs 2 #36).</summary>
         public const float WorthRightGap = 34f;
@@ -42,13 +42,8 @@ namespace FluffyClimbers.Gameplay
         readonly SubscriptionCatalog catalog;
         readonly ArtCatalog art;
         readonly ShopScreen.Host host;
-        RectTransform body;
         readonly List<Text> countdowns = new List<Text>();
         bool shownActive, shownCanClaim;
-
-        public Text CoinText { get; private set; }
-        public Text GemText { get; private set; }
-        public Text StarText { get; private set; }
 
         public SubscriptionScreen(RectTransform screen, ProgressService progress, SubscriptionCatalog catalog, ArtCatalog art, ShopScreen.Host host)
         {
@@ -60,38 +55,6 @@ namespace FluffyClimbers.Gameplay
         }
 
         static string Num(int n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-
-        // ---------------- build ----------------
-
-        public void Build()
-        {
-            Text coin, gem, star;
-            ShopChrome.BuildScene(screen, art, null, out coin, out gem, out star);
-            CoinText = coin;
-            GemText = gem;
-            StarText = star;
-            RebuildBody();
-        }
-
-        void RebuildBody()
-        {
-            if (body != null)
-            {
-                body.gameObject.SetActive(false);
-                UnityEngine.Object.Destroy(body.gameObject);
-            }
-            countdowns.Clear();
-            RectTransform content = ShopChrome.BuildBody(screen, PageTitle, ShopChrome.RibbonColor.Yellow);
-            body = (RectTransform)content.parent;
-            shownActive = progress.IsActive();
-            shownCanClaim = progress.CanClaimToday();
-            BuildSections(content);
-            var ticker = body.gameObject.AddComponent<Ticker>();
-            ticker.Tick = OnSecond;
-            if (CoinText != null) UiKit.SetText(CoinText, progress.Coins.ToString());
-            if (GemText != null) UiKit.SetText(GemText, progress.Gems.ToString());
-            if (StarText != null) UiKit.SetText(StarText, ShopChrome.TotalStars(progress).ToString());
-        }
 
         /// <summary>Once per second (menu only): refreshes the countdown, and rebuilds the page when the state changed (midnight passed, the plan ended).</summary>
         void OnSecond()
@@ -125,22 +88,6 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- sections ----------------
 
-        /// <summary>
-        /// The page is a vertical list of sections under the ribbon. ADD A NEW VIP SECTION HERE: one more BuildSection(content, "Title", fill) call,
-        /// where fill adds the section's rows to the rect it is given (rows are layout children: give them a LayoutElement min/preferred height).
-        /// </summary>
-        void BuildSections(RectTransform content)
-        {
-            var list = content.gameObject.AddComponent<VerticalLayoutGroup>();
-            list.spacing = SectionGap;
-            list.padding = new RectOffset(0, 0, 4, 4);
-            list.childControlWidth = list.childControlHeight = true;
-            list.childForceExpandWidth = true;
-            list.childForceExpandHeight = false;
-            list.childAlignment = TextAnchor.UpperCenter;
-            BuildSection(content, SubscriptionSectionTitle, BuildPlanCards);
-        }
-
         // ---------------- embedded in the shop's VIP tab (owner issue 35, item 2) ----------------
 
         Action embeddedRebuild;
@@ -166,12 +113,6 @@ namespace FluffyClimbers.Gameplay
         void Refresh()
         {
             if (embeddedRebuild != null) embeddedRebuild();
-            else RebuildBody();
-        }
-
-        void BuildSection(RectTransform parent, string title, Action<RectTransform> fill)
-        {
-            fill(NewSection(parent, title));
         }
 
         /// <summary>A section of the VIP page: a vertical layout holding a yellow italic header (children after it are the rows). Shared with the Chests section.</summary>
