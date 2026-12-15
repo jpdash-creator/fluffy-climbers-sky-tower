@@ -18,7 +18,18 @@ def step(fn):
     return fn
 
 
+def close_help():
+    """First-time help pop-ups are a swipe carousel whose pages sit off screen by design: close them before the layout checks."""
+    for _ in range(3):
+        if not d.find(text="Close help"):
+            return
+        d.tap("Close help")
+        time.sleep(1.2)
+
+
 def check_screen(name):
+    time.sleep(1.0)
+    close_help()
     d.screenshot(name)
     d.assert_no_crash()
     d.assert_ui_inside_screen()
@@ -33,7 +44,8 @@ def menu():
     # A fresh install shows the sign-in notice first; take the guest path so the rest of the walk can tap the menu.
     if d.find(text="Play as guest"):
         d.tap("Play as guest")
-        time.sleep(1.5)
+        d.wait(lambda: not d.find(text="Play as guest"), 15, "sign-in notice to close")
+        time.sleep(3.0)
     check_screen("01_menu")
 
 
