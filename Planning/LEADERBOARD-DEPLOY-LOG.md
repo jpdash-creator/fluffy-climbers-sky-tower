@@ -91,4 +91,4 @@ Revision `fluffy-leaderboard-00016-q2x`, 100 percent traffic (previous and rollb
 
 **Staging changed:** besides the folders in step 2 above, the build context must contain the `*.cs` of `Assets/_Game/Core/Sim` and `Assets/_Game/Core/Economy` (the refactor moved linked sources there; without them the build fails with CS2001). 140 files including the Dockerfile. Deploy command unchanged (step 6).
 
-Verified: `/healthz/` content hash cab81036... equals the shipped manifest `contentHash`; `/start-run`, `/my-week` without a token, `/my-week` with a fake Bearer and `/admin/tick` answer 401; no error log lines on the new revision. Still to do: a signed-in score from each app version, `simVersions` [13] later, re-measure the prize entry limits.
+Verified: `/healthz/` content hash cab81036... equals the shipped manifest `contentHash`; `/start-run`, `/my-week` without a token, `/my-week` with a fake Bearer and `/admin/tick` answer 401; no error log lines on the new revision. Owner confirmed on 2026-12-16 that a real signed-in score was recorded. Still to do: `simVersions` [13] later, re-measure the prize entry limits.
