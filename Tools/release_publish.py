@@ -107,8 +107,9 @@ def add(args):
         sys.exit(f"{folder} already exists")
 
     date = build_date(args.version, ROOT / "Content/builds/build_log.csv")
-    config = git("show", f"{commit}:Assets/_Game/Leaderboard/LeaderboardConfig.cs").decode("utf-8-sig")
-    rules = re.search(r"const int SimVersion = (\d+)", config).group(1)
+    # the number lives in LeaderboardContract.cs since v1.3.180 and in LeaderboardConfig.cs before that
+    sources = [git("show", f"{commit}:{p}").decode("utf-8-sig") for p in git("ls-files", f"--with-tree={commit}", "Assets/_Game/Economy/LeaderboardContract.cs", "Assets/_Game/Leaderboard/LeaderboardConfig.cs").decode().split()]
+    rules = next(m.group(1) for m in (re.search(r"const int SimVersion = (\d+)", t) for t in sources) if m)
 
     folder.mkdir(parents=True)
     sums = []
