@@ -18,6 +18,15 @@ def step(fn):
     return fn
 
 
+def dismiss_permission_box():
+    """Home asks for notifications on its first quiet moment and Android's box covers Play and Settings. Dismiss it with Back; never tap inside it."""
+    for _ in range(3):
+        if "GrantPermissionsActivity" not in d.adb("shell", "dumpsys", "window", check=False).split("mCurrentFocus=")[-1][:200]:
+            return
+        d.key(4)
+        time.sleep(1.5)
+
+
 def close_help():
     """First-time help pop-ups are a swipe carousel whose pages sit off screen by design: close them before the layout checks."""
     for _ in range(3):
@@ -46,6 +55,7 @@ def menu():
         d.tap("Play as guest")
         d.wait(lambda: not d.find(text="Play as guest"), 15, "sign-in notice to close")
         time.sleep(3.0)
+    dismiss_permission_box()
     check_screen("01_menu")
 
 

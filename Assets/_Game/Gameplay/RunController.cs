@@ -4,7 +4,6 @@ using FluffyClimbers.Leaderboard;
 using FluffyClimbers.Monetization;
 using FluffyClimbers.Simulation;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace FluffyClimbers.Gameplay
@@ -192,8 +191,7 @@ namespace FluffyClimbers.Gameplay
         {
             if (Session == null) return;
             float dt = Mathf.Min(Time.deltaTime, 0.1f);   // the game never changes timeScale; deltaTime also honours Time.captureFramerate in tests
-            Keyboard kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();   // Android back = Escape in the Input System
+            if (PhoneBackKey.WasPressedThisFrame()) Back();
             Input.Update();
             if (GameSession.Progress != null && hookedProgress != GameSession.Progress)
             {

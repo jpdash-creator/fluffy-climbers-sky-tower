@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace FluffyClimbers.Gameplay
@@ -24,8 +23,8 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Called from Update: one press of the key is one <see cref="HandleBack"/>. No work and no allocation without a press.</summary>
         void UpdateBack()
         {
-            Keyboard kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) HandleBack();
+            PhoneBackKey.PrimeOnce();
+            if (PhoneBackKey.WasPressedThisFrame()) HandleBack();
         }
 
         /// <summary>Does what one press of the phone's Back button does. Returns true when something happened.</summary>
