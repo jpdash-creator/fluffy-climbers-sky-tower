@@ -85,3 +85,10 @@ Revision `fluffy-leaderboard-00014-c5r`, 100 percent traffic (previous: `00013-w
 
 ## Deployed 2026-12-10 (owner approved in chat): rules 12, production release v1.0.159
 Revision `fluffy-leaderboard-00015-v86`, 100 percent traffic (previous: `00014-c5r`). Source commit 18849e43, same staging and command as step 6 (17 service files, 104 game `.cs` files, the shipped manifest, Dockerfile). Rules 12 = Quick Fixes 3 (pagoda ridge, dragonfly dart, mirror leaf from 3 u); older clients get HTTP 426. Smoke: `/healthz/` content hash 6c42fa08... equals the shipped manifest `contentHash`, unauthenticated `/start-run` and `/my-week` answer 401.
+
+## Deployed 2026-12-16 (owner approved in chat): rules 13, release v1.3.180
+Revision `fluffy-leaderboard-00016-q2x`, 100 percent traffic (previous and rollback target: `00015-v86`). Source commit fd878b7c. Before the deploy, Firestore `config/leaderboard` was created with `simVersions` [12, 13], so v1.2.167 players keep posting while v1.3.180 rolls out; set it to [13] 7 to 14 days after the rollout reaches 100 percent (`LEADERBOARD-DEPLOY-PLAN-v1.3.180.md`, step 6).
+
+**Staging changed:** besides the folders in step 2 above, the build context must contain the `*.cs` of `Assets/_Game/Core/Sim` and `Assets/_Game/Core/Economy` (the refactor moved linked sources there; without them the build fails with CS2001). 140 files including the Dockerfile. Deploy command unchanged (step 6).
+
+Verified: `/healthz/` content hash cab81036... equals the shipped manifest `contentHash`; `/start-run`, `/my-week` without a token, `/my-week` with a fake Bearer and `/admin/tick` answer 401; no error log lines on the new revision. Still to do: a signed-in score from each app version, `simVersions` [13] later, re-measure the prize entry limits.
