@@ -1,0 +1,6 @@
+- Rival races are easier: your rival now climbs more slowly
+- Fewer full-screen ads between runs
+- Your progress is safer: sign in with Google Play Games to play (needs internet when you open the game)
+- Leaderboards are now your choice: we ask before showing your name and photo
+- Turn on reminders so you don't miss free gifts and deals
+- Small fixes and improvements
