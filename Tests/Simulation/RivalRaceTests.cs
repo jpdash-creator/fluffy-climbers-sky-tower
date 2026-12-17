@@ -189,15 +189,20 @@ namespace FluffyClimbers.Simulation.Tests
         // ------------------------------------------------------------------ pure functions
 
         [Fact]
-        public void TheGhostIsSlowerThanTheBotOnEverySettingAndNormalIsTheBakedPace()
+        public void TheGhostPacesAreTheOwnerNumbersAndTheGhostIsSlowerThanTheBotOnEverySetting()
         {
-            Assert.Equal(5, RivalRace.PaceByMode.Length);
+            Assert.Equal(new[] { 32, 37, 42, 60, 70 }, RivalRace.PaceByMode);   // owner 2026-12-17, rules version 14
+            Assert.Equal(new[] { 65, 75, 85, 90, 95 }, RivalRace.PaceByModeV13);
+            for (int m = 0; m < 5; m++)
+            {
+                Assert.Equal(RivalRace.PaceByModeV13[m], RivalRace.PaceForMode(m, 13));
+                Assert.Equal(RivalRace.PaceByMode[m], RivalRace.PaceForMode(m, 14));
+            }
             for (int m = 0; m < 5; m++)
             {
                 Assert.True(RivalRace.PaceByMode[m] < 100, "a ghost at or above the bot's pace could not be beaten by the bot");
                 if (m > 0) Assert.True(RivalRace.PaceByMode[m] > RivalRace.PaceByMode[m - 1], "harder setting, faster ghost");
             }
-            Assert.Equal(RivalRace.BakedPacePercent, RivalRace.PaceForMode(2));
             Assert.Equal(85, RivalRace.BakedPacePercent);
             Assert.Equal(RivalRace.PaceByMode[0], RivalRace.PaceForMode(-3));
             Assert.Equal(RivalRace.PaceByMode[4], RivalRace.PaceForMode(99));
@@ -217,7 +222,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(12, RivalRace.RowAt(g, 90));
             Assert.Equal(12, RivalRace.RowAt(g, 9999));
             Assert.Equal(0, RivalRace.RowAt(null, 40));
-            // the ghost clock: Normal replays the path as baked, Relaxed slower, Insane faster
+            // the ghost clock: pace 85 replays the path as baked, a lower pace slower, a higher one faster
             Assert.Equal(300, RivalRace.GhostTicks(300, 85));
             Assert.True(RivalRace.GhostTicks(300, 65) < 300);
             Assert.True(RivalRace.GhostTicks(300, 95) > 300);
@@ -336,7 +341,7 @@ namespace FluffyClimbers.Simulation.Tests
             a.StartTick = b.StartTick = 0; a.Tick = b.Tick = 90;
             Assert.True(RivalRace.GhostRow(sr, in a) < RivalRace.GhostRow(si, in b), "the Insane ghost is further up at the same time");
             Assert.False(RivalRace.GhostFinished(sr, in a));
-            a.Tick = b.Tick = 115;
+            a.Tick = b.Tick = RivalRace.FinishTicks(spec.GhostRowAtTick, insane.RivalPacePercent);
             Assert.True(RivalRace.GhostFinished(si, in b));
             Assert.False(RivalRace.GhostFinished(sr, in a));
             Assert.Equal(LevelBuilder.Build(relaxed, spec).ComputeHash(), LevelBuilder.Build(insane, spec).ComputeHash());
@@ -471,7 +476,7 @@ namespace FluffyClimbers.Simulation.Tests
         /// <summary>
         /// THE PROOF AND THE STALENESS TEST in one: the baked bot line (the fastest the bot found when the path was baked) is replayed on the CURRENT simulation on all five Gameplay settings. It must still
         /// reach the top row, before the ghost does (the ghost at that setting's pace), and at about the time it was baked at. If a change of the sim, the generator or a platform made the line fail or
-        /// slower than the ghost (or more than 3 percent off the baked time, which makes the ghost no longer 85 percent of the bot), the test fails with: re-bake (python Tools/content_cli/bake_rival.py).
+        /// slower than the ghost (or more than 3 percent off the baked time, which makes the ghost no longer the owner's percent of the bot), the test fails with: re-bake (python Tools/content_cli/bake_rival.py).
         /// The full bot search on every setting is the same proof the slow way: RIVAL_FULL=1 (TheFreshBotBeatsTheBakedGhost...).
         /// </summary>
         [Fact]

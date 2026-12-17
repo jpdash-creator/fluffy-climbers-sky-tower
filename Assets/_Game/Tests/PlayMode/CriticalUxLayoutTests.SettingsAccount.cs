@@ -19,9 +19,9 @@ namespace FluffyClimbers.Tests
     public partial class CriticalUxLayoutTests
     {
         /// <summary>
-        /// Settings (Bug List 1 B2): one compact popup. All five switch cells, the two value buttons, the Google button, Save Progress, Reset, Restore, the Admin icon and
+        /// Settings (Bug List 1 B2): one compact popup. All five switch cells, the two value buttons, Save Progress, Reset, Restore, the Admin icon and
         /// the version tap sit inside the panel (the content scrolls only when the panel is at its height cap), every target is at least 48 dp and at least 8 dp from its
-        /// neighbours, and the popup is much shorter than the old screen. Also checks the Google button label per state and that Save Progress writes locally / to Google.
+        /// neighbours, and the popup is much shorter than the old screen. Also checks the signed-in line and that Save Progress writes locally / to Google.
         /// </summary>
         [UnityTest]
         public IEnumerator SettingsPopupIsCompactAndEverythingStaysInside()
@@ -32,7 +32,7 @@ namespace FluffyClimbers.Tests
             GameSettings.ShowDevRowsForTests = true;
             AccountScenario("guest");
             var holder = new RenderTexture[1];
-            string[] names = { "SoundToggle", "MusicToggle", "HapticsToggle", "Reduced motionToggle", "Left-handedToggle", "Pace ghostToggle", "TextsizeButton", "Google", "SaveProgress", "NotificationsToggle", "Reset", "RestorePurchases", "PrivacyPolicy", "TermsOfUse", "Admin" };
+            string[] names = { "SoundToggle", "MusicToggle", "HapticsToggle", "Reduced motionToggle", "Left-handedToggle", "Pace ghostToggle", "TextsizeButton", "SaveProgress", "NotificationsToggle", "Reset", "RestorePurchases", "PrivacyPolicy", "TermsOfUse", "Admin" };
             foreach (UxAspect a in Aspects)
             {
                 UiKit.SafeAreaNormalized = () => FullSafe;
@@ -126,39 +126,23 @@ namespace FluffyClimbers.Tests
             }
         }
 
-        /// <summary>Google button: Sign in with Google (guest) or Unlink Google Account (signed in) with the existing sign-in logic; Save Progress: guest saves on the phone, signed in saves to the cloud too; the button says only Saved or Save failed.</summary>
+        /// <summary>Settings shows who is signed in and offers no sign-in or unlink button; Save Progress saves on the phone and, when linked, to the cloud too; the button says only Saved or Save failed.</summary>
         [UnityTest]
-        public IEnumerator SettingsGoogleButtonAndSaveProgress()
+        public IEnumerator SettingsShowsTheSignedInAccountAndSaveProgress()
         {
             yield return Load("Meta");
             var meta = Object.FindFirstObjectByType<MetaController>();
-            AccountScenario("guest");
+            AccountScenario("signed-in");
             meta.ShowSettings();
             yield return null;
-            Assert.AreEqual(AccountPopup.SignInLabel, FindRt("Google").GetComponent<A11yLabel>().Text, "guest: Sign in with Google");
-            FindRt("SaveProgress").GetComponent<Button>().onClick.Invoke();
-            Assert.AreEqual(AccountPopup.SavedText, meta.SaveButtonTextForTests, "guest: Saved");
-            Assert.IsFalse(AccountSync.IsGoogleMode);
-            FindRt("Google").GetComponent<Button>().onClick.Invoke();   // the notice comes first
-            yield return null;
-            Assert.IsFalse(AccountSync.IsGoogleMode, "nothing is signed in before the notice is accepted");
-            FindRt(SignInNotice.NotNowName).GetComponent<Button>().onClick.Invoke();
-            yield return null;
-            Assert.IsFalse(AccountSync.IsGoogleMode, "Not now keeps the player a guest");
-            FindRt("Google").GetComponent<Button>().onClick.Invoke();
-            yield return null;
-            FindRt(SignInNotice.AgreeName).GetComponent<Button>().onClick.Invoke();   // the stub signs in at once and Settings rebuilds
-            yield return null;
-            yield return null;
-            Assert.IsTrue(AccountSync.IsSignedIn, "signed in after the tap");
-            Assert.AreEqual(AccountPopup.UnlinkLabel, FindRt("Google").GetComponent<A11yLabel>().Text, "signed in: Unlink Google Account");
+            RectTransform line = FindRt("AccountLine");
+            Assert.IsNotNull(line, "the account line");
+            Assert.AreEqual("Signed in as Test Player", line.GetComponent<Text>().text);
+            Assert.IsNull(line.GetComponentInParent<Button>(), "a line of text, not a button");
+            Assert.IsNull(FindRt("Google"), "no sign-in or unlink button");
             FindRt("SaveProgress").GetComponent<Button>().onClick.Invoke();
             Assert.AreEqual(AccountPopup.SavedText, meta.SaveButtonTextForTests, "signed in: Saved");
-            FindRt("Google").GetComponent<Button>().onClick.Invoke();   // unlink
-            yield return null;
-            yield return null;
-            Assert.IsFalse(AccountSync.IsGoogleMode, "guest again after Unlink");
-            Assert.AreEqual(AccountPopup.SignInLabel, FindRt("Google").GetComponent<A11yLabel>().Text);
+            Assert.IsTrue(AccountSync.IsGoogleMode);
             AccountCleanup();
         }
 

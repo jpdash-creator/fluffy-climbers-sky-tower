@@ -8,8 +8,8 @@ namespace FluffyClimbers.Gameplay
 {
     /// <summary>
     /// The Settings screen (Bug List 1 B2, docs/35 and docs/38): one compact popup on the sky background, sized from its content. Icon cells with a green
-    /// switch (Sound, Music, Haptics, Reduced motion, Left-handed), the text size value button, then two big buttons (the Google button and
-    /// Save Progress), a small row with Reset and Restore, and the footer with the Admin icon (left) and the version (right). Only Google Play is offered
+    /// switch (Sound, Music, Haptics, Reduced motion, Left-handed), the text size value button, then the "Signed in as" line, the big
+    /// Save Progress button, a small row with Reset and Restore, and the footer with the Admin icon (left) and the version (right). Only Google Play is offered
     /// as an account (no mail, social or language links). Rows grow with the screen density so every target stays at least 48 dp with 8 dp between them.
     /// Doc 46 (timed gameplay): the Pace ghost switch sits in the fourth cell row at the left and the version label (7 quick taps open the admin code box) at its right; the
     /// footer row is gone, so the popup grows by one gap only. The Admin icon (development builds and after the hidden code) moved to the top left of the popup frame.
@@ -102,31 +102,13 @@ namespace FluffyClimbers.Gameplay
 
             float y = innerH + 20f;
 
-            // ---- big button 1: the Google account (Sign in with Google / Unlink Google Account) ----
-            if (st == AccountPopup.State.Unavailable)
-            {
-                float hintH = SettingsTextH(40, 2);
-                Text hint = UiKit.AddText(c, "AccountHint", AccountPopup.UnavailableText, 40, Theme.Ink, TextAnchor.MiddleCenter);
-                UiText.Plain(hint);
-                UiKit.Place((RectTransform)hint.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(contentW, hintH));
-                y += hintH + gap;
-            }
-            else
-            {
-                float googleH = Mathf.Max(150f, UiKit.MinTouchRef);
-                Button g = LoginScreen.BuildGoogleButton(c, AccountPopup.SettingsButtonLabel(st), () =>
-                {
-                    Action run = () => AccountPopup.RunPrimary(st, (ok, text) =>
-                    {
-                        if (ok) ShowSettings();            // rebuild: the button follows the new state
-                        else ShowMessage("Account", text);
-                    });
-                    if (st == AccountPopup.State.Guest) SignInNotice.Ask(canvas.transform, art, run, null);   // signing in publishes the name and picture: say so first
-                    else run();
-                });
-                UiKit.Place((RectTransform)g.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(contentW, googleH));
-                y += googleH + gap;
-            }
+            // ---- the Google account: who is signed in (no button: sign-in is required at launch, there is no unlink) ----
+            float accountH = SettingsTextH(40, 2);
+            Text account = UiKit.AddText(c, "AccountLine", AccountSync.AccountLine, 40, Theme.Ink, TextAnchor.MiddleCenter);
+            UiText.Plain(account);
+            UiKit.Place((RectTransform)account.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(contentW, accountH));
+            FitLabel(account);
+            y += accountH + gap;
 
             if (nameRow)
             {
@@ -136,7 +118,7 @@ namespace FluffyClimbers.Gameplay
 
             float w3 = (contentW - 2f * gap) / 3f, xa = w3 + gap, xb = 2f * (w3 + gap);
 
-            // ---- big button 2: Save Progress (Google Saved Games when signed in, this phone when guest), two thirds of the row ----
+            // ---- big button: Save Progress (this phone and Google Saved Games), two thirds of the row ----
             // The last third is the Notifications switch (owner 2026-12-12): no extra row, so the popup keeps its height.
             float saveH = Mathf.Max(132f, UiKit.MinTouchRef);
             float saveW = xb - gap;
@@ -295,7 +277,7 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- Save Progress ----------------
 
-        /// <summary>Save Progress: a guest saves on this phone, a Google player also writes the cloud copies. The button shows only "Saved" or "Save failed" for a moment.</summary>
+        /// <summary>Save Progress: saves on this phone and, for a linked Google account, writes the cloud copies. The button shows only "Saved" or "Save failed" for a moment.</summary>
         void OnSaveProgress()
         {
             if (saving) return;

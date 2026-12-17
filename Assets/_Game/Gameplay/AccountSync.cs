@@ -41,14 +41,14 @@ namespace FluffyClimbers.Gameplay
         public static bool IsSignedIn { get { return IsGoogleMode && Account.IsSignedIn; } }
         public static bool CloudReady { get { return syncReady && !blockUpload; } }
 
-        /// <summary>For Settings: "Signed in as Name" or "Guest: progress is saved on this device only".</summary>
+        /// <summary>For Settings: "Signed in as Name" (without the name while the Google session is not up).</summary>
         public static string AccountLine
         {
             get
             {
-                if (!IsGoogleMode) return "Guest: progress is saved on this device only";
+                if (!IsGoogleMode) return Account.IsAvailable ? "Not signed in" : AccountPopup.UnavailableText;
                 if (Account.IsSignedIn && !string.IsNullOrEmpty(Account.DisplayName)) return "Signed in as " + Account.DisplayName;
-                return "Google account (offline)";
+                return "Signed in with Google Play Games";
             }
         }
 
@@ -64,6 +64,7 @@ namespace FluffyClimbers.Gameplay
             dirty = uploading = syncReady = blockUpload = startInFlight = pendingCheck = false;
             waiting = null;
             startAttempts = 0;
+            CancelAttempt();
             if (runner == null)
             {
                 var go = new GameObject("AccountSync");
@@ -95,6 +96,7 @@ namespace FluffyClimbers.Gameplay
 
         static void Tick()
         {
+            if (attemptDone != null && attemptLeft >= 0f) TickAttempt(Mathf.Min(Time.unscaledDeltaTime, 0.5f));   // clamped: time spent behind Google's sheet does not count
             float now = Time.unscaledTime;
             if (waiting != null && !uploading && !startInFlight && conflictRoot == null) { AnswerWaiting(); return; }
             if (!dirty && !uploading && quiet.Due(now)) { dirty = true; uploadAt = now; }   // a quiet change waited long enough
@@ -187,6 +189,7 @@ namespace FluffyClimbers.Gameplay
 
         static void Resume()
         {
+            if (LoginFlow.Blocking) return;   // the Play screen does its own sign-in and compare
             if (pendingCheck && IsGoogleMode && !startInFlight && !syncReady)
             {
                 if (Account.IsSignedIn) { startInFlight = true; LoadAndResolve(null); }
@@ -194,56 +197,111 @@ namespace FluffyClimbers.Gameplay
             }
         }
 
-        // ---------------- sign in / out (login screen and Settings) ----------------
+        // ---------------- sign in (Play screen at launch, leaderboard) ----------------
 
+        // Short on purpose: the Play screen shows them on two lines at 130 percent text.
+        public const string OfflineText = "No internet. Connect and tap Play.";
+        public const string UnavailableSignInText = "Google Play Games is needed to play.";
         /// <summary>
         /// The Play Games v2 plugin reports SignInStatus.Canceled whenever Google answers "not authenticated", which includes a rejected sign-in (for example an app signing
         /// key whose SHA-1 is not registered as a Play Games credential), not only a dismissed sheet. So the text must not claim the player cancelled.
         /// </summary>
-        public const string SignInNotCompletedText = "Google Play sign-in did not complete. Update Google Play Games, check your connection and try again.";
+        public const string SignInNotCompletedText = "Sign-in did not finish. Tap Play to try again.";
+        public const string SignInFailedText = "Could not sign in. Tap Play to try again.";
+        public const string SignInTimeoutText = "Sign-in is taking too long. Tap Play to retry.";
+        public const string CloudCheckText = "Could not check your saved game. Tap Play to retry.";
 
-        /// <summary>Interactive sign-in. done(ok, message): message is a short player-facing reason when ok is false.</summary>
-        public static void SignInAndLink(Action<bool, string> done)
+        /// <summary>Seconds (of running app time) before a sign-in or cloud read whose callback never came is given up.</summary>
+        public const float SilentTimeoutSeconds = 10f, InteractiveTimeoutSeconds = 30f, CloudTimeoutSeconds = 20f;
+
+        /// <summary>Whether the phone has a network connection at all. Play Games can answer "signed in" from its cache while offline, so this is asked first. Tests replace it.</summary>
+        public static Func<bool> OnlineCheck = DefaultOnline;
+        static bool DefaultOnline() { return Application.internetReachability != NetworkReachability.NotReachable; }
+
+        static Action<bool, string> attemptDone;
+        static int attemptToken;
+        static float attemptLeft = -1f;
+        /// <summary>The account id of the running attempt once Google answered; null while still signing in.</summary>
+        static string attemptId;
+
+        /// <summary>Interactive sign-in. done(ok, message): message is a short player-facing reason when ok is false. See <see cref="SignIn"/>.</summary>
+        public static void SignInAndLink(Action<bool, string> done) { SignIn(false, done); }
+
+        /// <summary>
+        /// Signs in (silent = without any Google UI), reads the cloud save and applies the rules of <see cref="SaveSync.Decide"/>. done runs once: true only when the device
+        /// save is safe to play on (compared with the account save, the choose-your-save popup answered, or <see cref="LaunchGate.MayEnterWithoutCloud"/>). A callback that
+        /// never comes ends in a timeout; a late answer of an ended attempt is ignored.
+        /// </summary>
+        public static void SignIn(bool silent, Action<bool, string> done)
         {
-            if (progress == null) { if (done != null) done(false, "Not ready yet."); return; }
-            if (!Account.IsAvailable) { if (done != null) done(false, "Google Play sign-in is not available in this build."); return; }
-            Account.SignIn(r =>
+            if (progress == null) { if (done != null) done(false, SignInFailedText); return; }
+            if (attemptDone != null || startInFlight) { if (done != null) done(false, SignInTimeoutText); return; }
+            if (!Account.IsAvailable) { if (done != null) done(false, UnavailableSignInText); return; }
+            if (!OnlineCheck()) { if (done != null) done(false, OfflineText); return; }
+            int token = ++attemptToken;
+            attemptDone = done ?? ((o, m) => { });
+            attemptId = null;
+            attemptLeft = silent ? SilentTimeoutSeconds : InteractiveTimeoutSeconds;
+            startInFlight = true;
+            Action<SignInResult> answer = r =>
             {
+                if (token != attemptToken || attemptDone == null) return;
                 if (!r.Success)
                 {
-                    if (done != null) done(false, r.Status == SignInOutcome.Cancelled ? SignInNotCompletedText : "Could not sign in. Check your connection and try again.");
+                    EndAttempt(false, r.Status == SignInOutcome.Cancelled ? SignInNotCompletedText : r.Status == SignInOutcome.Unavailable ? UnavailableSignInText : SignInFailedText);
                     return;
                 }
                 string id = Account.PlayerId;
+                if (string.IsNullOrEmpty(id)) { EndAttempt(false, SignInFailedText); return; }
+                attemptId = id;
+                attemptLeft = CloudTimeoutSeconds;
                 LoadCloudWithFallback((bytes, failed) =>
                 {
-                    if (failed)
-                    {
-                        // signed in, but the cloud is out of reach: link now, compare later (uploads wait until then)
-                        progress.SetAccount(SaveSync.ModeGoogle, id);
-                        syncReady = false;
-                        pendingCheck = true;
-                        if (done != null) done(true, null);
-                        return;
-                    }
-                    Resolve(bytes, id, () => { if (done != null) done(true, null); });
+                    if (token != attemptToken || attemptDone == null) return;
+                    if (failed) { CloudUnreachable(id); return; }
+                    attemptLeft = -1f;   // no time limit while the player chooses a save
+                    Resolve(bytes, id, () => EndAttempt(syncReady, syncReady ? null : CloudCheckText));
                 });
-            });
+            };
+            if (silent) Account.SilentSignIn(answer);
+            else Account.SignIn(answer);
         }
 
-        /// <summary>Back to guest play: the progress stays on this device and is no longer uploaded. The cloud save is left untouched.</summary>
-        public static void SignOut()
+        /// <summary>Signed in, but the account save could not be read. A save already linked to this account (or an empty device) plays on and is compared later; anything else waits, unlinked, for a retry.</summary>
+        static void CloudUnreachable(string id)
         {
-            if (progress == null) return;
-            FlushNow();
-            Account.SignOut();
-            progress.SetAccount(SaveSync.ModeGuest, "");
+            if (!LaunchGate.MayEnterWithoutCloud(progress.Data, id)) { EndAttempt(false, CloudCheckText); return; }
+            Link(id);
             syncReady = false;
-            dirty = false;
-            blockUpload = false;
-            Action<bool, string> left = waiting;
-            waiting = null;
-            if (left != null) left(false, "Signed out.");
+            pendingCheck = true;
+            EndAttempt(true, null);
+        }
+
+        static void TickAttempt(float dt)
+        {
+            attemptLeft -= dt;
+            if (attemptLeft > 0f) return;
+            attemptToken++;   // whatever answers now is too late
+            if (attemptId != null) CloudUnreachable(attemptId);
+            else EndAttempt(false, SignInTimeoutText);
+        }
+
+        static void EndAttempt(bool ok, string message)
+        {
+            Action<bool, string> done = attemptDone;
+            attemptDone = null;
+            attemptId = null;
+            attemptLeft = -1f;
+            startInFlight = false;
+            if (done != null) done(ok, message);
+        }
+
+        static void CancelAttempt()
+        {
+            attemptToken++;
+            attemptDone = null;
+            attemptId = null;
+            attemptLeft = -1f;
         }
 
         /// <summary>
@@ -315,19 +373,14 @@ namespace FluffyClimbers.Gameplay
             });
         }
 
-        public static void ChooseGuest()
-        {
-            if (progress != null) progress.SetAccount(SaveSync.ModeGuest, "");
-        }
-
         // ---------------- decide and apply ----------------
 
         static void Resolve(byte[] bytes, string accountId, Action after)
         {
             SaveEnvelope env = SaveSync.TryDeserialize(bytes);   // empty or corrupt = no usable cloud save
             SyncDecision decision = SaveSync.Decide(progress.Data, env, accountId);
-            // Reset progress whose upload never arrived: the device save (the reset one) wins over the old cloud save, so a reset can never be undone by a later sign-in or reinstall of the old cloud copy
-            if (progress.Data.CloudResetPending && env != null && SaveSync.IsReadable(env) && (decision == SyncDecision.UseCloud || decision == SyncDecision.AskPlayer)) decision = SyncDecision.UploadLocal;
+            // Reset progress whose upload never arrived: the device save (the reset one) wins over the old cloud save OF THAT ACCOUNT, so a reset can never be undone by a later sign-in or reinstall of the old cloud copy (and never replaces another account's save)
+            if (progress.Data.CloudResetPending && progress.Data.AccountId == accountId && env != null && SaveSync.IsReadable(env) && (decision == SyncDecision.UseCloud || decision == SyncDecision.AskPlayer)) decision = SyncDecision.UploadLocal;
             bool newerCloud = env != null && !SaveSync.IsReadable(env);
             switch (decision)
             {
@@ -406,6 +459,8 @@ namespace FluffyClimbers.Gameplay
             dirty = uploading = syncReady = blockUpload = startInFlight = pendingCheck = false;
             waiting = null;
             startAttempts = 0;
+            CancelAttempt();
+            OnlineCheck = DefaultOnline;
             Parent = null;
             RefreshUi = null;
             CloseConflict();
@@ -415,6 +470,8 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>Tests: run one debounce check.</summary>
         public static void TickForTests() { Tick(); }
+        /// <summary>Tests: let this many seconds pass for the running sign-in attempt.</summary>
+        public static void TickAttemptForTests(float seconds) { if (attemptDone != null && attemptLeft >= 0f) TickAttempt(seconds); }
         public static bool UploadPending { get { return dirty; } }
         /// <summary>Tests: a quiet change is waiting for its rate-limited upload.</summary>
         public static bool QuietPending { get { return quiet.Pending; } }
@@ -427,76 +484,139 @@ namespace FluffyClimbers.Gameplay
         }
     }
 
-    /// <summary>
-    /// The entry points the Meta scene uses (docs/35): <see cref="NeedsLogin"/> and <see cref="Begin"/>. One call from MetaController.Start is enough:
-    /// <c>LoginFlow.Begin(canvas.transform, ShowMenu);</c>
-    /// </summary>
-    public static class LoginFlow
+    /// <summary>The rules of the mandatory Google Play Games sign-in (owner 2026-12-17). Pure, unit-tested.</summary>
+    public static class LaunchGate
     {
-        static GameObject loginRoot;
-
-        public static bool NeedsLogin(ProgressService progress)
+        /// <summary>
+        /// Must this app launch pass the Play screen? Never in batch mode (automated tests) and never in the editor or a development build that cannot sign in at all.
+        /// Everything else must, a release build without a usable account service included.
+        /// </summary>
+        public static bool Required(bool batchMode, bool editor, bool developmentBuild, bool serviceAvailable)
         {
-            return progress != null && SaveSync.NeedsLogin(progress.Data);
+            if (batchMode) return false;
+            if (!serviceAvailable && (editor || developmentBuild)) return false;
+            return true;
+        }
+
+        /// <summary>Only a player who signed in before is signed in silently; a new player or a former guest taps Play first.</summary>
+        public static bool TrySilentFirst(SaveData d)
+        {
+            return d != null && d.AccountMode == SaveSync.ModeGoogle;
         }
 
         /// <summary>
-        /// Call at the end of MetaController.Start. First launch: covers the screen with the login. Later launches: nothing visible happens; a
-        /// returning Google player is synced in the background (a popup appears only when the two saves differ). refreshUi redraws the open
-        /// screen after a cloud save was applied.
+        /// The sign-in worked but the account save could not be read: may the game open anyway? Yes for a save already linked to this account (compared later, as before) and for an
+        /// empty device (nothing to lose). A guest save or a save of another account waits until the two saves could be compared.
+        /// </summary>
+        public static bool MayEnterWithoutCloud(SaveData local, string accountId)
+        {
+            if (local == null || string.IsNullOrEmpty(accountId)) return false;
+            if (local.AccountMode == SaveSync.ModeGoogle && local.AccountId == accountId) return true;
+            return SaveSync.IsFresh(local);
+        }
+    }
+
+    /// <summary>
+    /// The entry points the Meta scene uses (docs/35): <see cref="Gate"/> before anything else is built, then <see cref="Begin"/> once the player is in.
+    /// Sign-in is required on every app launch and only there: after it passed once, nothing is gated again until the app restarts.
+    /// </summary>
+    public static class LoginFlow
+    {
+        /// <summary>CurrentScreen of the Meta scene while the Play screen is up.</summary>
+        public const string ScreenName = "Login";
+        public const string SigningInText = "Signing in...";
+
+        static GameObject loginRoot;
+        static bool unlocked;
+
+        /// <summary>Tests force the gate on or off; null = <see cref="LaunchGate.Required"/>.</summary>
+        public static bool? GateOverrideForTests;
+
+        /// <summary>This app session already passed the sign-in.</summary>
+        public static bool Unlocked { get { return unlocked; } }
+        /// <summary>The Play screen is up and the game is closed behind it.</summary>
+        public static bool Blocking { get { return loginRoot != null && !unlocked; } }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            loginRoot = null;
+            unlocked = false;
+            GateOverrideForTests = null;
+        }
+
+        public static void ResetForTests()
+        {
+            if (loginRoot != null) UnityEngine.Object.DestroyImmediate(loginRoot);
+            ResetStatics();
+        }
+
+        /// <summary>
+        /// Call first in MetaController.Start. True: this launch needs the sign-in, the Play screen is now up and <paramref name="onEnter"/> runs once it passed (the caller builds
+        /// no screen until then). False: nothing to wait for, <paramref name="onEnter"/> is not called.
+        /// </summary>
+        public static bool Gate(Transform canvas, Action onEnter)
+        {
+            if (unlocked || canvas == null || GameSession.Progress == null) return false;
+            bool required = GateOverrideForTests ?? LaunchGate.Required(Application.isBatchMode, Application.isEditor, Debug.isDebugBuild, AccountSync.Account.IsAvailable);
+            if (!required) return false;
+            Show(canvas, onEnter);
+            return true;
+        }
+
+        /// <summary>
+        /// Call once the player is in (every load of the Meta scene). A linked player whose saves were not compared yet is synced in the background (a popup appears only
+        /// when the two saves differ). refreshUi redraws the open screen after a cloud save was applied.
         /// </summary>
         public static void Begin(Transform canvas, Action refreshUi)
         {
             ProgressService p = GameSession.Progress;
             if (p == null || canvas == null) return;
             AccountSync.Hook(p);
-            if (Application.isBatchMode) return;   // automated test runs (layout audits, PlayMode tests) start on a fresh save: never cover their screens with the login
+            if (Application.isBatchMode) return;   // automated test runs never start a background sign-in
             AccountSync.Parent = canvas;
             AccountSync.RefreshUi = refreshUi;
-            if (NeedsLogin(p)) Show(canvas, null);
-            else AccountSync.OnAppStart();
+            AccountSync.OnAppStart();
         }
 
-        /// <summary>The login screen on the given canvas; onDone runs when the player has chosen (Google signed in, or guest).</summary>
+        /// <summary>The Play screen on the given canvas; a player who signed in before is signed in silently first. onDone runs once the sign-in passed.</summary>
         public static LoginScreen.LoginView Show(Transform canvas, Action onDone)
         {
             ProgressService p = GameSession.Progress;
             AccountSync.Hook(p);
-            if (AccountSync.Parent == null) AccountSync.Parent = canvas;
+            AccountSync.Parent = canvas;   // the choose-your-save popup needs a screen: the choice can never be skipped
+            AccountSync.RefreshUi = null;  // nothing may draw Home behind the gate
             if (loginRoot != null) UnityEngine.Object.Destroy(loginRoot);
+            unlocked = false;
             LoginScreen.LoginView view = null;
             bool busy = false;
             Action finish = () =>
             {
-                if (view != null && view.Root != null) UnityEngine.Object.Destroy(view.Root.gameObject);
+                unlocked = true;
+                if (view != null && view.Root != null)
+                {
+                    view.Root.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(view.Root.gameObject);
+                }
                 loginRoot = null;
                 if (onDone != null) onDone();
             };
-            view = LoginScreen.BuildLogin(canvas, GameSession.Art, AccountSync.Account.IsAvailable,
-                () =>
+            Action<bool> run = silent =>
+            {
+                if (busy) return;
+                busy = true;
+                LoginScreen.SetWaiting(view, true, silent, SigningInText);
+                AccountSync.SignIn(silent, (ok, message) =>
                 {
-                    if (busy) return;
-                    busy = true;
-                    SignInNotice.Ask(canvas, GameSession.Art, () =>
-                    {
-                        if (view == null || view.Root == null) return;
-                        UiKit.SetText(view.Status, "Signing in...");
-                        AccountSync.SignInAndLink((ok, message) =>
-                        {
-                            busy = false;
-                            if (view == null || view.Root == null) return;
-                            if (ok) finish();
-                            else UiKit.SetText(view.Status, message ?? "");
-                        });
-                    }, () => busy = false);
-                },
-                () =>
-                {
-                    if (busy) return;
-                    AccountSync.ChooseGuest();
-                    finish();
+                    busy = false;
+                    if (view == null || view.Root == null) return;
+                    if (ok) finish();
+                    else LoginScreen.SetWaiting(view, false, false, message ?? AccountSync.SignInFailedText);
                 });
+            };
+            view = LoginScreen.BuildLogin(canvas, GameSession.Art, () => run(false));
             loginRoot = view.Root.gameObject;
+            if (p != null && LaunchGate.TrySilentFirst(p.Data)) run(true);
             return view;
         }
     }

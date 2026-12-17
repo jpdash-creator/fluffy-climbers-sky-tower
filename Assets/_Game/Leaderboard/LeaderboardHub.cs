@@ -185,7 +185,7 @@ namespace FluffyClimbers.Leaderboard
             {
                 signingIn = false;
                 bool ok = outcome == LbSignInOutcome.Success && auth.IsReady;
-                if (ok) { if (!HasConsent && IsGoogleSignedIn && !fakeOn && progress != null) progress.GrantLeaderboardConsent(Now); AfterSignIn(); }
+                if (ok) AfterSignIn();   // signing in never joins the boards: only AcceptConsent does (owner 2026-12-17)
                 Raise();
                 if (done != null) done(ok);
             });
@@ -204,7 +204,6 @@ namespace FluffyClimbers.Leaderboard
         /// <summary>Called when the menu starts: a returning player who accepted the consent is signed in to Firebase silently (retried a few times while Play Games is still signing in).</summary>
         public static void OnMenuStart()
         {
-            AutoJoin();
             if (!Enabled || !HasConsent) return;
             TrySilentSignIn();
         }
@@ -219,17 +218,8 @@ namespace FluffyClimbers.Leaderboard
         }
 
         /// <summary>
-        /// Owner Final Change 4 (2026-11-24): signing in with Google Play Games IS the opt-in. A signed-in player (Google mode, feature on) gets the consent stored silently, so no Join card or popup is
-        /// needed and the profile row (0 crowns) is written at once. A guest never joins. Safe to call often; does nothing when consent exists. Returns true when consent was just granted.
+        /// The player said yes to "Show my name and photo" (owner 2026-12-17: sign-in is required to play, so signing in is NOT the opt-in). Stores the consent, writes the profile, sends what is queued.
         /// </summary>
-        public static bool AutoJoin()
-        {
-            if (fakeOn || progress == null || HasConsent || !Enabled || !IsGoogleSignedIn) return false;
-            AcceptConsent();
-            return true;
-        }
-
-        /// <summary>Stores the consent, writes the profile, sends what is queued (called by <see cref="AutoJoin"/>; the old Join button path is gone).</summary>
         public static void AcceptConsent()
         {
             if (progress == null) return;
@@ -239,14 +229,14 @@ namespace FluffyClimbers.Leaderboard
             Raise();
         }
 
-        /// <summary>"Not now": no consent is stored; the popup comes back tomorrow at the earliest.</summary>
+        /// <summary>"Not now": no consent is stored and the question is not shown by itself again; the Leaderboard tab keeps a button for it.</summary>
         public static void DeclineConsent()
         {
             if (progress != null) progress.DeclineLeaderboardConsent(LeaderboardTime.DayKey(Clock()));
             Raise();
         }
 
-        /// <summary>The consent popup should be shown now (consent missing and not declined today).</summary>
+        /// <summary>The consent popup should be shown now (consent missing and never declined).</summary>
         public static bool ShouldAskConsent { get { return progress != null && progress.ShouldAskLeaderboardConsent(LeaderboardTime.DayKey(Clock())); } }
 
         static bool wiping;
@@ -453,7 +443,6 @@ namespace FluffyClimbers.Leaderboard
         public static void Tick()
         {
             if (!Enabled) return;
-            AutoJoin();
             if (HasConsent && !auth.IsReady) TrySilentSignIn();
             RunPendingWipe();   // retried until the service confirms
             if (!CanUpload) return;

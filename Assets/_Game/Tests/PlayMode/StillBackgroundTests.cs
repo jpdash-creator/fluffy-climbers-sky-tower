@@ -23,8 +23,6 @@ namespace FluffyClimbers.Tests
             Time.captureFramerate = 60;
             GameSession.Reset();
             GameSession.InitForTests(new MemorySaveStore());
-            GoogleConnectPrompt.ResetForTests();
-            GoogleConnectPrompt.AutoShow = false;
             RunView.BackgroundPickOverride = -1;
         }
 

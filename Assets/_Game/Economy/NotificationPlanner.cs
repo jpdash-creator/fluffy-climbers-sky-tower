@@ -144,24 +144,27 @@ namespace FluffyClimbers.Economy
         }
     }
 
-    public enum NotificationAskKind { None, SystemBox, MomoCard, SettingsCard }
+    public enum NotificationAskKind { None, SystemBox, BellCard }
 
     /// <summary>
-    /// When the game asks to be allowed to send notifications (owner 2026-12-12, Android 13 and newer): Android's box the first time Home is shown; if refused, a Momo card
-    /// after 2 levels won, then a last card to the system settings after 5 levels won; then never again.
+    /// When the game asks to be allowed to send notifications (owner 2026-12-17): on Home, at most once per local day, during the 7 days that start with the first ask, then
+    /// never again. The ask is Android's Allow / Don't allow box where Android can still show one; a refusal, or a phone that shows no box, gets the card that points to the
+    /// bell in Settings.
     /// </summary>
     public static class NotificationAsk
     {
-        public const int MomoCardWins = 2, SettingsCardWins = 5;
+        public const int Days = 7;
+        /// <summary>Stored day of an ask that never happened.</summary>
+        public const int Never = -1;
 
-        /// <param name="asksDone">How many of the three asks were made already (0 to 3).</param>
-        public static NotificationAskKind Next(int asksDone, bool allowed, bool needsPermission, bool switchOn, int levelsWon)
+        /// <param name="firstDay">Local day number of the first ask, or <see cref="Never"/>.</param>
+        /// <param name="lastDay">Local day number of the last ask, or <see cref="Never"/>.</param>
+        public static NotificationAskKind Next(bool allowed, bool needsPermission, bool blockedInSettings, bool switchOn, int firstDay, int lastDay, int today)
         {
-            if (allowed || !needsPermission || !switchOn) return NotificationAskKind.None;
-            if (asksDone <= 0) return NotificationAskKind.SystemBox;
-            if (asksDone == 1) return levelsWon >= MomoCardWins ? NotificationAskKind.MomoCard : NotificationAskKind.None;
-            if (asksDone == 2) return levelsWon >= SettingsCardWins ? NotificationAskKind.SettingsCard : NotificationAskKind.None;
-            return NotificationAskKind.None;
+            if (allowed || !switchOn) return NotificationAskKind.None;
+            if (firstDay != Never && (today < firstDay || today - firstDay >= Days)) return NotificationAskKind.None;
+            if (lastDay != Never && today <= lastDay) return NotificationAskKind.None;
+            return needsPermission && !blockedInSettings ? NotificationAskKind.SystemBox : NotificationAskKind.BellCard;
         }
     }
 }

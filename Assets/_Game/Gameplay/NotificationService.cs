@@ -37,7 +37,7 @@ namespace FluffyClimbers.Gameplay
     /// </summary>
     public static class NotificationService
     {
-        public const string EnabledKey = "notif.on", AsksKey = "notif.asks", PlanKey = "notif.plan", DeliveredDayKey = "notif.delivered.day", DeliveredKey = "notif.delivered";
+        public const string EnabledKey = "notif.on", FirstAskKey = "notif.ask.first", LastAskKey = "notif.ask.last", PlanKey = "notif.plan", DeliveredDayKey = "notif.delivered.day", DeliveredKey = "notif.delivered";
 
         public const string InstallKey = "notif.install";
 
@@ -71,7 +71,8 @@ namespace FluffyClimbers.Gameplay
         public static void AdoptInstall(string stamp)
         {
             if (string.IsNullOrEmpty(stamp) || PlayerPrefs.GetString(InstallKey, "") == stamp) return;
-            PlayerPrefs.DeleteKey(AsksKey);
+            PlayerPrefs.DeleteKey(FirstAskKey);
+            PlayerPrefs.DeleteKey(LastAskKey);
             PlayerPrefs.DeleteKey(PlanKey);
             PlayerPrefs.DeleteKey(DeliveredDayKey);
             PlayerPrefs.DeleteKey(DeliveredKey);
@@ -118,7 +119,7 @@ namespace FluffyClimbers.Gameplay
         /// Android's permission box. <paramref name="answered"/> runs only when the player really answered one. When no box can appear the phone settings open instead,
         /// if <paramref name="orOpenSettings"/> (the player tapped something that promises notifications).
         /// </summary>
-        public static void AskSystem(bool orOpenSettings, Action answered)
+        public static void AskSystem(bool orOpenSettings, Action<PermissionAnswer> answered)
         {
             if (Device == null) return;
             Guard(() =>
@@ -126,13 +127,14 @@ namespace FluffyClimbers.Gameplay
                 if (!Device.NeedsPermission || Device.BlockedInSettings)
                 {
                     if (orOpenSettings) Device.OpenSettings();
+                    if (answered != null) answered(PermissionAnswer.NotShown);
                     return;
                 }
                 Device.RequestPermission(answer => Guard(() =>
                 {
-                    if (answer != PermissionAnswer.NotShown) { if (answered != null) answered(); }
-                    else if (orOpenSettings) Device.OpenSettings();
+                    if (answer == PermissionAnswer.NotShown && orOpenSettings) Device.OpenSettings();
                     if (Changed != null) Changed();
+                    if (answered != null) answered(answer);
                 }));
             });
         }
@@ -144,20 +146,23 @@ namespace FluffyClimbers.Gameplay
             if (Device != null) Guard(Device.OpenSettings);
         }
 
-        /// <summary>How many of the three permission asks this device has made.</summary>
-        public static int AsksDone
-        {
-            get { return PlayerPrefs.GetInt(AsksKey, 0); }
-            set { PlayerPrefs.SetInt(AsksKey, value); PlayerPrefs.Save(); }
-        }
-
-        /// <summary>Which permission ask is due now.</summary>
-        public static NotificationAskKind DueAsk(int levelsWon)
+        /// <summary>Which permission ask is due at <paramref name="now"/> (local time).</summary>
+        public static NotificationAskKind DueAsk(DateTime now)
         {
             if (Device == null) return NotificationAskKind.None;
             NotificationAskKind kind = NotificationAskKind.None;
-            Guard(() => kind = NotificationAsk.Next(AsksDone, Device.Allowed, Device.NeedsPermission, Enabled, levelsWon));
+            Guard(() => kind = NotificationAsk.Next(Device.Allowed, Device.NeedsPermission, Device.BlockedInSettings, Enabled,
+                PlayerPrefs.GetInt(FirstAskKey, NotificationAsk.Never), PlayerPrefs.GetInt(LastAskKey, NotificationAsk.Never), BundleSchedule.DayNumber(now)));
             return kind;
+        }
+
+        /// <summary>Today's ask is being made. The first one starts the 7 days.</summary>
+        public static void MarkAsked(DateTime now)
+        {
+            int today = BundleSchedule.DayNumber(now);
+            if (!PlayerPrefs.HasKey(FirstAskKey)) PlayerPrefs.SetInt(FirstAskKey, today);
+            PlayerPrefs.SetInt(LastAskKey, today);
+            PlayerPrefs.Save();
         }
 
         public static void OnForeground(DateTime now)

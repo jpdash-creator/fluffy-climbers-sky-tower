@@ -16,10 +16,19 @@ namespace FluffyClimbers.Simulation
         /// <summary>The pace the stored path represents, in percent of the bot's pace (the bot at 100 percent is the fastest line it finds).</summary>
         public const int BakedPacePercent = 85;
         /// <summary>
-        /// Ghost pace per Gameplay setting (Relaxed, Easy, Normal, Hard, Insane) in percent of the BOT's pace: 65, 75, 85, 90, 95. Normal is the path as baked; the other settings replay it slower or faster
-        /// (the ghost clock runs at pace / 85), so the ghost always stays slower than the bot, which is what the solvability proof relies on (the bot at 100 percent beats even Insane by 5 percent of its time).
+        /// Ghost pace per Gameplay setting (Relaxed, Easy, Normal, Hard, Insane) in percent of the BOT's pace: 32, 37, 42, 60, 70 (owner 2026-12-17, rules version 14). No setting is the path as baked (85): every setting replays
+        /// it slower (the ghost clock runs at pace / 85), so the ghost always stays slower than the bot, which is what the solvability proof relies on.
         /// </summary>
-        public static readonly int[] PaceByMode = { 65, 75, 85, 90, 95 };
+        public static readonly int[] PaceByMode = { 32, 37, 42, 60, 70 };
+        /// <summary>The paces of rules version 13 and before. Only for the server replay of runs recorded by an app of that version.</summary>
+        public static readonly int[] PaceByModeV13 = { 65, 75, 85, 90, 95 };
+        /// <summary>The ghost pace of a setting under a given rules version (LeaderboardContract.SimVersion of the app that recorded the run).</summary>
+        public static int PaceForMode(int mode, int simVersion)
+        {
+            int[] table = simVersion <= 13 ? PaceByModeV13 : PaceByMode;
+            int m = mode < 0 ? 0 : (mode >= table.Length ? table.Length - 1 : mode);
+            return table[m];
+        }
         /// <summary>The ghost pace of a Gameplay setting (clamped to a valid setting); the value SimConfig.RivalPacePercent gets.</summary>
         public static int PaceForMode(int mode)
         {

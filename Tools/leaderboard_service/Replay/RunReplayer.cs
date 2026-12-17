@@ -149,6 +149,7 @@ namespace FluffyClimbers.LeaderboardService
 
             // ---- world (same construction as RunSession's two constructors) ----
             SimConfig cfg = ConfigFor(s.Mode);
+            cfg.RivalPacePercent = RivalRace.PaceForMode(s.Mode, s.SimVersion);   // version 13 and 14 differ only in the ghost pace, so a listed version 13 run replays with its own pace
             CharacterStats stats = HeroRolls.StatsFor(hero, s.HeroVariant);   // the player's own rolled copy, capped at the safety limits
             hero = HeroRolls.Rolled(hero, s.HeroVariant);   // and its rolled hero power(s) (owner Final Change 2): the variant carries the power choice, hero.Powers is that copy's
             // the stats are applied once the play region is known (Final Change 2 region penalty, see ApplyHeroIn)

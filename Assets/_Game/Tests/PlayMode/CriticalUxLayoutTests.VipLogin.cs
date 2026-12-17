@@ -108,7 +108,7 @@ namespace FluffyClimbers.Tests
             loginTestCanvas = null;
         }
 
-        static void ShowLoginTest(bool conflict, bool googleAvailable)
+        static void ShowLoginTest(bool conflict, string message = null, bool silent = false)
         {
             DropLoginCanvas();
             MetaUiActive(false);
@@ -121,7 +121,11 @@ namespace FluffyClimbers.Tests
                 var google = new SaveSummary { LevelsCleared = 1, Gems = 0, Coins = 0, HeroCopies = 1, LastPlayedUtc = "2026-10-01T10:00:00Z" };
                 LoginScreen.BuildConflict(canvas.transform, device, google, "A Very Long Player Display Name", () => { }, () => { });
             }
-            else LoginScreen.BuildLogin(canvas.transform, GameSession.Art, googleAvailable, () => { }, () => { });
+            else
+            {
+                LoginScreen.LoginView view = LoginScreen.BuildLogin(canvas.transform, GameSession.Art, () => { });
+                if (message != null) LoginScreen.SetWaiting(view, silent, silent, message);
+            }
         }
 
         IEnumerator LoginAudit(int textPercent)
@@ -129,9 +133,11 @@ namespace FluffyClimbers.Tests
             GameSettings.TextPercent = textPercent;
             yield return Load("Meta");
             var problems = new List<string>();
-            yield return CheckScreen("login", () => ShowLoginTest(false, true), problems);
-            yield return CheckScreen("login-guest-only", () => ShowLoginTest(false, false), problems);
-            yield return CheckScreen("login-conflict", () => ShowLoginTest(true, true), problems);
+            yield return CheckScreen("login", () => ShowLoginTest(false), problems);
+            yield return CheckScreen("login-offline", () => ShowLoginTest(false, AccountSync.OfflineText), problems);
+            yield return CheckScreen("login-cloud-unreachable", () => ShowLoginTest(false, AccountSync.CloudCheckText), problems);
+            yield return CheckScreen("login-silent", () => ShowLoginTest(false, LoginFlow.SigningInText, true), problems);
+            yield return CheckScreen("login-conflict", () => ShowLoginTest(true), problems);
             DropLoginCanvas();
             MetaUiActive(true);
             Report(problems);

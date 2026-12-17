@@ -23,6 +23,7 @@ namespace FluffyClimbers.Tests
             stub = new StubAccountService { UseMemoryOnly = true };
             Services.Account = stub;
             AccountSync.ResetForTests();
+            AccountSync.OnlineCheck = () => true;
         }
 
         [TearDown]
@@ -186,17 +187,14 @@ namespace FluffyClimbers.Tests
         // ---- save fields ----
 
         [Test]
-        public void LoginIsAskedOnceAndSurvivesAProgressReset()
+        public void TheLinkedAccountSurvivesAProgressReset()
         {
             var p = TestSave.Service(repo, store);
-            Assert.IsTrue(LoginFlow.NeedsLogin(p));
-            p.SetAccount(SaveSync.ModeGuest, "");
-            Assert.IsFalse(LoginFlow.NeedsLogin(p));
-            Assert.AreEqual(SaveSync.ModeGuest, p.Data.AccountMode);
+            p.SetAccount(SaveSync.ModeGoogle, "p1");
             p.ResetAll();
-            Assert.IsFalse(LoginFlow.NeedsLogin(p), "resetting progress keeps the login choice");
             var again = TestSave.Service(repo, store);
-            Assert.IsFalse(LoginFlow.NeedsLogin(again), "stored in the save file");
+            Assert.AreEqual(SaveSync.ModeGoogle, again.Data.AccountMode, "stored in the save file");
+            Assert.AreEqual("p1", again.Data.AccountId);
         }
 
         [Test]
@@ -232,7 +230,7 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void UnavailableServiceOffersGuestOnly()
+        public void UnavailableServiceCannotSignIn()
         {
             var u = new UnavailableAccountService();
             Assert.IsFalse(u.IsAvailable);
@@ -318,19 +316,6 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void SignOutGoesBackToGuestAndStopsUploads()
-        {
-            ProgressService p = NewHooked();
-            AccountSync.SignInAndLink((o, m) => { });
-            AccountSync.SignOut();
-            Assert.AreEqual(SaveSync.ModeGuest, p.Data.AccountMode);
-            Assert.IsFalse(AccountSync.IsSignedIn);
-            p.AddCoins(1);
-            Assert.IsFalse(AccountSync.UploadPending);
-            StringAssert.Contains("Guest", AccountSync.AccountLine);
-        }
-
-        [Test]
         public void CancelledSignInChangesNothing()
         {
             ProgressService p = NewHooked();
@@ -342,6 +327,213 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(AccountSync.SignInNotCompletedText, msg);
             StringAssert.DoesNotContain("cancelled", msg);
             Assert.AreNotEqual(SaveSync.ModeGoogle, p.Data.AccountMode);
+        }
+
+        // ---- mandatory sign-in at launch (owner 2026-12-17) ----
+
+        [TestCase(true, false, false, true, false)]   // batch mode: automated tests
+        [TestCase(true, false, false, false, false)]
+        [TestCase(false, true, false, true, true)]    // editor with the stub: the Play screen works
+        [TestCase(false, true, false, false, false)]  // editor without any service
+        [TestCase(false, false, true, false, false)]  // development build that cannot sign in
+        [TestCase(false, false, true, true, true)]    // development build with Play Games
+        [TestCase(false, false, false, true, true)]   // release
+        [TestCase(false, false, false, false, true)]  // release without a usable service: blocked
+        public void WhenTheLaunchNeedsTheSignIn(bool batch, bool editor, bool dev, bool available, bool expected)
+        {
+            Assert.AreEqual(expected, LaunchGate.Required(batch, editor, dev, available));
+        }
+
+        [Test]
+        public void OnlyAPlayerWhoSignedInBeforeIsSignedInSilently()
+        {
+            Assert.IsFalse(LaunchGate.TrySilentFirst(null));
+            Assert.IsFalse(LaunchGate.TrySilentFirst(new SaveData()), "new install: taps Play");
+            Assert.IsFalse(LaunchGate.TrySilentFirst(new SaveData { AccountMode = SaveSync.ModeGuest, LoginChosen = true }), "former guest: taps Play");
+            Assert.IsTrue(LaunchGate.TrySilentFirst(new SaveData { AccountMode = SaveSync.ModeGoogle, AccountId = "p1" }));
+        }
+
+        [Test]
+        public void WithoutTheCloudOnlyALinkedOrEmptySaveMayEnter()
+        {
+            SaveData guest = Played(3, 5, 5);
+            guest.AccountMode = SaveSync.ModeGuest;
+            Assert.IsFalse(LaunchGate.MayEnterWithoutCloud(guest, "p1"), "guest progress waits for the comparison");
+            SaveData other = Played(3, 5, 5);
+            other.AccountMode = SaveSync.ModeGoogle;
+            other.AccountId = "old";
+            Assert.IsFalse(LaunchGate.MayEnterWithoutCloud(other, "new"), "another account's save waits too");
+            Assert.IsTrue(LaunchGate.MayEnterWithoutCloud(other, "old"));
+            Assert.IsTrue(LaunchGate.MayEnterWithoutCloud(new SaveData(), "p1"));
+            Assert.IsFalse(LaunchGate.MayEnterWithoutCloud(new SaveData(), ""));
+            Assert.IsFalse(LaunchGate.MayEnterWithoutCloud(null, "p1"));
+        }
+
+        [Test]
+        public void GuestProgressIsNotLinkedWhileTheCloudCannotBeRead()
+        {
+            ProgressService p = NewHooked();
+            p.AddCoins(250);
+            p.SetAccount(SaveSync.ModeGuest, "");
+            stub.FailCloud = true;
+            bool ok = true; string msg = null;
+            AccountSync.SignIn(false, (o, m) => { ok = o; msg = m; });
+            Assert.IsFalse(ok);
+            Assert.AreEqual(AccountSync.CloudCheckText, msg);
+            Assert.AreEqual(SaveSync.ModeGuest, p.Data.AccountMode);
+            Assert.AreEqual(250, p.Coins);
+            stub.FailCloud = false;
+            AccountSync.SignIn(false, (o, m) => ok = o);
+            Assert.IsTrue(ok, "the retry links and uploads");
+            Assert.AreEqual(SaveSync.ModeGoogle, p.Data.AccountMode);
+            Assert.IsTrue(AccountSync.UploadPending);
+        }
+
+        [Test]
+        public void ALinkedSaveEntersWhileTheCloudCannotBeRead()
+        {
+            ProgressService p = NewHooked();
+            p.AddCoins(10);
+            p.SetAccount(SaveSync.ModeGoogle, "stub-player-1");
+            stub.FailCloud = true;
+            bool ok = false;
+            AccountSync.SignIn(false, (o, m) => ok = o);
+            Assert.IsTrue(ok);
+            Assert.IsFalse(AccountSync.CloudReady, "uploads wait until the comparison happened");
+        }
+
+        [Test]
+        public void OfflineIsBlockedBeforeGoogleIsAsked()
+        {
+            ProgressService p = NewHooked();
+            p.SetAccount(SaveSync.ModeGoogle, "stub-player-1");
+            AccountSync.OnlineCheck = () => false;
+            bool ok = true; string msg = null;
+            AccountSync.SignIn(false, (o, m) => { ok = o; msg = m; });
+            Assert.IsFalse(ok);
+            Assert.AreEqual(AccountSync.OfflineText, msg);
+            Assert.IsFalse(stub.IsSignedIn);
+        }
+
+        [Test]
+        public void ABuildWithoutPlayGamesIsBlocked()
+        {
+            Services.Account = new UnavailableAccountService();
+            NewHooked();
+            bool ok = true; string msg = null;
+            AccountSync.SignIn(false, (o, m) => { ok = o; msg = m; });
+            Assert.IsFalse(ok);
+            Assert.AreEqual(AccountSync.UnavailableSignInText, msg);
+        }
+
+        [Test]
+        public void TheSaveChoiceHoldsTheSignInUntilItIsMade()
+        {
+            stub.SignIn(null);
+            stub.SaveCloud(SaveSync.Serialize(Played(8, 50, 500)), null);
+            stub.SignOut();
+            ProgressService p = NewHooked();
+            p.AddCoins(5);
+            p.SetAccount(SaveSync.ModeGuest, "");
+            var canvas = new UnityEngine.GameObject("TestCanvas", typeof(UnityEngine.RectTransform), typeof(UnityEngine.Canvas));
+            try
+            {
+                AccountSync.Parent = canvas.transform;
+                int answers = 0; bool ok = false;
+                AccountSync.SignIn(false, (o, m) => { answers++; ok = o; });
+                Assert.AreEqual(0, answers, "no entry before the choice");
+                AccountSync.TickAttemptForTests(999f);
+                Assert.AreEqual(0, answers, "and no time limit on the choice");
+                UnityEngine.UI.Button keep = null;
+                foreach (var b in canvas.GetComponentsInChildren<UnityEngine.UI.Button>(true)) if (b.name == "Keep this device") keep = b;
+                Assert.IsNotNull(keep);
+                LogAssertIgnore(() => keep.onClick.Invoke());
+                Assert.AreEqual(1, answers);
+                Assert.IsTrue(ok);
+                Assert.AreEqual(5, p.Coins);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(canvas); }
+        }
+
+        /// <summary>Destroy (not DestroyImmediate) logs an error in edit mode; that log is not what is under test.</summary>
+        static void LogAssertIgnore(Action run)
+        {
+            bool before = UnityEngine.TestTools.LogAssert.ignoreFailingMessages;
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            try { run(); }
+            finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = before; }
+        }
+
+        [Test]
+        public void APendingResetNeverReplacesAnotherAccountsSave()
+        {
+            stub.SignIn(null);
+            stub.SaveCloud(SaveSync.Serialize(Played(8, 50, 500)), null);
+            stub.SignOut();
+            ProgressService p = NewHooked();
+            p.SetAccount(SaveSync.ModeGoogle, "someone-else");
+            p.Data.CloudResetPending = true;
+            bool ok = false;
+            AccountSync.SignIn(false, (o, m) => ok = o);
+            Assert.IsTrue(ok);
+            Assert.AreEqual(500, p.Coins, "the other account's save is taken, not overwritten by the reset save");
+        }
+
+        /// <summary>An account whose callbacks arrive only when the test says so.</summary>
+        sealed class HangingAccount : IAccountService
+        {
+            public Action<SignInResult> SignInDone;
+            public Action<byte[]> LoadDone;
+            public bool SignedIn;
+            public bool IsAvailable { get { return true; } }
+            public bool IsSignedIn { get { return SignedIn; } }
+            public string DisplayName { get { return "Slow"; } }
+            public string PlayerId { get { return "slow-1"; } }
+            public bool LastLoadFailed { get { return false; } }
+            public void SignIn(Action<SignInResult> done) { SignInDone = done; }
+            public void SilentSignIn(Action<SignInResult> done) { SignInDone = done; }
+            public void SignOut() { }
+            public void LoadCloudSave(Action<byte[]> done) { LoadDone = done; }
+            public void SaveCloud(byte[] data, Action<bool> done) { if (done != null) done(true); }
+        }
+
+        [Test]
+        public void ASilentSignInThatNeverAnswersTimesOutAndItsLateAnswerIsIgnored()
+        {
+            var hang = new HangingAccount();
+            Services.Account = hang;
+            ProgressService p = NewHooked();
+            int answers = 0; bool ok = true; string msg = null;
+            AccountSync.SignIn(true, (o, m) => { answers++; ok = o; msg = m; });
+            AccountSync.TickAttemptForTests(AccountSync.SilentTimeoutSeconds - 1f);
+            Assert.AreEqual(0, answers);
+            AccountSync.TickAttemptForTests(2f);
+            Assert.AreEqual(1, answers);
+            Assert.IsFalse(ok);
+            Assert.AreEqual(AccountSync.SignInTimeoutText, msg);
+            hang.SignedIn = true;
+            hang.SignInDone(new SignInResult { Status = SignInOutcome.Success });
+            Assert.AreEqual(1, answers);
+            Assert.IsNull(hang.LoadDone, "a late answer does nothing");
+            Assert.AreNotEqual(SaveSync.ModeGoogle, p.Data.AccountMode);
+        }
+
+        [Test]
+        public void ACloudReadThatNeverAnswersLetsALinkedPlayerIn()
+        {
+            var hang = new HangingAccount();
+            Services.Account = hang;
+            ProgressService p = NewHooked();
+            p.AddCoins(10);
+            p.SetAccount(SaveSync.ModeGoogle, "slow-1");
+            int answers = 0; bool ok = false;
+            AccountSync.SignIn(true, (o, m) => { answers++; ok = o; });
+            hang.SignedIn = true;
+            hang.SignInDone(new SignInResult { Status = SignInOutcome.Success });
+            Assert.IsNotNull(hang.LoadDone);
+            AccountSync.TickAttemptForTests(AccountSync.CloudTimeoutSeconds + 1f);
+            Assert.AreEqual(1, answers);
+            Assert.IsTrue(ok);
         }
     }
 }

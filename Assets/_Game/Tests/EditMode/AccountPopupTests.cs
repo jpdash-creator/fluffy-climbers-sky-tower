@@ -21,6 +21,7 @@ namespace FluffyClimbers.Tests
             stub = new StubAccountService { UseMemoryOnly = true };
             Services.Account = stub;
             AccountSync.ResetForTests();
+            AccountSync.OnlineCheck = () => true;
         }
 
         [TearDown]
@@ -40,64 +41,22 @@ namespace FluffyClimbers.Tests
         [Test]
         public void StateFollowsLinkAndAvailability()
         {
-            Assert.AreEqual(AccountPopup.State.Guest, AccountPopup.StateFor(false, true));
+            Assert.AreEqual(AccountPopup.State.SignedOut, AccountPopup.StateFor(false, true));
             Assert.AreEqual(AccountPopup.State.Unavailable, AccountPopup.StateFor(false, false));
             Assert.AreEqual(AccountPopup.State.SignedIn, AccountPopup.StateFor(true, true));
             Assert.AreEqual(AccountPopup.State.SignedIn, AccountPopup.StateFor(true, false), "a linked account stays signed in even if the plugin is missing");
         }
 
         [Test]
-        public void LabelsAndTextsPerState()
-        {
-            Assert.AreEqual("Sign in with Google", AccountPopup.SettingsButtonLabel(AccountPopup.State.Guest));
-            Assert.AreEqual("Unlink Google Account", AccountPopup.SettingsButtonLabel(AccountPopup.State.SignedIn));
-            Assert.AreEqual("", AccountPopup.SettingsButtonLabel(AccountPopup.State.Unavailable));
-            Assert.AreEqual("Sign-in cancelled.", AccountPopup.ResultText(false, "Sign-in cancelled."));
-            Assert.AreEqual("Signed in.", AccountPopup.ResultText(true, null));
-            Assert.AreNotEqual("", AccountPopup.ResultText(false, null));
-        }
-
-        [Test]
-        public void GuestSignInThenSignOutThroughRunPrimary()
+        public void TheSettingsLineSaysWhoIsSignedIn()
         {
             ProgressService p = NewHooked();
-            Assert.AreEqual(AccountPopup.State.Guest, AccountPopup.Current);
-            StringAssert.Contains("Guest", AccountSync.AccountLine);
-            bool ok = false; string text = null;
-            AccountPopup.RunPrimary(AccountPopup.State.Guest, (o, t) => { ok = o; text = t; });
-            Assert.IsTrue(ok);
-            Assert.AreEqual("Signed in.", text);
-            Assert.AreEqual(AccountPopup.State.SignedIn, AccountPopup.Current);
+            Assert.AreEqual("Not signed in", AccountSync.AccountLine);
+            AccountSync.SignInAndLink((o, m) => { });
             Assert.AreEqual("Signed in as Test Player", AccountSync.AccountLine);
-            AccountPopup.RunPrimary(AccountPopup.State.SignedIn, (o, t) => { ok = o; text = t; });
-            Assert.IsTrue(ok);
-            Assert.AreEqual(AccountPopup.SignedOutText, text);
-            Assert.AreEqual(AccountPopup.State.Guest, AccountPopup.Current);
-            Assert.AreEqual(SaveSync.ModeGuest, p.Data.AccountMode);
-        }
-
-        [Test]
-        public void CancelledSignInReportsAMessageAndStaysGuest()
-        {
-            NewHooked();
-            stub.CancelSignIn = true;
-            bool ok = true; string text = null;
-            AccountPopup.RunPrimary(AccountPopup.State.Guest, (o, t) => { ok = o; text = t; });
-            Assert.IsFalse(ok);
-            Assert.AreEqual(AccountSync.SignInNotCompletedText, text);
-            Assert.AreEqual(AccountPopup.State.Guest, AccountPopup.Current);
-        }
-
-        [Test]
-        public void UnavailableBuildOffersNothingToRun()
-        {
-            Services.Account = new UnavailableAccountService();
-            NewHooked();
-            Assert.AreEqual(AccountPopup.State.Unavailable, AccountPopup.Current);
-            bool ok = true; string text = null;
-            AccountPopup.RunPrimary(AccountPopup.State.Unavailable, (o, t) => { ok = o; text = t; });
-            Assert.IsFalse(ok);
-            Assert.AreEqual(AccountPopup.UnavailableText, text);
+            stub.SignOut();
+            Assert.AreEqual("Signed in with Google Play Games", AccountSync.AccountLine);
+            Assert.AreEqual(SaveSync.ModeGoogle, p.Data.AccountMode);
         }
 
         [Test]
@@ -133,7 +92,7 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void SyncNowAsAGuestSaysSignInFirst()
+        public void SyncNowWithoutALinkedAccountSaysSignInFirst()
         {
             NewHooked();
             bool ok = true; string text = null;
@@ -215,7 +174,7 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void GuestSaveProgressWritesTheSaveOnThePhoneAndNeverTouchesTheCloud()
+        public void UnlinkedSaveProgressWritesTheSaveOnThePhoneAndNeverTouchesTheCloud()
         {
             var counting = new CountingStore();
             var p = TestSave.Service(repo, counting);
@@ -229,7 +188,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(before + 1, counting.Saves, "the save is written now");
             SaveEnvelope cloud = null;
             stub.LoadCloudSave(b => cloud = SaveSync.TryDeserialize(b));
-            Assert.IsNull(cloud, "a guest save never goes to the cloud");
+            Assert.IsNull(cloud, "an unlinked save never goes to the cloud");
         }
 
         [Test]

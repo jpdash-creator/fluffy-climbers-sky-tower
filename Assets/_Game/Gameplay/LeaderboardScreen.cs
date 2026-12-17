@@ -13,7 +13,7 @@ namespace FluffyClimbers.Gameplay
     /// Over the full-screen picture <c>leaderboard_bg</c>: a top row (Back, the week timer pill, the round Prizes button), then the painted frame with the ribbon title, three tabs (Overall, Regions, Endless),
     /// the top 100 as pooled painted row plates (plain by default: the own row light green, everyone else grey, with a plain rank number; gold, silver and bronze plates with medals ONLY for the top 3 players who reached the board's entry limit, see <see cref="LeaderboardPlates"/>, owner Final Change 2; round avatar, name, big crown and crowns) and, when the player
     /// is not among the 100, a pinned own card ("#348") at the bottom of the list. Bug List 7 (2026-11-17): the list always opens at the top and 9 rows are visible at once; the own row is gold/silver/bronze only when it is one of the top 3 AND at the limit, light green in place otherwise (ranks 1 to 8) and PINNED (light green, bottom of the viewport) from rank 9 on while its real row is off screen (see <see cref="LeaderboardPin"/>).
-    /// A guest or signed-out player sees a sign-in card, a player without consent the consent card, a switched-off feature a "coming soon" card (inside the frame).
+    /// A signed-out player sees a sign-in card, a player without consent the consent card, a switched-off feature a "coming soon" card (inside the frame).
     /// Layout is measured (HeroSheetScreen pattern): a fitter rebuilds it when the screen shape changes. Only about a screenful of row objects exists; scrolling re-binds them (cached strings, no allocation);
     /// the only per-frame work is one compare of the remaining whole seconds for the timer. No sprite is scaled non-uniformly: the stadium plates slice only their rounded caps (scaled with the row height), the frame
     /// is a ribbon piece at uniform scale over a body whose flat middle stretches vertically.
@@ -138,8 +138,9 @@ namespace FluffyClimbers.Gameplay
         public static State StateFor(bool live, bool googleSignedIn, bool firebaseReady, bool consent)
         {
             if (!live) return State.ComingSoon;
-            if (!googleSignedIn || !firebaseReady) return State.SignIn;
-            if (!consent) return State.Consent;
+            if (!googleSignedIn) return State.SignIn;
+            if (!consent) return State.Consent;   // before the Firebase check: the service is only contacted for a player who said yes
+            if (!firebaseReady) return State.SignIn;
             return State.Ready;
         }
 
@@ -157,7 +158,6 @@ namespace FluffyClimbers.Gameplay
             root = UiKit.Rect(screen, "LeaderboardRoot");
             UiKit.Stretch(root);
             AvatarCache.Trim();
-            LeaderboardHub.AutoJoin();   // Final Change 4: signed in with Play Games = on the boards, no Join card
             data = LeaderboardHub.CachedBoard(LbBoards.All[board]);
             hubHandler = OnHubChanged;
             LeaderboardHub.Changed += hubHandler;
@@ -177,6 +177,7 @@ namespace FluffyClimbers.Gameplay
             if (!Alive) { LeaderboardHub.Changed -= hubHandler; return; }
             data = LeaderboardHub.CachedBoard(LbBoards.All[board]) ?? data;
             Layout(width, height);
+            if (data == null && !loading && !loadFailed && ComputeState() == State.Ready) LoadData(true);   // the service sign-in that follows a "yes" has just finished
         }
 
         void Layout(float w, float h)
@@ -282,10 +283,10 @@ namespace FluffyClimbers.Gameplay
                     StateCard("Weekly leaderboards", "The weekly crown leaderboards are coming soon. Keep climbing: your crowns will count.", null, null);
                     return;
                 case State.SignIn:
-                    StateCard("Play for the crown", "Sign in with Google Play Games to join the weekly leaderboards and win prizes. Your name and picture are then shown to other players. Guests do not appear on the boards.", signingIn ? "Signing in..." : "Sign in", signingIn ? (Action)null : OnSignInTapped);
+                    StateCard("Play for the crown", "Sign in with Google Play Games to join the weekly leaderboards and win prizes. Your name and picture are then shown to other players.", signingIn ? "Signing in..." : "Sign in", signingIn ? (Action)null : OnSignInTapped);
                     return;
                 case State.Consent:
-                    StateCard("Join the weekly leaderboards", "Choose to appear on the boards. Your name and profile picture are shown to other players.", "Join leaderboards", () => { if (host.ShowConsent != null) host.ShowConsent(); });
+                    StateCard("Join the weekly leaderboards", "Choose to appear on the boards. Your name and profile picture are shown to other players. You can play either way.", LeaderboardConsentPopup.JoinLabel, () => { if (host.ShowConsent != null) host.ShowConsent(); });
                     return;
             }
             BuildTabs();
@@ -304,7 +305,6 @@ namespace FluffyClimbers.Gameplay
             {
                 signingIn = false;
                 if (!Alive) return;
-                LeaderboardHub.AutoJoin();
                 Layout(width, height);
                 if (ComputeState() == State.Ready) LoadData(true);
                 else if (ComputeState() == State.Consent && LeaderboardHub.ShouldAskConsent && !consentAsked) { consentAsked = true; if (host.ShowConsent != null) host.ShowConsent(); }

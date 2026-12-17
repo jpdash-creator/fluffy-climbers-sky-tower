@@ -37,18 +37,8 @@ namespace FluffyClimbers.Tests
 
             yield return CheckScreen("menu", () => meta.ShowMenu(), problems);
             // Account (docs/35 section 8): Home has no account button any more (B1.c); the pop-up code stays for Settings, so it is audited in the three states, plus the Settings account block signed in and in a build without sign-in.
-            yield return CheckScreen("google-prompt", () => { AccountScenario("guest"); meta.ShowMenu(); meta.ShowGooglePrompt(); }, problems);
-            RectTransform notice = null;
-            yield return CheckScreen("sign-in-notice", () =>
-            {
-                AccountScenario("guest");
-                if (notice != null) Object.DestroyImmediate(notice.gameObject);
-                meta.ShowSettings();
-                notice = SignInNotice.Ask(Object.FindFirstObjectByType<Canvas>().transform, GameSession.Art, null, null);
-            }, problems);
-            if (notice != null) Object.DestroyImmediate(notice.gameObject);
             yield return CheckScreen("menu-signed-in", () => { AccountScenario("signed-in"); meta.ShowMenu(); }, problems);
-            // Settings (Bug List 1 B2): the compact popup as guest, signed in (Unlink Google Account), in a build without sign-in, with the Admin icon, and with the Save Progress result on its button.
+            // Settings (Bug List 1 B2): the compact popup unlinked, signed in, in a build without sign-in, with the Admin icon, and with the Save Progress result on its button.
             yield return CheckScreen("settings-signed-in", () => { AccountScenario("signed-in"); meta.ShowSettings(); }, problems);
             yield return CheckScreen("settings-unavailable", () => { AccountScenario("unavailable"); meta.ShowSettings(); }, problems);
             yield return CheckScreen("settings-guest-admin-icon", () => { AccountScenario("guest"); GameSettings.ShowDevRowsForTests = true; meta.ShowSettings(); GameSettings.ShowDevRowsForTests = false; }, problems);

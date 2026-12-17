@@ -393,7 +393,7 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>
         /// Restart (Retry on a game over or a pause popup, "Play again" on the results), for every level type and mode. Owner 2026-11-30: paused, game-over and finished exits share
-        /// one every-2nd-exit counter (<see cref="InterstitialPolicy"/>); consent, a loaded ad and 60 s since the last close apply, a blocked ad stays pending. The new run starts when the ad closes or fails,
+        /// one every-5th-exit counter that survives app restarts (<see cref="InterstitialPolicy"/>, owner 2026-12-17); consent and a loaded ad apply (no time gap), a blocked ad stays pending. The new run starts when the ad closes or fails,
         /// never later (CUX-7: the one-tap retry is never blocked).
         /// </summary>
         void Restart()
@@ -403,16 +403,16 @@ namespace FluffyClimbers.Gameplay
 
         /// <summary>
         /// Every way out of a run (Restart, Retry, Play again, Next, Home, X, Shop gate) goes through here. The ad (when due) shows BEFORE the player goes on; then
-        /// <paramref name="go"/> runs whether the ad showed, failed or was not due, so leaving is never blocked. Paused or not, each call is one exit event (<c>OnExit</c>, every 2nd).
+        /// <paramref name="go"/> runs whether the ad showed, failed or was not due, so leaving is never blocked. Paused or not, each call is one exit event (<c>OnExit</c>, every 5th).
         /// </summary>
         void ExitWithAd(System.Action go)
         {
             if (adBusy || Session == null) return;
-            InterstitialPolicy policy = InterstitialPolicy.Shared;
-            float now = Time.realtimeSinceStartup;
+            if (exitPolicy == null) exitPolicy = new InterstitialPolicy(new ExitCountPrefs());   // lazily: PlayerPrefs may not be read in a static initialiser
+            InterstitialPolicy policy = exitPolicy;
             bool consent = Services.ConsentGiven;
             bool ready = AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial);
-            bool show = policy.OnExit(now, consent, ready);
+            bool show = policy.OnExit(consent, ready);
             if (!show)
             {
                 if (policy.LastSkipReason != null) Debug.Log("[Ads] interstitial skipped (stays pending): " + policy.LastSkipReason);
@@ -424,11 +424,22 @@ namespace FluffyClimbers.Gameplay
             AdGate.ShowInterstitial(AdPlacements.RestartInterstitial, shown =>
             {
                 adBusy = false;
-                if (shown) policy.MarkShown(Time.realtimeSinceStartup);   // the 60 s pause counts from the close
+                if (shown) policy.MarkShown();
                 else Debug.Log("[Ads] interstitial skipped (stays pending): the ad could not be shown");
                 if (this == null) return;                                  // left the scene while the ad was up
                 go();
             });
+        }
+
+        /// <summary>One exit policy for the whole app, created on the first exit.</summary>
+        static InterstitialPolicy exitPolicy;
+
+        /// <summary>Device-local exit count (not part of the cloud save), flushed at once so an app kill does not lose it. Written only on exit events.</summary>
+        sealed class ExitCountPrefs : IInterstitialCountStore
+        {
+            const string Key = "ads.exitsSinceInterstitial";
+            public int Load() { return PlayerPrefs.GetInt(Key, 0); }
+            public void Save(int count) { PlayerPrefs.SetInt(Key, count); PlayerPrefs.Save(); }
         }
 
         bool doubleCoinsUsed;

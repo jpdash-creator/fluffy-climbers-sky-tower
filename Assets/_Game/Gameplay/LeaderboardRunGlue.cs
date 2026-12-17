@@ -54,12 +54,7 @@ namespace FluffyClimbers.Gameplay
         public static void Upload(RunRecord rec, int score, StartTicket ticket, ProgressService progress)
         {
             if (rec == null || progress == null) return;
-            if (ticket == null)
-            {
-                // Final Change 4: a Google-signed-in player is joined automatically (no popup); the run itself had no ticket, the next one will
-                LeaderboardHub.AutoJoin();
-                return;
-            }
+            if (ticket == null) return;
             if (!LeaderboardHub.CanUpload) return;
             QueuedRun q = Build(rec, score, ticket, rec.HeroVariant, LeaderboardTime.ToUnix(LeaderboardHub.Clock()));
             if (q != null) LeaderboardHub.Submit(q);

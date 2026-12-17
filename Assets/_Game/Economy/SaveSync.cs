@@ -257,14 +257,6 @@ namespace FluffyClimbers.Economy
             d.LoginChosen = true;
         }
 
-        /// <summary>The login screen is shown until the player has chosen Google or guest once (an old save with progress is asked once too).</summary>
-        public static bool NeedsLogin(SaveData d)
-        {
-            if (d == null) return false;
-            if (d.LoginChosen) return false;
-            return true;
-        }
-
         /// <summary>Just the date, for example "3 Nov 2026" ("no date" when unknown).</summary>
         public static string LastPlayedShort(SaveSummary s)
         {

@@ -37,48 +37,76 @@ namespace FluffyClimbers.Tests
 
         // ---- interstitial rule ----
 
+        /// <summary>In-memory stand-in for the device store: nothing is written to PlayerPrefs, so no state leaks between tests.</summary>
+        sealed class FakeCountStore : IInterstitialCountStore
+        {
+            public int Value;
+            public int Load() { return Value; }
+            public void Save(int count) { Value = count; }
+        }
+
+        static void CountUpToTheExitBeforeTheAd(InterstitialPolicy p)
+        {
+            for (int i = 1; i < InterstitialPolicy.EveryNthExit; i++) Assert.IsFalse(p.OnExit(true, true), "exit event " + i);
+        }
+
         [Test]
-        public void EverySecondExitEventShowsAnAdAndTheGapStillApplies()
+        public void EveryFifthExitEventShowsAnAdWithNoTimeGap()
         {
             var p = new InterstitialPolicy();
-            Assert.AreEqual(2, InterstitialPolicy.EveryNthExit);
-            Assert.IsFalse(p.OnExit(0f, true, true), "1st exit event");
-            Assert.IsTrue(p.OnExit(1f, true, true), "2nd exit event");
-            p.MarkShown(1f);
-            Assert.IsFalse(p.OnExit(2f, true, true), "3rd");
-            Assert.IsNull(p.LastSkipReason, "nothing was due");
-            Assert.IsFalse(p.OnExit(3f, true, true), "4th, but 2 s after the last ad");
-            Assert.AreEqual(InterstitialPolicy.SkipTooSoon, p.LastSkipReason);
-            Assert.IsTrue(p.Pending, "a blocked ad is not thrown away");
-            Assert.IsFalse(p.OnExit(4f, true, true), "5th, still inside the gap");
-            Assert.IsTrue(p.OnExit(1f + InterstitialPolicy.MinSecondsBetween, true, true), "the next allowed exit, 60 s after the close");
-            p.MarkShown(1f + InterstitialPolicy.MinSecondsBetween);
-            Assert.AreEqual(0, p.Restarts);
+            Assert.AreEqual(5, InterstitialPolicy.EveryNthExit);
+            for (int round = 0; round < 3; round++)   // back to back: no minimum time between two ads
+            {
+                CountUpToTheExitBeforeTheAd(p);
+                Assert.IsNull(p.LastSkipReason, "nothing was due");
+                Assert.IsTrue(p.OnExit(true, true), "5th exit event");
+                p.MarkShown();
+                Assert.AreEqual(0, p.Exits);
+            }
         }
 
         [Test]
         public void InterstitialNeedsConsentAndALoadedAdAndNeverBlocksTheExit()
         {
-            // every refusal is asked on a CANDIDATE exit (the 2nd of a pair), so it is the guard that says no, not the counter
+            // every refusal is asked on a CANDIDATE exit (the 5th or later), so it is the guard that says no, not the counter
             var p = new InterstitialPolicy();
-            p.OnExit(0f, true, true);
-            Assert.IsFalse(p.OnExit(0f, false, true), "no consent: no ad");
+            CountUpToTheExitBeforeTheAd(p);
+            Assert.IsFalse(p.OnExit(false, true), "no consent: no ad");
             Assert.AreEqual(InterstitialPolicy.SkipNoConsent, p.LastSkipReason);
             Assert.IsTrue(p.Pending);
-            Assert.IsFalse(p.OnExit(0f, true, false), "no ad loaded: skipped at once");
+            Assert.IsFalse(p.OnExit(true, false), "no ad loaded: skipped at once");
             Assert.AreEqual(InterstitialPolicy.SkipNotLoaded, p.LastSkipReason);
             Assert.IsTrue(p.Pending);
-            Assert.IsTrue(p.OnExit(0f, true, true), "the pending ad shows at the first exit that allows it");
-            Assert.IsTrue(p.OnExit(0f, true, true), "and stays pending until it was really shown");
+            Assert.IsTrue(p.OnExit(true, true), "the pending ad shows at the first exit that allows it");
+            Assert.IsTrue(p.OnExit(true, true), "and stays pending until it was really shown");
         }
 
         [Test]
-        public void RestartAliasSharesTheOneExitCounter()
+        public void ExitCountSurvivesANewPolicyInstance()
         {
-            var p = new InterstitialPolicy();
-            Assert.IsFalse(p.OnRestart(0f, true, true));
-            Assert.AreEqual(1, p.Restarts);
-            Assert.IsTrue(p.OnExit(1f, true, true), "Retry then Home: the 2nd exit event");
+            var store = new FakeCountStore();
+            var first = new InterstitialPolicy(store);
+            for (int i = 0; i < 3; i++) Assert.IsFalse(first.OnExit(true, true));
+            Assert.AreEqual(3, store.Value, "saved on every exit, before any app kill");
+
+            var reopened = new InterstitialPolicy(store);
+            Assert.AreEqual(3, reopened.Exits);
+            Assert.IsFalse(reopened.OnExit(true, true), "4th");
+            Assert.IsTrue(reopened.OnExit(true, true), "5th, two exits after the restart");
+
+            var killedWhilePending = new InterstitialPolicy(store);
+            Assert.IsTrue(killedWhilePending.Pending, "a due ad stays due over a restart");
+            Assert.IsTrue(killedWhilePending.OnExit(true, true));
+            killedWhilePending.MarkShown();
+            Assert.AreEqual(0, store.Value);
+            Assert.AreEqual(0, new InterstitialPolicy(store).Exits, "a shown ad is saved as 0");
+        }
+
+        [Test]
+        public void StoredCountOutOfRangeIsClamped()
+        {
+            Assert.AreEqual(0, new InterstitialPolicy(new FakeCountStore { Value = -3 }).Exits);
+            Assert.AreEqual(InterstitialPolicy.EveryNthExit, new InterstitialPolicy(new FakeCountStore { Value = 999 }).Exits);
         }
 
         [Test]
@@ -91,25 +119,15 @@ namespace FluffyClimbers.Tests
                 var p = new InterstitialPolicy();
                 AdGate.AdsRemoved = () => true;
                 Assert.IsFalse(AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial), "ads removed: the exit policy is never given a ready ad");
-                p.OnExit(0f, true, true);
-                Assert.IsFalse(p.OnExit(0f, true, AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial)), "no ad on a candidate exit with Remove Ads");
+                CountUpToTheExitBeforeTheAd(p);
+                Assert.IsFalse(p.OnExit(true, AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial)), "no ad on a candidate exit with Remove Ads");
                 bool? shown = null;
                 AdGate.ShowInterstitial(AdPlacements.RestartInterstitial, s => shown = s);
                 Assert.AreEqual(false, shown, "the exit callback still runs, so navigation goes on");
                 AdGate.AdsRemoved = () => false;
-                p.OnExit(0f, true, true);
-                Assert.IsTrue(p.OnExit(0f, true, AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial)), "control: without Remove Ads the same exit shows");
+                Assert.IsTrue(p.OnExit(true, AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial)), "control: without Remove Ads the same exit shows");
             }
             finally { AdGate.AdsRemoved = old; }
-        }
-
-        [Test]
-        public void IntervalIsOneMinuteAfterTheLastClose()
-        {
-            Assert.IsTrue(InterstitialPolicy.IntervalPassed(false, 0f, 0f), "nothing shown yet");
-            Assert.IsFalse(InterstitialPolicy.IntervalPassed(true, 100f, 159f));
-            Assert.IsTrue(InterstitialPolicy.IntervalPassed(true, 100f, 160f));
-            Assert.AreEqual(60f, InterstitialPolicy.MinSecondsBetween);
         }
 
         [Test]

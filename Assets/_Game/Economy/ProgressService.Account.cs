@@ -26,14 +26,7 @@ namespace FluffyClimbers.Economy
             Commit();
         }
 
-        /// <summary>Stamps the moment the Google connect pop-up was shown (B1.c). Saves the file but is not a game change (no Changed event, no play-time stamp).</summary>
-        public void MarkGooglePromptShown(System.DateTime utcNow)
-        {
-            Data.LastGooglePromptUtc = utcNow.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture);
-            store.Save(Data);
-        }
-
-        /// <summary>Writes the save to this device at once (Settings > Save Progress for guests). No change event, the data itself is untouched.</summary>
+        /// <summary>Writes the save to this device at once (Settings > Save Progress). No change event, the data itself is untouched.</summary>
         public void SaveLocalNow()
         {
             store.Save(Data);

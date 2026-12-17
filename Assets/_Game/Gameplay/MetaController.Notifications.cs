@@ -7,19 +7,13 @@ using UnityEngine.UI;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// Asking to be allowed to send notifications (owner 2026-12-12; rules in <see cref="NotificationAsk"/>). Only on Home and only when nothing else is open: no login, hero
-    /// reveal, sign-in notice, forced update, help or review card. The two own cards are built like the sign-in notice, so the Back button is "Not now".
+    /// Asking to be allowed to send notifications (owner 2026-12-17; rules in <see cref="NotificationAsk"/>: once a day for 7 days). Only on Home and only when nothing else is
+    /// open: no hero reveal, forced update, help or review card. Android's box first; a refusal, or no box, shows the card that points to the bell in Settings.
     /// </summary>
     public sealed partial class MetaController
     {
-        public const string NotifyYesName = "NotifyYes", NotifyNotNowName = "NotifyNotNow";
-        public const string NotifyCardTitle = "Momo asks", NotifyCardBody = "Want Momo to tell you about free gifts and deals?";
-        public const string NotifySettingsTitle = "Momo asks again", NotifySettingsBody = "Want Momo to tell you about free gifts and deals? Turn on notifications in your phone settings.";
-
-        /// <summary>Levels won at the last ask of this app session: one visit to Home never brings two asks in a row.</summary>
-        static int askedAtWins = -1;
-
-        public static void ResetNotificationAsksForTests() { askedAtWins = -1; }
+        public const string NotifyOkName = "NotifyOk";
+        public const string NotifyCardTitle = "Notifications are off", NotifyCardBody = "You can turn them on any time with the bell icon in Settings.";
 
         /// <summary>Called when Home is shown.</summary>
         void MaybeAskNotifications()
@@ -49,25 +43,22 @@ namespace FluffyClimbers.Gameplay
                 || UpdateGate.Checking || UpdateGate.Required == true || ReviewService.Pending;
         }
 
-        /// <summary>Makes the ask that is due, if any.</summary>
+        /// <summary>Makes today's ask, if one is due.</summary>
         public void AskNotificationsNow()
         {
-            int wins = progress.LevelsWonCount();
-            if (askedAtWins == wins) return;
-            NotificationAskKind kind = NotificationService.DueAsk(wins);
+            DateTime now = DateTime.Now;
+            NotificationAskKind kind = NotificationService.DueAsk(now);
             if (kind == NotificationAskKind.None) return;
-            askedAtWins = wins;
-            if (kind == NotificationAskKind.SystemBox)
+            NotificationService.MarkAsked(now);
+            if (kind == NotificationAskKind.BellCard) { ShowNotificationCard(); return; }
+            RectTransform home = screenRoot;
+            NotificationService.AskSystem(false, answer =>
             {
-                NotificationService.AskSystem(false, CountNotificationAsk);   // counted only once the player answered: a box that never appeared is asked again
-                return;
-            }
-            CountNotificationAsk();
-            if (kind == NotificationAskKind.MomoCard) ShowNotificationCard(NotifyCardTitle, NotifyCardBody, "Yes", NotificationService.AskSystem);
-            else ShowNotificationCard(NotifySettingsTitle, NotifySettingsBody, "Open settings", NotificationService.OpenSettings);
+                if (answer == PermissionAnswer.Allowed) return;
+                if (this == null || home == null || home != screenRoot || popup != null) return;   // the player has moved on: never put the card over something else
+                ShowNotificationCard();
+            });
         }
-
-        static void CountNotificationAsk() { NotificationService.AsksDone = NotificationService.AsksDone + 1; }
 
         bool shownNotificationSwitch;
 
@@ -81,7 +72,7 @@ namespace FluffyClimbers.Gameplay
             };
         }
 
-        void ShowNotificationCard(string title, string body, string yesLabel, Action yes)
+        void ShowNotificationCard()
         {
             ClosePopup();
             RectTransform root = PopupShell.NewLayer(canvas.transform, PopupShell.DimStrong, LoginScreen.ConflictRootName);
@@ -89,11 +80,11 @@ namespace FluffyClimbers.Gameplay
 
             const float W = 860f, pad = 40f, momoSize = 220f;
             float btnH = Mathf.Max(130f, UiKit.MinTouchRef);
-            RectTransform panel = UiKit.BuildPopupFrame(root, title, art, new Vector2(W, 800f), null);
+            RectTransform panel = UiKit.BuildPopupFrame(root, NotifyCardTitle, art, new Vector2(W, 800f), null);
             int firstChild = panel.childCount;
             float y = LeaderboardScreen.FitPopupTitle(panel);
             float top = y;
-            Sprite momoHead = ToyKit.Get("icon_heroes");
+            Sprite momoHead = ToyKit.Get("icon_bell");
             if (momoHead != null)
             {
                 Image head = UiKit.AddImage(panel, "Momo", momoHead, Color.white);
@@ -102,7 +93,7 @@ namespace FluffyClimbers.Gameplay
                 UiKit.Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(momoSize, momoSize));
                 y += momoSize + 20f;
             }
-            Text text = UiKit.AddText(panel, "Body", body, 44, Color.white, TextAnchor.UpperCenter);
+            Text text = UiKit.AddText(panel, "Body", NotifyCardBody, 44, Color.white, TextAnchor.UpperCenter);
             UiKit.OnPanel(text);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -112,11 +103,8 @@ namespace FluffyClimbers.Gameplay
             y += bodyH + 24f;
 
             var size = new Vector2(700f, btnH);
-            Button ok = UiKit.AddButton(panel, NotifyYesName, yesLabel, ToyKit.Button(1), Color.white, size, () => { ClosePopup(); yes(); }, 46);
+            Button ok = UiKit.AddButton(panel, NotifyOkName, "OK", ToyKit.Button(1), Color.white, size, ClosePopup, 46);
             UiKit.Place((RectTransform)ok.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
-            y += btnH + 16f;
-            Button later = UiKit.AddButton(panel, NotifyNotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, size, ClosePopup, 46);
-            UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
             PopupShell.Size(panel, W, y, firstChild, top, 0f);
             PopupShell.SetBack(root, ClosePopup);

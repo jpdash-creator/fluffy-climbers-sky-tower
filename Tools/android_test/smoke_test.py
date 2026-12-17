@@ -48,13 +48,12 @@ def check_screen(name):
 
 @step
 def menu():
-    d.wait_screen("Menu", 30)
+    # Sign-in is required: a fresh install shows the Play screen first. The phone's Play Games account must be able to sign in to this build (debug key SHA-1 registered).
+    time.sleep(8.0)
+    if d.find(text="By playing you agree to the"):
+        d.tap("Play")
+    d.wait_screen("Menu", 60)
     d.wait_element("PLAY")
-    # A fresh install shows the sign-in notice first; take the guest path so the rest of the walk can tap the menu.
-    if d.find(text="Play as guest"):
-        d.tap("Play as guest")
-        d.wait(lambda: not d.find(text="Play as guest"), 15, "sign-in notice to close")
-        time.sleep(3.0)
     dismiss_permission_box()
     check_screen("01_menu")
 

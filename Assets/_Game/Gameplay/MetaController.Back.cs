@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// The Android Back button (Escape in the Input System) in the Meta scene. This is the ONLY reader of the key here (the help popup and the sign-in notice do not read it themselves), so one press does
+    /// The Android Back button (Escape in the Input System) in the Meta scene. This is the ONLY reader of the key here (the help popup does not read it themselves), so one press does
     /// exactly one thing: first the topmost pop-up or overlay is closed like its X / Close / Cancel / Not now (never a button that accepts, buys or deletes), otherwise the screen goes back like its own
-    /// Back arrow (or its X), and on Home a small "Exit game?" pop-up opens. A card that only has choices (login, choose your save) stays as it is and gets the Exit pop-up on top of it.
+    /// Back arrow (or its X), and on Home a small "Exit game?" pop-up opens. A card that only has choices (Play screen, choose your save) stays as it is and gets the Exit pop-up on top of it.
     /// </summary>
     public sealed partial class MetaController
     {
@@ -37,6 +37,7 @@ namespace FluffyClimbers.Gameplay
                 BackOnOverlay(overlay);
                 return true;
             }
+            if (CurrentScreen == LoginFlow.ScreenName) { ShowExitPopup(); return true; }   // behind the sign-in there is nowhere to go back to
             if (screenRoot != null && PressFirst(screenRoot, "Back", "CloseX")) return true;   // the blue arrow; Settings has only the X
             if (CurrentScreen == "Menu") ShowExitPopup();
             else ShowMenu();

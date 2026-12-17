@@ -826,7 +826,7 @@ namespace FluffyClimbers.Simulation
         public int KeepMovingWarnTicks = 120;
         /// <summary>
         /// Rival Race levels (Final Change 6): the ghost's pace in percent of the pace the path was baked at (RivalRace.BakedPacePercent, 85 percent of the LevelBot pace). The Gameplay setting sets it
-        /// (RivalRace.PaceByMode: Relaxed 65, Easy 75, Normal 85, Hard 90, Insane 95), GameSession.ApplyDifficulty and RunReplayer.ConfigFor do the same. 85 = the baked path as stored.
+        /// (RivalRace.PaceByMode: Relaxed 32, Easy 37, Normal 42, Hard 60, Insane 70), GameSession.ApplyDifficulty and RunReplayer.ConfigFor do the same. The default 85 = the baked path as stored (no scaling); it is not the pace of any setting.
         /// </summary>
         public int RivalPacePercent = 85;
 

@@ -16,9 +16,9 @@ namespace FluffyClimbers.Economy
         /// <summary>
         /// Rules version of the simulation this build runs; the service replays only versions it knows. Bump with the simulation, then redeploy the service with the same number. 3 = owner Final Change 2 (2026-11-23): hero stat bands,
         /// per-copy rolled powers and the region penalty; 4 = Final Changes 5 and 6; 5 = Region 3 funnel removed (2026-11-27); 6 = hero rules and level layouts of 2026-11-28; 7 = revive rules, platform behaviour and the width and gap ramp
-        /// of 2026-11-30; 8 = Final Bug 5; 9 = Final Bug 6 (2026-12-02); 10 = Quick Fixes 1 (2026-12-04); 11 = Quick Fixes 2 (2026-12-06); 12 = Quick Fixes 3 (2026-12-10): pagoda ridge, dragonfly dart, mirror leaf from 3 u.
+        /// of 2026-11-30; 8 = Final Bug 5; 9 = Final Bug 6 (2026-12-02); 10 = Quick Fixes 1 (2026-12-04); 11 = Quick Fixes 2 (2026-12-06); 12 = Quick Fixes 3 (2026-12-10): pagoda ridge, dragonfly dart, mirror leaf from 3 u; 13 = SIM-15 (2026-12-16); 14 = slower Rival Race ghost, 32/37/42/60/70 (2026-12-17).
         /// </summary>
-        public const int SimVersion = 13;
+        public const int SimVersion = 14;
 
         // ---- boards and run kinds ----
 

@@ -351,32 +351,35 @@ namespace FluffyClimbers.Tests
             finally { LbCleanUp(); }
         }
 
-        /// <summary>Owner Final Change 4 (2026-11-24): signing in with Play Games IS the opt-in. No Join card, no popup; a guest sends nothing and stays on the sign-in card.</summary>
+        /// <summary>Owner 2026-12-17: signing in is required to play, so it is NOT the opt-in. The first visit asks once; "Not now" keeps the player off the boards and the question away.</summary>
         [UnityTest]
-        public IEnumerator SigningInJoinsTheBoardsWithoutAPopupAndAGuestSendsNothing()
+        public IEnumerator SignedInPlayerIsAskedOnceBeforeAppearingOnTheBoards()
         {
             yield return Load("Meta");
             var meta = Object.FindFirstObjectByType<MetaController>();
             try
             {
-                // a guest (not signed in): no consent is stored, nothing is sent, the screen offers the sign-in
-                PlayLbTransport guestNet = LbServer("rows", false);
-                LbState(guestNet, true, false, false);
-                meta.ShowLeaderboard(0);
-                yield return null;
-                Assert.IsFalse(GameSession.Progress.HasLeaderboardConsent, "a guest never joins");
-                Assert.AreEqual(LeaderboardScreen.State.SignIn, meta.CurrentLeaderboard.Current, "the guest sees the sign-in card");
-                Assert.AreEqual(0, guestNet.Calls, "no call to the service for a guest");
-                Assert.IsNull(FindRt("JoinLeaderboards"), "there is no Join button any more");
-
-                // signed in with Play Games and no consent stored yet: the board opens and the consent is stored by itself
                 PlayLbTransport net = LbServer("rows", false);
                 LbState(net, true, true, false);
+                GameSession.Progress.Data.Leaderboard.DeclinedDay = "";   // never answered
                 meta.ShowLeaderboard(0);
                 yield return null;
-                Assert.IsTrue(GameSession.Progress.HasLeaderboardConsent, "signing in joins the leaderboards automatically");
-                Assert.IsNull(FindRt("JoinLeaderboards"), "and no consent popup or Join card is shown");
-                Assert.AreEqual(LeaderboardScreen.State.Ready, meta.CurrentLeaderboard.Current, "the screen shows the boards at once");
+                Assert.IsFalse(GameSession.Progress.HasLeaderboardConsent, "signing in does not join the boards");
+                Assert.AreEqual(LeaderboardScreen.State.Consent, meta.CurrentLeaderboard.Current);
+                RectTransform notNow = FindRt(LeaderboardConsentPopup.NotNowName);
+                Assert.IsNotNull(notNow, "the question pops up on the first visit");
+                Assert.AreEqual(0, net.Calls, "nothing is sent before the answer");
+
+                notNow.GetComponent<Button>().onClick.Invoke();
+                yield return null;
+                yield return null;
+                Assert.IsFalse(GameSession.Progress.HasLeaderboardConsent, "Not now stores no consent");
+
+                meta.ShowLeaderboard(0);
+                yield return null;
+                Assert.IsNull(FindRt(LeaderboardConsentPopup.NotNowName), "the question does not come back by itself");
+                Assert.AreEqual(LeaderboardScreen.State.Consent, meta.CurrentLeaderboard.Current, "the tab keeps the card to say yes later");
+                Assert.AreEqual(0, net.Calls, "and still nothing is sent");
             }
             finally { LbCleanUp(); }
         }

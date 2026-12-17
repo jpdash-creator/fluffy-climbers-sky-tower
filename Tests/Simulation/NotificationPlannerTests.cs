@@ -148,18 +148,19 @@ namespace FluffyClimbers.Simulation.Tests
         }
 
         [Theory]
-        [InlineData(0, false, true, true, 0, NotificationAskKind.SystemBox)]
-        [InlineData(1, false, true, true, 1, NotificationAskKind.None)]
-        [InlineData(1, false, true, true, 2, NotificationAskKind.MomoCard)]
-        [InlineData(2, false, true, true, 4, NotificationAskKind.None)]
-        [InlineData(2, false, true, true, 5, NotificationAskKind.SettingsCard)]
-        [InlineData(3, false, true, true, 99, NotificationAskKind.None)]
-        [InlineData(0, true, true, true, 9, NotificationAskKind.None)]
-        [InlineData(0, false, false, true, 9, NotificationAskKind.None)]
-        [InlineData(0, false, true, false, 9, NotificationAskKind.None)]
-        public void PermissionAsks(int done, bool allowed, bool needs, bool on, int wins, NotificationAskKind expected)
+        [InlineData(false, true, false, true, -1, -1, 100, NotificationAskKind.SystemBox)]   // first ask ever
+        [InlineData(false, true, false, true, 100, 100, 100, NotificationAskKind.None)]      // already asked today
+        [InlineData(false, true, false, true, 100, 100, 101, NotificationAskKind.SystemBox)]  // next day
+        [InlineData(false, true, false, true, 100, 105, 106, NotificationAskKind.SystemBox)]  // day 7, the last one
+        [InlineData(false, true, false, true, 100, 106, 107, NotificationAskKind.None)]       // day 8: over
+        [InlineData(false, true, false, true, 100, 100, 99, NotificationAskKind.None)]        // clock set back
+        [InlineData(false, true, true, true, 100, 100, 102, NotificationAskKind.BellCard)]    // blocked in the phone settings
+        [InlineData(false, false, false, true, -1, -1, 100, NotificationAskKind.BellCard)]    // Android 12 and older: there is no box
+        [InlineData(true, true, false, true, -1, -1, 100, NotificationAskKind.None)]          // already allowed
+        [InlineData(false, true, false, false, -1, -1, 100, NotificationAskKind.None)]        // the player switched the bell off
+        public void PermissionAsks(bool allowed, bool needs, bool blocked, bool on, int first, int last, int today, NotificationAskKind expected)
         {
-            Assert.Equal(expected, NotificationAsk.Next(done, allowed, needs, on, wins));
+            Assert.Equal(expected, NotificationAsk.Next(allowed, needs, blocked, on, first, last, today));
         }
     }
 }

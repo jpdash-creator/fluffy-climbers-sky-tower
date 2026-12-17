@@ -291,7 +291,7 @@ namespace FluffyClimbers.Economy
         /// <summary>UTC time (ISO 8601 round trip) of the last change, stamped by ProgressService on every save. Used to compare saves.</summary>
         [JsonProperty("lastPlayedUtc")] public string LastPlayedUtc = "";
         /// <summary>UTC time (ISO 8601 round trip) the "connect Google in Settings" pop-up was last shown on Home (Bug List 1 B1.c): at most once per 3 calendar days. Additive field, no version bump.</summary>
-        [JsonProperty("lastGooglePromptUtc")] public string LastGooglePromptUtc = "";
+        [JsonProperty("lastGooglePromptUtc")] public string LastGooglePromptUtc = "";   // unused since sign-in became mandatory (2026-12-17); kept for the file format
         /// <summary>Every real-money purchase (docs/38): product id, kind, transaction id, time. Kept when progress is reset; restore and cloud sync read it. Additive field, no version bump.</summary>
         [JsonProperty("purchases")] public List<PurchaseRecord> Purchases = new List<PurchaseRecord>();
         /// <summary>Endless timed records (doc 46 section 7): region id to one record per Gameplay mode (index 0..4, null = none). Additive, no version bump.</summary>

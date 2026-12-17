@@ -7,18 +7,14 @@ using UnityEngine;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// The account state logic (owner issue 35.3, docs/35 section 8). Three states: Guest (Sign in with Google Play), SignedIn and Unavailable (a release build
-    /// without the Google plugin). The pop-up and the round Home account button are gone; Settings holds the Google button and Save Progress. The state logic and
-    /// texts are pure (unit-tested).
+    /// The account state logic (owner issue 35.3, docs/35 section 8). Three states: SignedOut (never linked: only the editor, tests and development builds without sign-in get
+    /// past the launch sign-in like this), SignedIn and Unavailable (this build cannot sign in at all). Settings shows <see cref="AccountSync.AccountLine"/> and Save Progress.
     /// </summary>
     public static class AccountPopup
     {
-        public enum State { Guest, SignedIn, Unavailable }
+        public enum State { SignedOut, SignedIn, Unavailable }
 
         public const string UnavailableText = "Google sign-in is not available in this build.";
-        public const string SignedOutText = "Signed out. Your progress stays on this device.";
-        public const string SignInLabel = "Sign in with Google";
-        public const string UnlinkLabel = "Unlink Google Account";
         public const string SaveLabel = "Save Progress";
         /// <summary>The two results of Save Progress (they replace the button label for a moment).</summary>
         public const string SavedText = SaveBackupRules.SavedText;
@@ -26,50 +22,14 @@ namespace FluffyClimbers.Gameplay
 
         // ---------------- pure logic ----------------
 
-        /// <summary>A linked Google account is SignedIn (even offline); otherwise Guest, or Unavailable when this build cannot sign in at all.</summary>
+        /// <summary>A linked Google account is SignedIn (even offline); otherwise SignedOut, or Unavailable when this build cannot sign in at all.</summary>
         public static State StateFor(bool googleLinked, bool available)
         {
             if (googleLinked) return State.SignedIn;
-            return available ? State.Guest : State.Unavailable;
+            return available ? State.SignedOut : State.Unavailable;
         }
 
         public static State Current { get { return StateFor(AccountSync.IsGoogleMode, AccountSync.Account.IsAvailable); } }
-
-        /// <summary>Label of the Google button in Settings: Sign in with Google (guest) or Unlink Google Account (signed in); "" when there is none (unavailable build).</summary>
-        public static string SettingsButtonLabel(State state)
-        {
-            switch (state)
-            {
-                case State.SignedIn: return UnlinkLabel;
-                case State.Guest: return SignInLabel;
-                default: return "";
-            }
-        }
-
-        /// <summary>The player-facing text after an action: the message when there is one, else a short success line.</summary>
-        public static string ResultText(bool ok, string message)
-        {
-            if (!string.IsNullOrEmpty(message)) return message;
-            return ok ? "Signed in." : "Something went wrong. Try again.";
-        }
-
-        /// <summary>Sign in (guest) or sign out (signed in): the one action shared by this pop-up and the Settings button. done(ok, text) runs once.</summary>
-        public static void RunPrimary(State state, Action<bool, string> done)
-        {
-            switch (state)
-            {
-                case State.Guest:
-                    AccountSync.SignInAndLink((ok, message) => { if (done != null) done(ok, ResultText(ok, message)); });
-                    break;
-                case State.SignedIn:
-                    AccountSync.SignOut();
-                    if (done != null) done(true, SignedOutText);
-                    break;
-                default:
-                    if (done != null) done(false, UnavailableText);
-                    break;
-            }
-        }
 
         /// <summary>
         /// Settings > Save Progress. The save is always written to this device first. A player linked to Google also pushes it to Google Saved Games
@@ -93,7 +53,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (!AccountSync.IsGoogleMode)
             {
-                Debug.Log("[Settings] Save Progress: phone=Ok, guest (no cloud copies)");
+                Debug.Log("[Settings] Save Progress: phone=Ok, no linked account (no cloud copies)");
                 if (done != null) done(true, SavedText);
                 return;
             }

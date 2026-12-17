@@ -40,7 +40,19 @@ namespace FluffyClimbers.Gameplay
             canvas = UiKit.CreateCanvas("MetaUi", 0);
             canvas.transform.SetParent(transform, false);
             progress.Changed += RefreshWallet;
-            progress.RecordLogin();   // reward statistics: today's login (saves only the first time each day)
+            if (LoginFlow.Gate(canvas.transform, EnterGame))
+            {
+                CurrentScreen = LoginFlow.ScreenName;   // no screen of the game exists until the sign-in passed
+                MaybeRequireUpdate();   // the forced update must be able to show on the Play screen too
+            }
+            else EnterGame();
+        }
+
+        /// <summary>Everything the Meta scene does once the player may play: at once, or after the launch sign-in.</summary>
+        void EnterGame()
+        {
+            if (this == null || canvas == null) return;
+            progress.RecordLogin();   // reward statistics: today's login (saves only the first time each day); after the sign-in, so it cannot look like a change against the account save
 
             if (!string.IsNullOrEmpty(GameSession.PendingRegionId))
             {
@@ -49,7 +61,7 @@ namespace FluffyClimbers.Gameplay
                 ShowLevels(repo.GetRegion(id));
             }
             else ShowMenu();
-            LoginFlow.Begin(canvas.transform, ShowMenu);   // first launch: Google Play or guest; later launches sync a Google player in the background
+            LoginFlow.Begin(canvas.transform, ShowMenu);   // a linked player whose saves were not compared yet syncs in the background
             progress.NoteReviewFirstDay(System.DateTime.UtcNow);
             StartCoroutine(ReviewService.ShowWhenIdle(() => popup == null));   // Google's review card after a won level, once no pop-up is open
             StartLeaderboard();   // MetaController.Leaderboard.cs: remote config switch (default OFF), silent sign-in of a returning player, a pending consent popup
@@ -71,7 +83,7 @@ namespace FluffyClimbers.Gameplay
             }
             KeepUpdateOnTop();   // MetaController.Update.cs: forced update card
             UpdateBack();   // MetaController.Back.cs: the phone's Back button
-            UpdateHelp();   // MetaController.Help.cs: first-time help, polled four times a second
+            if (CurrentScreen != LoginFlow.ScreenName) UpdateHelp();   // MetaController.Help.cs: first-time help, polled four times a second
             if (momo != null && !GameSettings.ReducedMotion) momo.anchoredPosition = momoBase + new Vector2(0f, Mathf.Sin(Time.unscaledTime * 2.2f) * 22f);
         }
 
@@ -211,7 +223,6 @@ namespace FluffyClimbers.Gameplay
             AddHomeButtons();   // Bug List 1 B1.a/B1.b: one end-to-end Play button with the Settings button above it (MetaController.Home.cs)
             BundleTimerButton.Attach(screen, progress, art, BundleHost(), RefreshWallet);   // timer bundle offer, bottom left (docs/26)
             MaybeShowHeroReveal();
-            MaybeShowGooglePrompt();   // B1.c: the guest-only "connect Google in Settings" pop-up (never over a hero reveal)
             MaybeRequireUpdate();   // forced update when Play has a newer version (MetaController.Update.cs)
             MaybeAskNotifications();   // Android 13+ permission asks, only when nothing else is open (MetaController.Notifications.cs)
         }
@@ -275,7 +286,7 @@ namespace FluffyClimbers.Gameplay
                 case ToyKit.TabSubscription: if (CurrentScreen != "Shop" || shop == null || shop.Tab != ShopScreen.TabVip) ShowSubscription(); break;   // VIP = the shop's crown tab
                 case ToyKit.TabHeroes: if (CurrentScreen != "Characters") ShowCharacters(); break;
                 case ToyKit.TabDaily: ShowRewards(); break;
-                case ToyKit.TabLeaderboard: if (CurrentScreen != LeaderboardScreen.ScreenName) ShowLeaderboard(); break;   // guests and signed-out players see the sign-in card there
+                case ToyKit.TabLeaderboard: if (CurrentScreen != LeaderboardScreen.ScreenName) ShowLeaderboard(); break;   // a signed-out player sees the sign-in card there
             }
         }
 

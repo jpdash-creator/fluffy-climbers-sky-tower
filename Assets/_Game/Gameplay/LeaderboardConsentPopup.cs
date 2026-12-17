@@ -5,74 +5,16 @@ using UnityEngine.UI;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// Shown before every Google Play Games sign-in the player starts (login screen, Account popup, Settings, Leaderboard): says what is published and sent, links the Privacy Policy, and signs in only after
-    /// "Agree and sign in". "Not now" and the Android back key leave the player a guest. The words must stay in step with POLICY.md sections 4 and 4a.
-    /// </summary>
-    public static class SignInNotice
-    {
-        public const string Title = "Before you sign in";
-        public const string Body = "Other players will see your name and picture on the leaderboards. Your runs are sent to our server to check scores. A copy of your progress is saved with Google and on our server. You can unlink in Settings.";
-        public const string AgreeLabel = "Agree and sign in", AgreeName = "AgreeSignIn", NotNowName = "NotNowSignIn", PolicyName = "PrivacyPolicy";
-
-        /// <summary>Opens the notice on <paramref name="canvas"/>; exactly one of the two actions runs, once. Without a canvas nothing is shown and <paramref name="cancel"/> runs: never a sign-in without the notice.</summary>
-        public static RectTransform Ask(Transform canvas, ArtCatalog art, Action agree, Action cancel)
-        {
-            if (canvas == null) { if (cancel != null) cancel(); return null; }
-            RectTransform root = PopupShell.NewLayer(canvas, PopupShell.DimStrong, LeaderboardConsentPopup.RootName);
-
-            bool answered = false;
-            Action<Action> answer = then =>
-            {
-                if (answered) return;
-                answered = true;
-                root.gameObject.SetActive(false);
-                if (Application.isPlaying) UnityEngine.Object.Destroy(root.gameObject);
-                else UnityEngine.Object.DestroyImmediate(root.gameObject);
-                if (then != null) then();
-            };
-
-            const float W = 860f, pad = 40f;
-            float btnH = Mathf.Max(130f, UiKit.MinTouchRef);
-            float linkH = Mathf.Max(UiKit.MinTouchRef, 110f);
-            float innerW = W - 2f * pad;
-            RectTransform panel = UiKit.BuildPopupFrame(root, Title, art, new Vector2(W, 800f), null);
-            int firstChild = panel.childCount;
-            Text body = UiKit.AddText(panel, "Body", Body, 40, Color.white, TextAnchor.UpperCenter);
-            UiKit.OnPanel(body);
-            body.horizontalOverflow = HorizontalWrapMode.Wrap;
-            body.verticalOverflow = VerticalWrapMode.Overflow;
-            float top = LeaderboardScreen.FitPopupTitle(panel);
-            UiKit.Place((RectTransform)body.transform, new Vector2(0.5f, 1f), new Vector2(0f, -top), new Vector2(innerW, 100f));
-            float bodyH = Mathf.Ceil(body.preferredHeight) + RewardsScreen.LineH(40) * 0.5f;
-            ((RectTransform)body.transform).sizeDelta = new Vector2(innerW, bodyH);
-
-            float y = top + bodyH + 20f;
-            Button link = UiKit.AddButton(panel, PolicyName, LeaderboardConsentPopup.PolicyLabel, ToyKit.Button(2), Color.white, new Vector2(420f, linkH), LegalLinks.OpenPrivacy, 44);
-            UiKit.Place((RectTransform)link.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(420f, linkH));
-            y += linkH + 20f;
-            Button join = UiKit.AddButton(panel, AgreeName, AgreeLabel, ToyKit.Button(1), Color.white, new Vector2(700f, btnH), () => answer(agree), 46);
-            UiKit.Place((RectTransform)join.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
-            y += btnH + 16f;
-            Button later = UiKit.AddButton(panel, NotNowName, LeaderboardConsentPopup.NotNowLabel, ToyKit.Button(0), Color.white, new Vector2(700f, btnH), () => answer(cancel), 46);
-            UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
-            y += btnH + pad;
-            PopupShell.Size(panel, W, y, firstChild, top, 0f);
-            PopupShell.SetBack(root, () => answer(cancel));
-            return root;
-        }
-    }
-
-    /// <summary>
     /// The one-time consent popup of the weekly leaderboards (Planning/LEADERBOARD-DESIGN.md section 5.7). The exact words are fixed by the owner decision and by the privacy policy (POLICY.md section 4a):
-    /// they say what is shown and what is sent. "Join leaderboards" stores the consent flag (<c>leaderboardConsent {v, at}</c>); "Not now" stores nothing and the popup comes back at most once a day.
+    /// they say what is shown and what is sent. "Join leaderboards" stores the consent flag (<c>leaderboardConsent {v, at}</c>); "Not now" stores no consent and the popup never comes back by itself (owner 2026-12-17); the Leaderboard tab keeps a button for it.
     /// Layout: title, body, a Privacy Policy button, then the two actions stacked; the body height is measured, so it survives the 130 percent text size on every aspect.
     /// </summary>
     public static class LeaderboardConsentPopup
     {
         public const string RootName = "Popup";
-        public const string Title = "Join the weekly leaderboards?";
-        public const string Body = "Your leaderboard name (the name you chose in Settings, or your Google Play Games name) and profile picture will be shown to other players on the leaderboards. Your runs are sent to our server so it can check your scores. You can stop any time by playing as a guest.";
-        public const string JoinLabel = "Join leaderboards", NotNowLabel = "Not now", PolicyLabel = "Privacy Policy";
+        public const string Title = "Show your name on the leaderboards?";
+        public const string Body = "Your leaderboard name (the name you chose in Settings, or your Google Play Games name) and profile picture will be shown to other players on the leaderboards. Your runs are sent to our server so it can check your scores. You can play either way, and you can ask us to remove your scores any time (see the Privacy Policy).";
+        public const string JoinLabel = "Show my name and photo", NotNowLabel = "Not now", PolicyLabel = "Privacy Policy";
         public const string JoinName = "JoinLeaderboards", NotNowName = "NotNow", PolicyName = "PrivacyPolicy";
 
         /// <summary>Builds the popup on its own dim layer under <paramref name="canvas"/>. The caller keeps the returned root (and destroys it when an action ran).</summary>

@@ -33,9 +33,9 @@ An Endless or Time Attack run is paid, recorded and uploaded once, when the play
 
 Paused, Get ready and every game over are one component: header, reason line, floors (of the target, or floors and best) with progress bar, stars (levels) or score (Endless), coins, time, then the revive line (game over only) and the buttons. Paused: Resume, Retry, Shop, Home. Game over: Retry, Shop, Home. No close X: Android Back is Resume on a pause and Home on a game over. Coins on a level read as what a clear would pay now ("Coins are paid on a clear."). The Results (level clear) pop-up is separate and unchanged. When no ad is left, the gem button is centred and wider; a not-loaded ad leaves the button dimmed. Retry is never blocked.
 
-## Interstitials (owner 2026-11-30; code: `InterstitialPolicy`)
+## Interstitials (owner 2026-11-30, changed 2026-12-17; code: `InterstitialPolicy`)
 
-Every exit of a paused or finished run (Retry, Shop, Home, Back, Play again, Next) counts on one shared counter. From every 2nd exit an ad is due. It needs consent, a loaded ad and at least 60 s since the last one closed; if blocked it stays pending and shows at the next exit that allows it, and a debug log line names the reason. Retry on every level type and mode goes through this rule. Remove Ads: unchanged.
+Every exit of a paused or finished run (Retry, Shop, Home, Back, Play again, Next) counts on one shared counter. On the 5th exit an ad is due; a shown ad sets the count back to 0, and the count is kept on the device across app restarts. It needs consent and a loaded ad (no minimum time between two ads); if blocked it stays pending and shows at the next exit that allows it, and a debug log line names the reason. Retry on every level type and mode goes through this rule. Remove Ads: unchanged.
 
 ## Ad service
 

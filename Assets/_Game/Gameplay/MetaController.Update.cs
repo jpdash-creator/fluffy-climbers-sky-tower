@@ -22,10 +22,10 @@ namespace FluffyClimbers.Gameplay
             IEnumerator check = UpdateGate.Check();
             while (check.MoveNext()) yield return check.Current;
             while (UpdateGate.Checking) yield return null;
-            if (UpdateGate.Required == true && CurrentScreen == "Menu" && updatePopup == null) ShowUpdatePopup();
+            if (UpdateGate.Required == true && (CurrentScreen == "Menu" || CurrentScreen == LoginFlow.ScreenName) && updatePopup == null) ShowUpdatePopup();
         }
 
-        /// <summary>Later cards (hero reveal, sign-in notice) must not cover it. No allocation.</summary>
+        /// <summary>Later cards (hero reveal, choose your save) must not cover it. No allocation.</summary>
         void KeepUpdateOnTop()
         {
             if (updatePopup != null && updatePopup.GetSiblingIndex() != canvas.transform.childCount - 1) updatePopup.SetAsLastSibling();

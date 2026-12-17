@@ -51,22 +51,22 @@ namespace FluffyClimbers.Economy
         {
             Data.LeaderboardConsent = null;
             LbState.Queue.Clear();
+            if (string.IsNullOrEmpty(LbState.DeclinedDay)) LbState.DeclinedDay = "left";   // leaving is an answer: the question does not pop up again
             Commit();
         }
 
-        /// <summary>"Not now": remembers the UTC day so the popup is not shown again until tomorrow. Stores no consent.</summary>
+        /// <summary>"Not now": remembers that the question was answered (the UTC day of the answer), so it never pops up by itself again. Stores no consent.</summary>
         public void DeclineLeaderboardConsent(string dayKey)
         {
             LbState.DeclinedDay = dayKey ?? "";
             Commit();
         }
 
-        /// <summary>The consent popup may be shown: no valid consent, and it was not declined today (<paramref name="dayKey"/> = yyyyMMdd, UTC).</summary>
+        /// <summary>The consent popup may be shown by itself: no valid consent and it was never declined (owner 2026-12-17: asked once).</summary>
         public bool ShouldAskLeaderboardConsent(string dayKey)
         {
             if (HasLeaderboardConsent) return false;
-            if (string.IsNullOrEmpty(dayKey)) return true;
-            return !string.Equals(LbState.DeclinedDay, dayKey, StringComparison.Ordinal);
+            return string.IsNullOrEmpty(LbState.DeclinedDay);
         }
 
         // ---------------- display name ----------------

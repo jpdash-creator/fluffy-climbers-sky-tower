@@ -17,7 +17,7 @@ namespace FluffyClimbers.Economy
         {
             cfg.ScrollStepPercent = SimConfig.DifficultyStepPercent[mode];
             cfg.GemSpotPermille = SimConfig.DifficultyGemPermille[mode];
-            cfg.RivalPacePercent = RivalRace.PaceForMode(mode);   // Rival Race levels: the ghost's pace of the setting (65/75/85/90/95)
+            cfg.RivalPacePercent = RivalRace.PaceForMode(mode);   // Rival Race levels: the ghost's pace of the setting (32/37/42/60/70)
             cfg.ScrollStepCapPercent = SimConfig.TopSpeedUpPercent(mode);   // the top speed-up of a setting is step x 8 (80/160/240/320/400 percent), no global percent cap
         }
 

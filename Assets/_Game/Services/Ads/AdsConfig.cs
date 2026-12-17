@@ -5,7 +5,7 @@ namespace FluffyClimbers.Monetization
     /// <summary>
     /// AdMob settings from Resources/Services/ads_config.json (docs/33). Schema:
     /// { "androidAppId", "rewardedAdUnitIds": { "default", "revive", "double_reward", "daily_powerup", "shop_free_gems" },
-    ///   "interstitialAdUnitIds": { "default", "restart" } (every 3rd restart; a release build with placeholders shows NO interstitial and logs one warning),
+    ///   "interstitialAdUnitIds": { "default", "restart" } (the exit interstitial, every 5th exit; a release build with placeholders shows NO interstitial and logs one warning),
     ///   "testMode", "tagForChildDirectedTreatment" ("unspecified"|"true"|"false"), "maxAdContentRating" ("G"|"PG"|"T"|"MA"),
     ///   "debugGeography" ("disabled"|"eea"|"not_eea"; development builds only), "testDeviceIds": [] }.
     /// Rules: the shipped file holds placeholders. The editor and development builds with placeholders (or testMode=true) use Google's public SAMPLE ids;

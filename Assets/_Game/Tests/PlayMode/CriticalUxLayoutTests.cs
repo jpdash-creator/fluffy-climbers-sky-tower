@@ -26,8 +26,6 @@ namespace FluffyClimbers.Tests
             Time.captureFramerate = 60;
             GameSession.Reset();
             GameSession.InitForTests(new MemorySaveStore());
-            GoogleConnectPrompt.ResetForTests();
-            GoogleConnectPrompt.AutoShow = false;   // Bug List 1 B1.c: the Google connect pop-up is tested on its own, not over every Home screen
         }
 
         [TearDown]

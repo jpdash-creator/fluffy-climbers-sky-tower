@@ -22,8 +22,6 @@ namespace FluffyClimbers.Tests.PlayMode
             GameSession.Reset();
             GameSession.InitForTests(new MemorySaveStore());
             GameSettings.Help = false;
-            GoogleConnectPrompt.ResetForTests();
-            GoogleConnectPrompt.AutoShow = false;
         }
 
         [TearDown]
@@ -31,7 +29,7 @@ namespace FluffyClimbers.Tests.PlayMode
         {
             GameSettings.Help = savedHelp;
             foreach (var mc in Object.FindObjectsByType<MetaController>(FindObjectsSortMode.None)) mc.enabled = false;
-            GoogleConnectPrompt.ResetForTests();
+            LoginFlow.ResetForTests();
             AccountSync.ResetForTests();
             GameSession.Reset();
         }
@@ -224,14 +222,6 @@ namespace FluffyClimbers.Tests.PlayMode
             yield return Load();
             Transform canvas = meta.GetComponentInChildren<Canvas>().transform;
 
-            int agreed = 0, cancelled = 0;
-            SignInNotice.Ask(canvas, GameSession.Art, () => agreed++, () => cancelled++);
-            yield return null;
-            yield return Back();
-            Assert.AreEqual(0, agreed);
-            Assert.AreEqual(1, cancelled);
-            Assert.IsFalse(OverlayOpen());
-
             meta.ShowLeaderboardConsent();
             yield return null;
             yield return Back();
@@ -252,8 +242,53 @@ namespace FluffyClimbers.Tests.PlayMode
             Assert.IsTrue(meta.ExitPromptOpen);
             yield return Back();
             Assert.IsFalse(meta.ExitPromptOpen);
-            Assert.IsNotNull(Find("Guest"), "the login screen is still there");
+            Assert.IsNotNull(Find(LoginScreen.PlayName), "the Play screen is still there");
             Assert.AreEqual(mode, GameSession.Progress.Data.AccountMode);
+        }
+
+        /// <summary>Mandatory sign-in (owner 2026-12-17): with the gate on, the Meta scene builds nothing but the Play screen, Back cannot pass it, a failure stays, and a working sign-in opens Home.</summary>
+        [UnityTest]
+        public IEnumerator NothingOpensBeforeTheSignInPassed()
+        {
+            var stub = new FluffyClimbers.Monetization.StubAccountService { UseMemoryOnly = true, FailSignIn = true };
+            FluffyClimbers.Monetization.Services.Account = stub;
+            AccountSync.ResetForTests();
+            LoginFlow.ResetForTests();
+            LoginFlow.GateOverrideForTests = true;
+            AccountSync.OnlineCheck = () => true;
+            try
+            {
+                SceneManager.LoadScene("Meta");
+                yield return null;
+                yield return null;
+                meta = Object.FindFirstObjectByType<MetaController>();
+                Assert.AreEqual(LoginFlow.ScreenName, meta.CurrentScreen);
+                Assert.IsTrue(LoginFlow.Blocking);
+                Assert.IsNull(Find("Settings"), "no Home behind the Play screen");
+
+                yield return Back();
+                Assert.IsTrue(meta.ExitPromptOpen);
+                yield return Back();
+                Assert.AreEqual(LoginFlow.ScreenName, meta.CurrentScreen);
+
+                Find(LoginScreen.PlayName).GetComponent<Button>().onClick.Invoke();
+                yield return null;
+                Assert.AreEqual(LoginFlow.ScreenName, meta.CurrentScreen, "a failed sign-in stays");
+                Assert.IsFalse(LoginFlow.Unlocked);
+
+                stub.FailSignIn = false;
+                Find(LoginScreen.PlayName).GetComponent<Button>().onClick.Invoke();
+                yield return null;
+                yield return null;
+                Assert.IsTrue(LoginFlow.Unlocked);
+                Assert.AreEqual("Menu", meta.CurrentScreen);
+            }
+            finally
+            {
+                LoginFlow.ResetForTests();
+                AccountSync.ResetForTests();
+                FluffyClimbers.Monetization.Services.Account = null;
+            }
         }
     }
 }

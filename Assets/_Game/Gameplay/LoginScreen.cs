@@ -7,62 +7,115 @@ using UnityEngine.UI;
 namespace FluffyClimbers.Gameplay
 {
     /// <summary>
-    /// The first-launch login screen and the "choose your save" popup, built in code (docs/35). Pure view: callers pass the actions.
-    /// Layout is anchored top (logo, hero) and bottom (buttons, note) in canvas units, sized for the 3:4 notched worst case and 130 percent text (CUX-3/5).
+    /// The Play screen (mandatory Google Play Games sign-in, owner 2026-12-17) and the "choose your save" popup, built in code (docs/35). Pure view: callers pass the actions.
+    /// Layout is anchored top (logo) and bottom (Play, the Terms and Privacy line) in canvas units, sized for the 3:4 notched worst case and 130 percent text (CUX-3/5).
     /// </summary>
     public static class LoginScreen
     {
         public const string RootName = "Overlay";        // the layout audit treats a root named Overlay or Popup as modal
         public const string ConflictRootName = "Popup";
-        public const string GuestNote = "Guests save only on this device.";
+        public const string PlayName = "PlayButton", PlayLabel = "Play";
+        public const string TermsName = "TermsLink", PrivacyName = "PrivacyLink";
+        public const string AgreeText = "By playing you agree to the";
+        public const string TermsLabel = "Terms", AndText = "and", PrivacyLabel = "Privacy Policy";
 
-        const float ButtonW = 840f, GoogleH = 170f, GuestH = 150f, Gap = 24f;
-        static readonly Color GoogleInk = Theme.Ink;
+        const float ButtonW = 840f, PlayH = 170f, Gap = 24f;
 
         /// <summary>Handles to the parts a caller updates after the screen is built.</summary>
         public sealed class LoginView
         {
             public RectTransform Root;
-            public Button Google, Guest;
+            public Button Play, Terms, Privacy;
+            public RectTransform AgreeBox;
             public Text Status;
         }
 
-        /// <summary>Full-screen login: sky, logo, the chosen hero, status line, the two buttons and the one-line note.</summary>
-        public static LoginView BuildLogin(Transform canvas, ArtCatalog art, bool googleAvailable, Action onGoogle, Action onGuest)
+        /// <summary>Full-screen Play screen: meadow, logo, status line, the Play button and under it "By playing you agree to the Terms and Privacy Policy" with the two links.</summary>
+        public static LoginView BuildLogin(Transform canvas, ArtCatalog art, Action onPlay)
         {
             var view = new LoginView();
             RectTransform root = UiKit.Rect(canvas, RootName);
             UiKit.Stretch(root);
             view.Root = root;
             AddMeadow(root, MeadowSprite(art, GameSession.Progress));   // the same painted meadow as the home screen (owner 2026-11-12)
+            var block = root.gameObject.AddComponent<Image>();   // nothing under the Play screen can be tapped
+            block.color = new Color(0f, 0f, 0f, 0f);
             RectTransform safe = UiKit.SafeArea(root);
 
-            AddHomeLogo(safe);   // same rect as on Home; no hero on the login screen
+            AddHomeLogo(safe);   // same rect as on Home; no hero on the Play screen
 
-            // bottom stack, from the bottom: note, guest, Google, status
+            // bottom stack, from the bottom: the agreement box (text over the two link buttons), Play, status
             float y = 20f;
-            RectTransform noteBox = UiKit.Rect(safe, "NoteBox");   // cream backing: the note must stay readable on the painted meadow
-            Theme.CardBacking(noteBox);
-            UiKit.Place(noteBox, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(840f, 140f));
-            Text note = UiKit.AddText(noteBox, "Note", GuestNote, 40, Theme.Ink, TextAnchor.MiddleCenter);
-            DisableOutline(note);
-            UiKit.Stretch((RectTransform)note.transform);
-            y += 140f + Gap;
+            const float boxW = 880f, pad = 12f, andW = 90f;
+            const int font = 36;
+            float space = Mathf.Ceil(UiKit.MinSpacingPx);
+            float linkH = Mathf.Max(UiKit.MinTouchRef, 110f);
+            float textH = UiText.LinesH(font, 1);
+            const float rowGap = 16f;   // the drawn glyphs are taller than LinesH at 130 percent text: the line and the link row need air between them
+            float boxH = pad + textH + rowGap + linkH + pad;
+            RectTransform box = UiKit.Rect(safe, "AgreeBox");   // cream backing: the line must stay readable on the painted meadow
+            Theme.CardBacking(box);
+            UiKit.Place(box, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(boxW, boxH));
+            view.AgreeBox = box;
+            Text agree = UiKit.AddText(box, "Agree", AgreeText, font, Theme.Ink, TextAnchor.MiddleCenter);
+            DisableOutline(agree);
+            UiKit.Place((RectTransform)agree.transform, new Vector2(0.5f, 1f), new Vector2(0f, -pad), new Vector2(boxW - 2f * pad, textH));
+            float rest = boxW - 2f * pad - andW - 2f * space;
+            float termsW = Mathf.Floor(rest * 0.4f), privacyW = rest - termsW;
+            view.Terms = AddLink(box, TermsName, TermsLabel, new Vector2(termsW, linkH), LegalLinks.OpenTerms);
+            UiKit.Place((RectTransform)view.Terms.transform, new Vector2(0f, 0f), new Vector2(pad, pad), new Vector2(termsW, linkH));
+            view.Terms.GetComponent<A11yLabel>().Text = LegalLinks.TermsA11y;
+            Text and = UiKit.AddText(box, "And", AndText, font, Theme.Ink, TextAnchor.MiddleCenter);
+            DisableOutline(and);
+            UiKit.Place((RectTransform)and.transform, new Vector2(0f, 0f), new Vector2(pad + termsW + space, pad + (linkH - textH) * 0.5f), new Vector2(andW, textH));
+            view.Privacy = AddLink(box, PrivacyName, PrivacyLabel, new Vector2(privacyW, linkH), LegalLinks.OpenPrivacy);
+            UiKit.Place((RectTransform)view.Privacy.transform, new Vector2(1f, 0f), new Vector2(-pad, pad), new Vector2(privacyW, linkH));
+            view.Privacy.GetComponent<A11yLabel>().Text = LegalLinks.PrivacyA11y;
+            y += boxH + Gap;
 
-            view.Guest = UiKit.AddButton(safe, "Guest", "Play as guest", ToyKit.Button(0), Color.white, new Vector2(ButtonW, GuestH), onGuest, 46);
-            UiKit.Place((RectTransform)view.Guest.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(ButtonW, GuestH));
-            y += GuestH + Gap;
+            float playH = Mathf.Max(PlayH, UiKit.MinTouchRef);
+            view.Play = UiKit.AddButton(safe, PlayName, PlayLabel, ToyKit.Button(1), Color.white, new Vector2(ButtonW, playH), onPlay, 64);
+            UiKit.Place((RectTransform)view.Play.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(ButtonW, playH));
+            y += playH + Gap;
 
-            if (googleAvailable)
-            {
-                view.Google = BuildGoogleButton(safe, "Sign in with Google Play", onGoogle);
-                UiKit.Place((RectTransform)view.Google.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(ButtonW, GoogleH));
-                y += GoogleH + Gap;
-            }
-
-            view.Status = UiKit.AddText(safe, "Status", "", 40, Color.white, TextAnchor.MiddleCenter);   // white with the default outline: readable on the meadow
-            UiKit.Place((RectTransform)view.Status.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(840f, 120f));
+            view.Status = UiKit.AddText(safe, "Status", "", 38, Color.white, TextAnchor.MiddleCenter);   // white with the default outline: readable on the meadow
+            UiKit.Place((RectTransform)view.Status.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(ButtonW, UiText.LinesH(38, 2)));
             return view;
+        }
+
+        static readonly Color LinkInk = new Color(0.07f, 0.30f, 0.68f, 1f);
+
+        /// <summary>A text link: blue underlined words with no plate. The invisible tap area keeps the full touch size (CUX-4).</summary>
+        static Button AddLink(Transform parent, string name, string label, Vector2 size, Action onClick)
+        {
+            Button b = UiKit.AddButton(parent, name, label, UiKit.PillSprite, Color.white, size, onClick, 38);
+            b.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+            Text t = b.GetComponentInChildren<Text>();
+            if (t != null)
+            {
+                DisableOutline(t);
+                t.color = LinkInk;
+                Image line = UiKit.AddImage(t.transform, "Underline", null, LinkInk);
+                line.raycastTarget = false;
+                float w = Mathf.Min(t.preferredWidth, size.x - 16f);
+                UiKit.Place(line.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -UiText.LinesH(38, 1) * 0.42f), new Vector2(w, 4f));
+                line.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            }
+            return b;
+        }
+
+        /// <summary>
+        /// Puts the screen into or out of "a sign-in is running". While waiting Play cannot be tapped; a silent sign-in also hides Play and the agreement line (the player is not asked
+        /// for anything yet). Out of waiting everything is back and <paramref name="text"/> says why the game did not open.
+        /// </summary>
+        public static void SetWaiting(LoginView view, bool waiting, bool silent, string text)
+        {
+            if (view == null || view.Root == null) return;
+            bool show = !(waiting && silent);
+            view.Play.gameObject.SetActive(show);
+            view.Play.interactable = !waiting;
+            view.AgreeBox.gameObject.SetActive(show);
+            UiKit.SetText(view.Status, text ?? "");
         }
 
         // ---------------- shared look of Home and Login (owner 2026-11-12) ----------------
@@ -103,26 +156,6 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)title.transform, new Vector2(0.5f, LogoAnchorY), Vector2.zero, LogoSize);
             ((RectTransform)title.transform).pivot = new Vector2(0.5f, 0.5f);
             return (RectTransform)title.transform;
-        }
-
-        /// <summary>The Google-style button: white pill, a coloured G badge and dark text (the label wraps on two lines at 130 percent text).</summary>
-        public static Button BuildGoogleButton(Transform parent, string label, Action onClick)
-        {
-            Button b = UiKit.AddButton(parent, "Google", null, UiKit.PillSprite, Color.white, new Vector2(ButtonW, GoogleH), onClick);
-            b.GetComponent<Image>().color = Color.white;
-            b.GetComponent<A11yLabel>().Text = label;
-            Text g = UiKit.AddText(b.transform, "G", "<color=#4285F4>G</color>", 80, GoogleInk, TextAnchor.MiddleCenter, true);
-            DisableOutline(g);
-            var gr = (RectTransform)g.transform;
-            gr.anchorMin = new Vector2(0f, 0f); gr.anchorMax = new Vector2(0f, 1f);
-            gr.pivot = new Vector2(0f, 0.5f);
-            gr.offsetMin = new Vector2(30f, 10f); gr.offsetMax = new Vector2(150f, -10f);
-            Text t = UiKit.AddText(b.transform, "Label", label, 44, GoogleInk, TextAnchor.MiddleLeft, true);
-            DisableOutline(t);
-            var tr = (RectTransform)t.transform;
-            tr.anchorMin = Vector2.zero; tr.anchorMax = Vector2.one;
-            tr.offsetMin = new Vector2(170f, 10f); tr.offsetMax = new Vector2(-30f, -10f);
-            return b;
         }
 
         // ---------------- choose your save ----------------

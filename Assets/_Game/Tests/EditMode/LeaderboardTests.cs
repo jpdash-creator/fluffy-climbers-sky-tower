@@ -153,20 +153,21 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(LeaderboardScreen.State.SignIn, LeaderboardScreen.StateFor(true, false, false, false), "a guest sees the sign-in prompt");
             Assert.AreEqual(LeaderboardScreen.State.SignIn, LeaderboardScreen.StateFor(true, true, false, true), "Google but no Firebase user yet: connect");
             Assert.AreEqual(LeaderboardScreen.State.Consent, LeaderboardScreen.StateFor(true, true, true, false));
+            Assert.AreEqual(LeaderboardScreen.State.Consent, LeaderboardScreen.StateFor(true, true, false, false), "the question comes before any contact with the service");
             Assert.AreEqual(LeaderboardScreen.State.Ready, LeaderboardScreen.StateFor(true, true, true, true));
         }
 
         // ---------------- consent ----------------
 
         [Test]
-        public void ConsentIsStoredOnceAskedAgainOnlyTomorrowAndKeptInTheSave()
+        public void ConsentIsAskedOnceAndKeptInTheSave()
         {
             Assert.IsFalse(progress.HasLeaderboardConsent);
             Assert.IsTrue(progress.ShouldAskLeaderboardConsent("20261112"));
             progress.DeclineLeaderboardConsent("20261112");
             Assert.IsFalse(progress.HasLeaderboardConsent, "Not now stores no consent");
             Assert.IsFalse(progress.ShouldAskLeaderboardConsent("20261112"), "not asked again the same day");
-            Assert.IsTrue(progress.ShouldAskLeaderboardConsent("20261113"), "asked again the next day");
+            Assert.IsFalse(progress.ShouldAskLeaderboardConsent("20261113"), "not asked again on a later day");
 
             progress.GrantLeaderboardConsent(1762945200);
             Assert.IsTrue(progress.HasLeaderboardConsent);
@@ -203,25 +204,27 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void SigningInWithGoogleJoinsAutomaticallyAndAGuestNeverDoes()
+        public void SigningInWithGoogleNeverJoinsWithoutTheAnswer()
         {
             var prev = Services.Account;
             try
             {
                 GoLive(false, false);
                 net.Handler = (m, u, b) => Json("{}");
-                Services.Account = new UnavailableAccountService();
-                Assert.IsFalse(LeaderboardHub.AutoJoin(), "not signed in with Play Games: nothing happens");
-                Assert.IsFalse(progress.HasLeaderboardConsent);
-
                 var stub = new StubAccountService { UseMemoryOnly = true };
                 Services.Account = stub;
                 stub.SignIn(r => { });
                 LeaderboardHub.AccountModeIsGoogle = () => true;
                 Assert.IsTrue(LeaderboardHub.IsGoogleSignedIn);
-                Assert.IsTrue(LeaderboardHub.AutoJoin(), "Google sign-in is the opt-in");
-                Assert.IsTrue(progress.HasLeaderboardConsent);
-                Assert.IsFalse(LeaderboardHub.AutoJoin(), "already joined");
+                LeaderboardHub.OnMenuStart();
+                LeaderboardHub.Tick();
+                LeaderboardHub.SignIn(null);
+                Assert.IsFalse(progress.HasLeaderboardConsent, "menu start, the slow tick and a service sign-in do not join");
+                Assert.AreEqual(0, net.Calls.Count, "no name or photo leaves the phone");
+                LeaderboardHub.DeclineConsent();
+                LeaderboardHub.Tick();
+                Assert.IsFalse(progress.HasLeaderboardConsent, "Not now stays not now");
+                Assert.IsFalse(LeaderboardHub.ShouldAskConsent);
             }
             finally { Services.Account = prev; }
         }

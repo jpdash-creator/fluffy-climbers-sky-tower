@@ -141,6 +141,47 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Assert.Equal("bad_revive", fr.Error);
         }
 
+        /// <summary>A service that lists 13 next to 14 replays a run of the old app with the old ghost pace; the same race under 14 has the slower ghost.</summary>
+        [Fact]
+        public void AVersion13RaceReplaysWithTheOldGhostPaceWhenTheVersionIsListed()
+        {
+            Baked b = ReadBaked();
+            int target = b.Ghost[b.Ghost.Length - 1];
+            // a ghost that is up after 300 baked ticks: 300 ticks at the old Normal pace 85, 608 at the new 42
+            int[] ghost = new int[11];
+            ghost[10] = target;
+            ContentRepository repo = RivalRepo(ghost);
+            CharacterSpec h = Harness.Hero("momo");
+            SimConfig old = Harness.ClientCfg(Mode, HeroRegionPenalty.StatsIn(h, HeroRolls.StatsFor(h, 0), repo.GetRegion(repo.GetLevel(LevelId).Region).Index));
+            old.RivalPacePercent = 85;
+            RunSession s = new RunSession(repo, old, LevelId, false, 0);
+            s.Mode = Mode;
+            s.HeroId = "momo";
+            s.ApplyHeroPowers(HeroRolls.Rolled(h, 0));
+            for (int i = 0; i < b.Inputs.Length && !s.Over; i++) s.Step(b.Inputs[i]);
+            Assert.True(s.RivalWon);
+
+            var both = new Limits { SimVersions = new[] { 13, 14 } };
+            RunSubmission sub = Upload(s);
+            sub.SimVersion = 13;
+            ReplayResult r = new RunReplayer(repo).Replay(sub, both);
+            Assert.True(r.Ok, r.Error + " " + r.Detail);
+            Assert.Equal(s.RunTicks, r.Ticks);
+            Assert.False(r.GoalReached);
+            Assert.Null(RunReplayer.CompareClaim(sub, r));
+            Assert.Equal("unsupported_version", new RunReplayer(repo).Replay(sub, Harness.Lim).Error);
+
+            // a revive at the last tick is legal exactly when the race is lost there: yes at the version 13 pace, no at the version 14 pace (the ghost is not up yet)
+            Assert.False(s.State.Dead);
+            sub.ReviveAt = new[] { InputCodec.DecodedLength(Convert.FromBase64String(sub.InputsB64)) };
+            ReplayResult revived = new RunReplayer(repo).Replay(sub, both);
+            Assert.True(revived.Ok, revived.Error + " " + revived.Detail);
+            sub.SimVersion = 14;
+            ReplayResult n = new RunReplayer(repo).Replay(sub, both);
+            Assert.False(n.Ok);
+            Assert.Equal("bad_revive", n.Error);
+        }
+
         [Fact]
         public void TheSettingSetsTheGhostPaceOnTheClientAndOnTheServer()
         {

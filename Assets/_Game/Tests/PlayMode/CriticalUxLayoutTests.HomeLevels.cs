@@ -94,7 +94,7 @@ namespace FluffyClimbers.Tests
                 if (FindRt("Momo") != null || FindRt("Hero") != null) problems.Add(a.Name + ": Home must not show a big hero");
                 if (FindRt("Version") != null) problems.Add(a.Name + ": Home must not show the version label");
 
-                ShowLoginTest(false, true);   // hides the Meta UI, so only the login's Logo is active
+                ShowLoginTest(false);   // hides the Meta UI, so only the login's Logo is active
                 yield return ApplyAspect(a, holder);
                 yield return null;
                 RectTransform loginLogo = FindRt("Logo");
@@ -115,51 +115,33 @@ namespace FluffyClimbers.Tests
             Report(problems);
         }
 
-        /// <summary>The sign-in reminder is the sign-in notice itself: Privacy Policy, "Agree and sign in", "Not now"; "Not now" closes it and stays on Home.</summary>
+        /// <summary>The Play screen: one button called Play, no other way in, and the Terms and Privacy Policy links open the hosted pages.</summary>
         [UnityTest]
-        public IEnumerator SignInReminderIsTheNoticeWithPolicyAgreeAndNotNow()
+        public IEnumerator PlayScreenHasOneWayInAndWorkingLegalLinks()
         {
             yield return Load("Meta");
-            var meta = Object.FindFirstObjectByType<MetaController>();
-            meta.ShowMenu();
-            meta.ShowGooglePrompt();
-            yield return null;
-            RectTransform policy = FindRt(SignInNotice.PolicyName), agree = FindRt(SignInNotice.AgreeName), notNow = FindRt(SignInNotice.NotNowName);
-            Assert.IsNotNull(policy); Assert.IsNotNull(agree); Assert.IsNotNull(notNow);
-            foreach (RectTransform r in new[] { policy, agree, notNow }) Assert.GreaterOrEqual(CanvasBox(r).height, UiKit.MinTouchPx - 1f, "48 dp target");
-            notNow.GetComponent<Button>().onClick.Invoke();
-            yield return null;
-            yield return null;
-            Assert.IsNull(FindRt(SignInNotice.AgreeName), "Not now closes the pop-up");
-            Assert.AreEqual("Menu", meta.CurrentScreen);
-        }
-
-        /// <summary>The automatic prompt on Home: after a completed level, as a guest, once; never for a fresh player.</summary>
-        [UnityTest]
-        public IEnumerator GooglePromptShowsOnHomeOnlyAfterAFirstCompletedLevelAndOncePerSession()
-        {
-            yield return Load("Meta");
-            var meta = Object.FindFirstObjectByType<MetaController>();
-            AccountScenario("guest");
-            GoogleConnectPrompt.ResetForTests();
-            meta.ShowMenu();
-            yield return null;
-            Assert.IsNull(FindRt(SignInNotice.AgreeName), "nothing completed yet: no prompt");
-            GameSession.Progress.ApplyRun("lvl_001_01", new RunOutcome { Completed = true, StarMask = 7, Score = 100, CoinsCollected = 5 });
-            meta.ShowMenu();
-            yield return null;
-            Assert.IsNotNull(FindRt(SignInNotice.AgreeName), "guest after a completed level: the prompt shows");
-            Assert.IsTrue(GoogleConnectPrompt.ShownThisSession);
-            Assert.IsNotEmpty(GameSession.Progress.Data.LastGooglePromptUtc, "the day is stored");
-            FindRt(SignInNotice.NotNowName).GetComponent<Button>().onClick.Invoke();
-            yield return null;
-            yield return null;
-            meta.ShowMenu();
-            yield return null;
-            Assert.IsNull(FindRt(SignInNotice.AgreeName), "once per session");
-            AccountCleanup();
-            GoogleConnectPrompt.ResetForTests();
-            GoogleConnectPrompt.AutoShow = false;
+            var opened = new List<string>();
+            LegalLinks.Opener = url => opened.Add(url);
+            try
+            {
+                ShowLoginTest(false);
+                yield return null;
+                RectTransform root = loginTestCanvas.GetComponent<RectTransform>();
+                Button[] buttons = root.GetComponentsInChildren<Button>(false);
+                Assert.AreEqual(3, buttons.Length, "Play, Terms, Privacy Policy");
+                foreach (Button b in buttons) Assert.GreaterOrEqual(CanvasBox((RectTransform)b.transform).height, UiKit.MinTouchPx - 1f, b.name + ": 48 dp target");
+                Assert.AreEqual(LoginScreen.PlayLabel, FindRt(LoginScreen.PlayName).GetComponentInChildren<Text>().text);
+                foreach (Text t in root.GetComponentsInChildren<Text>(true)) StringAssert.DoesNotContain("guest", t.text.ToLowerInvariant());
+                FindRt(LoginScreen.TermsName).GetComponent<Button>().onClick.Invoke();
+                FindRt(LoginScreen.PrivacyName).GetComponent<Button>().onClick.Invoke();
+                CollectionAssert.AreEqual(new[] { LegalLinks.TermsUrl, LegalLinks.PrivacyUrl }, opened);
+            }
+            finally
+            {
+                LegalLinks.ResetForTests();
+                DropLoginCanvas();
+                MetaUiActive(true);
+            }
         }
 
         /// <summary>Level popup: exactly one close control, PLAY and the close X at least 48 dp, and no big empty middle between the pills and PLAY.</summary>

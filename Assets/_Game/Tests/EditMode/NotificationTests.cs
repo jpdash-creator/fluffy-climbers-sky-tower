@@ -26,7 +26,7 @@ namespace FluffyClimbers.Tests
             public void Schedule(PlannedNotification n, int id) { Scheduled.Add(n); }
         }
 
-        static readonly string[] Keys = { NotificationService.EnabledKey, NotificationService.AsksKey, NotificationService.PlanKey, NotificationService.DeliveredDayKey, NotificationService.DeliveredKey, NotificationService.InstallKey };
+        static readonly string[] Keys = { NotificationService.EnabledKey, NotificationService.FirstAskKey, NotificationService.PlanKey, NotificationService.DeliveredDayKey, NotificationService.DeliveredKey, NotificationService.InstallKey };
         static readonly DateTime Now = new DateTime(2026, 12, 12, 7, 0, 0, DateTimeKind.Local);
 
         FakeDevice device;
@@ -114,11 +114,11 @@ namespace FluffyClimbers.Tests
             device.Allowed = false;
             int counted = 0;
             device.Answer = PermissionAnswer.NotShown;
-            NotificationService.AskSystem(false, () => counted++);
+            NotificationService.AskSystem(false, a => { if (a != PermissionAnswer.NotShown) counted++; });
             Assert.AreEqual(0, counted);
             Assert.AreEqual(0, device.Settings, "the automatic ask never opens the phone settings");
             device.Answer = PermissionAnswer.Refused;
-            NotificationService.AskSystem(false, () => counted++);
+            NotificationService.AskSystem(false, a => { if (a != PermissionAnswer.NotShown) counted++; });
             Assert.AreEqual(1, counted);
         }
 
@@ -126,12 +126,12 @@ namespace FluffyClimbers.Tests
         public void ARestoredBackupForgetsTheAsksOfTheOtherInstall()
         {
             NotificationService.AdoptInstall("100");
-            NotificationService.AsksDone = 3;
+            NotificationService.MarkAsked(System.DateTime.Now);
             NotificationService.SetEnabled(false);
             NotificationService.AdoptInstall("100");
-            Assert.AreEqual(3, NotificationService.AsksDone, "same install keeps them");
+            Assert.IsTrue(UnityEngine.PlayerPrefs.HasKey(NotificationService.FirstAskKey), "same install keeps them");
             NotificationService.AdoptInstall("200");
-            Assert.AreEqual(0, NotificationService.AsksDone);
+            Assert.IsFalse(UnityEngine.PlayerPrefs.HasKey(NotificationService.FirstAskKey));
             Assert.IsFalse(NotificationService.Enabled, "the player's choice stays");
         }
 
@@ -140,7 +140,7 @@ namespace FluffyClimbers.Tests
         {
             NotificationService.Device = null;
             Assert.DoesNotThrow(() => { NotificationService.OnBackground(progress, Now); NotificationService.OnForeground(Now); NotificationService.SetEnabled(true); NotificationService.AskSystem(); });
-            Assert.AreEqual(NotificationAskKind.None, NotificationService.DueAsk(9));
+            Assert.AreEqual(NotificationAskKind.None, NotificationService.DueAsk(System.DateTime.Now));
         }
 
         [Test]

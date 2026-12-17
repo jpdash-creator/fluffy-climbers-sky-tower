@@ -1,10 +1,9 @@
-using System;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace FluffyClimbers.Gameplay
 {
-    /// <summary>Home screen buttons (Bug List 1, B1.a to B1.e): one end-to-end Play icon button, the Settings button just above it and the Google connect pop-up.</summary>
+    /// <summary>Home screen buttons (Bug List 1, B1.a to B1.e): one end-to-end Play icon button and the Settings button just above it.</summary>
     public sealed partial class MetaController
     {
         /// <summary>Gap to the screen (safe area) edges and between the stacked buttons, reference px. The side margin is the normal 16 dp-ish 16 units used by every screen.</summary>
@@ -41,28 +40,6 @@ namespace FluffyClimbers.Gameplay
         {
             Transform g = b != null ? b.transform.Find("Glyph") : null;
             if (g != null) g.name = "Icon";
-        }
-
-        /// <summary>Shows the Google connect pop-up on Home when the rules allow (guest, a level completed, 3 calendar days, once per session) and no other pop-up is open.</summary>
-        void MaybeShowGooglePrompt()
-        {
-            if (!GoogleConnectPrompt.AutoShow || popup != null || progress == null) return;
-            if (!GoogleConnectPrompt.ShouldShow(progress.Data, AccountPopup.Current, GoogleConnectPrompt.ShownThisSession, DateTime.UtcNow)) return;
-            ShowGooglePrompt();
-            GoogleConnectPrompt.ShownThisSession = true;
-            progress.MarkGooglePromptShown(DateTime.UtcNow);
-        }
-
-        /// <summary>Opens the sign-in notice itself (no rules): "Agree and sign in" signs in, "Not now" and the back key just close it (owner 2026-12-10).</summary>
-        public void ShowGooglePrompt()
-        {
-            ClosePopup();
-            popup = SignInNotice.Ask(canvas.transform, art, () => AccountSync.SignInAndLink((ok, message) =>
-            {
-                if (this == null) return;
-                if (!ok) ShowMessage("Sign in", message ?? "Sign-in did not work. You can try again in Settings.");
-                else if (CurrentScreen == "Menu") ShowMenu();
-            }), null);
         }
     }
 }
