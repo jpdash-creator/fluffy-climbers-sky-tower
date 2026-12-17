@@ -9,5 +9,5 @@ Every production release. Build files are archived privately.
 | 2 | v1.1.161 | 161 | 2026-12-12 | Released | 2026-12-12 | d8b8cf23 | Back button, forced update, new subscription ids |
 | 3 | v1.2.167 | 167 | 2026-12-13 | Released | - | 189ac889 | Notifications, daily bundle deal |
 | 4 | v1.3.180 | 180 | 2026-12-16 | Released | 2026-12-17 | fd878b7c | Refactor, Endless layouts, Back button fix |
-| 5 | v1.4.183 | 183 | 2026-12-17 | In review | - | 26879d38 | Required sign-in, leaderboard opt-in, easier rivals, fewer ads |
+| 5 | v1.4.183 | 183 | 2026-12-17 | Released | 2026-12-17 | 26879d38 | Required sign-in, leaderboard opt-in, easier rivals, fewer ads |
 <!-- releases:end -->
