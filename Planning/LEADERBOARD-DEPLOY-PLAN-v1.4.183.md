@@ -1,6 +1,6 @@
 # Leaderboard deploy plan for v1.4.183 (rules version 14)
 
-Written 2026-12-17. **Nothing here has been run.** Each step that touches Firestore or Cloud Run is done only after the owner says go.
+Written 2026-12-17. **Steps 0 to 3 and the automated part of step 4 were run on 2026-12-17** (revision `fluffy-leaderboard-00017-d68`, see the deploy log). Open: the real-score checks of step 4, and steps 6 and 7.
 
 ## Where things stand
 
