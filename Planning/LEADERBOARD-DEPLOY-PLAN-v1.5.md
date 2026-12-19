@@ -1,6 +1,6 @@
 # Leaderboard deploy plan for v1.5 (rules version 15: failed level runs count)
 
-Written 2026-12-19 (owner decision 2026-12-19). **Nothing here has been run.** Code state: `LeaderboardContract.SimVersion` 15, `LeaderboardContract.FailedLevelRunsFromVersion` 15, service default and `config.default.json` list the versions, 156 service tests pass (2026-12-19, after the limits and prize-coin change).
+Written 2026-12-19 (owner decision 2026-12-19). **EXECUTED 2026-12-19: steps 0 to 4 (automated part) done, revision `fluffy-leaderboard-00018-c2q`, see `LEADERBOARD-DEPLOY-LOG.md`.** Open: the real-score checks, step 6 (close the door) and step 7 (watch). Code state: `LeaderboardContract.SimVersion` 15, `LeaderboardContract.FailedLevelRunsFromVersion` 15, service default and `config.default.json` list the versions, 156 service tests pass (2026-12-19, after the limits and prize-coin change).
 
 ## What changes
 - A LEVEL run that ends without the goal is replayed and checked exactly like a completed one (ticket, replay, claim compare of floors, ticks, score, crown). From version 15 it counts its crown for its (level, setting) slot: best crown of the slot per week, failed or completed alike; a lower run never replaces a higher one.

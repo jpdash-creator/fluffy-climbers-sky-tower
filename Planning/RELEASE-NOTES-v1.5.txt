@@ -1,5 +1,8 @@
-Play Console 'What's new' (English, limit 500 characters; this text is 408):
+Play Console 'What's new' for v1.5.185 (English, teaser text, as given to the owner on 2026-12-19; the player-facing details are in RELEASE-NOTES-v1.5.185.md):
 
-Falling is no longer wasted! Coins, stars and your crown score from a run you fail are now saved, and collecting 2 stars clears the level even if you do not reach the top.
-More coins from every game, new shop prices (1 gem now buys 50 coins), refreshed bundles and chests, and a limit of 10 paid runs a day per level.
-Safer Exit, crash fixes and lower leaderboard entry limits so more players can win prizes.
+<en-US>
+Play more, earn more! 🎉
+Every run counts now, even the ones that end in a fall.
+Fresh rewards and shop surprises are waiting for you. Jump in and find out!
+Plus smoother play and bug fixes.
+</en-US>
