@@ -205,7 +205,7 @@ namespace FluffyClimbers.Tests
                         case TextAnchor.MiddleLeft: case TextAnchor.MiddleCenter: case TextAnchor.MiddleRight: y += (box.height - ph) * 0.5f; break;
                     }
                     items.Add(new Item { Rt = t.rectTransform, Box = new Rect(x, y, pw, ph), Name = Path(t.transform) + " \"" + Trim(t.text) + "\"" });
-                    if (t.fontSize < UiKit.MinBodyTextPx - 1f)
+                    if (t.fontSize < UiKit.MinBodyTextPx - 1f && !(t.fontStyle == FontStyle.Italic && t.fontSize >= 30))   // owner 2026-12-20: the italic notes of the two Free cards on Rewards are smaller on purpose (never below 30)
                         problems.Add(screen + ": text below 16 sp (" + t.fontSize + "): " + Path(t.transform));
                 }
 

@@ -466,7 +466,7 @@ namespace FluffyClimbers.Tests
             AdsConfig.Reset();
             Assert.IsNotNull(AdsConfig.RewardedUnitId(AdPlacements.Revive));
             // editor / development context always uses Google's sample unit, so the card exists here; in a release build the shop unit is still a placeholder until the owner adds it
-            Assert.IsTrue(ShopScreen.FreeGemsOffered);
+            Assert.IsTrue(FreeGemsAd.Offered);
             Assert.IsTrue(AdsConfig.ResolveUnitId("REPLACE_WITH_REWARDED_UNIT_ID", "REPLACE_WITH_REWARDED_UNIT_ID", false, false) == null, "release + placeholders = no shop ad");
         }
     }

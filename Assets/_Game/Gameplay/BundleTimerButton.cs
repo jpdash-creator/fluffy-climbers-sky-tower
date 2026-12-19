@@ -41,13 +41,13 @@ namespace FluffyClimbers.Gameplay
         float acc;
 
         /// <summary>Adds the button (hidden until an offer runs) to a menu screen. Safe to call on every screen build; the old screen's copy is destroyed with it.</summary>
-        public static BundleTimerButton Attach(RectTransform screen, ProgressService progress, ArtCatalog art, ShopScreen.Host host, Action refreshWallet, bool visible = true, float bottomLift = 0f)
+        public static BundleTimerButton Attach(RectTransform screen, ProgressService progress, ArtCatalog art, ShopScreen.Host host, Action refreshWallet, bool visible = true, float bottomLift = 0f, bool homeRight = false, float homeBottom = 0f)
         {
             if (screen == null || progress == null) return null;
             RectTransform root = UiKit.Rect(screen, "BundleTimer");
-            root.anchorMin = root.anchorMax = new Vector2(0f, 0f);
-            root.pivot = new Vector2(0f, 0f);
-            root.anchoredPosition = new Vector2(16f, ToyKit.TabBarReserve + 8f + bottomLift);   // bottomLift: the world map raises it (MapLift) so it clears the Meadow Springs pin and tag
+            root.anchorMin = root.anchorMax = new Vector2(homeRight ? 1f : 0f, 0f);   // Home (owner 2026-12-20): bottom RIGHT, directly above the Settings button
+            root.pivot = new Vector2(homeRight ? 1f : 0f, 0f);
+            root.anchoredPosition = homeRight ? new Vector2(-16f, homeBottom) : new Vector2(16f, ToyKit.TabBarReserve + 8f + bottomLift);   // bottomLift: the world map raises it (MapLift) so it clears the Meadow Springs pin and tag
             root.sizeDelta = new Vector2(W, H);
             var t = root.gameObject.AddComponent<BundleTimerButton>();
             t.progress = progress;

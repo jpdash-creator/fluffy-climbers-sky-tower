@@ -221,7 +221,7 @@ namespace FluffyClimbers.Gameplay
             // owner 2026-11-12: the title banner (with its small Momo) sits at the centre, at the same rect as on the login screen; no big hero and no version label on Home
             LoginScreen.AddHomeLogo(screen);
             AddHomeButtons();   // Bug List 1 B1.a/B1.b: one end-to-end Play button with the Settings button above it (MetaController.Home.cs)
-            BundleTimerButton.Attach(screen, progress, art, BundleHost(), RefreshWallet);   // timer bundle offer, bottom left (docs/26)
+            BundleTimerButton.Attach(screen, progress, art, BundleHost(), RefreshWallet, true, 0f, true, HomeSettingsTop() + HomeGap);   // timer bundle offer, bottom right above Settings (docs/26, owner 2026-12-20)
             MaybeShowHeroReveal();
             MaybeRequireUpdate();   // forced update when Play has a newer version (MetaController.Update.cs)
             MaybeAskNotifications();   // Android 13+ permission asks, only when nothing else is open (MetaController.Notifications.cs)

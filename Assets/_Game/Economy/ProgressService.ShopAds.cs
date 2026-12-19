@@ -1,6 +1,6 @@
 namespace FluffyClimbers.Economy
 {
-    /// <summary>Free gems for a rewarded ad on the Shop's Gems page (ShopAdRewards). Granted here after the ad service reported the reward, saved at once (same trust model as the daily ad power-up).</summary>
+    /// <summary>Free gems for a rewarded ad on the Daily tab of Rewards (card next to Free power-up) and the Home shortcut (ShopAdRewards). Granted here after the ad service reported the reward, saved at once (same trust model as the daily ad power-up).</summary>
     public sealed partial class ProgressService
     {
         /// <summary>How many shop gem ads were claimed today (same local reward day as the Daily rewards).</summary>

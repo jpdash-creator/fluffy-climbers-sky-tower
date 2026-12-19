@@ -14,7 +14,7 @@ namespace FluffyClimbers.Monetization
         public const string DoubleReward = "double_reward";
         /// <summary>Rewards/home: one free random power-up per day (built).</summary>
         public const string DailyPowerUp = "daily_powerup";
-        /// <summary>Shop, Gems page: a few free gems for an ad, capped per day (built 2026-12-19, ShopAdRewards).</summary>
+        /// <summary>Rewards, Daily tab: a few free gems for an ad, capped per day (built 2026-12-19, moved from the Shop 2026-12-20, ShopAdRewards, FreeGemsAd).</summary>
         public const string ShopFreeGems = "shop_free_gems";
 
         /// <summary>Every Nth exit event (N from ads_config.json, default 3): one full-screen interstitial before the player leaves a run (built, InterstitialPolicy). Not a rewarded ad.</summary>

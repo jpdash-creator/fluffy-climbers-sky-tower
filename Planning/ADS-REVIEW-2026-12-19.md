@@ -14,11 +14,11 @@ x2 coins (double_reward) had no impressions. About 55 impressions and $0.28 for 
 3. The revive ad button was an icon alone: it reads FREE now.
 4. The daily ad lived on a Rewards tab: Home shows a "Free power-up" shortcut while today's is unclaimed.
 5. Exit interstitial every 5th exit: every 3rd (`ads_config.json` `interstitialEveryNthExit`, shipped in the app like all content config; a true remote value would need Firebase Remote Config and a policy update). Watch D1 and D7 retention in Play Console and set it back to 4 or 5 if retention drops.
-6. New placement: Shop "Free gems" (2 gems per ad, 3 a day, `ShopAdRewards`). Economics: one gem costs about $0.016 in the smallest pack, one ad earns about $0.005, so keep the reward small.
+6. New placement: "Free gems" card on the Daily rewards tab (2 gems per ad, 3 a day, `ShopAdRewards`). Economics: one gem costs about $0.016 in the smallest pack, one ad earns about $0.005, so keep the reward small.
 7. The `default` rewarded unit is now a placeholder so no placement silently shares the revive unit.
 
 ## Owner steps (AdMob console)
-1. Create a rewarded ad unit named `shop_free_gems` and put its id in `Assets/Resources/Services/ads_config.json` (`rewardedAdUnitIds.shop_free_gems`). Until then the Free gems card is hidden in a release build (development builds use Google's sample unit).
+1. Create a rewarded ad unit named `shop_free_gems` and put its id in `Assets/Resources/Services/ads_config.json` (`rewardedAdUnitIds.shop_free_gems`). Until then the Free gems card on the Daily rewards tab is hidden in a release build (development builds use Google's sample unit).
 2. Optional: create a rewarded unit for the revive offer under a new name if you want it apart from `default` in reports (the existing `revive` unit keeps working).
 3. Check that app-ads.txt is verified (AdMob > Apps > this app).
 4. Add a country breakdown view; the marketing plan targets low-eCPM countries first.

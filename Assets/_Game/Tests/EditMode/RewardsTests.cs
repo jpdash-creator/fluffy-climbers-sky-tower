@@ -1379,37 +1379,61 @@ namespace FluffyClimbers.Tests
                         s.Build(RewardTab.Daily);
                         LayoutRebuilder.ForceRebuildLayoutImmediate(s.ListContent);
                         string who = "text " + ts + ", width " + width + (claimed ? ", claimed" : ", open");
-                        var card = (RectTransform)s.ListContent.Find(RewardsScreen.AdPowerUpCardName);
+                        // owner 2026-12-20: the Free power-up card shares ONE row (RewardsScreen.FreeRowName) with the Free gems card; the row height is the height of both
+                        var row = (RectTransform)s.ListContent.Find(RewardsScreen.FreeRowName);
+                        Assert.IsNotNull(row, who);
+                        var card = (RectTransform)row.Find(RewardsScreen.AdPowerUpCardName);
                         Assert.IsNotNull(card, who);
-                        float cardH = card.GetComponent<LayoutElement>().preferredHeight;
+                        float cardH = row.GetComponent<LayoutElement>().preferredHeight;
+                        var gemsCard = (RectTransform)row.Find(RewardsScreen.FreeGemsCardName);
+                        if (FreeGemsAd.Offered)
+                        {
+                            Assert.IsNotNull(gemsCard, "the Free gems card is drawn next to the power-up card: " + who);
+                            Assert.AreEqual(0.5f, gemsCard.anchorMin.x, 0.001f, "Free gems is the right half: " + who);
+                            Assert.AreEqual(0.5f, card.anchorMax.x, 0.001f, "Free power-up is the left half: " + who);
+                            Assert.AreEqual(card.anchorMin.y, gemsCard.anchorMin.y, 0.001f, "same bottom: " + who);
+                            Assert.AreEqual(card.anchorMax.y, gemsCard.anchorMax.y, 0.001f, "same top, so exactly the same height: " + who);
+                            Text gnote = gemsCard.Find(RewardsScreen.FreeGemsButtonName + "/Hint").GetComponent<Text>();
+                            Assert.AreEqual(FontStyle.Italic, gnote.fontStyle, "the gems note is italic: " + who);
+                            Assert.GreaterOrEqual(gnote.fontSize, 30, "never below 30 px: " + who);
+                            var gbtn = (RectTransform)gemsCard.Find(RewardsScreen.FreeGemsButtonName);
+                            Assert.IsNotNull(gbtn, who);
+                            Assert.IsNotNull(gbtn.GetComponent<Button>(), "the whole Free gems card is the button: " + who);
+                            Assert.AreEqual(Vector2.zero, gbtn.anchorMin, who); Assert.AreEqual(Vector2.one, gbtn.anchorMax, who);   // stretched over the card
+                        }
+                        else Assert.IsNull(gemsCard, "no ad unit: no Free gems card: " + who);
+                        Assert.AreEqual(FontStyle.Italic, card.Find(RewardsScreen.AdPowerUpButtonName + "/Hint").GetComponent<Text>().fontStyle, "the power-up note is italic: " + who);
                         foreach (string name in new[] { "Title", "Hint" })
                         {
-                            Text t = card.Find(name).GetComponent<Text>();
+                            Text t = card.Find(RewardsScreen.AdPowerUpButtonName + "/" + name).GetComponent<Text>();
                             RectTransform rt = t.rectTransform;
                             float rectH = rt.offsetMax.y - rt.offsetMin.y;
-                            Assert.GreaterOrEqual(rectH + 0.5f, t.preferredHeight, name + " rectangle holds the wrapped text at its full size: " + who);
+                            if (name == "Title") Assert.GreaterOrEqual(rectH + 0.5f, t.preferredHeight, name + " rectangle holds the wrapped text at its full size: " + who);
                             Assert.LessOrEqual(-rt.offsetMin.y, cardH + 0.01f, name + " ends inside the card: " + who);
                             Assert.LessOrEqual(rt.offsetMax.y, 0.01f, name + " starts inside the card: " + who);
                         }
-                        RectTransform title = card.Find("Title").GetComponent<Text>().rectTransform, hint = card.Find("Hint").GetComponent<Text>().rectTransform;
+                        RectTransform title = card.Find(RewardsScreen.AdPowerUpButtonName + "/Title").GetComponent<Text>().rectTransform, hint = card.Find(RewardsScreen.AdPowerUpButtonName + "/Hint").GetComponent<Text>().rectTransform;
                         Assert.LessOrEqual(hint.offsetMax.y, title.offsetMin.y - 5.99f, "the hint starts below the title with a gap: " + who);
                         var btn = (RectTransform)card.Find(RewardsScreen.AdPowerUpButtonName);
-                        Assert.LessOrEqual(btn.sizeDelta.y, cardH, "the button fits the card: " + who);
+                        Assert.IsNotNull(btn.GetComponent<Button>(), "the whole card is the button: " + who);
+                        Assert.AreEqual(!claimed, btn.GetComponent<Button>().interactable, "claimed locks it: " + who);
+                        var pill = (RectTransform)btn.Find("FreePill");
+                        Assert.IsNotNull(pill, who);
+                        Assert.IsFalse(pill.GetComponent<Image>().raycastTarget, "the pill is a picture only: " + who);
+                        Assert.LessOrEqual(pill.sizeDelta.y + 4f, cardH, "the pill fits the card: " + who);
                         // the first group heading is the next row: the list puts it below the card with the normal gap
                         Transform heading = s.ListContent.Find("Group_general");
                         Assert.IsNotNull(heading, who);
-                        Assert.AreEqual(card.GetSiblingIndex() + 1, heading.GetSiblingIndex(), "the General heading follows the card: " + who);
+                        Assert.AreEqual(row.GetSiblingIndex() + 1, heading.GetSiblingIndex(), "the General heading follows the card: " + who);
                         Assert.AreEqual(RewardsScreen.CardGap, s.ListContent.GetComponent<VerticalLayoutGroup>().spacing, "with the normal gap between rows");
                         var cc = new Vector3[4]; var hc = new Vector3[4];
-                        card.GetWorldCorners(cc); ((RectTransform)heading).GetWorldCorners(hc);
+                        row.GetWorldCorners(cc); ((RectTransform)heading).GetWorldCorners(hc);
                         Assert.LessOrEqual(hc[1].y, cc[0].y - RewardsScreen.CardGap + 0.5f, "after layout the heading's top is a full gap below the card's bottom: " + who);
                         if (ts == 1f && width == 1080f)
                         {
-                            // The card is content-sized now: it may be a little taller than the old fixed height (measured in Unity 2026-11-22: 296 against 284,
-                            // the hint box keeps room for the swap-in messages), never shorter, and never more than one extra hint line.
-                            float oldH = Mathf.Max(16f + RewardsScreen.LineH(44) * 4f + 12f + 40f, btn.sizeDelta.y + 24f);
-                            Assert.GreaterOrEqual(cardH, oldH - 0.5f, "at 100 percent on the reference width the card is not shorter than before");
-                            Assert.LessOrEqual(cardH, oldH + RewardsScreen.LineH(44) + 0.5f, "and at most one hint line taller");
+                            // Owner 2026-12-20: the whole card is the button, so it is much lower than the old 296-300 px card (about 190 with one note line, at most about 240 with two).
+                            Assert.LessOrEqual(cardH, 240f, "at 100 percent on the reference width the card is at most about 240 px high");
+                            Assert.GreaterOrEqual(cardH, pill.sizeDelta.y + 40f, "and always holds its pill plus the texts");
                         }
                     }
                     finally { UnityEngine.Object.DestroyImmediate(root); }

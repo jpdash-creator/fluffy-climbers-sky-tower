@@ -39,32 +39,55 @@ namespace FluffyClimbers.Gameplay
         }
 
         public const string HomeDailyAdName = "DailyAd", HomeDailyAdCaptionName = "DailyAdCaption";
+        public const string HomeFreeGemsName = "FreeGems", HomeFreeGemsCaptionName = "FreeGemsCaption";
+        /// <summary>Owner 2026-12-20: width of the caption rows of the left column (the button is centred under its caption), height of a caption row and the gap between a caption and the button above it.</summary>
+        const float HomeCaptionW = 330f, HomeCaptionH = 48f, HomeCaptionGap = 4f, HomeFreeStackGap = 20f;
+        /// <summary>Y of the top of the Settings button (the bundle timer sits above it on the right).</summary>
+        public static float HomeSettingsTop() { return HomeSettingsBottom + Mathf.Max(HomeSettingsSize, UiKit.MinTouchRef); }
 
         /// <summary>
-        /// Ads review 2026-12-19: the free daily power-up ad sat on the Daily tab of Rewards and got 2 impressions in a week. While today's one is unclaimed (and ads work or are removed) Home shows an
-        /// Ads icon button with the caption "Free power-up" left of Settings; a tap opens Rewards on the Daily tab, where the card plays the ad. It also starts loading that ad now, so it is ready when the card opens.
+        /// Owner 2026-12-20: the left column of Home, bottom to top: the "Free power-up" button (same bottom as Settings) with its caption above, a gap, the "Free gems" button with its caption above. Each button is
+        /// centred under its caption (the caption box starts at the left margin). A claimed or unavailable item is left out with its caption and the others drop down, so the column never has a hole.
+        /// Both open Rewards on the Daily tab; the ads start loading now so they are ready when it opens.
         /// </summary>
-        void AddHomeDailyAdButton(float settingsSize, float playHeight)
+        void AddHomeDailyAdButton(float size, float playHeight)
         {
-            if (progress == null || progress.DailyAdPowerUpClaimed) return;
-            if (!AdGate.Removed && !AdsConfig.IsConfigured) return;
-            AdGate.Preload(AdPlacements.DailyPowerUp);
-            Button b = ToyKit.IconButton(screen, HomeDailyAdName, "Free power-up, watch an ad", 1, ToyKit.AdsIcon, new Vector2(settingsSize, settingsSize), () => ShowRewards(RewardTab.Daily), 0.62f);
-            var rt = (RectTransform)b.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(1f, 0f);
-            rt.sizeDelta = new Vector2(settingsSize, settingsSize);
+            if (progress == null) return;
+            bool power = !progress.DailyAdPowerUpClaimed && (AdGate.Removed || AdsConfig.IsConfigured);
+            bool gems = FreeGemsAd.Available(progress);
             float y = HomeBottomMargin + playHeight + HomeGap;
-            rt.anchoredPosition = new Vector2(-(HomeSideMargin + settingsSize + HomeGap), y);
+            float step = size + HomeCaptionGap + HomeCaptionH + HomeFreeStackGap;
+            if (power)
+            {
+                AdGate.Preload(AdPlacements.DailyPowerUp);
+                AddHomeFreeItem(HomeDailyAdName, HomeDailyAdCaptionName, "Free power-up", "Free power-up, watch an ad", ToyKit.AdsIcon, size, y);
+                y += step;
+            }
+            if (gems)
+            {
+                AdGate.Preload(AdPlacements.ShopFreeGems);
+                Sprite gem = ToyKit.Get("icon_gem");
+                AddHomeFreeItem(HomeFreeGemsName, HomeFreeGemsCaptionName, "Free gems", "Free gems, watch an ad", gem != null ? gem : ToyKit.AdsIcon, size, y);
+            }
+        }
+
+        void AddHomeFreeItem(string name, string captionName, string caption, string label, Sprite icon, float size, float y)
+        {
+            Button b = ToyKit.IconButton(screen, name, label, 1, icon, new Vector2(size, size), () => ShowRewards(RewardTab.Daily), 0.62f);
+            var rt = (RectTransform)b.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = new Vector2(HomeSideMargin + (HomeCaptionW - size) * 0.5f, y);   // centred under the caption
             RenameGlyphToIcon(b);
-            Text cap = UiKit.AddText(screen, HomeDailyAdCaptionName, "Free power-up", 36, Color.white, TextAnchor.MiddleCenter, true);
+            Text cap = UiKit.AddText(screen, captionName, caption, 36, Color.white, TextAnchor.MiddleCenter, true);
             cap.raycastTarget = false;
             cap.horizontalOverflow = HorizontalWrapMode.Overflow;
             var crt = cap.rectTransform;
-            crt.anchorMin = crt.anchorMax = new Vector2(1f, 0f);
-            crt.pivot = new Vector2(0.5f, 0f);
-            crt.sizeDelta = new Vector2(settingsSize + HomeGap + 90f, 48f);
-            crt.anchoredPosition = new Vector2(-(HomeSideMargin + settingsSize + HomeGap + settingsSize * 0.5f), y + settingsSize + 4f);
+            crt.anchorMin = crt.anchorMax = new Vector2(0f, 0f);
+            crt.pivot = new Vector2(0f, 0f);
+            crt.sizeDelta = new Vector2(HomeCaptionW, HomeCaptionH);
+            crt.anchoredPosition = new Vector2(HomeSideMargin, y + size + HomeCaptionGap);
         }
 
         /// <summary>The painted symbol on a plate button is called "Icon" (the final OpenArt art can replace the sprite without code changes).</summary>
