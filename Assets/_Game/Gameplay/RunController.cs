@@ -148,7 +148,8 @@ namespace FluffyClimbers.Gameplay
             Hud.OnRevive = Revive;
             Hud.OnReviveAd = ReviveByAd;
             Haptics.Warmup();      // the vibrator and its two effects are fetched before the run, never on the first press
-            AdGate.PreloadAll();   // starts consent/SDK/ad loading early and loads revive, x2 coins, daily power-up and the restart interstitial (no-op on the stub)
+            // Loads only what this run can use (ads review 2026-12-19): revive, x2 on level runs, and the interstitial only when the NEXT exit makes one due. The daily and shop ads load when their card is drawn.
+            AdGate.PreloadForRun(!Session.IsEndless && !Session.IsTimeAttack, ExitPolicy().NearDue);
             Hud.OnPower = type => Input.LatchPower((PowerUp)type);
         }
 
@@ -482,14 +483,14 @@ namespace FluffyClimbers.Gameplay
         void ExitWithAd(System.Action go)
         {
             if (adBusy || Session == null) return;
-            if (exitPolicy == null) exitPolicy = new InterstitialPolicy(new ExitCountPrefs());   // lazily: PlayerPrefs may not be read in a static initialiser
-            InterstitialPolicy policy = exitPolicy;
+            InterstitialPolicy policy = ExitPolicy();
             bool consent = Services.ConsentGiven;
             bool ready = AdGate.IsInterstitialReady(AdPlacements.RestartInterstitial);
             bool show = policy.OnExit(consent, ready);
             if (!show)
             {
                 if (policy.LastSkipReason != null) Debug.Log("[Ads] interstitial skipped (stays pending): " + policy.LastSkipReason);
+                if (policy.Pending && consent) AdGate.PreloadInterstitial(AdPlacements.RestartInterstitial);   // due but none loaded: load one for the next exit (a plain ready check no longer loads)
                 go();
                 return;
             }
@@ -505,8 +506,14 @@ namespace FluffyClimbers.Gameplay
             });
         }
 
-        /// <summary>One exit policy for the whole app, created on the first exit.</summary>
+        /// <summary>One exit policy for the whole app, created on first use with N from ads_config.json (default 3).</summary>
         static InterstitialPolicy exitPolicy;
+
+        static InterstitialPolicy ExitPolicy()
+        {
+            if (exitPolicy == null) exitPolicy = new InterstitialPolicy(new ExitCountPrefs(), AdsConfig.InterstitialEveryNthExit);   // lazily: PlayerPrefs may not be read in a static initialiser
+            return exitPolicy;
+        }
 
         /// <summary>Device-local exit count (not part of the cloud save), flushed at once so an app kill does not lose it. Written only on exit events.</summary>
         sealed class ExitCountPrefs : IInterstitialCountStore

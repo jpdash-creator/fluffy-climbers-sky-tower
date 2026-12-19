@@ -166,7 +166,7 @@ namespace FluffyClimbers.Gameplay
             if (host.NewOverlay == null)
             {
                 host.OpenPopup(title, def.Name + "\n" + BundlesScreen.Describe(def, ", ") + "\n" + BundleWorth.Text(def) + "\nNow " + UiNumber.Full(price) + " gems, was " + UiNumber.Full(def.PriceGems) + ".", 1180f);
-                host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, Buy);
+                Purchases.PriceButton(host.PopupButton("Buy for " + UiNumber.Full(price) + " gems", true, 230f, Buy), "icon_gem", UiNumber.Full(price), "Buy for " + UiNumber.Full(price) + " gems");
                 host.PopupButton("Close", false, 60f, () => { DismissPopupOffer(); host.ClosePopup(); });
                 return;
             }
@@ -229,8 +229,10 @@ namespace FluffyClimbers.Gameplay
             UiKit.TopCentre((RectTransform)popupTime.transform, leftY, W, leftH);
 
             ToyKit.ScrollPopupMiddle(overlay, panel, middleStart, bagTop - 6f, 372f);   // 372: clear of the Buy button (230 up from the bottom, 130 tall)
-            ToyKit.PopupAction(panel, "Buy for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, 230f, Buy);
-            ToyKit.PopupAction(panel, "Hide offer", ToyKit.Button(0), Color.white, 60f, HideOffer);
+            Purchases.PriceButton(ToyKit.PopupAction(panel, "Buy for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, 230f, Buy), "icon_gem", UiNumber.Full(price), "Buy for " + UiNumber.Full(price) + " gems");
+            float hideSize = Mathf.Max(130f, UiKit.MinTouchRef);   // owner 2026-12-19: Hide offer is the red cross (the spoken label keeps the words)
+            Button hide = ToyKit.GlyphButton(panel, "Hide offer", "Hide offer", 3, Glyphs.Cross, new Vector2(hideSize, hideSize), HideOffer, false, 0.56f);
+            UiKit.Place((RectTransform)hide.transform, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(hideSize, hideSize));
         }
 
         void Buy()

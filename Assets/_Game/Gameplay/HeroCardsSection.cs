@@ -210,7 +210,7 @@ namespace FluffyClimbers.Gameplay
                 return;
             }
             string unit = coins ? " coins" : " gems";
-            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", "Buy for " + UiNumber.Full(price) + unit, () => CompleteHeroBuy(rarity, currency));
+            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy a " + rname + " hero for " + UiNumber.Full(price) + unit + "?\nYou get a random hero of this rarity from your open regions.\nYou have " + UiNumber.Full(coins ? progress.Coins : progress.Gems) + unit + ".", "Buy for " + UiNumber.Full(price) + unit, () => CompleteHeroBuy(rarity, currency), 1180f, coins ? "icon_coin" : "icon_gem", UiNumber.Full(price));
         }
 
         /// <summary>Too little of the chosen currency: coins open the "Not enough coins" popup with the coin packs, gems go straight to the Gems banner.</summary>

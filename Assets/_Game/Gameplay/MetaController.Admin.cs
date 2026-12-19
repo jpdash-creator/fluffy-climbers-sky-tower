@@ -91,10 +91,28 @@ namespace FluffyClimbers.Gameplay
         public void ConfirmReset()
         {
             bool cloud = CloudSignedIn;
-            OpenPopup("Reset progress?", ResetMessage(cloud), 1280f, 36, 640f);   // 36 px = the 16 sp body minimum (CUX-5); the box is taller than the usual 520 for the longer text
-            PopupButton("Reset", ToyKit.Button(3), Color.white, 230f, DoReset);
+            // 36 px = the 16 sp body minimum (CUX-5); the box is taller than the usual 520 for the longer text, and a little more for the caption under the Reset icon (2026-12-19)
+            OpenPopup("Reset progress?", ResetMessage(cloud), GameSettings.DevBuild ? 1400f : 1240f, 36, 560f);
+            // Pop-up redesign 2026-12-19 (owner): a red round Reset icon with the word under it (name and accessibility words kept); no icon file = the old red text button
+            // The card is sized from the real text height (not a fixed number), so the body never reaches the Reset icon at any aspect or text size.
+            RectTransform resetPanel = popup.Find("Panel") as RectTransform;
+            Transform bodyT = resetPanel != null ? resetPanel.Find("Body") : null;
+            if (bodyT != null)
+            {
+                Text bodyText = bodyT.GetComponent<Text>();
+                var brt = (RectTransform)bodyT;
+                float bodyH = Mathf.Ceil(bodyText.preferredHeight) + 24f;
+                brt.sizeDelta = new Vector2(brt.sizeDelta.x, bodyH);
+                float below = GameSettings.DevBuild ? 640f : 470f;   // Reset icon + caption (up to y 290 + 150) or the dev Wipe button, plus a gap
+                float want = 214f + bodyH + below;
+                RectTransform overlayRt = resetPanel.parent as RectTransform;
+                float cap = PopupShell.MaxHeight(overlayRt);
+                resetPanel.sizeDelta = new Vector2(resetPanel.sizeDelta.x, Mathf.Min(want, cap));
+            }
+            Button reset = ToyKit.PopupIconAction(popup.Find("Panel"), "Reset", "Reset", ToyKit.Get("icon_reset"), 3, 290f, DoReset);
+            reset.GetComponent<A11yLabel>().Text = "Reset progress";
             // Development builds only (Final Change 3, "fresh start"): also wipes the purchases the normal reset keeps. Never shown in a release build.
-            if (GameSettings.DevBuild) PopupButton("Wipe ALL (dev)", ToyKit.Button(3), Color.white, 400f, DoResetEverything);
+            if (GameSettings.DevBuild) PopupButton("Wipe ALL (dev)", ToyKit.Button(3), Color.white, 480f, DoResetEverything);
             PopupButton("Cancel", Btn(0), Color.white, 60f, ClosePopup);
         }
 

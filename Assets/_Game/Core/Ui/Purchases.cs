@@ -1,5 +1,6 @@
 using System;
 using FluffyClimbers.Monetization;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace FluffyClimbers.Gameplay
@@ -43,12 +44,60 @@ namespace FluffyClimbers.Gameplay
         /// The confirmation before a purchase: <paramref name="body"/> says what is bought and for how much, the primary button (<paramref name="buyLabel"/>) runs
         /// <paramref name="onBuy"/> (the grant hook), "Cancel" closes. Nothing is charged here.
         /// </summary>
-        public static void Confirm(Popups p, string title, string body, string buyLabel, Action onBuy, float height = 1180f)
+        public static void Confirm(Popups p, string title, string body, string buyLabel, Action onBuy, float height = 1180f, string priceIcon = null, string priceText = null)
         {
             if (p == null || p.OpenPopup == null || p.PopupButton == null) return;
             p.OpenPopup(title, body, height);
-            p.PopupButton(buyLabel, true, 230f, onBuy);
+            Button buy = p.PopupButton(buyLabel, true, 230f, onBuy);
+            // Owner 2026-12-19: a price confirm shows the currency icon and the number (a11y label keeps the full words); without a number the button stays as the host made it.
+            if (buy != null && !string.IsNullOrEmpty(priceIcon) && !string.IsNullOrEmpty(priceText)) PriceButton(buy, priceIcon, priceText, buyLabel);
             p.PopupButton("Cancel", false, 60f, p.ClosePopup);
+        }
+
+        /// <summary>
+        /// Turns a kit button into a green "icon + number" price button (like the gem revive button): the currency icon at the left, the number as the text, the GameObject name unchanged,
+        /// <paramref name="a11y"/> as the full spoken action ("Buy for 400 gems"). Used by every confirm and offer pop-up (owner 2026-12-19).
+        /// </summary>
+        public static void PriceButton(Button b, string iconName, string priceText, string a11y)
+        {
+            IconTextButton(b, ToyKit.Get(iconName), priceText, a11y);
+        }
+
+        /// <summary>The same icon-at-the-left plus short text look with any sprite (the green tick with "Claim" on the reward cards). Keeps the name; sets the spoken label.</summary>
+        public static void IconTextButton(Button b, Sprite icon, string priceText, string a11y)
+        {
+            if (b == null) return;
+            A11yLabel al = b.GetComponent<A11yLabel>();
+            if (al == null) al = b.gameObject.AddComponent<A11yLabel>();
+            al.Text = a11y;
+            Image bg = b.GetComponent<Image>();
+            if (bg != null) bg.sprite = ToyKit.Button(1);   // green
+            RectTransform brt = (RectTransform)b.transform;
+            float h = brt.rect.height > 1f ? brt.rect.height : brt.sizeDelta.y;
+            if (h < 1f) h = 130f;
+            Text t = b.GetComponentInChildren<Text>();
+            if (t != null)
+            {
+                t.text = priceText;
+                var tr = (RectTransform)t.transform;
+                tr.offsetMin = new Vector2(h * 0.78f, tr.offsetMin.y);
+                tr.offsetMax = new Vector2(-16f, tr.offsetMax.y);
+                t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 30;
+                t.resizeTextMaxSize = 52;
+            }
+            if (icon != null)
+            {
+                Image ic = UiKit.AddImage(b.transform, "Icon", icon, Color.white);
+                ic.raycastTarget = false;
+                RectTransform r = ic.rectTransform;
+                r.anchorMin = r.anchorMax = new Vector2(0f, 0.5f);
+                r.pivot = new Vector2(0.5f, 0.5f);
+                r.anchoredPosition = new Vector2(h * 0.42f, 0f);
+                r.sizeDelta = new Vector2(h * 0.56f, h * 0.56f);
+            }
         }
 
         /// <summary>
@@ -58,9 +107,21 @@ namespace FluffyClimbers.Gameplay
         public static void NotEnough(Popups p, string currency, int price, int have, string hint, string getLabel, Action onGet)
         {
             if (p == null || p.OpenPopup == null) return;
-            p.OpenPopup("Not enough " + currency, "You need " + UiNumber.Full(price) + " " + currency + " and have " + UiNumber.Full(have) + ".\n" + hint, 1180f);
+            p.OpenPopup("Not enough " + currency, "You need " + UiNumber.Full(price) + " " + currency + " and have " + UiNumber.Full(have) + ".\n" + hint, 1180f + ToyKit.PopupCaptionH);   // the strip under the icon button for its word
             if (p.PopupButton == null) return;
-            if (onGet != null) p.PopupButton(getLabel, true, 230f, onGet);
+            if (onGet != null)
+            {
+                Button get = p.PopupButton(getLabel, true, 230f + ToyKit.PopupCaptionH, onGet);
+                Sprite coin = currency == "coins" ? ToyKit.Get("icon_coin") : ToyKit.Get("icon_gem");
+                if (get != null && coin != null)
+                {
+                    // Owner 2026-12-19: the currency icon with ONE word under it instead of the wide text button (same name and action).
+                    Transform panel = get.transform.parent;
+                    get.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(get.gameObject);
+                    ToyKit.PopupIconAction(panel, getLabel, getLabel, coin, 1, 230f + ToyKit.PopupCaptionH, onGet);
+                }
+            }
             p.PopupButton("Close", false, 60f, p.ClosePopup);
         }
 

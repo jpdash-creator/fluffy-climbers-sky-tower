@@ -34,21 +34,32 @@ namespace FluffyClimbers.Monetization
             Services.Ads.ShowInterstitial(placement, onDone);
         }
 
-        /// <summary>Starts consent/SDK/ad loading early; skipped with ads removed (nothing will ever be shown).</summary>
+        /// <summary>Asks for one rewarded placement so the service starts loading it (also starts consent and the SDK); skipped with ads removed (nothing will ever be shown).</summary>
         public static void Preload(string placement) { if (!Removed) Services.Ads.IsReady(placement); }
 
-        /// <summary>Starts loading the restart interstitial early (IsInterstitialReady asks the service to load one when none is loaded); skipped with ads removed.</summary>
-        public static void PreloadInterstitial(string placement) { if (!Removed) Services.Ads.IsInterstitialReady(placement); }
-
         /// <summary>
-        /// Preloads EVERY built ad (revive, x2 coins, daily power-up and the restart interstitial), so each button and the 3rd-restart ad are ready when the player gets there
-        /// instead of the first ask starting a load that is not done yet. Called at run start; cheap when an ad is already loaded (no request is made).
+        /// Starts loading the exit interstitial; skipped with ads removed. IsInterstitialReady no longer loads (ads review 2026-12-19): the game calls this only when the NEXT exit makes an ad due
+        /// (<see cref="InterstitialPolicy.NearDue"/>) or when a due ad found none loaded. A service without IAdPreload (the stub) is asked the old way.
         /// </summary>
-        public static void PreloadAll()
+        public static void PreloadInterstitial(string placement)
         {
             if (Removed) return;
-            for (int i = 0; i < AdPlacements.BuiltRewarded.Count; i++) Services.Ads.IsReady(AdPlacements.BuiltRewarded[i]);
-            Services.Ads.IsInterstitialReady(AdPlacements.RestartInterstitial);
+            var preload = Services.Ads as IAdPreload;
+            if (preload != null) preload.PreloadInterstitial(placement);
+            else Services.Ads.IsInterstitialReady(placement);
+        }
+
+        /// <summary>
+        /// Run start: loads only what this run can still use (ads review 2026-12-19; before, every start asked for all four ads and only about one in seven was ever shown).
+        /// Revive on every run; x2 coins on LEVEL runs (it is offered after a win); the interstitial only when the next exit is due. The daily power-up and shop gem ads load when their card is drawn.
+        /// Cheap when an ad is already loaded (no request is made).
+        /// </summary>
+        public static void PreloadForRun(bool levelRun, bool interstitialSoon)
+        {
+            if (Removed) return;
+            Services.Ads.IsReady(AdPlacements.Revive);
+            if (levelRun) Services.Ads.IsReady(AdPlacements.DoubleReward);
+            if (interstitialSoon) PreloadInterstitial(AdPlacements.RestartInterstitial);
         }
     }
 }

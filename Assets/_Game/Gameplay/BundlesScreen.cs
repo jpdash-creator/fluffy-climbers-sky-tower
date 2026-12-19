@@ -648,7 +648,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (price > ProgressService.BundleConfirmAboveGems)
             {
-                Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), "Buy for " + UiNumber.Full(price) + " gems", () => CompleteBuy(body, progress, art, host, refreshWallet, def));
+                Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + def.Name + " for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.\n" + BundleWorth.Text(def, price) + (def.HiddenCard ? "\n" + HiddenCardHint : ""), "Buy for " + UiNumber.Full(price) + " gems", () => CompleteBuy(body, progress, art, host, refreshWallet, def), 1180f, "icon_gem", UiNumber.Full(price));
                 return;
             }
             CompleteBuy(body, progress, art, host, refreshWallet, def);

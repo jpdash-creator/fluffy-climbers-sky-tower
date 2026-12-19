@@ -293,6 +293,31 @@ namespace FluffyClimbers.Gameplay
             return b;
         }
 
+        /// <summary>Height reserved under a <see cref="PopupIconAction"/> for its short word.</summary>
+        public const float PopupCaptionH = 52f;
+
+        /// <summary>
+        /// Pop-up redesign of 2026-12-19 (owner, one popup at a time): a round icon button with ONE short word under it, so the meaning never rests on the icon alone.
+        /// <paramref name="y"/> is the distance of the BUTTON's bottom edge from the panel bottom (as in <see cref="PopupAction"/>); the caption sits in the <see cref="PopupCaptionH"/> strip BELOW it,
+        /// so the popup must leave that strip (grow the panel by <see cref="PopupCaptionH"/> or move the button up). role: 1 green, 3 red, 0 blue. A missing icon sprite falls back to the plain
+        /// text kit button with the same label, so a popup is never blank.
+        /// </summary>
+        public static Button PopupIconAction(Transform panel, string label, string caption, Sprite icon, int role, float y, Action action, float x = 0f, float size = 150f)
+        {
+            if (icon == null) return PopupAction(panel, label, null, Color.white, y, action, x);
+            size = Mathf.Max(size, UiKit.MinTouchRef);
+            Button b = IconButton(panel, label, label, role, icon, new Vector2(size, size), action, 0.6f);
+            UiKit.Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(x, y), new Vector2(size, size));
+            Text cap = UiKit.AddText(panel, label + "Caption", caption, 38, Theme.Ink, TextAnchor.MiddleCenter, true);
+            UiText.Plain(cap);
+            cap.raycastTarget = false;
+            cap.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Outline rim = cap.GetComponent<Outline>();
+            if (rim != null) rim.enabled = false;   // ink on the light card needs no dark rim (CUX-5)
+            UiKit.Place((RectTransform)cap.transform, new Vector2(0.5f, 0f), new Vector2(x, y - PopupCaptionH), new Vector2(size + 90f, PopupCaptionH));
+            return b;
+        }
+
         /// <summary>Clear space kept above and below a popup that had to be capped.</summary>
         const float PopupEdge = 20f;
 

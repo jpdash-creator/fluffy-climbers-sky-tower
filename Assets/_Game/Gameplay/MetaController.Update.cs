@@ -36,8 +36,7 @@ namespace FluffyClimbers.Gameplay
             updatePopup = PopupShell.NewLayer(canvas.transform, 0.75f, LoginScreen.ConflictRootName);
 
             const float W = 820f, pad = 40f, gap = 24f, bodyH = 220f;
-            float btnH = Mathf.Max(150f, UiKit.MinTouchRef);
-            var size = new Vector2(W - 2f * pad, btnH);
+            var size = new Vector2(W - 2f * pad, 150f);
             RectTransform panel = UiKit.BuildPopupFrame(updatePopup, UpdateTitle, art, new Vector2(W, 800f), null);
             int firstChild = panel.childCount;
             float y = LeaderboardScreen.FitPopupTitle(panel) + 20f;
@@ -47,12 +46,12 @@ namespace FluffyClimbers.Gameplay
             body.alignment = TextAnchor.MiddleCenter;
             UiKit.Place((RectTransform)body.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(size.x, bodyH));
             y += bodyH + gap;
-            Button update = UiKit.AddButton(panel, UpdateNowName, "Update", ToyKit.Button(1), Color.white, size, StartInstall, 46);
-            UiKit.Place((RectTransform)update.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
-            y += btnH + gap;
-            Button close = UiKit.AddButton(panel, UpdateCloseName, "Close game", ToyKit.Button(0), Color.white, size, QuitGame, 46);
-            UiKit.Place((RectTransform)close.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
-            y += btnH + pad;
+            // Pop-up redesign 2026-12-19 (owner): round icon buttons with ONE word under them (names kept for tests)
+            Button update = TopIconAction(panel, UpdateNowName, "Update", ToyKit.Get("icon_update"), 1, y, StartInstall, -150f, out float used);
+            update.GetComponent<A11yLabel>().Text = "Update the game";
+            Button close = TopIconAction(panel, UpdateCloseName, "Exit", ToyKit.Get("icon_exit"), 3, y, QuitGame, 150f, out used);
+            close.GetComponent<A11yLabel>().Text = "Close game";
+            y += used + pad;
             PopupShell.Size(panel, W, y, firstChild, top, 0f);
             PopupShell.SetBack(updatePopup, QuitGame);   // forced update: Back closes the game
         }

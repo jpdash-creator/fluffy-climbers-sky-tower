@@ -5,7 +5,8 @@ namespace FluffyClimbers.Monetization
     /// <summary>
     /// AdMob settings from Resources/Services/ads_config.json (docs/33). Schema:
     /// { "androidAppId", "rewardedAdUnitIds": { "default", "revive", "double_reward", "daily_powerup", "shop_free_gems" },
-    ///   "interstitialAdUnitIds": { "default", "restart" } (the exit interstitial, every 5th exit; a release build with placeholders shows NO interstitial and logs one warning),
+    ///   "interstitialAdUnitIds": { "default", "restart" } (the exit interstitial; a release build with placeholders shows NO interstitial and logs one warning),
+    ///   "interstitialEveryNthExit" (an ad is due on every Nth exit event; 0 or missing = 3, clamped to 2..10; read by InterstitialPolicy),
     ///   "testMode", "tagForChildDirectedTreatment" ("unspecified"|"true"|"false"), "maxAdContentRating" ("G"|"PG"|"T"|"MA"),
     ///   "debugGeography" ("disabled"|"eea"|"not_eea"; development builds only), "testDeviceIds": [] }.
     /// Rules: the shipped file holds placeholders. The editor and development builds with placeholders (or testMode=true) use Google's public SAMPLE ids;
@@ -33,6 +34,7 @@ namespace FluffyClimbers.Monetization
             public string androidAppId;
             public Units rewardedAdUnitIds;
             public InterstitialUnits interstitialAdUnitIds;
+            public int interstitialEveryNthExit;
             public bool testMode;
             public string tagForChildDirectedTreatment;
             public string maxAdContentRating;
@@ -63,6 +65,8 @@ namespace FluffyClimbers.Monetization
         /// <summary>True in the editor and in development builds (sample ids allowed when ids are placeholders).</summary>
         public static bool IsDevContext { get { return Application.isEditor || Debug.isDebugBuild; } }
 
+        /// <summary>N of the exit interstitial: an ad is due on every Nth exit event (ads_config.json, default 3, clamped to 2..10).</summary>
+        public static int InterstitialEveryNthExit { get { Load(); return InterstitialPolicy.ClampEveryN(data.interstitialEveryNthExit); } }
         public static bool TestMode { get { Load(); return data.testMode; } }
         public static string RawAppId { get { Load(); return data.androidAppId; } }
         public static string TagForChildDirectedTreatment { get { Load(); return string.IsNullOrEmpty(data.tagForChildDirectedTreatment) ? "unspecified" : data.tagForChildDirectedTreatment.ToLowerInvariant(); } }

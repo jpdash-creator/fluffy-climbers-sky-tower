@@ -42,6 +42,7 @@ namespace FluffyClimbers.Gameplay
 
         Text saveLabel;
         Button saveButton;
+        Image saveBadge;   // tick / cross on the cloud after a save (null with the text-button fallback)
         bool saving;
         int saveToken;
 
@@ -57,6 +58,7 @@ namespace FluffyClimbers.Gameplay
             saving = false;
             saveLabel = null;
             saveButton = null;
+            saveBadge = null;
 
             bool admin = AdminAccess.Available || GameSettings.ShowDevRowsForTests;   // the Admin button (docs/38): development builds, or after the hidden code
             AccountPopup.State st = AccountPopup.Current;
@@ -122,12 +124,36 @@ namespace FluffyClimbers.Gameplay
             // The last third is the Notifications switch (owner 2026-12-12): no extra row, so the popup keeps its height.
             float saveH = Mathf.Max(132f, UiKit.MinTouchRef);
             float saveW = xb - gap;
-            saveButton = UiKit.AddButton(c, "SaveProgress", AccountPopup.SaveLabel, ToyKit.Button(0), Color.white, new Vector2(saveW, saveH), OnSaveProgress, 46);
-            saveLabel = saveButton.transform.Find("Label").GetComponent<Text>();
-            UiKit.Place((RectTransform)saveButton.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(saveW, saveH));
+            float saveBlockH = saveH;
+            Sprite cloud = ToyKit.Get("icon_cloud");
+            if (cloud != null)
+            {
+                // Pop-up redesign 2026-12-19 (owner): a round cloud button with the state word under it ("Save Progress" -> "Saved" / "Save failed"), a tick or cross badge on the cloud after the tap.
+                // The GameObject name and the accessibility label keep the old text.
+                saveButton = ToyKit.IconButton(c, "SaveProgress", AccountPopup.SaveLabel, 0, cloud, new Vector2(saveH, saveH), OnSaveProgress, 0.6f);
+                UiKit.Place((RectTransform)saveButton.transform, TopLeft, new Vector2(0f, -y), new Vector2(saveH, saveH));
+                saveBadge = UiKit.AddImage(saveButton.transform, "SaveBadge", null, Color.white);
+                saveBadge.raycastTarget = false;
+                UiKit.Anchor(saveBadge.rectTransform, new Vector2(1f, 1f), new Vector2(0.5f, 0.5f), new Vector2(-8f, -8f), new Vector2(60f, 60f));
+                saveBadge.gameObject.SetActive(false);
+                saveLabel = UiKit.AddText(c, "SaveProgressCaption", AccountPopup.SaveLabel, 38, Theme.Ink, TextAnchor.MiddleCenter, true);
+                UiText.Plain(saveLabel);
+                saveLabel.raycastTarget = false;
+                Outline rim = saveLabel.GetComponent<Outline>();
+                if (rim != null) rim.enabled = false;   // ink on the light card needs no dark rim (CUX-5)
+                saveLabel.alignment = TextAnchor.MiddleLeft;   // the word sits BESIDE the cloud, inside the same row (the popup must not grow)
+                UiKit.Place((RectTransform)saveLabel.transform, TopLeft, new Vector2(saveH + 14f, -y), new Vector2(saveW - saveH - 14f, saveH));
+                FitLabel(saveLabel);
+            }
+            else
+            {
+                saveButton = UiKit.AddButton(c, "SaveProgress", AccountPopup.SaveLabel, ToyKit.Button(0), Color.white, new Vector2(saveW, saveH), OnSaveProgress, 46);
+                saveLabel = saveButton.transform.Find("Label").GetComponent<Text>();
+                UiKit.Place((RectTransform)saveButton.transform, new Vector2(0f, 1f), new Vector2(0f, -y), new Vector2(saveW, saveH));
+            }
             SettingsSwitchAt(c, "Notifications", "icon_bell", xb, y + (saveH - rowH) * 0.5f, w3, rowH, () => NotificationService.SwitchOn, NotificationService.SetEnabled, 56f, 170f, 8f);
             WatchNotificationSwitch();
-            y += saveH + gap;
+            y += saveBlockH + gap;
 
             // ---- two small rows of THREE equal buttons (owner 2026-11-25: the Help controls must not add a row, the popup stays under 1500) ----
             // Row 1: Reset, Restore, Show help again. Row 2: Privacy, Terms, the Help switch. Painted icon (owner 2026-11-25, OpenArt batch 9) plus the short word on a third of the row: the label shrinks (never below 16 sp) so "Restore" fits at 130 percent text; no icon file = the word alone.
@@ -136,8 +162,8 @@ namespace FluffyClimbers.Gameplay
             AddSettingsHelpAgain(c, xb, y, w3, rowH);
             y += rowH + gap;
 
-            SettingsLinkButton(c, "PrivacyPolicy", LegalLinks.PrivacyLabel, LegalLinks.PrivacyA11y, x: 0f, y: y, w: w3, h: rowH, onClick: LegalLinks.OpenPrivacy);
-            SettingsLinkButton(c, "TermsOfUse", LegalLinks.TermsLabel, LegalLinks.TermsA11y, x: xa, y: y, w: w3, h: rowH, onClick: LegalLinks.OpenTerms);
+            SettingsLinkButton(c, "PrivacyPolicy", LegalLinks.PrivacyLabel, LegalLinks.PrivacyA11y, x: 0f, y: y, w: w3, h: rowH, onClick: LegalLinks.OpenPrivacy, icon: "icon_shield");
+            SettingsLinkButton(c, "TermsOfUse", LegalLinks.TermsLabel, LegalLinks.TermsA11y, x: xa, y: y, w: w3, h: rowH, onClick: LegalLinks.OpenTerms, icon: "icon_terms");
             AddSettingsHelpSwitch(c, xb, y, w3, rowH);
             y += rowH + gap;
 
@@ -267,11 +293,17 @@ namespace FluffyClimbers.Gameplay
         }
 
         /// <summary>A blue kit button with one short word (Privacy, Terms) that opens a web page; the screen-reader text says the game is left for the browser.</summary>
-        static Button SettingsLinkButton(RectTransform c, string name, string label, string a11y, float x, float y, float w, float h, Action onClick)
+        static Button SettingsLinkButton(RectTransform c, string name, string label, string a11y, float x, float y, float w, float h, Action onClick, string icon = null)
         {
             Button b = UiKit.AddButton(c, name, label, ToyKit.Button(2), Color.white, new Vector2(w, h), onClick, 40);
             UiKit.Place((RectTransform)b.transform, TopLeft, new Vector2(x, -y), new Vector2(w, h));
             b.GetComponent<A11yLabel>().Text = a11y;
+            // Pop-up redesign 2026-12-19 (owner): a painted icon (shield / terms) with the short word; no icon file = the word alone. The label shrinks (never below 16 sp) instead of clipping.
+            if (!string.IsNullOrEmpty(icon) && ControlKit.LeadingIcon(b, ToyKit.Get(icon), Mathf.Min(h * 0.6f, 72f), 14f, 4f, -8f, false) != null)
+            {
+                Transform t = b.transform.Find("Label");
+                if (t != null) FitLabel(t.GetComponent<Text>());
+            }
             return b;
         }
 
@@ -294,6 +326,11 @@ namespace FluffyClimbers.Gameplay
             if (saveLabel == null || saveButton == null) return;   // the screen was rebuilt meanwhile
             UiKit.SetText(saveLabel, text);
             saveButton.GetComponent<A11yLabel>().Text = text;
+            if (saveBadge != null)
+            {
+                saveBadge.sprite = text == AccountPopup.SavedText ? Glyphs.Check : Glyphs.Cross;
+                saveBadge.gameObject.SetActive(true);
+            }
             int token = ++saveToken;
             if (isActiveAndEnabled) StartCoroutine(RevertSaveLabel(token));
         }
@@ -304,6 +341,7 @@ namespace FluffyClimbers.Gameplay
             if (token != saveToken || saveLabel == null || saveButton == null) yield break;
             UiKit.SetText(saveLabel, AccountPopup.SaveLabel);
             saveButton.GetComponent<A11yLabel>().Text = AccountPopup.SaveLabel;
+            if (saveBadge != null) saveBadge.gameObject.SetActive(false);
         }
 
         /// <summary>Tests: the text the Save Progress button shows now (the result toast or the normal label).</summary>

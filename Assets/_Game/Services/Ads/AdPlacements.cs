@@ -14,16 +14,16 @@ namespace FluffyClimbers.Monetization
         public const string DoubleReward = "double_reward";
         /// <summary>Rewards/home: one free random power-up per day (built).</summary>
         public const string DailyPowerUp = "daily_powerup";
-        /// <summary>Shop: small gem reward, capped (planned, optional).</summary>
+        /// <summary>Shop, Gems page: a few free gems for an ad, capped per day (built 2026-12-19, ShopAdRewards).</summary>
         public const string ShopFreeGems = "shop_free_gems";
 
-        /// <summary>Every 3rd restart (retry after a fail, restart from the pause menu): one full-screen interstitial before the new run (built). Not a rewarded ad.</summary>
+        /// <summary>Every Nth exit event (N from ads_config.json, default 3): one full-screen interstitial before the player leaves a run (built, InterstitialPolicy). Not a rewarded ad.</summary>
         public const string RestartInterstitial = "restart_interstitial";
 
         public static readonly IReadOnlyList<string> All = new[] { Revive, DoubleReward, DailyPowerUp, ShopFreeGems, RestartInterstitial };
-        public static readonly IReadOnlyList<string> Built = new[] { Revive, DoubleReward, DailyPowerUp, RestartInterstitial };
+        public static readonly IReadOnlyList<string> Built = new[] { Revive, DoubleReward, DailyPowerUp, ShopFreeGems, RestartInterstitial };
 
-        /// <summary>The built REWARDED placements (everything in <see cref="Built"/> except the interstitial). All of them are preloaded when the SDK starts and at every run start.</summary>
-        public static readonly IReadOnlyList<string> BuiltRewarded = new[] { Revive, DoubleReward, DailyPowerUp };
+        /// <summary>The built REWARDED placements (everything in <see cref="Built"/> except the interstitial). None loads at app start: each loads when the game asks (AdGate.PreloadForRun at a run start: revive, and x2 on level runs; the daily and shop ads when their card is drawn).</summary>
+        public static readonly IReadOnlyList<string> BuiltRewarded = new[] { Revive, DoubleReward, DailyPowerUp, ShopFreeGems };
     }
 }

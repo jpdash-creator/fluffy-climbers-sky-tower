@@ -42,8 +42,7 @@ namespace FluffyClimbers.Tests.PlayMode
             Button unlock = null;
             foreach (Button b in Object.FindObjectsByType<Button>(FindObjectsSortMode.None))
             {
-                Text t = b.GetComponentInChildren<Text>();
-                if (t != null && t.text.StartsWith("Unlock for")) unlock = b;
+                if (b.name.StartsWith("Unlock for")) unlock = b;   // the button shows the gem icon and the number; its name and accessibility label carry the words
             }
             Assert.IsNotNull(unlock, "the unlock button");
             Assert.IsTrue(unlock.interactable, "it can be tapped without enough gems");

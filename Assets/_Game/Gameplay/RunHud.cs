@@ -1145,7 +1145,8 @@ namespace FluffyClimbers.Gameplay
             if (doubleOffer && !doubleInRow)
             {
                 int extra = ProgressService.DoubleCoinsAmount(reward);
-                doubleCoinsButton = ReviveButton(panel, "x2", "Watch an ad to double your coins, " + extra + " more", ToyKit.AdsIcon, 1, 0f, actionTopL + 12f, ReviveBtnWSolo, () => { if (OnDoubleCoins != null) OnDoubleCoins(); });
+                // owner 2026-12-19: the button also shows the amount it adds ("x2  +1,230"); the size is unchanged, the text shrinks to fit (best fit) and the number is never clipped
+                doubleCoinsButton = ReviveButton(panel, "x2  +" + UiNumber.Full(extra), "Watch an ad to double your coins, " + extra + " more", ToyKit.AdsIcon, 1, 0f, actionTopL + 12f, ReviveBtnWSolo, () => { if (OnDoubleCoins != null) OnDoubleCoins(); });
                 doubleCoinsButton.name = DoubleCoinsButtonName;
                 // [Ads icon] [coin] x2: what doubles is coins (owner 2026-11-17)
                 float bh = ReviveButtonH;

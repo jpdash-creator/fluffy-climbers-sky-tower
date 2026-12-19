@@ -296,9 +296,11 @@ namespace FluffyClimbers.Gameplay
             int cost = s.NextReviveCost;
             if (offerAd)
             {
-                // The Ads icon replaces the "Watch Ad" text (owner 2026-11-17); a revive whose ad was already watched keeps the word FREE.
-                bool adIconOnly = !s.AdRewardPending;
-                string adLabel = s.AdRewardPending ? "FREE" : "";
+                // Ads review 2026-12-19: the ad revive was an icon alone and only 9 of about 290 offers were taken, so it now reads "FREE REVIVE" next to the Ads icon (the gem revive shows its price):
+                // the player sees at a glance that this one costs nothing (owner 2026-12-19: "FREE" alone was not enough). The text may wrap to two lines inside the button.
+                // The accessibility label still says "Watch an ad" until the ad was watched.
+                bool adIconOnly = false;
+                string adLabel = "FREE REVIVE";
                 string adA11y = s.AdRewardPending ? "Revive for free, ad watched" : (adDim ? "Watch an ad to revive, not ready yet" : "Watch an ad to revive");
                 Button adBtn = ReviveButton(panel, adLabel, adA11y, ToyKit.AdsIcon, 1, -step * 0.5f, reviveY, w, () => { if (OnReviveAd != null) OnReviveAd(); }, adIconOnly);
                 if (adDim)

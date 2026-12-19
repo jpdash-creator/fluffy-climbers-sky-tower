@@ -341,6 +341,7 @@ namespace FluffyClimbers.Gameplay
             Button b = UiKit.AddButton(body, "ClaimAll", "Claim All", ToyKit.Button(1), Color.white, new Vector2(440f, 130f), () => ClaimAll(tab), 50);
             b.GetComponent<A11yLabel>().Text = tab == RewardTab.Main ? "Claim all ready rewards of this region" : "Claim all ready rewards";
             b.GetComponent<Image>().raycastTarget = true;
+            Purchases.IconTextButton(b, Glyphs.Check, "Claim all", b.GetComponent<A11yLabel>().Text);   // owner 2026-12-19: green tick + "Claim all" (the object stays "ClaimAll")
             UiKit.Place((RectTransform)b.transform, new Vector2(1f, 0f), new Vector2(-Side, BottomPad), new Vector2(440f, ClaimBtnH));
             claimAllGo = b.gameObject;
             if (backButton != null) backButton.transform.SetAsLastSibling();

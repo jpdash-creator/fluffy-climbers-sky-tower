@@ -76,11 +76,27 @@ namespace FluffyClimbers.Gameplay
             float playH = Mathf.Max(PlayH, UiKit.MinTouchRef);
             view.Play = UiKit.AddButton(safe, PlayName, PlayLabel, ToyKit.Button(1), Color.white, new Vector2(ButtonW, playH), onPlay, 64);
             UiKit.Place((RectTransform)view.Play.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(ButtonW, playH));
+            AddPlayIcon(view.Play, playH);
             y += playH + Gap;
 
             view.Status = UiKit.AddText(safe, "Status", "", 38, Color.white, TextAnchor.MiddleCenter);   // white with the default outline: readable on the meadow
             UiKit.Place((RectTransform)view.Status.transform, new Vector2(0.5f, 0f), new Vector2(0f, y), new Vector2(ButtonW, UiText.LinesH(38, 2)));
             return view;
+        }
+
+        /// <summary>The green play icon at the left of the big Play button (owner 2026-12-19); the word stays, centred in the space right of the icon. No sprite: the plain word button as before.</summary>
+        static void AddPlayIcon(Button play, float h)
+        {
+            Sprite icon = ToyKit.Get("icon_play");
+            if (icon == null) return;
+            float s = h * 0.62f, left = h * 0.3f;
+            Image ic = UiKit.AddImage(play.transform, "PlayIcon", icon, Color.white);
+            ic.raycastTarget = false;
+            ic.preserveAspect = true;
+            UiKit.Place(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(left, 0f), new Vector2(s, s));
+            ic.rectTransform.pivot = new Vector2(0f, 0.5f);
+            Text t = play.GetComponentInChildren<Text>();
+            if (t != null) ((RectTransform)t.transform).offsetMin = new Vector2(left + s, 0f);   // the word centres in the rest of the button
         }
 
         static readonly Color LinkInk = new Color(0.07f, 0.30f, 0.68f, 1f);
@@ -187,7 +203,8 @@ namespace FluffyClimbers.Gameplay
             const float W = 880f, Sp = 16f, Pad = 16f, BtnH = 130f;
             const int HeadFont = 44, TitleFont = 44, BodyFont = 36;
             float headH = Lh(HeadFont, 3) + 8f;
-            float cardH = Pad + Lh(TitleFont, 1) + Lh(BodyFont, 4) + Pad + BtnH + Pad;
+            float choiceH = Mathf.Max(BtnH, UiKit.MinTouchRef);   // the round icon button of a card; its word sits in the strip under it
+            float cardH = Pad + Lh(TitleFont, 1) + Lh(BodyFont, 4) + Pad + choiceH + ToyKit.PopupCaptionH + Pad;
             RectTransform block = UiKit.Rect(safe, "Block");
             block.anchorMin = block.anchorMax = new Vector2(0.5f, 0.5f);
             block.pivot = new Vector2(0.5f, 0.5f);
@@ -223,8 +240,10 @@ namespace FluffyClimbers.Gameplay
             DisableOutline(body);
             UiKit.Place((RectTransform)body.transform, new Vector2(0.5f, 1f), new Vector2(0f, -(pad + titleH)), new Vector2(w - 60f, bodyH));
 
-            Button b = UiKit.AddButton(card, buttonLabel, buttonLabel, ToyKit.Button(role == 1 ? 1 : 0), Color.white, new Vector2(w - 120f, btnH), onPick, 46);
-            UiKit.Place((RectTransform)b.transform, new Vector2(0.5f, 0f), new Vector2(0f, pad), new Vector2(w - 120f, btnH));
+            // Owner 2026-12-19: the two choices are icons with ONE short word under them (phone = this device, cloud = Google save); the button keeps its old name for the tests.
+            Sprite icon = role == 1 ? ToyKit.Get("icon_cloud") : ToyKit.Get("icon_phone");
+            string word = role == 1 ? "Google save" : "This device";
+            PopupIconKit.Add(card, buttonLabel, word, buttonLabel, icon, role == 1 ? 1 : 0, pad + ToyKit.PopupCaptionH, onPick, 0f, Mathf.Max(btnH, UiKit.MinTouchRef), w - 120f);
         }
 
         static string Shorten(string s, int max)

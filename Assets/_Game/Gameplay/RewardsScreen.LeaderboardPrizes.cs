@@ -77,6 +77,7 @@ namespace FluffyClimbers.Gameplay
             float btnH = Mathf.Max(ClaimButtonH, UiKit.MinTouchRef);
             Button claim = UiKit.AddButton(card, "ClaimPrize", failed ? "Try again" : "Claim", ToyKit.Button(1), Color.white, new Vector2(btnW, btnH), () => ClaimLeaderboardPrize(prize), 46);
             claim.GetComponent<A11yLabel>().Text = "Claim weekly prize, " + LbBoards.TitleOf(p.Board) + " rank " + p.Rank;
+            Purchases.IconTextButton(claim, failed ? Glyphs.Restart : Glyphs.Check, failed ? "Retry" : "Claim", claim.GetComponent<A11yLabel>().Text);   // owner 2026-12-19: green tick + Claim, restart arrow + Retry
             var crt = (RectTransform)claim.transform;
             UiKit.Anchor(crt, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-CardPadX, 0f), new Vector2(btnW, btnH));
         }

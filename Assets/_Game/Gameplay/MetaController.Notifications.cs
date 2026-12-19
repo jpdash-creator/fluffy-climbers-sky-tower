@@ -102,8 +102,10 @@ namespace FluffyClimbers.Gameplay
             ((RectTransform)text.transform).sizeDelta = new Vector2(W - 2f * pad, bodyH);
             y += bodyH + 24f;
 
-            var size = new Vector2(700f, btnH);
-            Button ok = UiKit.AddButton(panel, NotifyOkName, "OK", ToyKit.Button(1), Color.white, size, ClosePopup, 46);
+            // 2026-12-19 pop-up redesign (owner): the standard round green tick, no caption
+            btnH = Mathf.Max(150f, btnH);
+            var size = new Vector2(btnH, btnH);
+            Button ok = ToyKit.IconButton(panel, NotifyOkName, "OK", 1, Glyphs.Check, size, ClosePopup, 0.56f);
             UiKit.Place((RectTransform)ok.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
             y += btnH + pad;
             PopupShell.Size(panel, W, y, firstChild, top, 0f);

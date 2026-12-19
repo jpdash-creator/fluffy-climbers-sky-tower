@@ -46,6 +46,16 @@ namespace FluffyClimbers.Monetization
         bool LastShowFailed { get; }
     }
 
+    /// <summary>
+    /// Implemented by an ad service that loads ads only when the game says one is wanted (ads review 2026-12-19). <see cref="IAdService.IsInterstitialReady"/> is a plain question
+    /// and never starts a load; the game calls this when the NEXT exit makes an interstitial due. Rewarded ads still load when asked with <see cref="IAdService.IsReady"/>.
+    /// </summary>
+    public interface IAdPreload
+    {
+        /// <summary>Starts loading the interstitial (or replaces an expired one). Safe to call repeatedly: nothing happens while one is loaded or loading.</summary>
+        void PreloadInterstitial(string placement);
+    }
+
     /// <summary>UMP privacy options entry point (Settings screen button).</summary>
     public interface IPrivacyOptions
     {

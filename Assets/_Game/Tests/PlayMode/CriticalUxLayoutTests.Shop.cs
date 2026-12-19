@@ -228,6 +228,12 @@ namespace FluffyClimbers.Tests
             // Release layout: the gem buttons say "Not available yet".
             yield return CheckScreen("shop-tab-gems", () => meta.ShowShop(ShopScreen.TabGems, ShopScreen.GemsSection), problems);
             yield return CheckScreen("shop-tab-gems-coins-section", () => meta.ShowShop(ShopScreen.TabGems, ShopScreen.CoinsSection), problems);
+            // Free gems card (ads review 2026-12-19): scrolled into view so the screenshot and the audit see it (it sits between the gem packs and Remove Ads)
+            yield return CheckScreen("shop-tab-gems-free-gems", () =>
+            {
+                meta.ShowShop(ShopScreen.TabGems, ShopScreen.FreeGemsSection);
+                Assert.IsNotNull(FindRt(ShopScreen.FreeGemsCardName), "the Free gems card is on the Gems page (a development build uses Google's sample unit)");
+            }, problems);
             // Remove Ads section between the gems and the coins (owner 2026-11-17): for sale, then owned ("Ads removed", disabled).
             yield return CheckScreen("shop-tab-gems-remove-ads", () => { meta.ShowShop(ShopScreen.TabGems, ShopScreen.GemsSection); RectTransform adsCard = FindRt(ShopScreen.RemoveAdsCardName); Assert.IsNotNull(adsCard, "the Remove Ads card is on the Gems page"); Assert.IsNull(adsCard.Find("Price"), "the price is on the button, not a loose text above it (owner 2026-11-20)"); Transform adsBuy = adsCard.Find(ShopScreen.RemoveAdsBuyName); Assert.IsNotNull(adsBuy, "the buy button"); Text adsBuyText = adsBuy.GetComponentInChildren<Text>(); Assert.IsNotNull(adsBuyText); StringAssert.Contains("$", adsBuyText.text, "the price reads on the green button"); }, problems);
             yield return CheckScreen("shop-tab-gems-remove-ads-owned", () => { GameSession.Progress.ApplyStorePurchase(ProductCatalog.AdsRemove, "ux-test", System.DateTime.UtcNow); meta.ShowShop(ShopScreen.TabGems, ShopScreen.GemsSection); }, problems);

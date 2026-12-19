@@ -22,6 +22,11 @@ namespace FluffyClimbers.Gameplay
         static ProgressService progress;
         static Runner runner;
         static bool dirty, uploading, syncReady, blockUpload, startInFlight, pendingCheck;
+        /// <summary>The app is in the background (crash fix 2026-12-19): no cloud call is started until it is back.</summary>
+        static bool paused;
+        /// <summary>Unity is shutting down (OnApplicationQuit): every cloud callback returns at once and nothing new starts.</summary>
+        static bool shuttingDown;
+        static bool Down { get { return shuttingDown || SafeExit.Quitting; } }
         static float uploadAt;
         static int startAttempts;
         /// <summary>Quiet saves (play time, bundle timer, settings, housekeeping) upload at most once per 60 s (Final Change 3).</summary>
@@ -61,7 +66,7 @@ namespace FluffyClimbers.Gameplay
             progress.Changed += OnChanged;
             progress.QuietChanged += OnQuiet;
             quiet.Clear();
-            dirty = uploading = syncReady = blockUpload = startInFlight = pendingCheck = false;
+            dirty = uploading = syncReady = blockUpload = startInFlight = pendingCheck = paused = shuttingDown = false;
             waiting = null;
             startAttempts = 0;
             CancelAttempt();
@@ -100,7 +105,7 @@ namespace FluffyClimbers.Gameplay
             float now = Time.unscaledTime;
             if (waiting != null && !uploading && !startInFlight && conflictRoot == null) { AnswerWaiting(); return; }
             if (!dirty && !uploading && quiet.Due(now)) { dirty = true; uploadAt = now; }   // a quiet change waited long enough
-            if (!dirty || uploading) return;
+            if (!CloudPausePolicy.MayStartUpload(dirty, uploading, paused, Down)) return;
             if (now < uploadAt) return;
             Flush();
         }
@@ -113,12 +118,33 @@ namespace FluffyClimbers.Gameplay
             SyncNow(done);
         }
 
-        /// <summary>Uploads now if something is waiting (app pause or quit).</summary>
+        /// <summary>
+        /// Uploads now if something is waiting, in the foreground only. Crash fix 2026-12-19 (Play Console clusters on v1.2.167 and v1.3.180): this is NO LONGER called on app pause,
+        /// because a Play Games task started while the app goes to the background can answer after the activity or process is gone (native crash in MonoManager::GetScriptingClass, ANR in
+        /// nativeProxyInvoke). No new Google call starts while paused or closing; the change stays dirty (and the durable CloudDirty marker is in the save), so the upload happens at
+        /// the next resume or launch. An upload that already runs keeps running.
+        /// </summary>
         public static void FlushNow()
         {
-            if (SafeExit.Quitting) return;   // no new Google call while the game closes: its answer could arrive after Unity is gone (crash fix 2026-12-19); the CloudDirty marker uploads it next launch
-            if (dirty && !uploading) Flush();
+            if (!CloudPausePolicy.MayStartUpload(dirty, uploading, paused, Down)) return;
+            Flush();
         }
+
+        /// <summary>
+        /// The app went to the background (true) or came back (false). Pause starts nothing (see <see cref="FlushNow"/>); the local save is already on disk and the dirty marker stays.
+        /// Resume uploads a waiting change at once (the next tick, once, because <c>uploading</c> blocks a second start) and re-checks a pending sign-in compare.
+        /// </summary>
+        public static void OnPause(bool isPaused)
+        {
+            if (isPaused) { paused = true; return; }
+            paused = false;
+            if (Down) return;
+            if (dirty && !uploading) uploadAt = 0f;
+            Resume();
+        }
+
+        /// <summary>Unity is quitting: from now on every cloud callback returns at once.</summary>
+        public static void OnQuit() { shuttingDown = true; }
 
         static void Flush()
         {
@@ -134,6 +160,7 @@ namespace FluffyClimbers.Gameplay
             Account.SaveCloud(bytes, ok =>
             {
                 uploading = false;
+                if (Down) return;   // late answer while the game closes: no further call, the CloudDirty marker keeps the change
                 if (!ReferenceEquals(p, progress)) return;
                 if (ok) { progress.MarkCloudSynced(); SaveBackup.UploadIfDue(bytes, version, Time.unscaledTime, resetPending); }   // Firebase copy with the normal upload (at most every 5 min)
                 else { dirty = true; uploadAt = Time.unscaledTime + RetrySeconds; }   // ignored now, retried later
@@ -150,6 +177,7 @@ namespace FluffyClimbers.Gameplay
             startInFlight = true;
             Account.SilentSignIn(r =>
             {
+                if (Down) return;   // crash fix 2026-12-19: nothing runs from a Google callback while the game closes
                 if (!r.Success) { startInFlight = false; pendingCheck = true; return; }
                 LoadAndResolve(null);
             });
@@ -159,6 +187,7 @@ namespace FluffyClimbers.Gameplay
         {
             LoadCloudWithFallback((bytes, failed) =>
             {
+                if (Down) return;
                 startInFlight = false;
                 if (failed) { pendingCheck = true; if (after != null) after(); return; }
                 pendingCheck = false;
@@ -175,6 +204,7 @@ namespace FluffyClimbers.Gameplay
         {
             Account.LoadCloudSave(googleBytes =>
             {
+                if (Down) return;   // no Firebase fallback call from a late Google answer (crash fix 2026-12-19)
                 bool googleFailed = Account.LastLoadFailed;
                 bool resetPending = progress != null && progress.Data.CloudResetPending;
                 if ((!googleFailed && SaveSync.TryDeserialize(googleBytes) != null) || !SaveBackup.IsAvailable) { done(googleBytes, googleFailed); return; }   // Play Games has a save, or there is no Firebase here
@@ -246,6 +276,7 @@ namespace FluffyClimbers.Gameplay
             startInFlight = true;
             Action<SignInResult> answer = r =>
             {
+                if (Down) return;
                 if (token != attemptToken || attemptDone == null) return;
                 if (!r.Success)
                 {
@@ -328,6 +359,7 @@ namespace FluffyClimbers.Gameplay
                 Account.SaveCloud(bytes, ok =>
                 {
                     uploading = false;
+                    if (Down) return;   // late answer while the game closes (crash fix 2026-12-19)
                     if (ReferenceEquals(p, progress))
                     {
                         if (ok) { progress.MarkCloudSynced(); SaveBackup.UploadIfDue(bytes, version, Time.unscaledTime, resetPending); }
@@ -347,6 +379,7 @@ namespace FluffyClimbers.Gameplay
             if (Account.IsSignedIn) { LoadAndResolve(() => finish(null)); return; }
             Account.SilentSignIn(r =>
             {
+                if (Down) return;
                 if (!r.Success) { startInFlight = false; pendingCheck = true; finish("Could not reach your account. Check your connection."); return; }
                 LoadAndResolve(() => finish(null));
             });
@@ -457,7 +490,7 @@ namespace FluffyClimbers.Gameplay
             if (progress != null) { progress.Changed -= OnChanged; progress.QuietChanged -= OnQuiet; }
             progress = null;
             quiet = new QuietUploadGate();
-            dirty = uploading = syncReady = blockUpload = startInFlight = pendingCheck = false;
+            dirty = uploading = syncReady = blockUpload = startInFlight = pendingCheck = paused = shuttingDown = false;
             waiting = null;
             startAttempts = 0;
             CancelAttempt();
@@ -480,9 +513,20 @@ namespace FluffyClimbers.Gameplay
         sealed class Runner : MonoBehaviour
         {
             void Update() { Tick(); }
-            void OnApplicationPause(bool paused) { if (paused) FlushNow(); else Resume(); }
-            // No OnApplicationQuit flush any more (crash fix 2026-12-19): a cloud call started while Unity shuts down can answer after the runtime is gone. The pause flush stays,
-            // and whatever is still waiting is marked by the durable CloudDirty flag in the save and uploaded at the next launch.
+            // Crash fix 2026-12-19: pause starts NO cloud call (a Play Games task outstanding while the activity or process dies crashes libunity or stalls input). The change stays
+            // dirty and is marked by the durable CloudDirty flag in the save; it uploads at the next resume or launch. No OnApplicationQuit flush either.
+            void OnApplicationPause(bool isPaused) { OnPause(isPaused); }
+            void OnApplicationQuit() { OnQuit(); }
+        }
+    }
+
+    /// <summary>Pure rule of the crash fix 2026-12-19: when may a new Google cloud upload START. Unit-tested (CloudPauseGuardTests).</summary>
+    public static class CloudPausePolicy
+    {
+        /// <summary>A waiting change starts its upload only in the foreground, with no upload running and no shutdown under way.</summary>
+        public static bool MayStartUpload(bool dirty, bool uploading, bool paused, bool closing)
+        {
+            return dirty && !uploading && !paused && !closing;
         }
     }
 

@@ -283,10 +283,10 @@ namespace FluffyClimbers.Gameplay
                     StateCard("Weekly leaderboards", "The weekly crown leaderboards are coming soon. Keep climbing: your crowns will count.", null, null);
                     return;
                 case State.SignIn:
-                    StateCard("Play for the crown", "Sign in with Google Play Games to join the weekly leaderboards and win prizes. Your name and picture are then shown to other players.", signingIn ? "Signing in..." : "Sign in", signingIn ? (Action)null : OnSignInTapped);
+                    StateCard("Play for the crown", "Sign in with Google Play Games to join the weekly leaderboards and win prizes. Your name and picture are then shown to other players.", signingIn ? "Signing in..." : "Sign in", signingIn ? (Action)null : OnSignInTapped, ToyKit.Get("icon_signin"));
                     return;
                 case State.Consent:
-                    StateCard("Join the weekly leaderboards", "Choose to appear on the boards. Your name and profile picture are shown to other players. You can play either way.", LeaderboardConsentPopup.JoinLabel, () => { if (host.ShowConsent != null) host.ShowConsent(); });
+                    StateCard("Join the weekly leaderboards", "Choose to appear on the boards. Your name and profile picture are shown to other players. You can play either way.", LeaderboardConsentPopup.JoinLabel, () => { if (host.ShowConsent != null) host.ShowConsent(); }, Glyphs.Check);
                     return;
             }
             BuildTabs();
@@ -313,7 +313,7 @@ namespace FluffyClimbers.Gameplay
 
         // ---- a centred card for the states without a board ----
 
-        void StateCard(string title, string text, string button, Action action)
+        void StateCard(string title, string text, string button, Action action, Sprite icon = null)
         {
             float cardW = Mathf.Min(760f, bodyW - 16f);
             float innerW = cardW - 64f;
@@ -336,12 +336,11 @@ namespace FluffyClimbers.Gameplay
             y += bh + 28f;
             if (button != null)
             {
-                float btnH = Mathf.Max(130f, UiKit.MinTouchRef);
-                float btnW = Mathf.Min(620f, innerW);
-                Button btn = UiKit.AddButton(card, "CardButton", button, ToyKit.Button(action != null ? 1 : 0), Color.white, new Vector2(btnW, btnH), action, 46);
+                // Owner 2026-12-19: an icon button (key to sign in, green tick to join) with its short word under it; while signing in it stays dimmed and not tappable.
+                Button btn;
+                string word = button.TrimEnd('.');   // "Signing in..." shows as "Signing in"
+                y += PopupIconKit.AddTop(card, "CardButton", word, button.TrimEnd('.'), icon, action != null ? 1 : 0, y, action, out btn, 150f, innerW, button.Length > 14 ? 2 : 1) + 36f;
                 btn.interactable = action != null;
-                UiKit.Place((RectTransform)btn.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(btnW, btnH));
-                y += btnH + 36f;
             }
             else y += 8f;
             card.sizeDelta = new Vector2(cardW, y);
@@ -482,9 +481,14 @@ namespace FluffyClimbers.Gameplay
             rt.offsetMin = new Vector2(24f, -RewardsScreen.LineH(48) * 2f); rt.offsetMax = new Vector2(-24f, RewardsScreen.LineH(48) * 2f);
             if (loadFailed)
             {
-                float btnH = Mathf.Max(130f, UiKit.MinTouchRef);
-                Button retry = UiKit.AddButton(viewport, "RetryButton", "Retry", ToyKit.Button(1), Color.white, new Vector2(420f, btnH), () => { loadFailed = false; loading = true; Layout(width, height); LoadData(true); }, 46);
-                UiKit.Place((RectTransform)retry.transform, new Vector2(0.5f, 0.5f), new Vector2(0f, -RewardsScreen.LineH(48) * 2f - btnH * 0.6f), new Vector2(420f, btnH));
+                // Owner 2026-12-19: the green restart glyph with the word Retry under it.
+                Button retry;
+                PopupIconKit.AddTop(viewport, "RetryButton", "Retry", "Retry", Glyphs.Restart, 1, 0f, () => { loadFailed = false; loading = true; Layout(width, height); LoadData(true); }, out retry, 140f);
+                RectTransform rrt = (RectTransform)retry.transform;
+                UiKit.Place(rrt, new Vector2(0.5f, 0.5f), new Vector2(0f, -RewardsScreen.LineH(48) * 2f - 10f), new Vector2(rrt.sizeDelta.x, rrt.sizeDelta.y));
+                rrt.pivot = new Vector2(0.5f, 1f);
+                Transform rcap = viewport.Find("RetryButtonCaption");
+                if (rcap != null) { RectTransform crt = (RectTransform)rcap; UiKit.Place(crt, new Vector2(0.5f, 0.5f), new Vector2(0f, -RewardsScreen.LineH(48) * 2f - 10f - rrt.sizeDelta.y), crt.sizeDelta); crt.pivot = new Vector2(0.5f, 1f); }
             }
         }
 

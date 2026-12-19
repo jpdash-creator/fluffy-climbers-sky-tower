@@ -57,7 +57,7 @@ namespace FluffyClimbers.Gameplay
             fit.Row = card.GetComponent<LayoutElement>();
             FitButtonCard(fit, ListCardWidth());
 
-            string label = claimed ? "Claimed" : "";   // the Ads icon replaces the "Watch Ad" text (owner 2026-11-17)
+            string label = claimed ? "Claimed" : "FREE";   // the Ads icon and the word FREE (owner 2026-12-19)
             string a11y = claimed ? "Free power-up, claimed today" : (adReady ? "Watch an ad for a free power-up" : "Watch an ad for a free power-up, not ready yet");
             Button b = UiKit.AddButton(card, AdPowerUpButtonName, label, ToyKit.Button(1), Color.white, new Vector2(btnW, btnH), ClaimDailyAdPowerUp, 44);
             b.GetComponent<A11yLabel>().Text = a11y;
@@ -67,6 +67,7 @@ namespace FluffyClimbers.Gameplay
             if (t != null)
             {
                 var tr = (RectTransform)t.transform;
+                if (!claimed) tr.offsetMin = new Vector2(btnH * 0.78f, tr.offsetMin.y);   // room for the Ads icon at the left
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.verticalOverflow = VerticalWrapMode.Truncate;
                 UiText.Shrink(t, 48);
@@ -76,7 +77,7 @@ namespace FluffyClimbers.Gameplay
                 Image ic = UiKit.AddImage(b.transform, "Icon", ToyKit.AdsIcon, Color.white);   // the Ads icon: the button is never blank
                 ic.raycastTarget = false;
                 RectTransform r = ic.rectTransform;
-                UiKit.Anchor(r, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(btnH * 0.7f, btnH * 0.7f));
+                UiKit.Anchor(r, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(btnH * 0.42f, 0f), new Vector2(btnH * 0.56f, btnH * 0.56f));
             }
             if (claimed || !adReady)
             {

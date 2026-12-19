@@ -28,7 +28,18 @@ namespace FluffyClimbers.Monetization
         public const string FileName = SaveSync.CloudFileName;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register() { ServiceFactories.GooglePlay = () => new GooglePlayGamesAccountService(); }
+        static void Register()
+        {
+            ServiceFactories.GooglePlay = () => new GooglePlayGamesAccountService();
+            shuttingDown = false;
+            Application.quitting += () => shuttingDown = true;
+        }
+
+        /// <summary>
+        /// Crash fix 2026-12-19: set when Unity starts to quit. Every Play Games task callback returns at once after it, because a Java task answer that reaches a shut-down
+        /// scripting runtime crashes libunity (MonoManager::GetScriptingClass). The pause path no longer starts cloud calls either (AccountSync.OnPause).
+        /// </summary>
+        static bool shuttingDown;
 
         /// <summary>Automatic sign-in at launch (Google guide: no mandatory sign-in button). Silent; a failure changes nothing and the game stays playable offline.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -112,7 +123,7 @@ namespace FluffyClimbers.Monetization
 
         void Finish(Action<SignInResult> done, SignInOutcome status, string error)
         {
-            if (done == null) return;
+            if (done == null || shuttingDown) return;
             var r = new SignInResult { Status = status, Error = status == SignInOutcome.Success ? null : error };
             if (status == SignInOutcome.Success) { r.PlayerId = PlayerId; r.DisplayName = DisplayName; }
             done(r);
@@ -131,7 +142,7 @@ namespace FluffyClimbers.Monetization
             bool finished = false;
             Action<SavedGameRequestStatus, ISavedGameMetadata> once = (st, meta) =>
             {
-                if (finished) return;
+                if (finished || shuttingDown) return;
                 finished = true;
                 done(st, meta);
             };
@@ -142,6 +153,7 @@ namespace FluffyClimbers.Monetization
             };
             Client.OpenWithManualConflictResolution(FileName, DataSource.ReadNetworkOnly, true, onConflict, (st, meta) =>
             {
+                if (shuttingDown) return;
                 if (st == SavedGameRequestStatus.Success) { once(st, meta); return; }
                 Client.OpenWithManualConflictResolution(FileName, DataSource.ReadCacheOrNetwork, true, onConflict, once);
             });
@@ -155,10 +167,12 @@ namespace FluffyClimbers.Monetization
             {
                 OpenFile((openStatus, meta) =>
                 {
+                    if (shuttingDown) return;
                     if (openStatus != SavedGameRequestStatus.Success) { LastLoadFailed = true; if (done != null) done(null); return; }
                     // a file that was never written has no data: reading it returns an empty array or null (= no cloud save)
                     Client.ReadBinaryData(meta, (readStatus, data) =>
                     {
+                        if (shuttingDown) return;
                         if (readStatus != SavedGameRequestStatus.Success) { LastLoadFailed = true; if (done != null) done(null); return; }
                         if (done != null) done(data != null && data.Length > 0 ? data : null);
                     });
@@ -179,12 +193,14 @@ namespace FluffyClimbers.Monetization
             {
                 OpenFile((openStatus, meta) =>
                 {
+                    if (shuttingDown) return;
                     if (openStatus != SavedGameRequestStatus.Success) { if (done != null) done(false); return; }
                     SavedGameMetadataUpdate update = new SavedGameMetadataUpdate.Builder()
                         .WithUpdatedDescription("Fluffy Climbers: Tower Jump " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC")
                         .Build();
                     Client.CommitUpdate(meta, update, data, (commitStatus, committed) =>
                     {
+                        if (shuttingDown) return;
                         if (done != null) done(commitStatus == SavedGameRequestStatus.Success);
                     });
                 });

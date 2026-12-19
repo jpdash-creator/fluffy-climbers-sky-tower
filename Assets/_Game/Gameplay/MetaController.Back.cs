@@ -91,21 +91,40 @@ namespace FluffyClimbers.Gameplay
         {
             exitPopup = PopupShell.NewLayer(canvas.transform, PopupShell.DimNormal, LoginScreen.ConflictRootName);
 
-            const float W = 760f, pad = 40f, gap = 24f;
-            float btnH = Mathf.Max(150f, UiKit.MinTouchRef);
-            var size = new Vector2(W - 2f * pad, btnH);
+            const float W = 760f, pad = 40f;
             RectTransform panel = UiKit.BuildPopupFrame(exitPopup, ExitTitle, art, new Vector2(W, 600f), null);
             int firstChild = panel.childCount;
             float y = LeaderboardScreen.FitPopupTitle(panel) + 20f;
             float top = y;
-            Button exit = UiKit.AddButton(panel, ExitName, "Exit", ToyKit.Button(0), Color.white, size, QuitGame, 46);
-            UiKit.Place((RectTransform)exit.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
-            y += btnH + gap;
-            Button stay = UiKit.AddButton(panel, StayName, "Stay", ToyKit.Button(1), Color.white, size, CloseExitPopup, 46);
-            UiKit.Place((RectTransform)stay.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), size);
-            y += btnH + pad;
+            // Pop-up redesign 2026-12-19 (owner): round icon buttons with ONE word under them, side by side (names kept for tests)
+            Button exit = TopIconAction(panel, ExitName, "Exit", ToyKit.Get("icon_exit"), 3, y, QuitGame, -150f, out float used);
+            exit.GetComponent<A11yLabel>().Text = "Exit game";
+            Button stay = TopIconAction(panel, StayName, "Stay", Glyphs.Check, 1, y, CloseExitPopup, 150f, out used);
+            stay.GetComponent<A11yLabel>().Text = "Stay in the game";
+            y += used + pad;
             PopupShell.Size(panel, W, y, firstChild, top, 0f);
             PopupShell.SetBack(exitPopup, CloseExitPopup);
+        }
+
+        /// <summary>
+        /// A <see cref="ToyKit.PopupIconAction"/> placed from the panel TOP (the content-sized pop-ups here stack their rows downwards from the title): the round button with its
+        /// word under it, <paramref name="topY"/> below the panel top. <paramref name="used"/> = the height taken (button + caption strip). Falls back to the text button when the icon is missing.
+        /// </summary>
+        static Button TopIconAction(Transform panel, string name, string caption, Sprite icon, int role, float topY, Action action, float x, out float used, float size = 150f)
+        {
+            Button b = ToyKit.PopupIconAction(panel, name, caption, icon, role, 0f, action, x, size);
+            var rt = (RectTransform)b.transform;
+            float h = rt.sizeDelta.y;
+            UiKit.Place(rt, new Vector2(0.5f, 1f), new Vector2(x, -topY), rt.sizeDelta);
+            Transform cap = panel.Find(name + "Caption");
+            if (cap != null)
+            {
+                var crt = (RectTransform)cap;
+                UiKit.Place(crt, new Vector2(0.5f, 1f), new Vector2(x, -(topY + h)), crt.sizeDelta);
+                h += ToyKit.PopupCaptionH;
+            }
+            used = h;
+            return b;
         }
 
         void CloseExitPopup()

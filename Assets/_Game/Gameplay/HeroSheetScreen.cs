@@ -312,7 +312,7 @@ namespace FluffyClimbers.Gameplay
         float Measure(float w)
         {
             float y = PortraitH(w, pf) + gap + TabH + gap;
-            if (tab == 0) y += 3f * cellH + 2f * 14f + gap + RunBonusH + gap + UseH + (Locked ? gap + HowH : 0f);
+            if (tab == 0) y += 3f * cellH + 2f * 14f + gap + RunBonusH + gap + UseH + (Locked ? gap + HowH : ToyKit.PopupCaptionH);
             else y += 3f * rowH + 2f * 10f + 2f * PanelPad + gap + PowerH;
             return y + 24f;
         }
@@ -512,13 +512,33 @@ namespace FluffyClimbers.Gameplay
             AddArrow("PrevHero", "Previous hero", false, prevHero, rx0, y);
             AddArrow("NextHero", "Next hero", true, nextHero, rx0 + rowW - UseH, y);
             string label2 = Locked ? LockedLabel : inUse ? "In use" : "Use this hero";
-            Button use = UiKit.AddButton(content, "UseHero", label2, ToyKit.Button(Locked ? 0 : 1), Color.white, bs, inUse || Locked ? null : onUse, 46);
-            UiKit.TopLeft((RectTransform)use.transform, rx0 + UseH + ArrowGap, y, bs.x, bs.y);
-            if (inUse || Locked) use.interactable = false;
-            use.GetComponent<A11yLabel>().Text = Locked ? data.Name + " is locked. " + lockedHow : inUse ? data.Name + " is the chosen hero" : "Use " + data.Name;
-            Text ut = use.GetComponentInChildren<Text>();
-            if (ut != null) Fit(ut, label2, 46, FloorPx, bs.x - 60f, bs.y - 30f, false);
-            y += bs.y;
+            Button use;
+            if (Locked)
+            {
+                // a locked hero keeps its wide locked label button
+                use = UiKit.AddButton(content, "UseHero", label2, ToyKit.Button(0), Color.white, bs, null, 46);
+                UiKit.TopLeft((RectTransform)use.transform, rx0 + UseH + ArrowGap, y, bs.x, bs.y);
+                use.interactable = false;
+                Text ut = use.GetComponentInChildren<Text>();
+                if (ut != null) Fit(ut, label2, 46, FloorPx, bs.x - 60f, bs.y - 30f, false);
+                use.GetComponent<A11yLabel>().Text = data.Name + " is locked. " + lockedHow;
+                y += bs.y;
+            }
+            else
+            {
+                // owner 2026-12-19: a green tick with the words "Use this hero" under it; the chosen hero shows the same tick, dimmed, with "In use"
+                float sz = UseH;
+                use = ToyKit.IconButton(content, "UseHero", inUse ? data.Name + " is the chosen hero" : "Use " + data.Name, 1, Glyphs.Check, new Vector2(sz, sz), inUse ? null : onUse, 0.6f);
+                UiKit.TopLeft((RectTransform)use.transform, rx0 + UseH + ArrowGap + (bs.x - sz) * 0.5f, y, sz, sz);
+                if (inUse) use.interactable = false;
+                Text cap = UiKit.AddText(content, "UseHeroCaption", label2, 38, Theme.Ink, TextAnchor.MiddleCenter, true);   // ink: the sheet background is light blue, white was unreadable (screenshot review 2026-12-19)
+                Outline capRim = cap.GetComponent<Outline>();
+                if (capRim != null) capRim.enabled = false;
+                cap.raycastTarget = false;
+                cap.horizontalOverflow = HorizontalWrapMode.Overflow;
+                UiKit.TopLeft(cap.rectTransform, rx0 + UseH + ArrowGap, y + sz, bs.x, ToyKit.PopupCaptionH);
+                y += Mathf.Max(sz, UseH) + ToyKit.PopupCaptionH;
+            }
             if (!Locked) return y;
 
             y += gap;

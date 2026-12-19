@@ -1,3 +1,5 @@
+using FluffyClimbers.Economy;
+using FluffyClimbers.Monetization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -33,6 +35,36 @@ namespace FluffyClimbers.Gameplay
             srt.sizeDelta = new Vector2(s, s);
             srt.anchoredPosition = new Vector2(-HomeSideMargin, HomeBottomMargin + h + HomeGap);
             RenameGlyphToIcon(settings);
+            AddHomeDailyAdButton(s, h);
+        }
+
+        public const string HomeDailyAdName = "DailyAd", HomeDailyAdCaptionName = "DailyAdCaption";
+
+        /// <summary>
+        /// Ads review 2026-12-19: the free daily power-up ad sat on the Daily tab of Rewards and got 2 impressions in a week. While today's one is unclaimed (and ads work or are removed) Home shows an
+        /// Ads icon button with the caption "Free power-up" left of Settings; a tap opens Rewards on the Daily tab, where the card plays the ad. It also starts loading that ad now, so it is ready when the card opens.
+        /// </summary>
+        void AddHomeDailyAdButton(float settingsSize, float playHeight)
+        {
+            if (progress == null || progress.DailyAdPowerUpClaimed) return;
+            if (!AdGate.Removed && !AdsConfig.IsConfigured) return;
+            AdGate.Preload(AdPlacements.DailyPowerUp);
+            Button b = ToyKit.IconButton(screen, HomeDailyAdName, "Free power-up, watch an ad", 1, ToyKit.AdsIcon, new Vector2(settingsSize, settingsSize), () => ShowRewards(RewardTab.Daily), 0.62f);
+            var rt = (RectTransform)b.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(1f, 0f);
+            rt.pivot = new Vector2(1f, 0f);
+            rt.sizeDelta = new Vector2(settingsSize, settingsSize);
+            float y = HomeBottomMargin + playHeight + HomeGap;
+            rt.anchoredPosition = new Vector2(-(HomeSideMargin + settingsSize + HomeGap), y);
+            RenameGlyphToIcon(b);
+            Text cap = UiKit.AddText(screen, HomeDailyAdCaptionName, "Free power-up", 36, Color.white, TextAnchor.MiddleCenter, true);
+            cap.raycastTarget = false;
+            cap.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var crt = cap.rectTransform;
+            crt.anchorMin = crt.anchorMax = new Vector2(1f, 0f);
+            crt.pivot = new Vector2(0.5f, 0f);
+            crt.sizeDelta = new Vector2(settingsSize + HomeGap + 90f, 48f);
+            crt.anchoredPosition = new Vector2(-(HomeSideMargin + settingsSize + HomeGap + settingsSize * 0.5f), y + settingsSize + 4f);
         }
 
         /// <summary>The painted symbol on a plate button is called "Icon" (the final OpenArt art can replace the sprite without code changes).</summary>

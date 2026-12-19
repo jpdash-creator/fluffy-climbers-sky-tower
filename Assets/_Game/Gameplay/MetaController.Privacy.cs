@@ -13,13 +13,20 @@ namespace FluffyClimbers.Gameplay
     public sealed partial class MetaController
     {
         public const string PrivacyChoicesLabel = "Privacy choices";
+        public const string PrivacyChoicesShort = "Choices";
         public const string PrivacyChoicesA11y = "Privacy choices, opens your ad and data consent settings";
 
         Button SettingsPrivacyChoicesButton(RectTransform c, float y, float w, float h)
         {
-            Button b = UiKit.AddButton(c, "PrivacyChoices", PrivacyChoicesLabel, ToyKit.Button(2), Color.white, new Vector2(w, h), OpenPrivacyChoices, 40);
+            // Pop-up redesign 2026-12-19 (owner): shield icon and the short word "Choices"; the accessibility label keeps the full words.
+            Button b = UiKit.AddButton(c, "PrivacyChoices", PrivacyChoicesShort, ToyKit.Button(2), Color.white, new Vector2(w, h), OpenPrivacyChoices, 40);
             UiKit.Place((RectTransform)b.transform, TopLeft, new Vector2(0f, -y), new Vector2(w, h));
             b.GetComponent<A11yLabel>().Text = PrivacyChoicesA11y;
+            if (ControlKit.LeadingIcon(b, ToyKit.Get("icon_shield"), Mathf.Min(h * 0.6f, 72f), 14f, 4f, -8f, false) != null)
+            {
+                Transform t = b.transform.Find("Label");
+                if (t != null) FitLabel(t.GetComponent<Text>());
+            }
             return b;
         }
 

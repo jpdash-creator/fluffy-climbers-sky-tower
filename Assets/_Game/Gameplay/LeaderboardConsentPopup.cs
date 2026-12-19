@@ -7,7 +7,7 @@ namespace FluffyClimbers.Gameplay
     /// <summary>
     /// The one-time consent popup of the weekly leaderboards (Planning/LEADERBOARD-DESIGN.md section 5.7). The exact words are fixed by the owner decision and by the privacy policy (POLICY.md section 4a):
     /// they say what is shown and what is sent. "Join leaderboards" stores the consent flag (<c>leaderboardConsent {v, at}</c>); "Not now" stores no consent and the popup never comes back by itself (owner 2026-12-17); the Leaderboard tab keeps a button for it.
-    /// Layout: title, body, a Privacy Policy button, then the two actions stacked; the body height is measured, so it survives the 130 percent text size on every aspect.
+    /// Layout: title, body, a Privacy Policy text link, then the two icon actions side by side (green tick, red cross, each with its word); the body height is measured, so it survives the 130 percent text size on every aspect.
     /// </summary>
     public static class LeaderboardConsentPopup
     {
@@ -39,18 +39,28 @@ namespace FluffyClimbers.Gameplay
             float bodyH = Mathf.Ceil(body.preferredHeight) + RewardsScreen.LineH(44);
             ((RectTransform)body.transform).sizeDelta = new Vector2(innerW, bodyH);
 
+            // One vertical stack from the top, every y from the previous bottom: body, the two icon buttons with their captions, a gap, then the Privacy Policy text link.
+            // Everything is top-anchored so the popup's scrolling middle (small aspects) moves it as one block.
             float y = top + bodyH + 24f;
+            float size = PopupIconKit.ButtonSize(150f), x = 215f;
+            float capH = UiText.LinesH(38, 2) + 8f;   // two caption lines at the current text scale
+            Button join, later;
+            PopupIconKit.AddTop(panel, JoinName, JoinLabel, JoinLabel, Glyphs.Check, 1, y, onJoin, out join, size, 400f, 2, -x, capH);
+            PopupIconKit.AddTop(panel, NotNowName, NotNowLabel, NotNowLabel, Glyphs.Cross, 3, y, onNotNow, out later, size, 400f, 2, x, capH);
+            y += size + capH + 24f;
             Button link = UiKit.AddButton(panel, PolicyName, PolicyLabel, ToyKit.Button(2), Color.white, new Vector2(420f, linkH), onPolicy, 44);
             UiKit.Place((RectTransform)link.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(420f, linkH));
-            y += linkH + 24f;
-            Button join = UiKit.AddButton(panel, JoinName, JoinLabel, ToyKit.Button(1), Color.white, new Vector2(700f, btnH), onJoin, 46);
-            UiKit.Place((RectTransform)join.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
-            y += btnH + 16f;
-            Button later = UiKit.AddButton(panel, NotNowName, NotNowLabel, ToyKit.Button(0), Color.white, new Vector2(700f, btnH), onNotNow, 46);
-            UiKit.Place((RectTransform)later.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(700f, btnH));
-            y += btnH + pad;
+            y += linkH + pad;
 
             PopupShell.Size(panel, W, y, firstChild, top, 0f);
+            // The stack is tall at 130 percent text. If the screen gets smaller after the popup was built (another aspect, a resized window) the card must start scrolling then, not run off the bottom:
+            // this popup has no bottom-anchored buttons, so the whole stack can move into the scroll viewport at any time (ads and popup review 2026-12-19).
+            float stackH = y;
+            UiKit.WatchSize(root, (w, h) =>
+            {
+                if (panel == null || panel.Find("Viewport") != null) return;
+                if (stackH > PopupShell.MaxHeight(root) + 0.5f) ToyKit.ScrollPopupMiddle(root, panel, firstChild, top, 0f);
+            });
             if (onNotNow != null) PopupShell.SetBack(root, onNotNow);   // Back = Not now
             return root;
         }

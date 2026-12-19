@@ -35,7 +35,7 @@ Paused, Get ready and every game over are one component: header, reason line, fl
 
 ## Interstitials (owner 2026-11-30, changed 2026-12-17; code: `InterstitialPolicy`)
 
-Every exit of a paused or finished run (Retry, Shop, Home, Back, Play again, Next) counts on one shared counter. On the 5th exit an ad is due; a shown ad sets the count back to 0, and the count is kept on the device across app restarts. It needs consent and a loaded ad (no minimum time between two ads); if blocked it stays pending and shows at the next exit that allows it, and a debug log line names the reason. Retry on every level type and mode goes through this rule. Remove Ads: unchanged.
+Every exit of a paused or finished run (Retry, Shop, Home, Back, Play again, Next) counts on one shared counter. On the Nth exit an ad is due (N = 3 since 2026-12-19, config `interstitialEveryNthExit`; was 5); a shown ad sets the count back to 0, and the count is kept on the device across app restarts. It needs consent and a loaded ad (no minimum time between two ads); if blocked it stays pending and shows at the next exit that allows it, and a debug log line names the reason. Retry on every level type and mode goes through this rule. Remove Ads: unchanged.
 
 ## Ad service
 

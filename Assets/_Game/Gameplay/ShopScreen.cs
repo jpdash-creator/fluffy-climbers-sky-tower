@@ -49,7 +49,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The sections of the Character tab: the Heroes banner and card on top, the Power-ups banner and cards under it.</summary>
         public const int HeroesSection = 0, PowerupsSection = 1;
         /// <summary>The sections of the Gems tab: ShowShop(TabGems, CoinsSection) opens the page scrolled to the Coins banner.</summary>
-        public const int GemsSection = 0, CoinsSection = 1;
+        public const int GemsSection = 0, CoinsSection = 1, FreeGemsSection = 2;   // FreeGemsSection: the page scrolled to the Free gems banner (tests and screenshots)
         /// <summary>Default of the "section" argument: every page opens at its top (scroll 0). Deep links pass an explicit section (e.g. PowerupsSection).</summary>
         public const int AutoSection = -1;
         /// <summary>The tab a normal entry (map bar, Home, run-end screens: ShowShop() with no tab) opens: Gems / Coins, at the top (Bug List 3 D2.b).</summary>
@@ -114,7 +114,7 @@ namespace FluffyClimbers.Gameplay
         {
             Tab = Mathf.Clamp(tab, 0, ShopChrome.TabCount - 1);
             if (section < 0) section = 0;   // Bug List 3 D2.a: AutoSection = the top of the page (the Heroes banner is visible), never scrolled
-            pageSection = section == 1 ? 1 : 0;   // the second section of a page (Chests, Power-ups, Coins) or the first
+            pageSection = section == 1 ? 1 : section == FreeGemsSection ? FreeGemsSection : 0;   // the second section of a page (Chests, Power-ups, Coins) or the first
             keepY = -1f;
             Text coin, gem, star;
             ShopChrome.BuildScene(screen, art, progress, out coin, out gem, out star);
@@ -128,7 +128,7 @@ namespace FluffyClimbers.Gameplay
         public void SelectTab(int tab, int section = 0)
         {
             Tab = Mathf.Clamp(tab, 0, ShopChrome.TabCount - 1);
-            pageSection = section == 1 ? 1 : 0;
+            pageSection = section == 1 ? 1 : section == FreeGemsSection ? FreeGemsSection : 0;
             keepY = -1f;
             RebuildBody();
         }
@@ -386,10 +386,11 @@ namespace FluffyClimbers.Gameplay
         {
             RectTransform list = NewSectionedList();
             BuildPackList(true, list);
+            BuildFreeGemsSection(list);   // ads review 2026-12-19: free gems for an ad, capped per day (ShopScreen.FreeGems.cs)
             BuildRemoveAdsSection(list);   // owner 2026-11-17: one centred card between the gems and the coins
             RectTransform coinsBanner = ShopChrome.SectionBanner(list, "Coins");
             BuildPackList(false, list);
-            AttachScroller(list, pageSection == CoinsSection ? coinsBanner : null);
+            AttachScroller(list, pageSection == CoinsSection ? coinsBanner : pageSection == FreeGemsSection ? freeGemsBanner : null);
         }
 
         void BuildPackList(bool gems, RectTransform pageList)
@@ -652,7 +653,7 @@ namespace FluffyClimbers.Gameplay
                 Purchases.TooFewGems(host.Popups(), price, progress.Gems);   // not enough gems: straight to the Gems banner at the top of the page (DEC-2)
                 return;
             }
-            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + UiNumber.Full(pack.Coins) + " coins for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.", "Buy for " + UiNumber.Full(price) + " gems", () => CompleteCoinPurchase(pack));
+            Purchases.Confirm(host.Popups(), "Confirm purchase", "Buy " + UiNumber.Full(pack.Coins) + " coins for " + UiNumber.Full(price) + " gems?\nYou have " + UiNumber.Full(progress.Gems) + " gems.", "Buy for " + UiNumber.Full(price) + " gems", () => CompleteCoinPurchase(pack), 1180f, "icon_gem", UiNumber.Full(price));
         }
 
         void CompleteCoinPurchase(CoinPackDef pack)

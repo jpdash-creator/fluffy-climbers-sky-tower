@@ -1,7 +1,7 @@
 {
   "androidAppId": "ca-app-pub-7325859214707779~9480003727",
   "rewardedAdUnitIds": {
-    "default": "ca-app-pub-7325859214707779/6470697007",
+    "default": "REPLACE_WITH_REWARDED_UNIT_ID",
     "revive": "ca-app-pub-7325859214707779/6470697007",
     "double_reward": "ca-app-pub-7325859214707779/4123122888",
     "daily_powerup": "ca-app-pub-7325859214707779/1997194982",
@@ -11,6 +11,7 @@
     "default": "ca-app-pub-7325859214707779/8179459958",
     "restart": "ca-app-pub-7325859214707779/8179459958"
   },
+  "interstitialEveryNthExit": 3,
   "testMode": false,
   "tagForChildDirectedTreatment": "unspecified",
   "maxAdContentRating": "T",

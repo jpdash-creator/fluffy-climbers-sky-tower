@@ -472,6 +472,19 @@ namespace FluffyClimbers.Gameplay
             MergeButton = UiKit.AddButton(body, "MergeButton", "MERGE", ToyKit.Button(0), tint, new Vector2(560f, bh), OnMergeTapped, 64);
             MergeButton.interactable = can;
             UiKit.Place((RectTransform)MergeButton.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(560f, bh));
+            // owner 2026-12-19: the merge orbs icon (plus sign while the sprite is missing) at the left, the word MERGE stays
+            Sprite mergeIcon = ToyKit.Get("icon_merge") ?? Glyphs.Plus;
+            if (mergeIcon != null)
+            {
+                float isz = bh * 0.7f, left = 40f;
+                Image ic = UiKit.AddImage(MergeButton.transform, "MergeIcon", mergeIcon, can ? Color.white : new Color(1f, 1f, 1f, 0.6f));
+                ic.raycastTarget = false;
+                ic.preserveAspect = true;
+                UiKit.Place(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(left, 0f), new Vector2(isz, isz));
+                ic.rectTransform.pivot = new Vector2(0f, 0.5f);
+                Text mt = MergeButton.GetComponentInChildren<Text>();
+                if (mt != null) ((RectTransform)mt.transform).offsetMin = new Vector2(left + isz, 0f);   // the word centres in the rest of the button
+            }
             string hint = HintText();
             MergeButton.GetComponent<A11yLabel>().Text = "Merge. " + hint;
             y += bh + 6f;

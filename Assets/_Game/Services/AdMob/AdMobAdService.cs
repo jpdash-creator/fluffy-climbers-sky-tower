@@ -13,10 +13,13 @@ namespace FluffyClimbers.Monetization
     /// CanRequestAds -> load the rewarded ad. After every show the next ad is loaded; failed loads retry with exponential backoff. Ids come from AdsConfig.
     /// All SDK callbacks may arrive on another thread, so each is marshalled to the main thread (MobileAdsEventExecutor.ExecuteInUpdate). The update
     /// driver is enabled only while a retry or a finish is pending, so nothing runs per frame while idle.
-    /// The interstitial (placement restart_interstitial) is preloaded after the SDK starts, reloaded after every show with the same backoff, and never needs consent logic here:
-    /// the SDK only starts when ads may be requested, and the caller (InterstitialPolicy) also checks Services.ConsentGiven.
+    /// Loading is lazy (ads review 2026-12-19; show rate was 13 / 3 / 0.7 percent because every app start loaded every ad): a rewarded ad loads when the game asks with IsReady (run start: revive and x2;
+    /// the daily and shop cards when drawn), the interstitial only on PreloadInterstitial (when the NEXT exit makes one due) and it is NOT reloaded after a show. A placement asked before the SDK is ready
+    /// is remembered and loaded when the SDK starts. A loaded ad older than AdFreshness.MaxAgeSeconds, or one the SDK says can no longer show, is destroyed and loaded again (before, it stayed
+    /// in its slot and answered "not ready" until the app restarted). The interstitial never needs consent logic here: the SDK only starts when ads may be requested, and the caller
+    /// (InterstitialPolicy) also checks Services.ConsentGiven.
     /// </summary>
-    public sealed class AdMobAdService : IAdService, IConsentAware, IAdLifecycle, IPrivacyOptions, IAdFailureInfo
+    public sealed class AdMobAdService : IAdService, IAdPreload, IConsentAware, IAdLifecycle, IPrivacyOptions, IAdFailureInfo
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() { ServiceFactories.AdMob = () => new AdMobAdService(); }
@@ -31,6 +34,7 @@ namespace FluffyClimbers.Monetization
         {
             public string UnitId;
             public RewardedAd Ad;
+            public float LoadedAt;   // Time.realtimeSinceStartup when Ad arrived (AdFreshness)
             public bool Loading;
             public int Failures;
             public float RetryAt = -1f;
@@ -41,6 +45,7 @@ namespace FluffyClimbers.Monetization
         // interstitial state (one slot: the only interstitial placement is the restart one)
         string interstitialUnitId;
         InterstitialAd interstitialAd;
+        float interstitialLoadedAt;
         bool interstitialLoading;
         int interstitialFailures;
         float interstitialRetryAt = -1f;
@@ -53,6 +58,9 @@ namespace FluffyClimbers.Monetization
 
         readonly Dictionary<string, Slot> slots = new Dictionary<string, Slot>();
         readonly List<Slot> slotList = new List<Slot>();
+        // placements asked for before the SDK was ready: loaded as soon as it starts
+        readonly List<string> wantedRewarded = new List<string>();
+        bool wantedInterstitial;
         Driver driver;
         bool begun, sdkStarted, sdkReady, canRequestAds, consent;
         // current show
@@ -142,11 +150,13 @@ namespace FluffyClimbers.Monetization
             {
                 sdkReady = true;
                 Debug.Log("[Ads] Mobile Ads SDK initialised, consent can request ads=" + canRequestAds);
-                // Preload every built rewarded placement (revive, x2 coins, daily power-up): placements that share a unit id share one slot, so no duplicate request.
-                for (int i = 0; i < AdPlacements.BuiltRewarded.Count; i++) RequestLoad(GetSlot(AdsConfig.RewardedUnitId(AdPlacements.BuiltRewarded[i])));
+                // Load only what the game already asked for (a run started during consent); placements that share a unit id share one slot, so no duplicate request.
+                for (int i = 0; i < wantedRewarded.Count; i++) RequestLoad(GetSlot(AdsConfig.RewardedUnitId(wantedRewarded[i])));
+                wantedRewarded.Clear();
                 interstitialUnitId = AdsConfig.InterstitialUnitId(AdPlacements.RestartInterstitial);
                 if (interstitialUnitId == null) AdsConfig.WarnIfInterstitialUnconfigured();
-                else RequestLoadInterstitial();
+                else if (wantedInterstitial) RequestLoadInterstitial();
+                wantedInterstitial = false;
             }));
         }
 
@@ -222,6 +232,7 @@ namespace FluffyClimbers.Monetization
             }
             s.Failures = 0;
             s.Ad = ad;
+            s.LoadedAt = Time.realtimeSinceStartup;
             Debug.Log("[Ads] rewarded ad loaded (unit " + s.UnitId + ")");
         }
 
@@ -265,6 +276,7 @@ namespace FluffyClimbers.Monetization
             }
             interstitialFailures = 0;
             interstitialAd = ad;
+            interstitialLoadedAt = Time.realtimeSinceStartup;
             Debug.Log("[Ads] interstitial loaded (unit " + interstitialUnitId + ")");
         }
 
@@ -327,11 +339,32 @@ namespace FluffyClimbers.Monetization
         public bool IsReady(string placement)
         {
             if (!begun) Begin();
-            if (!sdkReady || pendingDone != null || interstitialDone != null) return false;
+            if (!sdkReady) { if (!wantedRewarded.Contains(placement)) wantedRewarded.Add(placement); return false; }   // asked early: loaded when the SDK starts
+            if (pendingDone != null || interstitialDone != null) return false;
             Slot s = GetSlot(AdsConfig.RewardedUnitId(placement));
             if (s == null) return false;
             if (s.Ad == null) { RequestLoad(s); return false; }
-            try { return s.Ad.CanShowAd(); }
+            if (!RewardedUsable(s))
+            {
+                // expired (or the SDK refuses it): throw it away and load a new one, instead of answering "not ready" for ever
+                Debug.Log("[Ads] rewarded ad expired (unit " + s.UnitId + "), loading a new one");
+                try { s.Ad.Destroy(); } catch (Exception) { }
+                s.Ad = null;
+                RequestLoad(s);
+                return false;
+            }
+            return true;
+        }
+
+        bool RewardedUsable(Slot s)
+        {
+            try { return AdFreshness.IsFresh(s.Ad.CanShowAd(), Time.realtimeSinceStartup - s.LoadedAt); }
+            catch (Exception) { return false; }
+        }
+
+        bool InterstitialUsable()
+        {
+            try { return AdFreshness.IsFresh(interstitialAd.CanShowAd(), Time.realtimeSinceStartup - interstitialLoadedAt); }
             catch (Exception) { return false; }
         }
 
@@ -377,9 +410,31 @@ namespace FluffyClimbers.Monetization
         {
             if (!begun) Begin();
             if (!sdkReady || interstitialUnitId == null || pendingDone != null || interstitialDone != null) return false;
-            if (interstitialAd == null) { RequestLoadInterstitial(); return false; }
-            try { return interstitialAd.CanShowAd(); }
-            catch (Exception) { return false; }
+            if (interstitialAd == null) return false;   // a plain question: it never starts a load (PreloadInterstitial does, when the next exit is due)
+            if (!InterstitialUsable())
+            {
+                Debug.Log("[Ads] interstitial expired, loading a new one");
+                DiscardInterstitial();
+                RequestLoadInterstitial();
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Loads the interstitial for the coming exit (or replaces an expired one). Called when the next exit event makes an ad due, never at app start.</summary>
+        public void PreloadInterstitial(string placement)
+        {
+            if (!begun) Begin();
+            if (!sdkReady) { wantedInterstitial = true; return; }
+            if (interstitialUnitId == null) return;
+            if (interstitialAd != null && !InterstitialUsable()) DiscardInterstitial();
+            RequestLoadInterstitial();   // no-op while one is loaded or loading
+        }
+
+        void DiscardInterstitial()
+        {
+            try { if (interstitialAd != null) interstitialAd.Destroy(); } catch (Exception) { }
+            interstitialAd = null;
         }
 
         public void ShowInterstitial(string placement, Action<bool> onDone)
@@ -426,7 +481,7 @@ namespace FluffyClimbers.Monetization
             interstitialShowing = null;
             bool shown = !interstitialFailed;
             try { if (ad != null) ad.Destroy(); } catch (Exception) { }
-            RequestLoadInterstitial();
+            // no reload here (ads review 2026-12-19): the next interstitial loads when the exit before its due exit is counted (PreloadInterstitial)
             try { cb(shown); }
             catch (Exception e) { Debug.LogException(e); }
         }
@@ -449,7 +504,8 @@ namespace FluffyClimbers.Monetization
             showingAd = null;
             showingSlot = null;
             try { if (ad != null) ad.Destroy(); } catch (Exception) { }
-            RequestLoad(s);
+            // Only the revive unit reloads at once (a run can revive up to 3 times); the x2, daily and shop ads load again when the game next asks (ads review 2026-12-19).
+            if (s != null && s.UnitId == AdsConfig.RewardedUnitId(AdPlacements.Revive)) RequestLoad(s);
             try { cb(granted); }
             catch (Exception e) { Debug.LogException(e); }
         }

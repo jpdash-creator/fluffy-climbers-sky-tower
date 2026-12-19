@@ -47,19 +47,20 @@ namespace FluffyClimbers.Tests
 
         static void CountUpToTheExitBeforeTheAd(InterstitialPolicy p)
         {
-            for (int i = 1; i < InterstitialPolicy.EveryNthExit; i++) Assert.IsFalse(p.OnExit(true, true), "exit event " + i);
+            for (int i = 1; i < p.EveryN; i++) Assert.IsFalse(p.OnExit(true, true), "exit event " + i);
         }
 
         [Test]
-        public void EveryFifthExitEventShowsAnAdWithNoTimeGap()
+        public void EveryThirdExitEventShowsAnAdWithNoTimeGap()
         {
             var p = new InterstitialPolicy();
-            Assert.AreEqual(5, InterstitialPolicy.EveryNthExit);
+            Assert.AreEqual(3, InterstitialPolicy.DefaultEveryNthExit, "ads review 2026-12-19: 3 (was 5)");
+            Assert.AreEqual(3, p.EveryN);
             for (int round = 0; round < 3; round++)   // back to back: no minimum time between two ads
             {
                 CountUpToTheExitBeforeTheAd(p);
                 Assert.IsNull(p.LastSkipReason, "nothing was due");
-                Assert.IsTrue(p.OnExit(true, true), "5th exit event");
+                Assert.IsTrue(p.OnExit(true, true), "3rd exit event");
                 p.MarkShown();
                 Assert.AreEqual(0, p.Exits);
             }
@@ -86,27 +87,29 @@ namespace FluffyClimbers.Tests
         {
             var store = new FakeCountStore();
             var first = new InterstitialPolicy(store);
-            for (int i = 0; i < 3; i++) Assert.IsFalse(first.OnExit(true, true));
+            var first5 = new InterstitialPolicy(store, 5);
+            for (int i = 0; i < 3; i++) Assert.IsFalse(first5.OnExit(true, true));
             Assert.AreEqual(3, store.Value, "saved on every exit, before any app kill");
 
-            var reopened = new InterstitialPolicy(store);
+            var reopened = new InterstitialPolicy(store, 5);
             Assert.AreEqual(3, reopened.Exits);
             Assert.IsFalse(reopened.OnExit(true, true), "4th");
             Assert.IsTrue(reopened.OnExit(true, true), "5th, two exits after the restart");
+            store.Value = 5;
 
-            var killedWhilePending = new InterstitialPolicy(store);
+            var killedWhilePending = new InterstitialPolicy(store, 5);
             Assert.IsTrue(killedWhilePending.Pending, "a due ad stays due over a restart");
             Assert.IsTrue(killedWhilePending.OnExit(true, true));
             killedWhilePending.MarkShown();
             Assert.AreEqual(0, store.Value);
-            Assert.AreEqual(0, new InterstitialPolicy(store).Exits, "a shown ad is saved as 0");
+            Assert.AreEqual(0, new InterstitialPolicy(store, 5).Exits, "a shown ad is saved as 0");
         }
 
         [Test]
         public void StoredCountOutOfRangeIsClamped()
         {
             Assert.AreEqual(0, new InterstitialPolicy(new FakeCountStore { Value = -3 }).Exits);
-            Assert.AreEqual(InterstitialPolicy.EveryNthExit, new InterstitialPolicy(new FakeCountStore { Value = 999 }).Exits);
+            Assert.AreEqual(InterstitialPolicy.DefaultEveryNthExit, new InterstitialPolicy(new FakeCountStore { Value = 999 }).Exits);
         }
 
         [Test]
@@ -322,16 +325,55 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void PreloadAllAsksForEveryBuiltRewardedPlacementAndTheInterstitial()
+        public void ALevelRunStartAsksOnlyForReviveAndDoubleAndNotTheDailyOrShopAd()
         {
             var rec = new AskRecorder();
             Services.Ads = rec;
             AdGate.AdsRemoved = () => false;
-            AdGate.PreloadAll();
-            CollectionAssert.AreEquivalent(new[] { AdPlacements.Revive, AdPlacements.DoubleReward, AdPlacements.DailyPowerUp }, rec.Rewarded);
+            AdGate.PreloadForRun(true, false);
+            CollectionAssert.AreEquivalent(new[] { AdPlacements.Revive, AdPlacements.DoubleReward }, rec.Rewarded);
+            Assert.AreEqual(0, rec.Interstitial.Count, "the interstitial is not due soon: no request");
+        }
+
+        [Test]
+        public void AnEndlessRunStartAsksOnlyForRevive()
+        {
+            var rec = new AskRecorder();
+            Services.Ads = rec;
+            AdGate.AdsRemoved = () => false;
+            AdGate.PreloadForRun(false, false);
+            CollectionAssert.AreEqual(new[] { AdPlacements.Revive }, rec.Rewarded);
+        }
+
+        [Test]
+        public void TheInterstitialIsAskedForOnlyWhenTheNextExitIsDue()
+        {
+            var rec = new AskRecorder();
+            Services.Ads = rec;
+            AdGate.AdsRemoved = () => false;
+            AdGate.PreloadForRun(true, true);
             CollectionAssert.AreEqual(new[] { AdPlacements.RestartInterstitial }, rec.Interstitial);
-            var covered = new System.Collections.Generic.List<string>(AdPlacements.BuiltRewarded) { AdPlacements.RestartInterstitial };
-            CollectionAssert.AreEquivalent(AdPlacements.Built, covered, "every built placement is covered by the preload");
+        }
+
+        sealed class PreloadRecorder : IAdService, IAdPreload
+        {
+            public int Preloads, ReadyAsks;
+            public bool IsReady(string placement) { return false; }
+            public void ShowRewarded(string placement, Action<bool> onDone) { if (onDone != null) onDone(false); }
+            public bool IsInterstitialReady(string placement) { ReadyAsks++; return false; }
+            public void ShowInterstitial(string placement, Action<bool> onDone) { if (onDone != null) onDone(false); }
+            public void PreloadInterstitial(string placement) { Preloads++; }
+        }
+
+        [Test]
+        public void PreloadInterstitialUsesTheLoadCallAndNeverTheReadyQuestion()
+        {
+            var svc = new PreloadRecorder();
+            Services.Ads = svc;
+            AdGate.AdsRemoved = () => false;
+            AdGate.PreloadInterstitial(AdPlacements.RestartInterstitial);
+            Assert.AreEqual(1, svc.Preloads);
+            Assert.AreEqual(0, svc.ReadyAsks, "a ready check must not be what starts a load any more");
         }
 
         [Test]
@@ -340,10 +382,92 @@ namespace FluffyClimbers.Tests
             var rec = new AskRecorder();
             Services.Ads = rec;
             AdGate.AdsRemoved = () => true;
-            AdGate.PreloadAll();
+            AdGate.PreloadForRun(true, true);
             AdGate.PreloadInterstitial(AdPlacements.RestartInterstitial);
+            AdGate.Preload(AdPlacements.DailyPowerUp);
             Assert.AreEqual(0, rec.Rewarded.Count);
             Assert.AreEqual(0, rec.Interstitial.Count);
+        }
+
+        // ---- ads review 2026-12-19: N from config, near-due, freshness, shop gems ----
+
+        [Test]
+        public void ExitCountNIsClampedAndDefaultsToThree()
+        {
+            Assert.AreEqual(3, InterstitialPolicy.ClampEveryN(0));
+            Assert.AreEqual(3, InterstitialPolicy.ClampEveryN(-4));
+            Assert.AreEqual(2, InterstitialPolicy.ClampEveryN(1));
+            Assert.AreEqual(4, InterstitialPolicy.ClampEveryN(4));
+            Assert.AreEqual(10, InterstitialPolicy.ClampEveryN(99));
+            Assert.AreEqual(3, AdsConfig.InterstitialEveryNthExit, "the shipped ads_config.json asks for 3");
+        }
+
+        [Test]
+        public void NearDueIsTheExitBeforeTheDueOne()
+        {
+            var p = new InterstitialPolicy(null, 3);
+            Assert.IsFalse(p.NearDue, "0 exits: two exits away");
+            p.OnExit(true, true);
+            Assert.IsFalse(p.NearDue, "1 exit: two exits to go counting the due one");
+            p.OnExit(true, true);
+            Assert.IsTrue(p.NearDue, "2 exits: the next one is due, load now");
+            Assert.IsFalse(p.Pending);
+            Assert.IsTrue(p.OnExit(true, true));
+            Assert.IsTrue(p.NearDue, "pending counts as near due too");
+            p.MarkShown();
+            Assert.IsFalse(p.NearDue, "a shown ad starts the cycle over, nothing is loaded until it is near");
+        }
+
+        [Test]
+        public void AnExpiredOrOldAdIsNotFresh()
+        {
+            Assert.IsTrue(AdFreshness.IsFresh(true, 0.0));
+            Assert.IsTrue(AdFreshness.IsFresh(true, AdFreshness.MaxAgeSeconds - 1.0));
+            Assert.IsFalse(AdFreshness.IsFresh(true, AdFreshness.MaxAgeSeconds), "older than 55 minutes: load a new one");
+            Assert.IsFalse(AdFreshness.IsFresh(true, 7200.0));
+            Assert.IsFalse(AdFreshness.IsFresh(false, 1.0), "the SDK says it cannot show");
+            Assert.IsFalse(AdFreshness.IsFresh(true, -1.0));
+            Assert.Less(AdFreshness.MaxAgeSeconds, 3600.0, "Google's limit is one hour");
+        }
+
+        [Test]
+        public void ShopGemAdsPayTwoGemsThreeTimesADayAndComeBackTomorrow()
+        {
+            DateTime day = new DateTime(2026, 12, 19, 10, 0, 0);
+            ProgressService progress = TestSave.Service(repo, clock: () => day);
+            int gems0 = progress.Gems;
+            Assert.AreEqual(ShopAdRewards.DailyCap, progress.ShopAdGemsLeftToday);
+            for (int i = 1; i <= ShopAdRewards.DailyCap; i++)
+            {
+                Assert.AreEqual(ShopAdRewards.GemsPerAd, progress.ClaimShopAdGems(), "ad " + i);
+                Assert.AreEqual(gems0 + i * ShopAdRewards.GemsPerAd, progress.Gems);
+            }
+            Assert.AreEqual(0, progress.ShopAdGemsLeftToday);
+            Assert.AreEqual(0, progress.ClaimShopAdGems(), "the cap holds");
+            Assert.AreEqual(gems0 + ShopAdRewards.DailyCap * ShopAdRewards.GemsPerAd, progress.Gems);
+            day = day.AddDays(1);
+            Assert.AreEqual(ShopAdRewards.DailyCap, progress.ShopAdGemsLeftToday, "a new reward day opens them again");
+            Assert.AreEqual(ShopAdRewards.GemsPerAd, progress.ClaimShopAdGems());
+        }
+
+        [Test]
+        public void ShopGemClaimsDoNotTouchTheDailyPowerUpClaim()
+        {
+            ProgressService progress = NewProgress(new DateTime(2026, 12, 19, 10, 0, 0));
+            progress.ClaimShopAdGems();
+            Assert.IsFalse(progress.DailyAdPowerUpClaimed);
+            Assert.IsNotNull(progress.ClaimDailyAdPowerUp());
+            Assert.AreEqual(ShopAdRewards.DailyCap - 1, progress.ShopAdGemsLeftToday);
+        }
+
+        [Test]
+        public void TheShippedConfigGivesRevivePlacementsItsOwnUnitAndLeavesShopAdsToTheOwner()
+        {
+            AdsConfig.Reset();
+            Assert.IsNotNull(AdsConfig.RewardedUnitId(AdPlacements.Revive));
+            // editor / development context always uses Google's sample unit, so the card exists here; in a release build the shop unit is still a placeholder until the owner adds it
+            Assert.IsTrue(ShopScreen.FreeGemsOffered);
+            Assert.IsTrue(AdsConfig.ResolveUnitId("REPLACE_WITH_REWARDED_UNIT_ID", "REPLACE_WITH_REWARDED_UNIT_ID", false, false) == null, "release + placeholders = no shop ad");
         }
     }
 }

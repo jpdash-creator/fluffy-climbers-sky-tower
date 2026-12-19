@@ -109,19 +109,23 @@ namespace FluffyClimbers.Gameplay
             var scroll = UiKit.ScrollList(mapViewport, mapRoot, sensitivity: 60f);
             mapScroll = scroll;
 
+            // Page textures stream in lazily (MapChunkStreamer): the slots are laid out at once, the pictures load one per frame near the view and are released far from it.
             float bottomPx = 0f;
+            var chunkPaths = new List<string>();
+            var chunkImages = new List<RawImage>();
             foreach (MapChunkMeta c in meta.chunks)
             {
-                Texture2D tex = Resources.Load<Texture2D>("Map/" + c.file);
                 var raw = UiKit.Rect(mapContent, c.file).gameObject.AddComponent<RawImage>();
-                raw.texture = tex;
-                raw.color = tex != null ? Color.white : new Color(0.2f, 0.3f, 0.5f, 1f);
                 raw.raycastTarget = false;
                 raw.rectTransform.anchorMin = new Vector2(0f, bottomPx / total);
                 raw.rectTransform.anchorMax = new Vector2(1f, (bottomPx + c.height) / total);
                 raw.rectTransform.offsetMin = raw.rectTransform.offsetMax = Vector2.zero;
                 bottomPx += c.height;
+                chunkPaths.Add("Map/" + c.file);
+                chunkImages.Add(raw);
             }
+            var streamer = mapContent.gameObject.AddComponent<MapChunkStreamer>();
+            streamer.Init(scroll, mapViewport, mapContent, chunkPaths, chunkImages);
 
             float currentRise = 0f;
             pinTags.Clear();
@@ -554,12 +558,41 @@ namespace FluffyClimbers.Gameplay
             if (isNext)
             {
                 // Enough gems: one tap unlocks. Too few: the same button opens the Gems page, whose Back returns to the map (owner 2026-12-12).
-                PopupButton("Unlock for " + price + " gems", Btn(1), Color.white, 230f, () =>
+                // Pop-up redesign 2026-12-19 (owner): a green button with the gem icon and the number (like the gem revive button); the GameObject name and the accessibility label say "Unlock for N gems".
+                string unlockWords = "Unlock for " + price + " gems";
+                float ubH = Mathf.Max(130f, UiKit.MinTouchRef);
+                Button ub = UiKit.AddButton(popup.Find("Panel"), unlockWords, price.ToString(), ToyKit.Button(1), Color.white, new Vector2(520f, ubH), () =>
                 {
                     SkipResult r = progress.TrySkipToRegion(region);
                     if (r == SkipResult.Ok) ShowMap();
                     else if (r == SkipResult.NotEnoughGems) { ClosePopup(); ShowShop(ShopScreen.TabGems); }
-                });
+                }, 52);
+                UiKit.Place((RectTransform)ub.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(520f, ubH));
+                ub.GetComponent<A11yLabel>().Text = unlockWords;
+                Text ubText = ub.GetComponentInChildren<Text>();
+                Sprite gemIcon = ToyKit.Get("icon_gem");
+                if (gemIcon == null && ubText != null) ubText.text = unlockWords;   // no icon file: keep the words so the button is never a bare number
+                if (gemIcon != null)
+                {
+                    if (ubText != null)
+                    {
+                        var utr = (RectTransform)ubText.transform;
+                        utr.offsetMin = new Vector2(ubH * 0.78f, utr.offsetMin.y);
+                        utr.offsetMax = new Vector2(-16f, utr.offsetMax.y);
+                        ubText.horizontalOverflow = HorizontalWrapMode.Wrap;
+                        ubText.verticalOverflow = VerticalWrapMode.Truncate;
+                        ubText.resizeTextForBestFit = true;
+                        ubText.resizeTextMinSize = 30;
+                        ubText.resizeTextMaxSize = 56;
+                    }
+                    Image gi = UiKit.AddImage(ub.transform, "Icon", gemIcon, Color.white);
+                    gi.raycastTarget = false;
+                    RectTransform gr = gi.rectTransform;
+                    gr.anchorMin = gr.anchorMax = new Vector2(0f, 0.5f);
+                    gr.pivot = new Vector2(0.5f, 0.5f);
+                    gr.anchoredPosition = new Vector2(ubH * 0.42f, 0f);
+                    gr.sizeDelta = new Vector2(ubH * 0.56f, ubH * 0.56f);
+                }
             }
             PopupButton("Close", Btn(0), Color.white, 60f, ClosePopup);
         }

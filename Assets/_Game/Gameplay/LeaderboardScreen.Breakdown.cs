@@ -179,11 +179,9 @@ namespace FluffyClimbers.Gameplay
             float y = PopupText(pc, "BreakdownMessage", msg, 46, TextAnchor.UpperCenter, 0f, 8f, inner, false) + 24f;
             if (withRetry)
             {
-                float btnH = Mathf.Max(130f, UiKit.MinTouchRef);
-                float btnW = Mathf.Min(420f, inner);
-                Button retry = UiKit.AddButton(pc, "RetryButton", "Retry", ToyKit.Button(1), Color.white, new Vector2(btnW, btnH), () => { RequestSlots(); if (breakdownOpen && breakdownOverlay != null) BuildBreakdown(breakdownOverlay); }, 46);
-                UiKit.Place((RectTransform)retry.transform, new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(btnW, btnH));
-                y += btnH + 16f;
+                // Owner 2026-12-19: the green restart glyph with the word Retry under it.
+                Button retry;
+                y += PopupIconKit.AddTop(pc, "RetryButton", "Retry", "Retry", Glyphs.Restart, 1, y, () => { RequestSlots(); if (breakdownOpen && breakdownOverlay != null) BuildBreakdown(breakdownOverlay); }, out retry, 140f) + 16f;
             }
             return y;
         }

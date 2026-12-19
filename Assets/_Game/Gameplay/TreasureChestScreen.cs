@@ -339,6 +339,7 @@ namespace FluffyClimbers.Gameplay
             UiKit.Place((RectTransform)t.transform, new Vector2(0.5f, 1f), new Vector2(0f, -214f), new Vector2(740f, 520f));
             Button go = UiKit.AddButton(panel, "ConfirmOpen", "Open for " + UiNumber.Full(price) + " gems", ToyKit.Button(1), Color.white, new Vector2(760f, 130f), () => { host.CloseOverlay(); OpenNow(kind, opens); }, 44);
             UiKit.Place((RectTransform)go.transform, new Vector2(0.5f, 0f), new Vector2(0f, 230f), new Vector2(760f, 130f));
+            Purchases.PriceButton(go, "icon_gem", UiNumber.Full(price), "Open for " + UiNumber.Full(price) + " gems");   // owner 2026-12-19: gem icon and the number
             ToyKit.PopupAction(panel, "Cancel", null, Color.white, 60f, host.CloseOverlay);
         }
 
@@ -400,7 +401,12 @@ namespace FluffyClimbers.Gameplay
             float chipsY = chestY + chestH + 14f, chipsH = rows * chipH + (rows - 1) * chipGap;
             float heroesY = chipsY + chipsH + 16f;
             float listH = Mathf.Min(heroes.Count, MaxHeroRows) * heroRowH;
-            float panelH = heroesY + listH + (listH > 0f ? 20f : 0f) + 130f + 40f;
+            // the card must fit the safe area (3:4 with a notch at 130 percent text is the tightest): the won-hero list scrolls, so it gives up height first, never below one row
+            float overlayH = overlay.rect.height > 1f ? overlay.rect.height : UiKit.CanvasSizeRef().y;
+            float maxPanelH = ToyKit.PopupMaxHeight(overlayH, UiKit.SafeAreaNormalized());
+            float fixedH = heroesY + (listH > 0f ? 20f : 0f) + 130f + 40f + ToyKit.PopupCaptionH;   // + the strip under the Collect icon for its word
+            if (listH > 0f && fixedH + listH > maxPanelH) listH = Mathf.Max(heroRowH, maxPanelH - fixedH);
+            float panelH = fixedH + listH;
             string title = opens == 1 ? ChestName(kind) : "10 " + ChestName(kind) + "s";
             RectTransform panel = PopupFrame.Build(overlay, title, art, new Vector2(900f, panelH), null);
             panel.name = "ChestReveal";
@@ -463,12 +469,14 @@ namespace FluffyClimbers.Gameplay
             }
 
             // Collect: the first tap during the animation only skips it
-            Button done = UiKit.AddButton(panel, "Collect", opens == 1 ? "Collect" : "Collect all", ToyKit.Button(1), Color.white, new Vector2(560f, 130f), () =>
+            string collectWord = opens == 1 ? "Collect" : "Collect all";
+            // owner 2026-12-19: the green tick with its word under it (the GameObject keeps the name "Collect")
+            Button done = ToyKit.PopupIconAction(panel, "Collect", collectWord, Glyphs.Check, 1, 40f + ToyKit.PopupCaptionH, () =>
             {
                 if (!anim.Done) anim.Skip();
                 else CloseReveal();
-            }, 46);
-            UiKit.Place((RectTransform)done.transform, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(560f, 130f));
+            }, 0f, 130f);
+            done.GetComponent<A11yLabel>().Text = collectWord;
             anim.Begin(GameSettings.ReducedMotion);
         }
 
