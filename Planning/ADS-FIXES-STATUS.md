@@ -11,6 +11,6 @@ Format (owner): heading "Status at HH:MM" (local time), table columns `#`, `Task
 | 4 | Shop: remove the Free gems section completely | Done (code, tests and docs updated; compile and layout run pending) | 0 min |
 | 5 | Tests and layout checks for the changed screens | Done: EditMode 1509 of 1510 (1 explicit skip), CriticalUX 142 of 142 | 0 min |
 | 6 | Screenshots for your approval: the whole Shop page, Daily Rewards, Home | Done: all sent (Home, Daily rewards, 4 Shop tabs top to bottom) | 0 min |
-| 7 | Your approval of the screenshots | Waiting for you | n/a |
-| 8 | End-to-end tests, then APK, then phone smoke test | After 7 | 60 min |
-| 9 | AAB build and leaderboard service deploy (as needed) | After 8, with your OK | 45 min |
+| 7 | Your approval of the screenshots | Done: approved | 0 min |
+| 8 | Commit, end-to-end tests, APK v1.6.187, install and smoke test on the phone | Tests done: content, Python 30, .NET simulation 1346 of 1347 (known load-sensitive test passes alone), leaderboard service 156, EditMode 1509 of 1510, PlayMode 198 of 198. APK build running | 35 min |
+| 9 | AAB build and leaderboard service deploy (as needed) | After the APK, only with your OK | 45 min |
