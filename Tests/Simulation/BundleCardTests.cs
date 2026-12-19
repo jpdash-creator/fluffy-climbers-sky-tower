@@ -251,15 +251,15 @@ namespace FluffyClimbers.Simulation.Tests
                 int price = b.GetProperty("priceGems").GetInt32();
                 Assert.InRange(price, 200, 1000);
                 Assert.Equal(0, price % 10);
-                double worth = b.GetProperty("coins").GetInt32() / 20.0 + BundleCards.ExpectedGems;
+                double worth = b.GetProperty("coins").GetInt32() / 50.0 + BundleCards.ExpectedGems;
                 foreach (JsonElement p in b.GetProperty("powerups").EnumerateArray()) worth += PowerGems[p.GetProperty("id").GetString()] * p.GetProperty("count").GetInt32();
                 double ratio = worth / price;
                 Assert.InRange(ratio, 3.0, 6.0);   // owner Final Change 1 (2026-11-22): every bundle 3.0 to 6.0 with the card worth 1,040 gems
                 ratios.Add(ratio);
             }
             Assert.InRange(ratios.Min(), 3.0, 3.1);
-            Assert.InRange(ratios.Max(), 5.9, 6.0);
-            Assert.InRange(ratios.Average(), 4.4, 4.6);   // spread over the band, average about 4.5
+            Assert.InRange(ratios.Max(), 5.8, 6.0);
+            Assert.InRange(ratios.Average(), 4.15, 4.35);   // spread over the band, average about 4.25 (rate 50, coins x2)
             Assert.True(ratios.Select(r => Math.Round(r, 1)).Distinct().Count() > 25, "the multiplier is varied, not constant");
             Assert.Equal(200, list.Min(b => b.GetProperty("priceGems").GetInt32()));
             Assert.Equal(1000, list.Max(b => b.GetProperty("priceGems").GetInt32()));

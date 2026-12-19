@@ -35,6 +35,12 @@ namespace FluffyClimbers.Economy
         /// <summary>Completed runs per Gameplay mode 0..4. Read with <see cref="ClearsIn"/>.</summary>
         [JsonProperty("clearsByMode", NullValueHandling = NullValueHandling.Ignore)] public int[] ModeClears;
 
+        /// <summary>
+        /// Failed runs (owner 2026-12-19): bit m set = setting m holds stars saved by a FAILED run and no clear yet. Without it a setting with stars would count as cleared (legacy rule).
+        /// Cleared by <see cref="AddClear"/>. Additive, no version bump.
+        /// </summary>
+        [JsonProperty("starOnly", DefaultValueHandling = DefaultValueHandling.Ignore)] public int StarOnlyModes;
+
         // Methods, not properties: Newtonsoft would write a public property into the save.
 
         static int Bits(int mask) { return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1); }
@@ -58,7 +64,7 @@ namespace FluffyClimbers.Economy
             if (mode < 0 || mode >= TimeRecords.ModeCount) return 0;
             int c = ModeClears != null && mode < ModeClears.Length ? ModeClears[mode] : 0;
             if (c < 0) c = 0;
-            return c == 0 && MaskIn(mode) != 0 ? 1 : c;
+            return c == 0 && MaskIn(mode) != 0 && ((StarOnlyModes >> mode) & 1) == 0 ? 1 : c;
         }
 
         /// <summary>True when the level was cleared in this Gameplay setting.</summary>
@@ -119,7 +125,27 @@ namespace FluffyClimbers.Economy
             MakeArrays();   // first write makes the arrays
             if (ModeClears[mode] < int.MaxValue) ModeClears[mode]++;
             ModeStarMasks[mode] |= starMask & 7;
+            StarOnlyModes &= ~(1 << mode);
             RefreshAggregate();
+        }
+
+        /// <summary>
+        /// A FAILED run's star pickups join the stars of that setting (OR: a star never adds twice) without adding a clear. A setting that had no clear stays "not cleared"
+        /// (<see cref="StarOnlyModes"/>). Returns the number of NEW star bits.
+        /// </summary>
+        public int AddStars(int mode, int starMask)
+        {
+            mode = TimeRecords.ClampMode(mode);
+            int add = starMask & 7;
+            int before = MaskIn(mode);
+            int fresh = add & ~before;
+            if (fresh == 0) return 0;
+            MakeArrays();
+            bool hadClear = ModeClears[mode] > 0;
+            ModeStarMasks[mode] |= add;
+            if (!hadClear) StarOnlyModes |= 1 << mode;
+            RefreshAggregate();
+            return Bits(fresh);
         }
 
         /// <summary>Gives the entry three clean arrays of length 5 (what the accessors read; damaged values are repaired). No allocation when they are already there.</summary>
@@ -131,7 +157,7 @@ namespace FluffyClimbers.Economy
                 {
                     ModeStarMasks[m] &= 7;
                     if (ModeClears[m] < 0) ModeClears[m] = 0;
-                    if (ModeClears[m] == 0 && ModeStarMasks[m] != 0) ModeClears[m] = 1;
+                    if (ModeClears[m] == 0 && ModeStarMasks[m] != 0 && ((StarOnlyModes >> m) & 1) == 0) ModeClears[m] = 1;
                 }
                 return;
             }

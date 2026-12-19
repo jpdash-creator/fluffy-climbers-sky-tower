@@ -80,7 +80,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheTablesReadBackTheOwnerNumbers()
         {
-            Assert.AreEqual(new[] { 8000, 24000, 72000, 200000, 500000 }, HeroPurchase.CoinPrices);
+            Assert.AreEqual(new[] { 20000, 60000, 180000, 400000, 1000000 }, HeroPurchase.CoinPrices);
             Assert.AreEqual(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.GemPrices);
             Assert.AreEqual(new[] { 50, 40, 10 }, BundleCards.Weights);
             Assert.AreEqual(new[] { 50, 30, 20 }, ChestRolls.IronWeights);

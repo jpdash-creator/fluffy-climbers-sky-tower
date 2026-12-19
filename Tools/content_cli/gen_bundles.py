@@ -1,7 +1,7 @@
 """Generates Content/economy/bundles.json: 2,000 distinct gem bundles, each with ONE hidden hero card (docs/37-bundles.md).
 Deterministic: the same script always writes the same file. FINAL CHANGE 1 (owner 2026-11-22): the whole pool is redrawn FROM SCRATCH against
 the new shop prices. Ids stay bnd_0001..bnd_2000 but every bundle is new (new seeds, new name order, new prices, new contents), and the save's
-pool version (BundleCatalog.PoolVersion = 5) makes old saved offers redraw.
+pool version (BundleCatalog.PoolVersion = 6) makes old saved offers redraw.
 
 Run from the repo root:   python Tools/content_cli/gen_bundles.py
 Writes Content/economy/bundles.json (the editable source) and the identical copy Assets/Resources/Content/bundles.json (what the game loads
@@ -12,7 +12,7 @@ Rules:
   - Contents: coins (steps of 50, none or at least 500) + 0 to 4 distinct power-up types (counts 1 to 10 each) + ONE hidden hero card
     ("hiddenCard": true). Every bundle has coins or a power-up (or both). Which hero is drawn when the bundle is bought (odds Common 50,
     Uncommon 40, Rare 10; only heroes of open regions) is decided by the game (BundleCards.cs); the file never names a hero.
-  - Worth in gems = coins / 20 + power-ups at their shop gem prices (100 / 150 / 200, POWERUPS below = Content/economy/powerups.json) + the
+  - Worth in gems = coins / 50 + power-ups at their shop gem prices (100 / 150 / 200, POWERUPS below = Content/economy/powerups.json) + the
     EXPECTED gem value of the card (CARD_TIERS below = BundleCards.TierGems = 400 / 1,200 / 3,600, the hero card shop gem price: expected 1,040).
     Worth multiplier = worth / gems paid, between 3.0 and 6.0 for EVERY bundle. Each bundle draws a target multiplier uniformly inside the part
     of that band its price allows, and the contents are sized DIRECTLY to it (no legacy sizing, no coin cut). The card alone is 1,040 gems, so a
@@ -43,7 +43,9 @@ WORTH_MIN, WORTH_MAX = 3.0, 6.0          # worth multiplier bounds (worth in gem
 WORTH_MARGIN = 0.03                      # drawn targets stay this far inside the bounds (coin rounding moves the real ratio a little)
 WORTH_SKEW = 1.12                        # target = low + span x u^skew: balances the cheap bundles (forced to the top of the band) so the mean is about 4.5
 COIN_STEP = 50
-COINS_PER_GEM = 20                       # 1 gem = 20 coins (docs/22)
+COINS_PER_GEM = 50                       # 1 gem = 50 coins (owner 2026-12-19)
+OLD_COINS_PER_GEM = 20                   # the rate the pool of version 5 was sized with
+COIN_PAYOUT_FACTOR = 2                   # owner 2026-12-19: every bundle pays 2x the coins of pool version 5 (worth is then fitted back into the band, see build_one)
 MAX_DISTINCT_POWERUPS = 4
 MAX_COUNT = 10
 MIN_COINS = 500                          # a bundle has no coins at all or at least this many
@@ -209,7 +211,7 @@ class Rng:
 
 
 def worth_gems(coins, powerups):
-    """Total value in gems: coins / 20 + power-ups at their shop gem prices + the expected hidden card."""
+    """Total value in gems: coins / 50 + power-ups at their shop gem prices + the expected hidden card."""
     pw = sum(POWERUP_VALUE[pid] * n for pid, n in powerups)
     return coins / float(COINS_PER_GEM) + pw + CARD_EXPECTED_GEMS
 
@@ -256,13 +258,19 @@ def build_one(index, attempt):
         if counts[i] < MAX_COUNT and spent + POWERUPS[i][1] <= budget:
             counts[i] += 1
             spent += POWERUPS[i][1]
-    coins = int(round((content - spent) * COINS_PER_GEM / float(COIN_STEP))) * COIN_STEP
+    old_coins = int(round((content - spent) * OLD_COINS_PER_GEM / float(COIN_STEP))) * COIN_STEP   # what pool version 5 paid
+    if old_coins < MIN_COINS:
+        old_coins = 0
+    coins = old_coins * COIN_PAYOUT_FACTOR                                       # owner: 2x the old coin payout
     if coins < MIN_COINS:
         if not chosen:
             return None
         coins = 0                                                                # loose change is dropped: the power-up is the extra
     powerups = [(POWERUPS[i][0], counts[i]) for i in chosen]
     ratio = worth_ratio(price, coins, powerups)
+    while coins > 0 and ratio < WORTH_MIN + 0.005:                               # 2x is worth only 0.8x of the old coin value at rate 50: lift the coins by the smallest steps that keep the bundle inside the band
+        coins += COIN_STEP
+        ratio = worth_ratio(price, coins, powerups)
     if not (WORTH_MIN <= ratio <= WORTH_MAX):
         return None
     return price, coins, powerups

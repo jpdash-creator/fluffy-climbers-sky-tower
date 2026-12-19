@@ -116,6 +116,7 @@ namespace FluffyClimbers.Gameplay
         /// <summary>Uploads now if something is waiting (app pause or quit).</summary>
         public static void FlushNow()
         {
+            if (SafeExit.Quitting) return;   // no new Google call while the game closes: its answer could arrive after Unity is gone (crash fix 2026-12-19); the CloudDirty marker uploads it next launch
             if (dirty && !uploading) Flush();
         }
 
@@ -480,7 +481,8 @@ namespace FluffyClimbers.Gameplay
         {
             void Update() { Tick(); }
             void OnApplicationPause(bool paused) { if (paused) FlushNow(); else Resume(); }
-            void OnApplicationQuit() { FlushNow(); }
+            // No OnApplicationQuit flush any more (crash fix 2026-12-19): a cloud call started while Unity shuts down can answer after the runtime is gone. The pause flush stays,
+            // and whatever is still waiting is marked by the durable CloudDirty flag in the save and uploaded at the next launch.
         }
     }
 

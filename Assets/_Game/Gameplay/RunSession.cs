@@ -516,7 +516,8 @@ namespace FluffyClimbers.Gameplay
             return new RunOutcome
             {
                 Completed = GoalReached,
-                StarMask = GoalReached ? StarEvaluator.Earned(Spec, State, State.RevivesUsed, State.Tick) : 0,
+                // a completed run: the evaluator; a failed LEVEL run (owner 2026-12-19): the star pickups taken so far (bits 0..2 of SimState.StarMask), saved by ProgressService.ApplyFailedRun
+                StarMask = GoalReached ? StarEvaluator.Earned(Spec, State, State.RevivesUsed, State.Tick) : IsEndless ? 0 : State.StarMask & 7,
                 Score = State.Score,
                 Floors = State.Row,
                 Mode = Mode,

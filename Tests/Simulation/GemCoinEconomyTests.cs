@@ -203,7 +203,7 @@ namespace FluffyClimbers.Simulation.Tests
                     int combo = comboSteps * CoinPayoutRules.ComboStepCoins;
                     long gross = (long)Math.Round((56 + 48 * stars) * factor, MidpointRounding.AwayFromZero) + (long)Math.Round(combo * factor, MidpointRounding.AwayFromZero);
                     Assert.Equal(gross, CoinPayoutRules.Gross(stars, simCoins, factor));
-                    int expected = (int)(Math.Round(gross * 1.5m / 10m, MidpointRounding.AwayFromZero) * 10m);   // 50 percent more, nearest 10, half up
+                    int expected = (int)(Math.Round(gross * 2.25m / 10m, MidpointRounding.AwayFromZero) * 10m);   // x2.25 (50 percent more, then the owner x1.5 of 2026-12-19), nearest 10, half up
                     Assert.Equal(expected, CoinPayoutRules.Payout(stars, simCoins, factor, false));
                 }
         }
@@ -212,31 +212,32 @@ namespace FluffyClimbers.Simulation.Tests
         [Trait("Category", "Economy")]
         public void PayoutMatchesTheOwnerSpotValues()
         {
-            // owner Final Bugs 3 (2026-11-28): region 1 pays 80 / 160 / 230 / 300 for 0 to 3 stars
-            Assert.Equal(80, CoinPayoutRules.Payout(0, 0, 1.0, false));
-            Assert.Equal(160, CoinPayoutRules.Payout(1, 0, 1.0, false));
-            Assert.Equal(230, CoinPayoutRules.Payout(2, 0, 1.0, false));
-            Assert.Equal(300, CoinPayoutRules.Payout(3, 0, 1.0, false));
-            Assert.Equal(370, CoinPayoutRules.Payout(3, 60, 1.0, false));   // 12 combo steps = 48 level coins: 248 x 1.5 = 372
-            Assert.Equal(320, CoinPayoutRules.Payout(3, 0, 1.05, false));   // regions 2 to 5: 210 x 1.5 = 315, half up
-            Assert.Equal(360, CoinPayoutRules.Payout(3, 0, 1.20, false));   // regions 26 to 30
+            // owner 2026-12-19 (all coin rewards x1.5 on top of Final Bugs 3): region 1 pays 130 / 230 / 340 / 450 for 0 to 3 stars
+            Assert.Equal(130, CoinPayoutRules.Payout(0, 0, 1.0, false));
+            Assert.Equal(230, CoinPayoutRules.Payout(1, 0, 1.0, false));
+            Assert.Equal(340, CoinPayoutRules.Payout(2, 0, 1.0, false));
+            Assert.Equal(450, CoinPayoutRules.Payout(3, 0, 1.0, false));
+            Assert.Equal(560, CoinPayoutRules.Payout(3, 60, 1.0, false));   // 12 combo steps = 48 level coins: 248 x 2.25 = 558
+            Assert.Equal(470, CoinPayoutRules.Payout(3, 0, 1.05, false));   // regions 2 to 5: 210 x 2.25 = 472.5
+            Assert.Equal(540, CoinPayoutRules.Payout(3, 0, 1.20, false));   // regions 26 to 30
         }
 
         [Fact]
         [Trait("Category", "Economy")]
         public void BoostAndRoundingAreHalfUpToTheNearestTen()
         {
-            Assert.Equal(150, CoinPayoutRules.PayoutBoostPercent);
+            Assert.Equal(225, CoinPayoutRules.PayoutBoostPercent);
             Assert.Equal(0, CoinPayoutRules.Boost(0));
             Assert.Equal(0, CoinPayoutRules.Boost(-9));
-            Assert.Equal(0, CoinPayoutRules.Boost(3));    // 4.5
-            Assert.Equal(10, CoinPayoutRules.Boost(4));   // 6
-            Assert.Equal(80, CoinPayoutRules.Boost(50));  // 75, half up
+            Assert.Equal(0, CoinPayoutRules.Boost(2));    // 4.5
+            Assert.Equal(10, CoinPayoutRules.Boost(3));   // 6.75
+            Assert.Equal(20, CoinPayoutRules.Boost(7));   // 15.75
+            Assert.Equal(110, CoinPayoutRules.Boost(50));  // 112.5 -> 110
             Assert.Equal(int.MaxValue, CoinPayoutRules.Boost(long.MaxValue));
             Assert.Equal(80, CoinPayoutRules.RoundToTen(75));
             Assert.Equal(70, CoinPayoutRules.RoundToTen(74));
             Assert.Equal(0, CoinPayoutRules.RoundToTen(4));
-            Assert.Equal(80, CoinPayoutRules.ReplayCut(300));
+            Assert.Equal(110, CoinPayoutRules.ReplayCut(450));
         }
 
         [Fact]
@@ -256,32 +257,32 @@ namespace FluffyClimbers.Simulation.Tests
                     Assert.Equal(0, full % 10);
                     Assert.Equal(0, reduced % 10);
                 }
-            Assert.Equal(80, CoinPayoutRules.Payout(3, 0, 1.0, true));   // 300 / 4 = 75
-            Assert.Equal(40, CoinPayoutRules.Payout(1, 0, 1.0, true));   // 160 / 4
+            Assert.Equal(110, CoinPayoutRules.Payout(3, 0, 1.0, true));   // 450 / 4 = 112.5
+            Assert.Equal(60, CoinPayoutRules.Payout(1, 0, 1.0, true));   // 230 / 4 = 57.5
         }
 
         [Fact]
         [Trait("Category", "Economy")]
         public void TheRaiseAndTheReplayCutComeAfterTheRegionFactorAndTheSettingBonus()
         {
-            // level coins = (base + combo) x region factor, x (1 + setting bonus 0/5/10/15/25 percent) half up, x 1.5 to the nearest 10; the replay is 25 percent of that, nearest 10.
+            // level coins = (base + combo) x region factor, x (1 + setting bonus 0/5/10/15/25 percent) half up, x 2.25 to the nearest 10; the replay is 25 percent of that, nearest 10.
             // Economy/Rewards.cs calls the same function (RewardResult.PayoutCoins + SettingBonusCoins); the hero milestone coins get neither.
-            int[] threeStars = { 300, 320, 330, 350, 380 };      // 200, 210, 220, 230, 250
-            int[] oneStar = { 160, 160, 170, 180, 200 };         // 104, 109, 114, 120, 130
-            int[] reducedReplay = { 80, 80, 80, 90, 100 };       // a quarter of the three star row
+            int[] threeStars = { 450, 470, 500, 520, 560 };      // 200, 210, 220, 230, 250
+            int[] oneStar = { 230, 250, 260, 270, 290 };         // 104, 109, 114, 120, 130
+            int[] reducedReplay = { 110, 120, 130, 130, 140 };       // a quarter of the three star row
             for (int mode = 0; mode < 5; mode++)
             {
                 Assert.Equal(threeStars[mode], CoinPayoutRules.Payout(3, 0, 1.0, false, mode));
                 Assert.Equal(oneStar[mode], CoinPayoutRules.Payout(1, 0, 1.0, false, mode));
                 Assert.Equal(reducedReplay[mode], CoinPayoutRules.Payout(3, 0, 1.0, true, mode));
             }
-            Assert.Equal(180, CoinPayoutRules.Payout(1, 0, 1.05, false, 2));   // region 3: 109, Normal 120, x 1.5 = 180
-            Assert.Equal(440, CoinPayoutRules.Payout(3, 40, 1.0, false, 4));   // 232, Insane 290, x 1.5 = 435 -> 440
+            Assert.Equal(270, CoinPayoutRules.Payout(1, 0, 1.05, false, 2));   // region 3: 109, Normal 120, x 2.25 = 270
+            Assert.Equal(650, CoinPayoutRules.Payout(3, 40, 1.0, false, 4));   // 232, Insane 290, x 2.25 = 652.5 -> 650
         }
 
         [Fact]
         [Trait("Category", "Economy")]
-        public void PerfectPlayerEarnsAbout7500CoinsPerRegion()
+        public void PerfectPlayerEarnsAbout11250CoinsPerRegion()
         {
             string root = ContentLoader.FindRoot();
             SimConfig cfg = new SimConfig();
@@ -301,7 +302,7 @@ namespace FluffyClimbers.Simulation.Tests
                 double normalised = total / factor;
                 output.WriteLine("region " + g + ": " + levels + " levels, " + total + " coins (" + noCombo + " without combo), " + normalised.ToString("F0") + " at factor 1.00");
                 Assert.Equal(25, levels);
-                Assert.InRange(normalised, 7500 * 0.9, 7500 * 1.1);   // 25 levels x about 300 coins (50 percent more since Final Bugs 3, 2026-11-28)
+                Assert.InRange(normalised, 11250 * 0.9, 11250 * 1.1);   // 25 levels x about 450 coins (x2.25 since 2026-12-19)
             }
         }
 
@@ -311,7 +312,7 @@ namespace FluffyClimbers.Simulation.Tests
         [Trait("Category", "Economy")]
         public void HeroMilestoneBonusTableAndTheSeededExtraGem()
         {
-            Assert.Equal(new[] { 50, 100, 200, 300, 500 }, CoinPayoutRules.HeroBonusCoinsByRarity);
+            Assert.Equal(new[] { 75, 150, 300, 450, 750 }, CoinPayoutRules.HeroBonusCoinsByRarity);
             Assert.Equal(new[] { 0, 1, 2, 3, 5 }, CoinPayoutRules.HeroBonusGemsByRarity);
             for (int r = 0; r <= 4; r++) Assert.Equal(CoinPayoutRules.HeroBonusCoinsByRarity[r], CoinPayoutRules.HeroBonusCoins(r));
             // Common never rolls an extra gem: always 0

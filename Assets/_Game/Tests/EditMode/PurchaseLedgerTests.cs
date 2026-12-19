@@ -54,7 +54,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(ShopResult.Ok, svc.GrantTestGemPurchase(pack));   // the purchase path of a gem pack (GrantWithRecord)
             int packGems = svc.Gems;
             Assert.Greater(packGems, 0);
-            svc.AddCoins(10000);  // earned (two Flights cost 8,000 coins since Final Change 1)
+            svc.AddCoins(20000);  // earned (two Flights cost 20,000 coins since 2026-12-19)
             svc.AddGems(300);     // earned
             svc.GrantPowerUp(PowerUpId(svc), 3);   // earned
             Assert.AreEqual(PowerUpBuyResult.Ok, svc.TryBuyPowerUp(PowerUpId(svc), PowerUpCurrency.Coins, 2));   // shop: 2 units for coins
@@ -95,7 +95,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, svc.Gems);
 
             ProgressService p2 = NewService(new MemorySaveStore());
-            p2.AddCoins(5000);
+            p2.AddCoins(20000);
             string id = PowerUpId(p2);
             p2.TryBuyPowerUp(id, PowerUpCurrency.Coins, 1);
             Assert.IsTrue(p2.TryConsumePowerUp(id, 1));   // used in a run
@@ -327,7 +327,7 @@ namespace FluffyClimbers.Tests
             GemPackDef pack = ShopCatalog.FromRepository(repo).GemPacks[0];
             svc.GrantTestGemPurchase(pack);
             svc.Data.Bundles = new BundleSaveData { Seed = 7 };
-            svc.AddCoins(5000);
+            svc.AddCoins(20000);
             svc.TryBuyPowerUp(PowerUpId(svc), PowerUpCurrency.Coins, 1);
             svc.ResetAll(Now);   // reset, then the (cloud) save is uploaded
             byte[] bytes = SaveSync.Serialize(svc.Data);

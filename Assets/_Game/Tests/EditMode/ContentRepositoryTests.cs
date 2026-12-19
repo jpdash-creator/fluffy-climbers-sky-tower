@@ -40,7 +40,7 @@ namespace FluffyClimbers.Tests
             Assert.IsNotEmpty(Repo.GemPacks);
             Assert.IsNotEmpty(Repo.Modules);
             Assert.AreEqual(25, Repo.RemoteConfig.Ramp.RampFloors);
-            Assert.AreEqual(20, Repo.RemoteConfig.Economy.CoinsPerGem);
+            Assert.AreEqual(50, Repo.RemoteConfig.Economy.CoinsPerGem);
         }
 
         [Test]

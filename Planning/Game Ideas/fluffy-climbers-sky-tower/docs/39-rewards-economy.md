@@ -4,6 +4,8 @@
 
 ## 0. Current tables (tasks: Final Change 1, 2026-11-22; amounts: Final Bugs 3, 2026-11-28)
 
+> **Owner 2026-12-19: every COIN reward x1.5, gems, power-ups and cards unchanged.** Daily track 750 / 1,500 / 2,250 + 10 gems / 3,000 + 20 gems / 4,500 + 50 gems = **12,000 coins a day**. Weekly: every task x1.5 (825 / 1,125 / 1,500 / 1,950 / 2,325) = **60,000 coins**. Main: region 1 **75,000 coins** (each goal x1.5, rounded over the table in steps of 200 so the total is exact: `Content/economy/region_goals.json`), regions 2 to 5 **78,750** each (x105 percent, exact; five regions 390,000). Hero milestone coins 75 / 150 / 300 / 450 / 750. Level and Endless coins x2.25 in all (`PayoutBoostPercent` 225). The tables and totals below are the 2026-11-28 numbers (Daily 8,000, Weekly 40,000, Main 50,000 / 52,500) and are history except for the gems, power-ups and cards.
+
 > **Final Bugs 3 (owner 2026-11-28).** All three tabs pay much more, split over the same tasks and goals in proportion, and Weekly and Main give **Common hero cards** (never a higher rarity). A card is one free copy (not in the purchase ledger, so Reset progress removes it; Common copies merge like any other). Weekly: each card is a random Common hero of the regions the player has open (Momo included). Main: only the region's own Common hero (region 1 Momo, 2 Capi, 3 Otto, 4 Bonbon, 5 Bao; `RegionGoalTable.RegionHeroId`). `RewardEntry.HeroCards` / `HeroCardId`, `rewards.json` field `herocards`, claim in `ProgressService.GrantRewardHeroCards` (the claim still saves once). Ids unchanged; claimed goals stay claimed.
 
 ### 0.1 What changed

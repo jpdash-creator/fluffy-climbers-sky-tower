@@ -742,8 +742,9 @@ namespace FluffyClimbers.Gameplay
                 star.rectTransform.pivot = new Vector2(0.5f, 1f);
             }
             if (hasMedals) MedalStrip.Build(panel, 430f + specialShift, level.Id, mode, progress.Medal(level.Id, mode), MedalLevel.None);
-            // 3 stars in THIS setting: replays pay 25 percent of the coins and no gems; below that a clear pays in full (100 percent)
-            int paidPercent = starsHave >= 3 ? FluffyClimbers.Simulation.CoinPayoutRules.ReplayPercent : 100;
+            // Rate table (RunPayRates): a level already cleared in THIS setting pays 50 percent per completed run (up to 10 paid runs a day); otherwise the best first-clear rate (100 percent with 3 stars)
+            bool clearedHere = progress.IsLevelCleared(level.Id, mode);
+            int paidPercent = clearedHere ? FluffyClimbers.Economy.RunPayRates.CompletedRepeat : FluffyClimbers.Economy.RunPayRates.CompletedFirst3;
             // Economy review 2026-11-13: milestone levels (5/10/15/20/25) add a third group, the first-clear gems (gem icon, amount, a tick once claimed) after the coin percent.
             int milestoneGems = RewardCalculator.MilestoneGemsOf(level);
             bool gemsClaimed = progress.IsLevelCleared(level.Id);   // cleared in ANY setting: the gems are paid once per level
@@ -751,7 +752,7 @@ namespace FluffyClimbers.Gameplay
                 hasBestScore ? bestCrown.ToString() : "0",
                 (hasBestScore ? "This week's best crown " + bestCrown : "No crown yet this week") + ". Tap to see how the crown is calculated.",
                 () => ShowLevelCrownInfo(level),
-                art != null ? art.CoinIcon : null, paidPercent + "%", "Coins paid: " + paidPercent + " percent",
+                art != null ? art.CoinIcon : null, paidPercent + "%", "Coins paid: " + paidPercent + " percent" + (clearedHere ? " (level cleared), up to 10 times a day" : ", full pay on first clear"),
                 milestoneGems > 0 && art != null ? art.GemIcon : null, milestoneGems > 0 ? milestoneGems.ToString() : null,
                 milestoneGems > 0 ? milestoneGems + (milestoneGems == 1 ? " gem" : " gems") + " for the first clear" + (gemsClaimed ? ", claimed" : "") : null, gemsClaimed);
             TimedUi.RecordBlock(panel, yRecord, mode, bestPace, bestTicks, false);

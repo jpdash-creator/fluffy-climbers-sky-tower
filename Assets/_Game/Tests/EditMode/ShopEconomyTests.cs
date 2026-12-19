@@ -54,7 +54,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CoinPackTableIsTheOwnerTable()
         {
-            int[] coins = { 1000, 2000, 5000, 10000, 20000, 50000, 100000 };
+            int[] coins = { 2500, 5000, 12500, 25000, 50000, 125000, 250000 };   // owner 2026-12-19: x2.5 at the same gem price
             int[] gems = { 50, 100, 250, 500, 900, 2200, 4000 };
             Assert.AreEqual(coins.Length, catalog.CoinPacks.Count);
             for (int i = 0; i < coins.Length; i++)
@@ -81,7 +81,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void CoinsPerGemNeverDropAsPacksGrow()
         {
-            double[] expected = { 20.0, 20.0, 20.0, 20.0, 22.2, 22.7, 25.0 };
+            double[] expected = { 50.0, 50.0, 50.0, 50.0, 55.6, 56.8, 62.5 };
             List<CoinPackDef> packs = catalog.CoinPacks.OrderBy(p => p.Coins).ToList();
             for (int i = 0; i < packs.Count; i++)
             {
@@ -125,21 +125,21 @@ namespace FluffyClimbers.Tests
         [Test]
         public void PowerUpGemPricesAre100And150And200()
         {
-            // owner Final Change 1 (2026-11-22): gem price = coins / 20 (before: 1,000 / 50 and 1,500 / 75)
+            // owner Final Change 1 (2026-11-22): gem price = coins / 50 since 2026-12-19 (coins x2.5, gems unchanged; before: 1,000 / 50 and 1,500 / 75)
             PowerUpCatalog c = PowerUpCatalog.BuiltIn();
             foreach (PowerUp t in new[] { PowerUp.WallStick, PowerUp.Shield, PowerUp.WidePlatforms })
             {
-                Assert.AreEqual(2000, c.Get(t).CoinPrice, t.ToString());
+                Assert.AreEqual(5000, c.Get(t).CoinPrice, t.ToString());
                 Assert.AreEqual(100, c.Get(t).GemPrice, t.ToString());
             }
             foreach (PowerUp t in new[] { PowerUp.SafetyNet, PowerUp.DoubleJump, PowerUp.Glide, PowerUp.SlowTime })
             {
-                Assert.AreEqual(3000, c.Get(t).CoinPrice, t.ToString());
+                Assert.AreEqual(7500, c.Get(t).CoinPrice, t.ToString());
                 Assert.AreEqual(150, c.Get(t).GemPrice, t.ToString());
             }
             foreach (PowerUp t in new[] { PowerUp.Rocket, PowerUp.Flight })
             {
-                Assert.AreEqual(4000, c.Get(t).CoinPrice, t.ToString());
+                Assert.AreEqual(10000, c.Get(t).CoinPrice, t.ToString());
                 Assert.AreEqual(200, c.Get(t).GemPrice, t.ToString());
             }
             Assert.AreEqual(9, c.Implemented.Count, "every implemented power-up is in one of the three price groups");
@@ -341,9 +341,9 @@ namespace FluffyClimbers.Tests
             svc.FirstPurchaseDoubleActive = true;
             svc.GrantTestGemPurchase(GemPack(500));
             Assert.AreEqual(1000, svc.Gems, "the double changes gems, not the price");
-            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(10000)));   // promo price 250
+            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(25000)));   // promo price 250
             Assert.AreEqual(750, svc.Gems);
-            Assert.AreEqual(10000, svc.Coins);
+            Assert.AreEqual(25000, svc.Coins);
         }
 
         // ---- coin pack shortfall link ----
@@ -366,7 +366,7 @@ namespace FluffyClimbers.Tests
         {
             var svc = TestSave.Service(repo, store);
             svc.AddGems(1000);
-            CoinPackDef pack = CoinPack(100000);
+            CoinPackDef pack = CoinPack(250000);
             int shortfall = svc.CoinPackPrice(pack) - svc.Gems;
             Assert.AreEqual(3000, shortfall);
             Assert.AreEqual(5000, catalog.GemPacks[catalog.SmallestGemPackCovering(shortfall)].Gems, "3,000 gems is covered by the 5,000 pack");

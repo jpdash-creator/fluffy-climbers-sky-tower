@@ -575,7 +575,7 @@ namespace FluffyClimbers.Tests
                     for (int s = 0; s < 3; s++) if (panel.Find("Star" + s).GetComponent<Image>().color.a > 0.9f) filled++;
                     Assert.AreEqual(1, filled, "the popup shows the stars of the selected setting (Hard: 1)");
                 }
-                Assert.AreEqual("100%", FindRt(CrownInfoUi.SecondValueName, panel).GetComponent<Text>().text, "Hard has 1 star: a clear still pays in full");
+                Assert.AreEqual(FluffyClimbers.Economy.RunPayRates.CompletedRepeat + "%", FindRt(CrownInfoUi.SecondValueName, panel).GetComponent<Text>().text, "level 2 is already cleared on Hard (1 star): a repeat completion pays the repeat rate (not cleared would show 100%)");
                 meta.OnLevelTapped(levels[6]);   // level 7 is locked on Hard
                 yield return null;
                 Assert.AreEqual("Clear level 5 first", FindRt(MetaController.LockedLineName).GetComponent<Text>().text, "the line names the player's last OPEN level on Hard (1..4 cleared, 5 open)");
@@ -592,7 +592,7 @@ namespace FluffyClimbers.Tests
                 Assert.IsNotNull(FindRt("Level7").Find("Num"), "Relaxed again: level 7 is open");
                 meta.OnLevelTapped(levels[1]);   // level 2 has 3 stars on Relaxed: a replay pays 25 percent
                 yield return null;
-                Assert.AreEqual(CoinPayoutRules.ReplayPercent + "%", FindRt(CrownInfoUi.SecondValueName, FindRt("Panel")).GetComponent<Text>().text, "3 stars in THIS setting: the replay percent");
+                Assert.AreEqual(FluffyClimbers.Economy.RunPayRates.CompletedRepeat + "%", FindRt(CrownInfoUi.SecondValueName, FindRt("Panel")).GetComponent<Text>().text, "cleared in THIS setting: the repeat percent");
 
                 // ---- region lock popup: all levels on ONE setting ----
                 meta.ShowMap();

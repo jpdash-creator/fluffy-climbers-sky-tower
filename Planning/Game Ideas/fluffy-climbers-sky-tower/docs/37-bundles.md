@@ -4,16 +4,18 @@
 
 > **Final Change 1 (owner 2026-11-22): the pool was redrawn from scratch.** The section "Current pool" below is the truth (read from `Tools/content_cli/gen_bundles.py`, `Economy/BundleCards.cs` and the shipped `bundles.json`). The sections "Economy review 2026-11-13", "Worth: the ONE table" and the numbers of the older pools further down are history; the card rules, the UI and the save rules still hold unless the current section says otherwise.
 
-## Current pool (Final Change 1, 2026-11-22, `BundleCatalog.PoolVersion` 5)
+## Current pool (owner 2026-12-19: rate 1 gem = 50 coins, coins x2; `BundleCatalog.PoolVersion` 6; layout of Final Change 1, 2026-11-22)
+
+The pool of version 5 was regenerated with `gen_bundles.py` at rate 50: same prices, power-ups and hidden card, every bundle pays 2x the coins of version 5 (worth is then 0.8x of the old coin value, so bundles that would fall under 3.0 got the smallest coin lift in steps of 50). The numbers below are the version-6 file.
 
 | Item | Value |
 |---|---|
 | Bundles | 2,000, ids `bnd_0001` to `bnd_2000` (every bundle is new: new seeds `20261122` and `22112026`, new prices, new contents) |
-| Price | 200 to 1,000 gems, steps of 10 (average 610) |
+| Price | 200 to 1,000 gems, steps of 10 (average 608) |
 | Hidden card odds | Common 50 / Uncommon 40 / Rare 10 percent (`BundleCards.Weights`); Elite and Legendary are never a bundle card |
-| Card gem value (`BundleCards.TierGems`) | Common 400, Uncommon 1,200, Rare 3,600 = the Heroes shop gem price of the card (its coin price / 20); expected 1,040 gems |
-| Worth | (coins / 20 + power-ups at 100 / 150 / 200 gems + 1,040) / price; 3.0 to 6.0 for EVERY bundle; shipped min 3.03, average 4.54, max 5.97 |
-| Coins | none (10 bundles) or 500 to 70,050, steps of 50 (average 19,384) |
+| Card gem value (`BundleCards.TierGems`) | Common 400, Uncommon 1,200, Rare 3,600 = the Heroes shop gem price of the card (its coin price / 50 since 2026-12-19, the gem price did not change); expected 1,040 gems |
+| Worth | (coins / 50 + power-ups at 100 / 150 / 200 gems + 1,040) / price; 3.0 to 6.0 for EVERY bundle; shipped min 3.005, average 4.25, max 5.89 (version 5: 3.03 / 4.54 / 5.97) |
+| Coins | none (10 bundles) or 1,000 to 140,100, steps of 50 (average 38,828) |
 | Power-ups | 0 to 4 types, 1 to 10 of each, up to 26 units in one bundle (average 5.2 units, 719 gems) |
 | Sizing | directly to a drawn target multiplier (no legacy sizing, no coin cut). The card alone is worth 5.2 times a 200 gem bundle, so cheap bundles are the card plus one small extra |
 
@@ -21,10 +23,10 @@ Per tier of the shipped file:
 
 | Tier | Bundles | Price (gems) | Average price | Coins avg | Power-up value avg (gems) | Worth avg |
 |---|---|---|---|---|---|---|
-| 1 | 564 | 200 to 440 | 336 | 7,121 | 221 | 4.87x |
-| 2 | 801 | 450 to 740 | 595 | 17,960 | 680 | 4.40x |
-| 3 | 635 | 750 to 1,000 | 870 | 32,073 | 1,209 | 4.42x |
-| All | 2,000 | 200 to 1,000 | 610 | 19,384 | 719 | **4.54x** |
+| 1 | 569 | 200 to 440 | 336 | 14,205 | 220 | 4.67x |
+| 2 | 800 | 450 to 740 | 595 | 36,053 | 680 | 4.11x |
+| 3 | 631 | 750 to 1,000 | 870 | 64,551 | 1,206 | 4.06x |
+| All | 2,000 | 200 to 1,000 | 608 | 38,828 | 715 | **4.25x** |
 
 A Common card is the base hero of an open region (Momo in region 1 always exists), drawn like a Common chest card (`BundleCards.Pool`, also used by `ChestRolls.Pool`). A tier with no hero in an open region falls back to the next lower tier. The info popup shows three columns "Common 50%", "Uncommon 40%", "Rare 10%". Refresh (25 gems only, no coin option, owner Final Bugs 1 2026-11-26) and the 6 offers at a time are unchanged; the timed offer is the daily offer (section "Daily offer" below). Tests: `Tests/content/test_bundles.py`, `Tests/Simulation/BundleCardTests.cs`, `Assets/_Game/Tests/EditMode/BundleTests.cs` pin the new price range, the 3.0 to 6.0 band, the odds and pool version 5.
 
@@ -36,7 +38,7 @@ Every bundle holds coins, 1 to 4 power-up types and **exactly one hidden hero ca
 
 ## Rules (owner Bug List 1 B4.a.i to vi; price, worth range and card odds are superseded by "Current pool" above)
 - **Price (history):** every bundle cost 200 to 500 gems (steps of 10), nothing else (Bug List 2 C2.b.i; the v0.46 pool was 200 to 600). Now 200 to 1,000.
-- **Worth:** 3.0x to 6.0x the gems paid since 2026-11-22 (1.85x to 3.6x from 2026-11-13, 1.5 to 2.5 before by Bug List 2 C2.b.ii), **shown as a multiplier only**: the text "Worth x2.1" (format "Worth x" + one decimal) at the TOP RIGHT of the card, plain **italic**, in the **same font as the bundle name**, **no star and no pill/background**. Size = name size x 0.7 but never below the 16 sp minimum: the card name is 42 px, which IS the minimum (16 sp), so the worth text is as large as the name (0.7 x 42 = 29 px would be below the minimum). **No dollars anywhere** (data, generator, schema, UI text, tests, this doc). Worth is measured in gems of value: coins at the shop rate (coins / 20), power-ups at their shop gem prices (100, 150 or 200 since 2026-11-22), the hero card at its expected gem value (1,040 since 2026-11-22).
+- **Worth:** 3.0x to 6.0x the gems paid since 2026-11-22 (1.85x to 3.6x from 2026-11-13, 1.5 to 2.5 before by Bug List 2 C2.b.ii), **shown as a multiplier only**: the text "Worth x2.1" (format "Worth x" + one decimal) at the TOP RIGHT of the card, plain **italic**, in the **same font as the bundle name**, **no star and no pill/background**. Size = name size x 0.7 but never below the 16 sp minimum: the card name is 42 px, which IS the minimum (16 sp), so the worth text is as large as the name (0.7 x 42 = 29 px would be below the minimum). **No dollars anywhere** (data, generator, schema, UI text, tests, this doc). Worth is measured in gems of value: coins at the shop rate (coins / 50 since 2026-12-19), power-ups at their shop gem prices (100, 150 or 200 since 2026-11-22), the hero card at its expected gem value (1,040 since 2026-11-22).
 - **Hidden card:** one per bundle, drawn when the bundle is BOUGHT. Odds (weights = percent) since 2026-11-22: Common 50, Uncommon 40, Rare 10 (before: Uncommon 70, Rare 20, Elite 10, and Common was never a card). Only characters of regions the player has OPEN.
 - **Icons over text:** the card is shown as the `HeroCardIcon` image with a big white "?" on it, no words.
 
@@ -80,7 +82,7 @@ The Treasure Chests draw their hero card the same way (`Economy/ChestCards.cs`, 
 ## Generator and data
 `python Tools/content_cli/gen_bundles.py` (splitmix64, fixed seeds, no wall clock) writes `Content/economy/bundles.json` and the identical game copy `Assets/Resources/Content/bundles.json`. Fields: `id, name, tier, priceGems, coins, powerups[], hiddenCard: true`; no hero is ever named in the file and no money value is stored. Schema `Content/schemas/bundle.schema.json` (price 200 to 1,000 since 2026-11-22, `joke` required, 10 to 140 characters). Seeds since 2026-11-22: contents `20261122`, names `22112026` (before `20261108`, `8112026`). Names are "Adjective Noun" from 56 adjectives and 40 nouns (the v0.46 words are reused on purpose, the owner allowed it; 2,240 combinations, 2,000 used in a new shuffled order, so the ids map to different bundles).
 - **Jokes (info popup only):** `joke` = the noun joke + " " + the adjective joke (`NOUN_JOKES` 40 + `ADJ_JOKES` 56 = 96 jokes in `gen_bundles.py`), e.g. "Syrup not included, regrets neither. Cozy, pairs well with a blanket and a sigh." 2,000 different names give 2,000 different lines (longest 100 characters). Family friendly, no dollars, no competitor names.
-Save compatibility: `BundleSaveData.PoolVersion` (`BundleCatalog.PoolVersion = 5` since 2026-11-22); a save with another version drops its 6 offers once and draws again. The per-account seed and card counters are kept.
+Save compatibility: `BundleSaveData.PoolVersion` (`BundleCatalog.PoolVersion = 6` since 2026-12-19); a save with another version drops its 6 offers once and draws again. The per-account seed and card counters are kept.
 
 ## UI
 - **Card** (a gold row): left column = the **"i" button** (48 dp, top left, object `BundleInfo`) over the bag; middle = the name and compact chips (coin, each power-up with amount, the `HeroCardIcon` with "?"); right column = the **italic "Worth x2.1" text** (top right, object `Worth`, no star, no pill) over the green gem-price button. It is right aligned inside the strip between the name and the right edge of the card, so it never meets the "i" target, the name, the bag or the price button; the row grows with text scale.

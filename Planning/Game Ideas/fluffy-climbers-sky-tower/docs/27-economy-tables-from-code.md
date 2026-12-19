@@ -2,6 +2,8 @@
 
 Status: **this file is the economy reference.** It was written by reading the game code and content in `E:\Code\fluffy-climbers-sky-tower` (not the older docs) and by running `dotnet test Tests/Simulation` for the economy tests (19 passed). Where docs 05, 08, 13, 14, 15 differ, this file and docs 22 and 26 win. Doc 20 (2026-10-24) already removed gear from the game; this pass removes the remaining gear text and data from the docs.
 
+> **Update 2026-12-19 (owner): hero coin prices are now 20,000 / 60,000 / 180,000 / 400,000 / 1,000,000 (Elite and Legendary x2, not x2.5); gems 400 / 1,200 / 3,600 / 10,000 / 25,000 and all worth numbers unchanged. The tables below are the old rate-20 state.**
+
 Owner rules applied: **1 gem = 20 coins (fixed)**, **no gear**. No game code was changed by this document. Code facts that contradict the docs are listed in section 3 and 18.
 
 Legend: **[CODE]** read from code or shipped content, **[DOC]** stated by an owner doc (22, 26) and matched by code, **[ASSUMPTION]** my default until soft-launch data exists, **(verify)** store or law dependent. GE = gem-equivalent (1 gem, or 20 coins). PU = power-up unit.
@@ -18,16 +20,16 @@ Rate card: 1 gem = 20 coins; $ ref = $0.011 per gem (the rate the worth numbers 
 
 | Rule | Value | Source |
 |---|---|---|
-| Level payout | (56 + 48 per star + 4 per combo step) x region coin factor, x setting bonus, then **x 1.5, rounded half up to the nearest 10** (2026-11-28): 0 / 1 / 2 / 3 stars = 80 / 160 / 230 / 300 coins in region 1 and 90 / 160 / 240 / 320 in regions 2 to 5 (Relaxed, no combo). The rounding hides the 105 percent factor at 1 star | `CoinPayoutRules.Payout` (the one source of truth) |
+| Level payout | (56 + 48 per star + 4 per combo step) x region coin factor, x setting bonus, then **x 2.25 (the 50 percent raise of 2026-11-28 times the owner x1.5 of 2026-12-19, `PayoutBoostPercent` 225), rounded half up to the nearest 10**: 0 / 1 / 2 / 3 stars = 130 / 230 / 340 / 450 coins in region 1 and 130 / 250 / 370 / 470 in regions 2 to 5 (Relaxed, no combo; Insane region 1: 160 / 290 / 430 / 560). The rounding hides the 105 percent factor at 1 star | `CoinPayoutRules.Payout` (the one source of truth) |
 | Region coin factor (level coins AND Main reward coins) | region 1 100 percent; regions 2 to 5 105; 6 to 15 110; 16 to 25 115; 26 to 30 120 | `CoinPayoutRules.RegionFactorPercentOf`, region JSON `coinFactor` |
 | Gameplay setting bonus on run coins and crowns | Relaxed 0, Easy 5, Normal 10, Hard 15, Insane 25 percent. Applied to all run coins (level clear after the region factor, Endless, Time Attack) before the 50 percent raise and the x2 ad; never to the fixed hero milestone bonus | `SimConfig.DifficultyRewardPercent`, `CoinPayoutRules.ApplySettingBonus` |
-| Replay | 25 percent of the new (raised) payout, rounded to 10 (region 1, 3 stars, Relaxed: 80), and no gems, once the level has 3 stars in the setting of the run. The x2 ad doubles the rounded amount | `CoinPayoutRules.ReplayCut` |
+| Rate table (owner 2026-12-19, final; replaces the 25 percent 3-star replay) | Percent of the full formula above, by run kind and whether the level was already CLEARED in the run's setting before the run. **First time:** completed 3 stars 100, completed 2 stars 75, completed 0-1 star 25 (still a clear), failed 3 stars 75, failed 2 stars 50, failed 0-1 star 25 (failed 2+ stars = a clear: gems + unlock). **Already cleared:** completed 2-3 stars 50 (0-1 star 25), failed 25 whatever the stars. **Failed run with 0 stars pays by floors reached (`run.Floors`, owner 2026-12-19; first time and repeat): under 5 floors 0 coins, 5 to 10 floors 15 percent, 11 or more 25 percent** (`RunPayRates.ShortRunFloors/MidRunFloors/MidRunPercent`, `Percent(completed, stars, clearedBefore, floors)`); a 0-coin too-short run is NOT a paid run (the `paidRuns` counter is not raised; `FailedRunPreview.TooShortForCoins`). Rounded half up to 10. Every run is one paid run of 10 per level and setting per day, the 11th pays 0 (stars, crown, gems unchanged). Region 1, Relaxed, first time failed 0/1/2/3 stars: 20 / 40 / 120 / 230; completed 0/1/2/3 stars: 20 / 40 / 170 / 300. The x2 ad doubles the paid amount | `RunPayRates` |
 | Stars | 3 per level per setting: 75 per setting, 375 per region over the five settings | `LevelProgress` |
 | One 3-star pass of a region (25 levels, no combo), Relaxed | region 1 7,500 coins; regions 2 to 5 8,000 each; 5 regions 39,500 | `Tests/Simulation/ECONOMY_TABLES.md` |
 | The same pass on Easy / Normal / Hard / Insane, region 1 | 8,000 / 8,250 / 8,750 / 9,500 coins | computed |
 | Gems in play | none on rows. Levels 5 / 10 / 15 / 20 / 25 pay fixed 1 / 2 / 2 / 3 / 4 gems on the first clear in any setting (12 per region) and hold 2 or 3 collectible gems with a seeded 50 percent chance | `GemLevels` |
 | Hero milestone bonus (first clear of the five gem levels, any setting) | Common +50 coins; Uncommon +100 +1 gem; Rare +200 +2; Elite +300 +3; Legendary +500 +5; upper tiers 50 percent one more gem | `CoinPayoutRules` |
-| Endless and Time Attack coins | (floors / 2 + 50 per full 100 floors + combo coins) x region factor, x setting bonus; 3 full-rate runs a day, then half; the final total is then **x 1.5, rounded half up to the nearest 10** (a run of 1 to 3 base coins pays 0 and does not use up a full-rate run) | `EndlessRewards.PaidCoins` |
+| Endless and Time Attack coins | (floors / 2 + 50 per full 100 floors + combo coins) x region factor, x setting bonus; 3 full-rate runs a day, then half; the final total is then **x 2.25 (since 2026-12-19), rounded half up to the nearest 10** (a run of 1 to 3 base coins pays 0 and does not use up a full-rate run) | `EndlessRewards.PaidCoins` |
 
 ### 0.2 Heroes (coins or gems, the player's choice, since 2026-11-28)
 
@@ -54,8 +56,8 @@ Source: `HeroPurchase.CoinPrices` / `GemPrices`, `ChestRolls.CardGems`. Every ca
 
 | Chest | Price | Open 10 | Contents | Hero card odds | Expected value (gems) | Worth |
 |---|---|---|---|---|---|---|
-| Iron | 400 | 4,000 | 1 power-up + 800 to 1,200 coins + 1 hero card | Common 50 / Uncommon 30 / Rare 20 | 144.4 + 50 + 1,280 = 1,474 | x3.69, shown "Worth x3.7" |
-| Gold | 1,500 | 15,000 | 3 power-ups + 3,000 to 4,200 coins + 1 hero card | Rare 60 / Elite 30 / Legendary 10 | 433.3 + 180 + 7,660 = 8,273 | x5.52, shown "Worth x5.5" |
+| Iron | 400 | 4,000 | 1 power-up + 2,000 to 3,000 coins + 1 hero card | Common 50 / Uncommon 30 / Rare 20 | 144.4 + 50 (2,500 coins / 50) + 1,280 = 1,474 | x3.69, shown "Worth x3.7" |
+| Gold | 1,500 | 15,000 | 3 power-ups + 7,500 to 10,500 coins + 1 hero card | Rare 60 / Elite 30 / Legendary 10 | 433.3 + 180 + 7,660 = 8,273 | x5.52, shown "Worth x5.5" |
 
 Test band 2 to 6 (`ChestTests.WorthIsBetween2And6ForEveryChest`, `ChestCardTests`).
 
@@ -71,11 +73,11 @@ Test band 2 to 6 (`ChestTests.WorthIsBetween2And6ForEveryChest`, `ChestCardTests
 | Price | $1.99 | $4.99 | $6.99 | $14.99 |
 | Length | 7 days | 7 days | 30 days | 30 days |
 | Instant on purchase | 100 gems | 250 gems | 200 gems | 300 gems |
-| Daily claim | 15 gems + 600 coins | 20 gems + 1,000 coins | 15 gems + 600 coins | 20 gems + 1,000 coins |
+| Daily claim | 15 gems + 1,500 coins | 20 gems + 2,500 coins | 15 gems + 1,500 coins | 20 gems + 2,500 coins |
 | Free power-up (random type) | 1, on claim 4 | every 2nd claim (3) | every 5th claim (6) | every 5th claim (6) |
 | Chests | none | 1 Iron on claim 1 | none | 1 Gold on claims 1 and 16 (2) |
 | Gems (instant + daily) | 205 | 390 | 650 | 900 |
-| Coins | 4,200 | 7,000 | 18,000 | 30,000 |
+| Coins | 10,500 | 17,500 | 45,000 | 75,000 |
 | Gem equivalent (power-up 144.44, Iron 400, Gold 1,500) | 559.4 | 1,573.3 | 2,416.7 | 6,266.7 |
 | Worth = GE x $0.011 / price | **3.1x** | **3.5x** | **3.8x** | **4.6x** |
 | GE per $ | 281 | 315 | 346 | 418 |
@@ -86,10 +88,10 @@ Every plan must be worth 3.0 to 6.0 (`SubscriptionCatalog.WorthMin/WorthMax`, te
 
 | Tab | Tasks | Coins | Gems | Power-ups | Common hero cards | Notes |
 |---|---|---|---|---|---|---|
-| Daily | 30 tasks = 500 points | 8,000 a day | 80 a day | 1 a day by rewarded ad | 0 | track: 100 points 500 coins; 200: 1,000 coins; 300: 1,500 coins + 10 gems; 400: 2,000 coins + 20 gems; 500: 3,000 coins + 50 gems |
-| Weekly | 40 tasks | 40,000 | 200 | 5 | 5 | resets Monday; each card is a random Common hero of the open regions (Momo included) |
-| Main, region 1 | 75 goals | 50,000 | 500 | 15 | 10 (Momo) | once per region |
-| Main, regions 2 to 5 (each) | 75 goals | 52,500 | 500 | 15 | 10 (that region's Common hero only) | coins x 105 percent, exact; five regions 260,000 coins, 2,500 gems, 75 power-ups, 50 cards |
+| Daily | 30 tasks = 500 points | 12,000 a day | 80 a day | 1 a day by rewarded ad | 0 | track (coins x1.5, owner 2026-12-19): 100 points 750 coins; 200: 1,500 coins; 300: 2,250 coins + 10 gems; 400: 3,000 coins + 20 gems; 500: 4,500 coins + 50 gems |
+| Weekly | 40 tasks | 60,000 | 200 | 5 | 5 | resets Monday; each card is a random Common hero of the open regions (Momo included) |
+| Main, region 1 | 75 goals | 75,000 (per goal x1.5 rounded over the table in steps of 200, total exact) | 500 | 15 | 10 (Momo) | once per region |
+| Main, regions 2 to 5 (each) | 75 goals | 78,750 | 500 | 15 | 10 (that region's Common hero only) | coins x 105 percent, exact; five regions 390,000 coins, 2,500 gems, 75 power-ups, 50 cards |
 
 A perfect week of Daily + Weekly = 96,000 coins, 760 gems, 5 power-ups, 5 Common hero cards plus 7 ad power-ups. Main at 110 / 115 / 120 percent would pay 55,000 / 57,500 / 60,000 coins a region. Hero cards are free copies (not in the purchase ledger; Reset progress removes them). Ids: `d2_*`, `dp2_100` to `dp2_500`, `w2_*`, `g2_<region>_<token>`; unchanged, already claimed goals stay claimed. The task tables are in `39-rewards-economy.md` section 0 and `Tests/Simulation/REWARDS_TABLES.md` (generated).
 
@@ -359,7 +361,7 @@ Power-ups are sold for coins only; gems are spent on revives, chests, bundles an
 | Price | $1.99 | $4.99 | $6.99 | $14.99 |
 | Length | 7 days | 7 days | 30 days | 30 days |
 | Instant on purchase | 100 gems | 250 gems | 200 gems | 300 gems |
-| Daily claim | 15 gems + 600 coins | 20 gems + 1,000 coins | 15 gems + 600 coins | 20 gems + 1,000 coins |
+| Daily claim | 15 gems + 1,500 coins | 20 gems + 2,500 coins | 15 gems + 1,500 coins | 20 gems + 2,500 coins |
 | Free power-up (random type) | 1, on claim 4 | every 2nd claim (3) | every 5th claim (6) | every 5th claim (6) |
 | Chests | none | 1 Iron on claim 1 | none | 1 Gold on claims 1 and 16 (2) |
 | Stacking | same plan again extends the time; another plan is refused while one runs | same | same | same |
@@ -454,6 +456,8 @@ When characters are switched on, doc 22 open item 1: an average character is wor
 ---
 
 ## 11. Main rewards [CODE, DOC 26]
+
+> **Update 2026-12-19 (owner, all coin rewards x1.5, gems unchanged): level payout x2.25 (`PayoutBoostPercent` 225), Endless and Time Attack the same constant, Daily track 750 / 1,500 / 2,250 / 3,000 / 4,500 coins (12,000 a day), Weekly 60,000 coins, Main region 1 75,000 and regions 2 to 5 78,750 coins, hero milestone coins 75 / 150 / 300 / 450 / 750, leaderboard prize coins (ranks 4 to 10 of the levels and Endless boards) 4,500. The coin figures of the tables below that are not repeated here (one 3-star pass, days-to-buy, gem-equivalents) were NOT recomputed and are history.**
 
 > **Update 2026-11-28 (Final Bugs 3): the amounts of section 0.7 are current (Daily 8,000 coins + 80 gems a day; Weekly 40,000 coins, 200 gems, 5 power-ups, 5 Common hero cards; Main region 1 50,000 coins, 500 gems, 15 power-ups, 10 Momo cards). The note below is history.**
 >

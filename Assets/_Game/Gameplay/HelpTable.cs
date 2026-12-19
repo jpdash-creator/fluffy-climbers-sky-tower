@@ -163,7 +163,7 @@ namespace FluffyClimbers.Gameplay
             new HelpTopic(ShopGems,
                 P("Gems and Coins",
                     R("icon_gem", "Gems are premium money. Gem packs cost real money."),
-                    R("icon_coin", "Coins or gems buy heroes. 1 gem is 20 coins."),
+                    R("icon_coin", "Coins or gems buy heroes. 1 gem is 50 coins."),
                     R("icon_no_ads", "Remove Ads: no ad breaks, every ad reward paid at once."),
                     R("icon_ads", "Or watch an ad for a free revive or double coins."))),
 

@@ -16,9 +16,9 @@ namespace FluffyClimbers.Simulation.Tests
     /// </summary>
     public class RewardTablesTests
     {
-        // Value rates (docs/27, Final Change 1): 1 gem = 20 coins; one random power-up unit is worth the mean shop gem price of the nine implemented power-ups,
-        // (3 x 2,000 + 4 x 3,000 + 2 x 4,000) coins / 9 / 20 = 144.44 gems (it was 60.7 before the price change). A Common hero card is worth its shop price, 400 gems.
-        const double CoinGe = 0.05, PowerUpGe = 1300.0 / 9.0, CardGe = 400.0;
+        // Value rates (docs/27, Final Change 1): 1 gem = 50 coins (owner 2026-12-19); one random power-up unit is worth the mean shop gem price of the nine implemented power-ups,
+        // (3 x 5,000 + 4 x 7,500 + 2 x 10,000) coins / 9 / 50 = 144.44 gems (the gem prices did not change). A Common hero card is worth its shop price, 400 gems.
+        const double CoinGe = 0.02, PowerUpGe = 1300.0 / 9.0, CardGe = 400.0;
 
         static double Ge(int gems, int coins, int powerUps, int cards) { return gems + coins * CoinGe + powerUps * PowerUpGe + cards * CardGe; }
 
@@ -115,10 +115,10 @@ namespace FluffyClimbers.Simulation.Tests
         {
             List<RewardEntry> ms = RewardTables.DailyMilestones();
             Assert.Equal(new[] { 100, 200, 300, 400, 500 }, ms.Select(m => m.Target).ToArray());
-            Assert.Equal(new[] { 500, 1000, 1500, 2000, 3000 }, ms.Select(m => m.Coins).ToArray());
+            Assert.Equal(new[] { 750, 1500, 2250, 3000, 4500 }, ms.Select(m => m.Coins).ToArray());
             Assert.Equal(new[] { 0, 0, 10, 20, 50 }, ms.Select(m => m.Gems).ToArray());
             Assert.Equal(new[] { "dp2_100", "dp2_200", "dp2_300", "dp2_400", "dp2_500" }, ms.Select(m => m.Id).ToArray());
-            Assert.Equal(8000, ms.Sum(m => m.Coins));
+            Assert.Equal(12000, ms.Sum(m => m.Coins));
             Assert.Equal(RewardTables.DailyTotalCoins, ms.Sum(m => m.Coins));
             Assert.Equal(RewardTables.DailyTotalGems, ms.Sum(m => m.Gems));
             Assert.All(ms, m => { Assert.Equal(0, m.PowerUps); Assert.Equal(0, m.HeroCards); Assert.Null(m.Stat); });
@@ -129,46 +129,46 @@ namespace FluffyClimbers.Simulation.Tests
 
         static readonly Row[] WeeklyExpected =
         {
-            new Row(General, "Log in on 5 days", 550),
-            new Row(General, "Log in every day", 750),
-            new Row(General, "Play for 120 minutes", 750),
-            new Row(General, "Play for 300 minutes", 1000),
-            new Row(General, "Use 10 power-ups", 750),
-            new Row(Levels, "Clear 20 levels", 750),
-            new Row(Levels, "Clear 40 levels", 1000, 0, 1),
-            new Row(Levels, "Earn 30 stars", 750),
-            new Row(Levels, "Earn 60 stars", 1000, 20),
-            new Row(Levels, "Get 3 stars on 10 levels", 1000),
-            new Row(Levels, "Make 150 combos", 750),
-            new Row(Levels, "Make 300 combos", 1000, 20),
-            new Row(Levels, "Earn 8 medals", 750),
-            new Row(Levels, "Earn 5 gold medals", 1000, 20),
-            new Row(Setting, "Clear levels on 3 different settings", 750),
-            new Row(Setting, "Clear a level on all 5 settings", 1000, 0, 1),
-            new Row(Setting, "Clear 15 levels on Easy or harder", 750),
-            new Row(Setting, "Clear 15 levels on Normal or harder", 1000),
-            new Row(Setting, "Clear 10 levels on Hard or Insane", 1300, 0, 1),
-            new Row(Setting, "Clear 5 levels on Insane", 1550, 0, 1, 1),
-            new Row(Setting, "Earn 30 stars on Normal or harder", 1000),
-            new Row(Setting, "Earn 20 stars on Hard or Insane", 1300, 20, 0, 1),
-            new Row(Setting, "Earn 5 medals on Hard or Insane", 1300, 20),
-            new Row(Setting, "Earn 3 gold medals on Normal or harder", 1300, 20),
-            new Row(EndlessTa, "Finish 15 Endless runs", 750),
-            new Row(EndlessTa, "Reach floor 100 in Endless", 750),
-            new Row(EndlessTa, "Reach floor 200 in Endless", 1000, 20),
-            new Row(EndlessTa, "Reach floor 300 in Endless", 1300, 20),
-            new Row(EndlessTa, "Reach floor 150 in Endless on Normal or harder", 1000),
-            new Row(EndlessTa, "Reach floor 150 in Endless on Hard or Insane", 1550, 0, 1, 1),
-            new Row(EndlessTa, "Time Attack: 100 floors", 750),
-            new Row(EndlessTa, "Finish 5 Time Attack runs", 750),
-            new Row(Special, "Clear the No Wall Touch level", 1000),
-            new Row(Special, "Clear the No Power-ups level", 1000),
-            new Row(Special, "Clear the Sky Hoops level", 1000),
-            new Row(Special, "Clear the Sprint and Rest level", 1000),
-            new Row(Special, "Clear the One Life level", 1000),
-            new Row(Special, "Clear the Keep Moving level", 1000),
-            new Row(Special, "Clear all 6 special level types", 1550, 20, 0, 1),
-            new Row(Special, "Clear 3 special levels on Hard or Insane", 1550, 20, 0, 1),
+            new Row(General, "Log in on 5 days", 825),
+            new Row(General, "Log in every day", 1125),
+            new Row(General, "Play for 120 minutes", 1125),
+            new Row(General, "Play for 300 minutes", 1500),
+            new Row(General, "Use 10 power-ups", 1125),
+            new Row(Levels, "Clear 20 levels", 1125),
+            new Row(Levels, "Clear 40 levels", 1500, 0, 1),
+            new Row(Levels, "Earn 30 stars", 1125),
+            new Row(Levels, "Earn 60 stars", 1500, 20),
+            new Row(Levels, "Get 3 stars on 10 levels", 1500),
+            new Row(Levels, "Make 150 combos", 1125),
+            new Row(Levels, "Make 300 combos", 1500, 20),
+            new Row(Levels, "Earn 8 medals", 1125),
+            new Row(Levels, "Earn 5 gold medals", 1500, 20),
+            new Row(Setting, "Clear levels on 3 different settings", 1125),
+            new Row(Setting, "Clear a level on all 5 settings", 1500, 0, 1),
+            new Row(Setting, "Clear 15 levels on Easy or harder", 1125),
+            new Row(Setting, "Clear 15 levels on Normal or harder", 1500),
+            new Row(Setting, "Clear 10 levels on Hard or Insane", 1950, 0, 1),
+            new Row(Setting, "Clear 5 levels on Insane", 2325, 0, 1, 1),
+            new Row(Setting, "Earn 30 stars on Normal or harder", 1500),
+            new Row(Setting, "Earn 20 stars on Hard or Insane", 1950, 20, 0, 1),
+            new Row(Setting, "Earn 5 medals on Hard or Insane", 1950, 20),
+            new Row(Setting, "Earn 3 gold medals on Normal or harder", 1950, 20),
+            new Row(EndlessTa, "Finish 15 Endless runs", 1125),
+            new Row(EndlessTa, "Reach floor 100 in Endless", 1125),
+            new Row(EndlessTa, "Reach floor 200 in Endless", 1500, 20),
+            new Row(EndlessTa, "Reach floor 300 in Endless", 1950, 20),
+            new Row(EndlessTa, "Reach floor 150 in Endless on Normal or harder", 1500),
+            new Row(EndlessTa, "Reach floor 150 in Endless on Hard or Insane", 2325, 0, 1, 1),
+            new Row(EndlessTa, "Time Attack: 100 floors", 1125),
+            new Row(EndlessTa, "Finish 5 Time Attack runs", 1125),
+            new Row(Special, "Clear the No Wall Touch level", 1500),
+            new Row(Special, "Clear the No Power-ups level", 1500),
+            new Row(Special, "Clear the Sky Hoops level", 1500),
+            new Row(Special, "Clear the Sprint and Rest level", 1500),
+            new Row(Special, "Clear the One Life level", 1500),
+            new Row(Special, "Clear the Keep Moving level", 1500),
+            new Row(Special, "Clear all 6 special level types", 2325, 20, 0, 1),
+            new Row(Special, "Clear 3 special levels on Hard or Insane", 2325, 20, 0, 1),
         };
 
         [Fact]
@@ -192,7 +192,7 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.True(weekly[i].Target > 0, weekly[i].Id);
             }
             Sum all = Total(weekly);
-            Assert.Equal(40000, all.Coins);
+            Assert.Equal(60000, all.Coins);
             Assert.Equal(200, all.Gems);
             Assert.Equal(5, all.PowerUps);
             Assert.Equal(5, all.HeroCards);
@@ -273,6 +273,9 @@ namespace FluffyClimbers.Simulation.Tests
 
         static readonly string[] Settings = { "Relaxed", "Easy", "Normal", "Hard", "Insane" };
 
+        /// <summary>Region 1 coins of the 75 rows after owner 2026-12-19 (x1.5, steps of 200, total 75,000), typed from the owner table.</summary>
+        static readonly int[] Region1CoinsNow = { 400, 600, 800, 1000, 1400, 400, 600, 800, 1200, 2200, 600, 800, 1600, 800, 1600, 200, 400, 600, 800, 1200, 1000, 800, 1200, 1600, 2400, 200, 400, 600, 800, 1200, 1000, 800, 1200, 1600, 2400, 200, 600, 1000, 800, 1600, 200, 600, 1000, 800, 1200, 1600, 1800, 2000, 2800, 3600, 200, 600, 1000, 1200, 1400, 400, 600, 800, 1200, 400, 800, 1000, 1400, 400, 200, 400, 200, 400, 200, 1000, 800, 1200, 1200, 1600, 1400 };
+
         /// <summary>The Main table for region 1, typed out line by line (75 rows).</summary>
         static List<Row> MainExpected()
         {
@@ -315,6 +318,8 @@ namespace FluffyClimbers.Simulation.Tests
             rows.Add(new Row(Special, "Clear all 6 special levels on Normal or harder", 800));
             rows.Add(new Row(Special, "Clear all 6 special levels on Hard or Insane", 1000, 40));
             rows.Add(new Row(Special, "Clear all 6 special levels on Insane", 1000, 0, 0, 1));
+            // owner 2026-12-19: every coin amount x1.5, rounded over the table in steps of 200 so the total is exactly 75,000 (Content/economy/region_goals.json)
+            for (int i = 0; i < rows.Count; i++) rows[i].Coins = Region1CoinsNow[i];
             return rows;
         }
 
@@ -352,8 +357,8 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.Equal(want[i].HeroCards, goals[i].HeroCards);
                 Assert.Equal(0, goals[i].Points);
             }
-            // group sizes 15 / 25 / 15 / 8 / 12 and group coins 9,800 / 16,400 / 13,400 / 4,400 / 6,000
-            int[] sizes = { 15, 25, 15, 8, 12 }, coins = { 9800, 16400, 13400, 4400, 6000 };
+            // group sizes 15 / 25 / 15 / 8 / 12 and group coins 14,800 / 24,600 / 20,000 / 6,600 / 9,000 (x1.5 of 2026-12-19, rounded over the table to multiples of 200)
+            int[] sizes = { 15, 25, 15, 8, 12 }, coins = { 14800, 24600, 20000, 6600, 9000 };
             for (int k = 0; k < RegionGoalTable.Groups.Length; k++)
             {
                 Sum s = Total(goals.Where(g => g.Group == RegionGoalTable.Groups[k]));
@@ -361,7 +366,7 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.Equal(coins[k], s.Coins);
             }
             Sum all = Total(goals);
-            Assert.Equal(50000, all.Coins);
+            Assert.Equal(75000, all.Coins);
             Assert.Equal(500, all.Gems);
             Assert.Equal(15, all.PowerUps);
             Assert.Equal(10, all.HeroCards);
@@ -451,7 +456,7 @@ namespace FluffyClimbers.Simulation.Tests
                 Assert.Equal(500, all.Gems);
                 Assert.Equal(15, all.PowerUps);
                 Assert.Equal(10, all.HeroCards);
-                Assert.Equal(52500, all.Coins);
+                Assert.Equal(78750, all.Coins);
             }
             // the factor table beyond the playable regions keeps every region total exact too
             foreach (int pct in new[] { 105, 110, 115, 120 })
@@ -491,14 +496,14 @@ namespace FluffyClimbers.Simulation.Tests
                 {
                     Assert.True(g.Coins > 0, g.Id + ": every goal pays coins");
                     Assert.True(g.Gems <= 100, g.Id + " gems");
-                    Assert.True(g.Coins <= 2520, g.Id + " coins");   // the biggest single goal: 2,400 x 1.05 (floor 5,000)
+                    Assert.True(g.Coins <= 3780, g.Id + " coins");   // the biggest single goal x 1.05
                     Assert.True(g.PowerUps <= 3, g.Id + " power-ups");
                     Assert.True(g.HeroCards <= 1, g.Id + " hero cards");
                     Assert.True((g.Gems > 0 ? 1 : 0) + 1 + (g.PowerUps > 0 ? 1 : 0) + g.HeroCards <= 3, g.Id + ": at most three kinds on one card");
                 }
             foreach (RewardEntry w in RewardTables.WeeklyTasks())
             {
-                Assert.True(w.Coins >= 550 && w.Coins <= 1550 && w.Coins % 10 == 0, w.Id + " coins");
+                Assert.True(w.Coins >= 825 && w.Coins <= 2325 && w.Coins % 5 == 0, w.Id + " coins");
                 Assert.True(w.Gems == 0 || w.Gems == 20, w.Id + " gems");
                 Assert.True(w.PowerUps <= 1 && w.HeroCards <= 1, w.Id);
                 Assert.True((w.Gems > 0 ? 1 : 0) + 1 + w.PowerUps + w.HeroCards <= 3, w.Id + ": at most three kinds on one card");
@@ -512,11 +517,11 @@ namespace FluffyClimbers.Simulation.Tests
             // Pinned from the owner totals of Final Bugs 3 (2026-11-28): a table that pays more than approved fails here.
             Assert.Equal(144.44, PowerUpGe, 2);
             Sum r1 = Total(RegionGoalTable.Build(1));
-            Assert.Equal(500 + 2500 + 15 * PowerUpGe + 10 * CardGe, r1.GeValue, 6);   // 9,166.7 gem-equivalents
-            for (int r = 2; r <= 5; r++) Assert.Equal(500 + 2625 + 15 * PowerUpGe + 10 * CardGe, Total(RegionGoalTable.Build(r)).GeValue, 6);
+            Assert.Equal(500 + 1500 + 15 * PowerUpGe + 10 * CardGe, r1.GeValue, 6);   // 75,000 coins at 50 coins a gem
+            for (int r = 2; r <= 5; r++) Assert.Equal(500 + 1575 + 15 * PowerUpGe + 10 * CardGe, Total(RegionGoalTable.Build(r)).GeValue, 6);
             Sum day = Total(RewardTables.DailyMilestones()), week = Total(RewardTables.WeeklyTasks());
-            Assert.Equal(480.0, day.GeValue, 6);                                      // a full day: 8,000 coins and 80 gems
-            Assert.Equal(200 + 2000 + 5 * PowerUpGe + 5 * CardGe, week.GeValue, 6);   // a full week of tasks: 4,922.2
+            Assert.Equal(320.0, day.GeValue, 6);                                      // a full day: 12,000 coins and 80 gems
+            Assert.Equal(200 + 1200 + 5 * PowerUpGe + 5 * CardGe, week.GeValue, 6);   // a full week of tasks: 60,000 coins, 3,122.2
         }
 
         [Fact]
@@ -528,7 +533,7 @@ namespace FluffyClimbers.Simulation.Tests
             sb.AppendLine("# Rewards tables (generated by RewardTablesTests; amounts: owner Final Bugs 3, 2026-11-28)");
             sb.AppendLine();
             sb.AppendLine("Generated from `RewardTables` (Daily, Weekly; Assets/_Game/Economy/RewardTables.cs) and `RegionGoalTable` (Main; Assets/_Game/Economy/RegionGoals.cs).");
-            sb.AppendLine("GE = gem-equivalent: 1 gem, 20 coins, 144.44 per random power-up unit (mean shop price of the nine power-ups), 400 per Common hero card.");
+            sb.AppendLine("GE = gem-equivalent: 1 gem, 50 coins, 144.44 per random power-up unit (mean shop price of the nine power-ups), 400 per Common hero card.");
             sb.AppendLine();
             sb.AppendLine("## Totals");
             sb.AppendLine();

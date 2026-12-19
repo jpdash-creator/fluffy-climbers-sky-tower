@@ -186,7 +186,7 @@ namespace FluffyClimbers.Tests
                         RectTransform popup = FindRt("Popup");
                         RectTransform panel = popup != null ? popup.Find("Panel") as RectTransform : null;
                         if (panel == null) { problems.Add(tag + "popup missing"); continue; }
-                        CrownCheckRow(tag, panel, level.Crown.ToString(), "100%", problems);
+                        CrownCheckRow(tag, panel, level.Crown.ToString(), FluffyClimbers.Economy.RunPayRates.CompletedRepeat + "%", problems);   // lvl_001_01 was completed in this setting above: cleared, repeat rate
                         Shot("crown-level-popup", a, holder[0]);
                         yield return CrownTapAndCheck(tag, problems, level, false, "PLAY");
                         meta.ShowLevelCrownInfo(levels[0]);   // the calculation again, for the medal lines (the tap above opened and closed it)

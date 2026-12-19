@@ -196,7 +196,7 @@ def main():
         "ramp": {"rampFloors": 25, "rampPercent": 4, "rampCap": 150, "playerSpeedShare": 0.5},
         "generator": {"endlessDifficultyFloors": 400, "screenWidthUnits": 10},
         "score": {"floorPoints": 10, "comboPointsMultiplier": 5, "coinPoints": 1},
-        "economy": {"coinsPerGem": 20, "replayCoinPercent": 25,
+        "economy": {"coinsPerGem": 50, "replayCoinPercent": 25,
                     "endlessCoinDailyFullRateRuns": 3,
                     "endlessCoinOverCapMultiplier": 0.5},
     })

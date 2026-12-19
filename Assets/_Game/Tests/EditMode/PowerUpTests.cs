@@ -63,7 +63,7 @@ namespace FluffyClimbers.Tests
             {
                 Assert.IsTrue(PowerUps.IsImplemented(d.Type), d.Id);
                 Assert.Greater(d.CoinPrice, 0, d.Id);
-                Assert.AreEqual(d.CoinPrice / 20, d.GemPrice, d.Id + " gem price = coin price / 20 (1 gem = 20 coins, docs/22 4.3)");
+                Assert.AreEqual(d.CoinPrice / 50, d.GemPrice, d.Id + " gem price = coin price / 50 (1 gem = 50 coins, owner 2026-12-19)");
                 Assert.AreEqual(PowerUps.IdOf(d.Type), d.Id);
                 int ticks = PowerUps.TotalTicks(cfg, d.Type);
                 Assert.AreEqual(d.DurationSec * SimConfig.TicksPerSecond, ticks, d.Id + " duration in the catalog and in SimConfig");
@@ -71,17 +71,17 @@ namespace FluffyClimbers.Tests
             // owner Final Change 1 (2026-11-22): 2,000 coins / 100 gems, 3,000 / 150, 4,000 / 200 (before: 1,000 / 50 and 1,500 / 75)
             foreach (PowerUp t in new[] { PowerUp.WallStick, PowerUp.Shield, PowerUp.WidePlatforms })
             {
-                Assert.AreEqual(2000, c.Get(t).CoinPrice, t.ToString());
+                Assert.AreEqual(5000, c.Get(t).CoinPrice, t.ToString());
                 Assert.AreEqual(100, c.Get(t).GemPrice, t.ToString());
             }
             foreach (PowerUp t in new[] { PowerUp.SafetyNet, PowerUp.DoubleJump, PowerUp.Glide, PowerUp.SlowTime })
             {
-                Assert.AreEqual(3000, c.Get(t).CoinPrice, t.ToString());
+                Assert.AreEqual(7500, c.Get(t).CoinPrice, t.ToString());
                 Assert.AreEqual(150, c.Get(t).GemPrice, t.ToString());
             }
             foreach (PowerUp t in new[] { PowerUp.Flight, PowerUp.Rocket })
             {
-                Assert.AreEqual(4000, c.Get(t).CoinPrice, t.ToString());
+                Assert.AreEqual(10000, c.Get(t).CoinPrice, t.ToString());
                 Assert.AreEqual(200, c.Get(t).GemPrice, t.ToString());
             }
             // the three reserved, unimplemented rows keep their old numbers
@@ -109,11 +109,11 @@ namespace FluffyClimbers.Tests
         public void BundlePricesFollowTheDiscountRules()
         {
             PowerUpDef flight = PowerUpCatalog.BuiltIn().Get("pw_flight");
-            Assert.AreEqual(4000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 1));
-            Assert.AreEqual(4000 * 4 * 100 / 100, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 4));
-            Assert.AreEqual(18000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 5));    // -10 percent
-            Assert.AreEqual(32000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 10));   // -20 percent
-            Assert.AreEqual(38400, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 12));   // 10 or more: -20 percent
+            Assert.AreEqual(10000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 1));
+            Assert.AreEqual(10000 * 4 * 100 / 100, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 4));
+            Assert.AreEqual(45000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 5));    // -10 percent
+            Assert.AreEqual(80000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 10));   // -20 percent
+            Assert.AreEqual(96000, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Coins, 12));   // 10 or more: -20 percent
             Assert.AreEqual(200, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Gems, 1));
             Assert.AreEqual(900, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Gems, 5), "200 x 5 x 90 percent");
             Assert.AreEqual(1600, PowerUpCatalog.PriceFor(flight, PowerUpCurrency.Gems, 10), "200 x 10 x 80 percent");
@@ -206,12 +206,12 @@ namespace FluffyClimbers.Tests
         public void BuyWithCoinsDebitsAndAddsInOneSave()
         {
             var svc = TestSave.Service(repo, store);
-            svc.AddCoins(6000);
-            Assert.AreEqual(PowerUpBuyResult.Ok, svc.TryBuyPowerUp("pw_flight", PowerUpCurrency.Coins));   // 4,000 coins
-            Assert.AreEqual(2000, svc.Coins);
+            svc.AddCoins(15000);
+            Assert.AreEqual(PowerUpBuyResult.Ok, svc.TryBuyPowerUp("pw_flight", PowerUpCurrency.Coins));   // 10,000 coins
+            Assert.AreEqual(5000, svc.Coins);
             Assert.AreEqual(1, svc.PowerUpCount("pw_flight"));
             var again = TestSave.Service(repo, store);
-            Assert.AreEqual(2000, again.Coins);
+            Assert.AreEqual(5000, again.Coins);
             Assert.AreEqual(1, again.PowerUpCount("pw_flight"));
         }
 

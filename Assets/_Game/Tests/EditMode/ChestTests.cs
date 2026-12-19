@@ -49,13 +49,13 @@ namespace FluffyClimbers.Tests
         [Test]
         public void IronSimulationKeepsRangesEqualChancesAndOdds()
         {
-            Simulate(ChestKind.Iron, 800, 1200, 1);
+            Simulate(ChestKind.Iron, 2000, 3000, 1);
         }
 
         [Test]
         public void GoldSimulationKeepsRangesEqualChancesAndOdds()
         {
-            Simulate(ChestKind.Golden, 3000, 4200, 3);
+            Simulate(ChestKind.Golden, 7500, 10500, 3);
         }
 
         /// <summary>Every chest is worth 2 to 6 times its Open 1 gems INCLUDING the expected hero card, at the average and at the extremes (Final Change 1, 2026-11-22: about x3.7 Iron, x5.5 Gold).</summary>
@@ -68,7 +68,7 @@ namespace FluffyClimbers.Tests
             {
                 Assert.That(ChestRolls.Worth(kind, catalog), Is.InRange(2.0, 6.0), kind + " worth at the average");
                 double cards = ChestRolls.ExpectedCardGems(kind), price = ChestRolls.Price(kind, 1), n = ChestRolls.PowerUpCount(kind);
-                double low = (ChestRolls.MinCoins(kind) / 20.0 + n * 100.0 + cards) / price, high = (ChestRolls.MaxCoins(kind) / 20.0 + n * 200.0 + cards) / price;
+                double low = (ChestRolls.MinCoins(kind) / 50.0 + n * 100.0 + cards) / price, high = (ChestRolls.MaxCoins(kind) / 50.0 + n * 200.0 + cards) / price;
                 Assert.That(low, Is.InRange(2.0, 6.0), kind + " worst coins and cheapest power-ups");
                 Assert.That(high, Is.InRange(2.0, 6.0), kind + " best coins and dearest power-ups");
             }
@@ -82,7 +82,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheHeroCardTableIsTheHeroGemPrice()
         {
-            Assert.AreEqual(400, ChestRolls.CardGems(CharacterRarity.Common));      // 8,000 coins / 20 (owner Final Change 1, 2026-11-22)
+            Assert.AreEqual(400, ChestRolls.CardGems(CharacterRarity.Common));      // 20,000 coins / 50 (owner 2026-12-19; was 8,000 / 20)
             Assert.AreEqual(1200, ChestRolls.CardGems(CharacterRarity.Uncommon));   // 24,000
             Assert.AreEqual(3600, ChestRolls.CardGems(CharacterRarity.Rare));       // 72,000
             Assert.AreEqual(10000, ChestRolls.CardGems(CharacterRarity.Epic));      // 200,000

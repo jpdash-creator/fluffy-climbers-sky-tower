@@ -1,6 +1,6 @@
 # Fluffy Climbers: Tower Jump Terms of Use
 
-Last updated: 2026-12-17
+Last updated: 2026-12-19
 
 > **In short**
 >
@@ -73,7 +73,7 @@ We grant you a personal, limited, non-exclusive, non-transferable, non-sublicens
 
 **What virtual items are.** The Game contains virtual currency (gems and coins) and virtual items (power-ups, hero characters and their copies and tiers, chests, bundles, region unlocks, revives, rewards, subscription benefits and similar) ("Virtual Items"). Virtual Items are features of the Game. When you obtain a Virtual Item, by playing, by watching an ad, by a reward or by paying, you receive only a limited, revocable, non-transferable licence to use it inside the Game under these terms. You do not own Virtual Items.
 
-**No money value.** Virtual Items have no monetary value, are not currency, are not property, cannot be redeemed for money or anything of value outside the Game, and cannot be sold, traded, gifted, transferred or exchanged outside the Game. Any attempt to do so is void and a breach of these terms. The Game's internal conversion (at the date above, 1 gem = 20 coins) is a game rule, not a price, and may change.
+**No money value.** Virtual Items have no monetary value, are not currency, are not property, cannot be redeemed for money or anything of value outside the Game, and cannot be sold, traded, gifted, transferred or exchanged outside the Game. Any attempt to do so is void and a breach of these terms. The Game's internal conversion (at the date above, 1 gem = 50 coins) is a game rule, not a price, and may change.
 
 **We may change them.** We may at any time change, rebalance, reprice, cap, expire, convert or remove Virtual Items and the ways to earn or spend them, including gem and coin prices of items, chest contents and odds, daily caps (for example the number of full-reward endless runs per day), revive prices, replay rewards, the first-purchase bonus, promotional prices, reward schedules and subscription benefits. We may do this to keep the Game fair, balanced and sustainable. Where a change would remove a Virtual Item you bought with real money before you could reasonably use it, we will, where feasible, replace it with one of comparable value in the Game. Otherwise you are not entitled to any refund or compensation for Virtual Items except where the law requires it.
 
@@ -81,10 +81,10 @@ We grant you a personal, limited, non-exclusive, non-transferable, non-sublicens
 
 | Item | Paid with | Contents | Hero card odds (current) |
 |---|---|---|---|
-| Iron Chest | 400 gems | 1 power-up, 800 to 1,200 coins, 1 hero card | Common 50 %, Uncommon 30 %, Rare 20 % |
-| Gold Chest | 1,500 gems | 3 power-ups, 3,000 to 4,200 coins, 1 hero card | Rare 60 %, Elite 30 %, Legendary 10 % |
+| Iron Chest | 400 gems | 1 power-up, 2,000 to 3,000 coins, 1 hero card | Common 50 %, Uncommon 30 %, Rare 20 % |
+| Gold Chest | 1,500 gems | 3 power-ups, 7,500 to 10,500 coins, 1 hero card | Rare 60 %, Elite 30 %, Legendary 10 % |
 | Gem bundles | 200 to 1,000 gems, shown on the bundle | The listed items plus one hidden hero card, drawn when you buy | Common 50 %, Uncommon 40 %, Rare 10 % |
-| Shop hero card (you choose the rarity) | Coins or gems, your choice: Common 8,000 coins or 400 gems, Uncommon 24,000 or 1,200, Rare 72,000 or 3,600, Elite 200,000 or 10,000, Legendary 500,000 or 25,000 | 1 hero card of the rarity you choose | Every hero of that rarity in your unlocked regions is equally likely |
+| Shop hero card (you choose the rarity) | Coins or gems, your choice: Common 20,000 coins or 400 gems, Uncommon 60,000 or 1,200, Rare 180,000 or 3,600, Elite 400,000 or 10,000, Legendary 1,000,000 or 25,000 | 1 hero card of the rarity you choose | Every hero of that rarity in your unlocked regions is equally likely |
 
 A chest's power-ups are drawn with equal chance from the power-up types, and its coins are a random amount in the range shown. Chests opened for you by a subscription or a leaderboard prize use the same odds. A hero's numbers are random too: each copy of an Uncommon, Rare, Elite or Legendary hero, however you obtain it (chest, bundle, shop, merge or prize), gets its own stats drawn from a pre-set pool; a Rare or Elite copy also gets one power from a list of six and a Legendary copy two of six, each possibility being equally likely. A shop hero card is bought with gems only. The rarity is the one you choose; which hero of that rarity you get is random. If your unlocked regions hold no hero of that rarity, nothing is charged. Rewards earned by playing can also include Common hero cards: a card from a weekly reward is a random Common hero from the regions you have unlocked (each equally likely), and a card from a Main reward is the Common hero of that goal's region.
 

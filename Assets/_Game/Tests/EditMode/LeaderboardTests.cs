@@ -590,7 +590,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual("1 Gold chest, 3 power-ups", LbPrizeTable.For("levels", 1).Describe());
             Assert.AreEqual("1 Gold chest", LbPrizeTable.For("endless", 2).Describe());
             Assert.AreEqual("1 Iron chest, 2 power-ups", LbPrizeTable.For("levels", 3).Describe());
-            Assert.AreEqual("1 power-up, 3,000 coins", LbPrizeTable.For("endless", 10).Describe());
+            Assert.AreEqual("1 power-up, 4,500 coins", LbPrizeTable.For("endless", 10).Describe());
             Assert.IsTrue(LbPrizeTable.For("overall", 11).IsEmpty);
             Assert.AreEqual(4, LbPrizeTable.Rows("overall").GetLength(0));
         }

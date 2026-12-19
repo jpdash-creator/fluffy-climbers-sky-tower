@@ -61,7 +61,7 @@ namespace FluffyClimbers.Tests
 
         /// <summary>
         /// 110 daily points without making any Main goal ready: login 10, play 10 min 10, play 30 min 15, 2 power-ups 10, 20 combos 10, 3 levels 10, 9 stars 15,
-        /// 3 stars on 2 levels 15, a level on 2 different settings 15. Enough for the first gift (dp2_100, 500 coins).
+        /// 3 stars on 2 levels 15, a level on 2 different settings 15. Enough for the first gift (dp2_100, 750 coins).
         /// </summary>
         void EarnFirstGift(ProgressService svc)
         {
@@ -164,7 +164,7 @@ namespace FluffyClimbers.Tests
                 StringAssert.StartsWith("d2_", a.Id);
             }
             Assert.AreEqual(5, c.DailyMilestones.Count);
-            int[] thresholds = { 100, 200, 300, 400, 500 }, gifts = { 500, 1000, 1500, 2000, 3000 }, giftGems = { 0, 0, 10, 20, 50 };
+            int[] thresholds = { 100, 200, 300, 400, 500 }, gifts = { 750, 1500, 2250, 3000, 4500 }, giftGems = { 0, 0, 10, 20, 50 };
             int dayGems = 0, dayCoins = 0, dayUnits = 0;
             for (int i = 0; i < 5; i++)
             {
@@ -174,7 +174,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual("dp2_" + thresholds[i], c.DailyMilestones[i].Id);
                 dayGems += c.DailyMilestones[i].Gems; dayCoins += c.DailyMilestones[i].Coins; dayUnits += c.DailyMilestones[i].PowerUps;
             }
-            Assert.AreEqual(8000, dayCoins, "a full day pays 8,000 coins");
+            Assert.AreEqual(12000, dayCoins, "a full day pays 12,000 coins");
             Assert.AreEqual(80, dayGems, "and 80 gems");
             Assert.AreEqual(0, dayUnits, "and no power-up (the daily ad power-up is its own card)");
 
@@ -189,7 +189,7 @@ namespace FluffyClimbers.Tests
                 Assert.IsNotNull(w.Stat, w.Id); Assert.Greater(w.Target, 0, w.Id);
                 weekGems += w.Gems; weekCoins += w.Coins; weekUnits += w.PowerUps; weekCards += w.HeroCards;
             }
-            Assert.AreEqual(40000, weekCoins, "a full week of tasks pays 40,000 coins");
+            Assert.AreEqual(60000, weekCoins, "a full week of tasks pays 60,000 coins");
             Assert.AreEqual(200, weekGems, "200 gems");
             Assert.AreEqual(5, weekUnits, "5 power-up units");
             Assert.AreEqual(5, weekCards, "and 5 Common hero cards");
@@ -702,7 +702,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(500, svc.DailyPoints());
 
                 int gems = svc.Gems, coins = svc.Coins, heroes = TotalHeroCopies(svc), units = TotalPowerUps(svc);
-                int[] points = { 100, 200, 300, 400, 500 }, pay = { 500, 1000, 1500, 2000, 3000 }, payGems = { 0, 0, 10, 20, 50 };
+                int[] points = { 100, 200, 300, 400, 500 }, pay = { 750, 1500, 2250, 3000, 4500 }, payGems = { 0, 0, 10, 20, 50 };
                 for (int i = 0; i < points.Length; i++)
                 {
                     RewardClaimOutcome res = svc.TryClaimReward(RewardTab.Daily, "dp2_" + points[i]);
@@ -712,7 +712,7 @@ namespace FluffyClimbers.Tests
                     Assert.AreEqual(0, res.PowerUpIds.Count);
                     Assert.AreEqual(0, res.HeroIds.Count, "no daily gift gives a hero");
                 }
-                Assert.AreEqual(8000, svc.Coins - coins, "a full day pays 500 + 1,000 + 1,500 + 2,000 + 3,000 coins");
+                Assert.AreEqual(12000, svc.Coins - coins, "a full day pays 750 + 1,500 + 2,250 + 3,000 + 4,500 coins");
                 Assert.AreEqual(80, svc.Gems - gems, "and 10 + 20 + 50 gems");
                 Assert.AreEqual(units, TotalPowerUps(svc), "and no power-up");
                 Assert.AreEqual(heroes, TotalHeroCopies(svc), "and no hero");
@@ -762,7 +762,7 @@ namespace FluffyClimbers.Tests
             RewardClaimOutcome res = svc.ClaimAll(RewardTab.Weekly);
             Assert.AreEqual(RewardClaimResult.Ok, res.Result);
             Assert.AreEqual(1, saves, "one save for the whole claim, hero cards included");
-            Assert.AreEqual(40000, res.Coins);
+            Assert.AreEqual(60000, res.Coins);
             Assert.AreEqual(200, res.Gems);
             Assert.AreEqual(5, res.PowerUpIds.Count);
             Assert.AreEqual(5, res.HeroIds.Count);
@@ -772,7 +772,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(CharacterRarity.Common, hero.Rarity, hid);
                 Assert.IsTrue(hero.RegionStarter, hid);
             }
-            Assert.AreEqual(40000, svc.Coins - coins);
+            Assert.AreEqual(60000, svc.Coins - coins);
             Assert.AreEqual(200, svc.Gems - gems);
             Assert.AreEqual(units + 5, TotalPowerUps(svc), "random implemented power-up units");
             foreach (string pid in res.PowerUpIds) Assert.IsTrue(svc.PowerUpDefs.Get(pid).Implemented, pid);
@@ -829,7 +829,7 @@ namespace FluffyClimbers.Tests
             foreach (RewardEntry w in svc.RewardDefs.WeeklyTasks) Assert.IsFalse(svc.IsRewardClaimed(RewardTab.Weekly, w), w.Id);
             Assert.IsTrue(svc.IsRewardReady(RewardTab.Weekly, WeeklyTask(svc, "w2_login5")));
             Assert.AreEqual(RewardClaimResult.Invalid, svc.TryClaimReward(RewardTab.Weekly, "w_login5").Result);
-            Assert.AreEqual(550, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Coins);
+            Assert.AreEqual(825, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Coins);
             Assert.AreEqual(RewardClaimResult.AlreadyClaimed, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Result);
             Assert.AreEqual(0, Weekly(svc, RewardStat.AtLeast(RewardStat.Levels, Hard)), "the old hard-clear counter is not carried over: the per-setting counters start at 0");
             // old Main claims: every new goal is unclaimed; the old progress makes goals READY (the Relaxed stars and clears), paid only on a claim
@@ -840,10 +840,10 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(svc.IsRegionGoalReady(svc.RewardDefs.FindGoal("g2_1_endless_200")), "the old best Endless floor 240");
             Assert.IsFalse(svc.IsRegionGoalReady(svc.RewardDefs.FindGoal("g2_1_stars_25")), "15 stars are not 25");
             Assert.IsFalse(svc.IsRegionGoalReady(svc.RewardDefs.FindGoal("g2_1_relaxed_endless_200")), "the old save has no per-setting Endless record");
-            Assert.AreEqual(1050, svc.Coins, "only the one claimed weekly task was paid so far");
+            Assert.AreEqual(1325, svc.Coins, "only the one claimed weekly task was paid so far");
             int before = svc.Coins;
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimRegionGoal("g2_1_clear_5").Result);
-            Assert.AreEqual(before + 200, svc.Coins);
+            Assert.AreEqual(before + 400, svc.Coins);   // goal g2_1_clear_5 pays 400 since 2026-12-19
             // the old marks stay in the save untouched (ignored), next to the new ones
             CollectionAssert.Contains(svc.Data.Rewards.GoalsClaimed, "g_1_levels_1");
             CollectionAssert.Contains(svc.Data.Rewards.GoalsClaimed, "g2_1_clear_5");
@@ -882,10 +882,10 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(7, Weekly(svc, RewardStat.LoginDays));
             int gems = svc.Gems, coins = svc.Coins;
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Result);
-            Assert.AreEqual(550, svc.Coins - coins, "log in on 5 days pays 550 coins");
+            Assert.AreEqual(825, svc.Coins - coins, "log in on 5 days pays 825 coins");
             Assert.AreEqual(0, svc.Gems - gems);
             Assert.AreEqual(RewardClaimResult.AlreadyClaimed, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Result);
-            Assert.AreEqual(750, svc.TryClaimReward(RewardTab.Weekly, "w2_login7").Coins, "log in every day pays 750 coins");
+            Assert.AreEqual(1125, svc.TryClaimReward(RewardTab.Weekly, "w2_login7").Coins, "log in every day pays 1,125 coins");
 
             now = new DateTime(2026, 11, 8, 23, 59, 59);   // still Sunday
             Assert.AreEqual(7, Weekly(svc, RewardStat.LoginDays));
@@ -934,10 +934,10 @@ namespace FluffyClimbers.Tests
             int coins = svc.Coins;
             RewardClaimOutcome ok = svc.TryClaimReward(RewardTab.Daily, "dp2_100");
             Assert.AreEqual(RewardClaimResult.Ok, ok.Result);
-            Assert.AreEqual(500, ok.Coins);
-            Assert.AreEqual(coins + 500, svc.Coins);
+            Assert.AreEqual(750, ok.Coins);
+            Assert.AreEqual(coins + 750, svc.Coins);
             Assert.AreEqual(RewardClaimResult.AlreadyClaimed, svc.TryClaimReward(RewardTab.Daily, "dp2_100").Result);
-            Assert.AreEqual(coins + 500, svc.Coins, "a second claim pays nothing");
+            Assert.AreEqual(coins + 750, svc.Coins, "a second claim pays nothing");
             Assert.AreEqual(RewardClaimResult.NotReady, svc.TryClaimReward(RewardTab.Daily, "dp2_200").Result, "110 points are not 200");
         }
 
@@ -958,7 +958,7 @@ namespace FluffyClimbers.Tests
         public void AClaimIsOneSaveWithWalletStockAndMarkTogether()
         {
             ProgressService svc = NewService();
-            svc.ApplyEndlessRun(repo.GetRegionByIndex(1).Id, 150, Day, 0, Hard);   // w2_hard_endless150: 1,550 coins, 1 power-up and 1 hero card
+            svc.ApplyEndlessRun(repo.GetRegionByIndex(1).Id, 150, Day, 0, Hard);   // w2_hard_endless150: 2,325 coins, 1 power-up and 1 hero card
             int saves = 0;
             svc.Changed += () => saves++;
             int units = TotalPowerUps(svc), coins = svc.Coins;
@@ -966,9 +966,9 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(RewardClaimResult.Ok, res.Result);
             Assert.AreEqual(1, saves, "one save per claim");
             Assert.AreEqual(1, res.PowerUpIds.Count);
-            Assert.AreEqual(1550, res.Coins);
+            Assert.AreEqual(2325, res.Coins);
             Assert.AreEqual(1, res.HeroIds.Count);
-            Assert.AreEqual(coins + 1550, svc.Coins);
+            Assert.AreEqual(coins + 2325, svc.Coins);
             Assert.AreEqual(units + 1, TotalPowerUps(svc));
             Assert.GreaterOrEqual(svc.PowerUpCount(res.PowerUpIds[0]), 1);
             var reloaded = TestSave.Service(repo, store, clock: () => now);
@@ -995,12 +995,12 @@ namespace FluffyClimbers.Tests
             svc.RecordLogin();
             int coins = svc.Coins, gems = svc.Gems;
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimReward(RewardTab.Weekly, "w2_play120").Result);
-            Assert.AreEqual(750, svc.Coins - coins);
+            Assert.AreEqual(1125, svc.Coins - coins);
             Assert.AreEqual(0, svc.Gems - gems);
             Assert.AreEqual(RewardClaimResult.NotReady, svc.TryClaimReward(RewardTab.Weekly, "w2_login5").Result, "one login day is not five");
             int units = TotalPowerUps(svc);
             Assert.AreEqual(RewardClaimResult.Ok, svc.TryClaimReward(RewardTab.Weekly, "w2_combos150").Result);
-            Assert.AreEqual(750 + 750, svc.Coins - coins);
+            Assert.AreEqual(1125 + 1125, svc.Coins - coins);
             Assert.AreEqual(0, svc.Gems - gems);
             Assert.AreEqual(0, TotalPowerUps(svc) - units);
             Assert.AreEqual(RewardClaimResult.NotReady, svc.TryClaimReward(RewardTab.Weekly, "w2_combos300").Result);
@@ -1017,7 +1017,7 @@ namespace FluffyClimbers.Tests
             svc.ApplyEndlessRun("region_001_meadow_springs", 120, Day);
             svc.ApplyEndlessRun("region_001_meadow_springs", 30, Day);
             Assert.AreEqual(120, Weekly(svc, RewardStat.EndlessFloor), "the best floor of the week");
-            Assert.AreEqual(750, svc.TryClaimReward(RewardTab.Weekly, "w2_endless100").Coins);
+            Assert.AreEqual(1125, svc.TryClaimReward(RewardTab.Weekly, "w2_endless100").Coins);
         }
 
         // ---- Main: the region goals are tested in RegionGoalTests ----
@@ -1030,7 +1030,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(RewardClaimResult.NotReady, svc.ClaimAll(RewardTab.Weekly).Result);
             RewardClaimOutcome res = svc.ClaimAll(RewardTab.Daily);
             Assert.AreEqual(RewardClaimResult.Ok, res.Result);
-            Assert.AreEqual(500, res.Coins);
+            Assert.AreEqual(750, res.Coins);
             Assert.IsTrue(svc.IsRewardClaimed(RewardTab.Daily, svc.RewardDefs.Find(RewardTab.Daily, "dp2_100")));
         }
 
@@ -1300,7 +1300,7 @@ namespace FluffyClimbers.Tests
                 Assert.IsNotNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell100").GetComponent<UnityEngine.UI.Button>());
                 Assert.IsNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell200").GetComponent<UnityEngine.UI.Button>());
                 Assert.IsNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell500").GetComponent<UnityEngine.UI.Button>());
-                string[] coins = { "500", "1,000", "1,500", "2,000", "3,000" };
+                string[] coins = { "750", "1,500", "2,250", "3,000", "4,500" };
                 string[] gemLines = { null, null, "10", "20", "50" };
                 int[] cells = { 100, 200, 300, 400, 500 };
                 for (int i = 0; i < cells.Length; i++)
@@ -1313,7 +1313,7 @@ namespace FluffyClimbers.Tests
                 }
                 int coinsBefore = svc.Coins;
                 s.ListContent.Find("Scene/TrackPanel/Cells/Cell100").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-                Assert.AreEqual(coinsBefore + 500, svc.Coins, "a tap on the ready chest claims its 500 coins");
+                Assert.AreEqual(coinsBefore + 750, svc.Coins, "a tap on the ready chest claims its 750 coins");
                 Assert.IsNull(s.ListContent.Find("Scene/TrackPanel/Cells/Cell100").GetComponent<UnityEngine.UI.Button>(), "claimed: no button any more");
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
@@ -1323,7 +1323,7 @@ namespace FluffyClimbers.Tests
         public void ReadyGoalCardHasAClaimButtonOfAtLeast48DpThatClaimsExactlyThatGoal()
         {
             ProgressService svc = NewService();
-            ClearLevels(svc, 1, 5);   // g2_1_clear_5 = 200 coins; nothing else is complete
+            ClearLevels(svc, 1, 5);   // g2_1_clear_5 = 400 coins; nothing else is complete
             int gems = svc.Gems, coins = svc.Coins;
             GameObject root;
             RewardsScreen s = BuildScreen(svc, RewardTab.Main, out root);
@@ -1339,12 +1339,12 @@ namespace FluffyClimbers.Tests
                 var row = (RectTransform)card.parent;
                 Assert.LessOrEqual(plate.sizeDelta.y, row.GetComponent<LayoutElement>().preferredHeight, "the button fits inside its card");
                 Assert.IsNotNull(card.GetComponent<Button>(), "the card itself claims too");
-                Assert.AreEqual("Claim 200 coins", plate.GetComponent<A11yLabel>().Text);
+                Assert.AreEqual("Claim 400 coins", plate.GetComponent<A11yLabel>().Text);
 
                 btn.onClick.Invoke();   // tap the green button
                 RegionGoal goal = svc.RewardDefs.FindGoal("g2_1_clear_5");
                 Assert.IsTrue(svc.IsRegionGoalClaimed(goal));
-                Assert.AreEqual(coins + 200, svc.Coins, "paid exactly the 200 coins of that goal");
+                Assert.AreEqual(coins + 400, svc.Coins, "paid exactly the 400 coins of that goal");
                 Assert.AreEqual(gems, svc.Gems);
                 Assert.AreEqual(1, svc.RegionGoalsClaimedCount(1), "no other goal was claimed");
                 Assert.IsNull(s.ListContent.Find("Row_g2_1_clear_5"), "claimed: moved into the collapsed Completed section");
@@ -1433,7 +1433,7 @@ namespace FluffyClimbers.Tests
                 Assert.GreaterOrEqual(plate.sizeDelta.y, UiKit.MinTouchPx - 1f);
                 int coins = svc.Coins;
                 btn.onClick.Invoke();
-                Assert.AreEqual(coins + 750, svc.Coins);
+                Assert.AreEqual(coins + 1125, svc.Coins);
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }
@@ -1755,7 +1755,7 @@ namespace FluffyClimbers.Tests
                 s.SelectRegion(1);
                 s.ListContent.Find("Row_g2_1_clear_5/Card/RewardPlate").GetComponent<Button>().onClick.Invoke();
                 Assert.IsNotNull(lastOverlay, "the claim opened the reward card");
-                Assert.AreEqual("200", s.RewardCard.Find("Chip/Amount").GetComponent<Text>().text, "200 coins: a single coin chip");
+                Assert.AreEqual("400", s.RewardCard.Find("Chip/Amount").GetComponent<Text>().text, "400 coins: a single coin chip");
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
         }

@@ -21,6 +21,7 @@ namespace FluffyClimbers.Economy
         public const string Combos = "combos";          // combo chains that reached 3 or more landings
         public const string BestCombo = "bestCombo";    // best chain of the period
         public const string Jumps = "jumps";            // jumps made (kept as a statistic; no task reads it since 2026-11-22)
+        public const string PaidRuns = "paidRuns";   // day, key "paidRuns:<levelId>:<mode>": paid level runs (completed or failed, any stars); FailedRunRules.MaxPaidRunsPerLevelPerDay; no task reads it
         public const string Replays = "replays";        // day: replays of levels already cleared in the run's setting that were counted (at most MaxCountedReplaysPerDay)
 
         // Level counters. Every one also exists per Gameplay setting (see PerMode / AtLeast).
@@ -135,10 +136,10 @@ namespace FluffyClimbers.Economy
     /// </summary>
     public static class RewardTables
     {
-        /// <summary>Daily: 30 tasks worth exactly 500 points; five gifts every 100 points paying 8,000 coins and 80 gems in all.</summary>
-        public const int DailyTaskCount = 30, DailyTotalPoints = 500, DailyMilestoneCount = 5, DailyTotalCoins = 8000, DailyTotalGems = 80;
-        /// <summary>Weekly: 40 tasks paying 40,000 coins, 200 gems, 5 power-ups and 5 Common hero cards.</summary>
-        public const int WeeklyTaskCount = 40, WeeklyTotalCoins = 40000, WeeklyTotalGems = 200, WeeklyTotalPowerUps = 5, WeeklyTotalHeroCards = 5;
+        /// <summary>Daily: 30 tasks worth exactly 500 points; five gifts every 100 points paying 12,000 coins and 80 gems in all (owner 2026-12-19: coins x1.5).</summary>
+        public const int DailyTaskCount = 30, DailyTotalPoints = 500, DailyMilestoneCount = 5, DailyTotalCoins = 12000, DailyTotalGems = 80;
+        /// <summary>Weekly: 40 tasks paying 60,000 coins (owner 2026-12-19: coins x1.5), 200 gems, 5 power-ups and 5 Common hero cards.</summary>
+        public const int WeeklyTaskCount = 40, WeeklyTotalCoins = 60000, WeeklyTotalGems = 200, WeeklyTotalPowerUps = 5, WeeklyTotalHeroCards = 5;
 
         public const string ContentName = "economy/rewards";
 
@@ -185,7 +186,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Id of the daily gift at a points threshold ("dp2_100" .. "dp2_500").</summary>
         public static string DailyMilestoneId(int points) { return "dp2_" + points; }
 
-        /// <summary>The five daily points gifts (Target = points): 100, 200, 300, 400, 500 points = 500 / 1,000 / 1,500 + 10 gems / 2,000 + 20 gems / 3,000 + 50 gems (8,000 coins and 80 gems a day).</summary>
+        /// <summary>The five daily points gifts (Target = points): 100, 200, 300, 400, 500 points = 750 / 1,500 / 2,250 + 10 gems / 3,000 + 20 gems / 4,500 + 50 gems (12,000 coins and 80 gems a day).</summary>
         public static List<RewardEntry> DailyMilestones() { return Fresh(tables.Value.Milestones); }
 
         /// <summary>Id token of a special type in the weekly and Main ids (stable).</summary>

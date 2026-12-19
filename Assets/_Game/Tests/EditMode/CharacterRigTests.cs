@@ -80,8 +80,8 @@ namespace FluffyClimbers.Tests
             ChestContents gold = ChestRolls.Roll(ChestKind.Golden, 0, types);
             Assert.AreEqual(1, iron.PowerUps.Count);
             Assert.AreEqual(3, gold.PowerUps.Count);
-            Assert.That(iron.Coins, Is.InRange(800, 1200));
-            Assert.That(gold.Coins, Is.InRange(3000, 4200));
+            Assert.That(iron.Coins, Is.InRange(2000, 3000));
+            Assert.That(gold.Coins, Is.InRange(7500, 10500));
             Assert.IsNotNull(iron.Hero);
             Assert.IsNotNull(gold.Hero);
         }
@@ -98,7 +98,7 @@ namespace FluffyClimbers.Tests
             Assert.IsNotNull(opened[0].Hero);
             Assert.AreEqual(1000 - ChestRolls.Price(ChestKind.Iron, 1), svc.Gems, "no refund");
             Assert.IsFalse(svc.OwnsCharacter("forestgirl"), "a locked region's hero never drops");
-            Assert.That(opened[0].Coins, Is.InRange(800, 1200));
+            Assert.That(opened[0].Coins, Is.InRange(2000, 3000));
         }
 
         [Test]

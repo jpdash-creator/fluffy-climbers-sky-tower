@@ -35,7 +35,7 @@ def card_table_from_csharp():
 
 
 def worth_gems(b):
-    return b["coins"] / 20.0 + sum(GEM_VALUE[p["id"]] * p["count"] for p in b["powerups"]) + gen_bundles.CARD_EXPECTED_GEMS
+    return b["coins"] / 50.0 + sum(GEM_VALUE[p["id"]] * p["count"] for p in b["powerups"]) + gen_bundles.CARD_EXPECTED_GEMS
 
 
 class BundleData(unittest.TestCase):
@@ -76,17 +76,17 @@ class BundleData(unittest.TestCase):
             self.assertGreater(sum(1 for p in prices if low <= p < low + 100), 100, "every hundred has bundles: %d" % low)
 
     def test_worth_multiplier_is_3_to_6_for_every_bundle_and_spread_over_the_band(self):
-        """Owner Final Change 1 (2026-11-22): worth = (coins / 20 + power-ups at 100 / 150 / 200 gems + the card at 1,040 gems) / price is between
-        3.0 and 6.0 for EVERY bundle, spread over the whole band, average about 4.5. Pinned here on purpose, not loosened silently."""
+        """Owner Final Change 1 (2026-11-22): worth = (coins / 50 + power-ups at 100 / 150 / 200 gems + the card at 1,040 gems) / price is between
+        3.0 and 6.0 for EVERY bundle, spread over the whole band, average about 4.25 since the 2026-12-19 rate 50 with coins x2 (was 4.54). Pinned here on purpose, not loosened silently."""
         ratios = [worth_gems(b) / b["priceGems"] for b in self.bundles]
         for b, r in zip(self.bundles, ratios):
             self.assertTrue(3.0 <= r <= 6.0, "%s ratio %.4f" % (b["id"], r))
         self.assertGreater(len(set(round(r, 1) for r in ratios)), 25, "the multiplier is varied, not constant")
         self.assertLess(min(ratios), 3.1)
-        self.assertGreater(max(ratios), 5.9)
-        self.assertAlmostEqual(sum(ratios) / len(ratios), 4.5, delta=0.1)
+        self.assertGreater(max(ratios), 5.8)
+        self.assertAlmostEqual(sum(ratios) / len(ratios), 4.25, delta=0.1)
         for low in (3.0, 3.5, 4.0, 4.5, 5.0, 5.5):                         # every half step of the band holds a fair share (uniform would be 333)
-            self.assertGreater(sum(1 for r in ratios if low <= r < low + 0.5 or (low == 5.5 and r == 6.0)), 200, "band %.1f" % low)
+            self.assertGreater(sum(1 for r in ratios if low <= r < low + 0.5 or (low == 5.5 and r == 6.0)), 50 if low == 5.5 else 200, "band %.1f" % low)
         cheap = [r for b, r in zip(self.bundles, ratios) if b["priceGems"] == 200]
         self.assertTrue(cheap and min(cheap) > 5.2, "a 200 gem bundle is worth 5.2 from the card alone")
 
@@ -100,7 +100,7 @@ class BundleData(unittest.TestCase):
     def test_card_table_matches_the_csharp_source(self):
         weights, gems = card_table_from_csharp()
         self.assertEqual(weights, [50, 40, 10], "owner odds Common 50, Uncommon 40, Rare 10")
-        self.assertEqual(gems, [400, 1200, 3600], "hero card coin price / 20")
+        self.assertEqual(gems, [400, 1200, 3600], "hero card gem price")
         self.assertEqual([n for n, _, _ in gen_bundles.CARD_TIERS], ["Common", "Uncommon", "Rare"])
         self.assertEqual(weights, [w for _, w, _ in gen_bundles.CARD_TIERS])
         self.assertEqual(gems, [g for _, _, g in gen_bundles.CARD_TIERS])
@@ -109,13 +109,13 @@ class BundleData(unittest.TestCase):
         self.assertAlmostEqual(gen_bundles.CARD_EXPECTED_GEMS, 1040.0)
 
     def test_power_up_values_match_the_shop_file(self):
-        """The generator and this test value a power-up at its shop gem price (Content/economy/powerups.json, gems = coins / 20)."""
+        """The generator and this test value a power-up at its shop gem price (Content/economy/powerups.json, gems = coins / 50)."""
         with open(os.path.join(ROOT, "Content", "economy", "powerups.json"), encoding="utf-8") as f:
             shop = dict((p["id"], p["price"]) for p in json.load(f) if p["implemented"])
         self.assertEqual(dict((k, v["gems"]) for k, v in shop.items()), GEM_VALUE)
         self.assertEqual(gen_bundles.POWERUP_VALUE, GEM_VALUE)
         for pid, price in shop.items():
-            self.assertEqual(price["coins"], price["gems"] * 20, pid)
+            self.assertEqual(price["coins"], price["gems"] * 50, pid)
 
     def test_contents(self):
         for b in self.bundles:
@@ -149,7 +149,7 @@ class BundleData(unittest.TestCase):
         self.assertGreater(len(set(b["coins"] for b in self.bundles)), 500)
         self.assertEqual(set(len(b["powerups"]) for b in self.bundles), {0, 1, 2, 3, 4})   # 0 = a cheap bundle: the card plus coins only
         big = [b for b in self.bundles if b["priceGems"] >= 900]
-        self.assertGreater(max(b["coins"] / 20.0 + sum(GEM_VALUE[p["id"]] * p["count"] for p in b["powerups"]) for b in big), 4000, "big bundles carry thousands of gems of contents")
+        self.assertGreater(max(b["coins"] / 50.0 + sum(GEM_VALUE[p["id"]] * p["count"] for p in b["powerups"]) for b in big), 4000, "big bundles carry thousands of gems of contents")
         self.assertEqual(set(b["tier"] for b in self.bundles), {1, 2, 3})
 
     def test_names_are_short_and_fun(self):

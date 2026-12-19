@@ -244,22 +244,22 @@ namespace FluffyClimbers.LeaderboardService.Tests
                 p = Prizes.For(b, 1); Assert.Equal((0, 1, 0, 3, 0), (p.Bundles, p.GoldChests, p.IronChests, p.PowerUps, p.Coins));
                 p = Prizes.For(b, 2); Assert.Equal((0, 1, 0, 0, 0), (p.Bundles, p.GoldChests, p.IronChests, p.PowerUps, p.Coins));
                 p = Prizes.For(b, 3); Assert.Equal((0, 0, 1, 2, 0), (p.Bundles, p.GoldChests, p.IronChests, p.PowerUps, p.Coins));
-                foreach (int r in Enumerable.Range(4, 7)) { p = Prizes.For(b, r); Assert.Equal((0, 0, 0, 1, 3000), (p.Bundles, p.GoldChests, p.IronChests, p.PowerUps, p.Coins)); }
+                foreach (int r in Enumerable.Range(4, 7)) { p = Prizes.For(b, r); Assert.Equal((0, 0, 0, 1, 4500), (p.Bundles, p.GoldChests, p.IronChests, p.PowerUps, p.Coins)); }
             }
             Assert.True(Prizes.For(Boards.Overall, 11).IsEmpty);
             Assert.True(Prizes.For(Boards.Overall, 0).IsEmpty);
 
-            var lim = new Limits();   // overall 250000 / levels (Regions) 100000 / endless 150000 (owner 2026-11-16), top three need 1.5x
-            Assert.Equal((250000L, 100000L, 150000L), (lim.OverallEntryLimit, lim.LevelsEntryLimit, lim.EndlessEntryLimit));
+            var lim = new Limits();   // overall 85000 / levels (Regions) 75000 / endless 11000 (owner 2026-12-19), top three need 1.5x
+            Assert.Equal((85000L, 75000L, 11000L), (lim.OverallEntryLimit, lim.LevelsEntryLimit, lim.EndlessEntryLimit));
             Assert.Equal(150, lim.TopThreeFactorPercent);
-            Assert.True(Prizes.Resolve(lim, Boards.Overall, 5, 249999).IsEmpty);                       // below the entry limit
-            Assert.Equal(2, Prizes.Resolve(lim, Boards.Overall, 5, 250000).PowerUps);                   // limit met, ranks 4-10 need no more
-            Assert.Equal(2, Prizes.Resolve(lim, Boards.Overall, 1, 374999).PowerUps);                   // rank 1 without 1.5x falls back to the 4th-10th prize (owner question Q2)
-            Assert.Equal(1, Prizes.Resolve(lim, Boards.Overall, 1, 375000).Bundles);                    // 1.5 x 250000
-            Assert.Equal(1, Prizes.Resolve(lim, Boards.Endless, 3, 225000).IronChests);                 // 1.5 x 150000
-            Assert.True(Prizes.Resolve(lim, Boards.Endless, 3, 224999).PowerUps == 1 && Prizes.Resolve(lim, Boards.Endless, 3, 224999).Coins == 3000);   // 3rd needs 1.5x, else the 4th-10th prize
-            Assert.True(Prizes.Resolve(lim, Boards.Levels, 2, 99999).IsEmpty);
-            Assert.Equal(1, Prizes.Resolve(lim, Boards.Levels, 2, 150000).GoldChests);                  // 1.5 x 100000
+            Assert.True(Prizes.Resolve(lim, Boards.Overall, 5, 84999).IsEmpty);                       // below the entry limit
+            Assert.Equal(2, Prizes.Resolve(lim, Boards.Overall, 5, 85000).PowerUps);                   // limit met, ranks 4-10 need no more
+            Assert.Equal(2, Prizes.Resolve(lim, Boards.Overall, 1, 127499).PowerUps);                   // rank 1 without 1.5x falls back to the 4th-10th prize (owner question Q2)
+            Assert.Equal(1, Prizes.Resolve(lim, Boards.Overall, 1, 127500).Bundles);                    // 1.5 x 85000
+            Assert.Equal(1, Prizes.Resolve(lim, Boards.Endless, 3, 16500).IronChests);                 // 1.5 x 11000
+            Assert.True(Prizes.Resolve(lim, Boards.Endless, 3, 16499).PowerUps == 1 && Prizes.Resolve(lim, Boards.Endless, 3, 16499).Coins == 4500);   // 3rd needs 1.5x, else the 4th-10th prize
+            Assert.True(Prizes.Resolve(lim, Boards.Levels, 2, 74999).IsEmpty);
+            Assert.Equal(1, Prizes.Resolve(lim, Boards.Levels, 2, 112500).GoldChests);                  // 1.5 x 75000
         }
 
         [Fact]
@@ -274,19 +274,21 @@ namespace FluffyClimbers.LeaderboardService.Tests
                 Assert.Equal(lim.OverallEntryLimit, doc.RootElement.GetProperty("overallEntryLimit").GetInt64());
                 Assert.Equal(lim.LevelsEntryLimit, doc.RootElement.GetProperty("levelsEntryLimit").GetInt64());
                 Assert.Equal(lim.EndlessEntryLimit, doc.RootElement.GetProperty("endlessEntryLimit").GetInt64());
-                Assert.Equal(250000L, lim.OverallEntryLimit);
-                Assert.Equal(100000L, lim.LevelsEntryLimit);
-                Assert.Equal(150000L, lim.EndlessEntryLimit);
+                Assert.Equal(85000L, lim.OverallEntryLimit);
+                Assert.Equal(75000L, lim.LevelsEntryLimit);
+                Assert.Equal(11000L, lim.EndlessEntryLimit);
             }
         }
 
         // ------------------------------------------------------------------ owner decisions 2026-11-12: Q1 completed-only slots, Q3 run tickets
 
         [Fact]
-        public async Task CampaignSlotsCountCompletedLevelsOnly()
+        public async Task BeforeVersion15CampaignSlotsCountCompletedLevelsOnly()
         {
             var rig = new Rig();
+            rig.Store.LimitsValue.SimVersions = new[] { 14, 15 };
             RunSubmission partial = BotRun("lvl_001_02", 2, 100, 2);   // half of the bot line: alive, goal not reached
+            partial.SimVersion = 14;   // an old client never sends these; the service still refuses them
             ApiResult r = await rig.Send("pat", partial);
             Assert.Equal(200, r.Status);
             Assert.False((bool)Body(r).counted);
@@ -294,6 +296,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Assert.Null((await rig.Store.GetPlayerWeekAsync(rig.Week, "pat", true)).Totals);
 
             RunSubmission done = BotRun("lvl_001_02", 2, 100);
+            done.SimVersion = 14;   // a completed run of version 14 counts as before
             Assert.True((bool)Body(await rig.Send("pat", done)).counted);
             Assert.Equal(done.Claimed.Crown, (await rig.Store.GetPlayerWeekAsync(rig.Week, "pat", false)).Totals.Levels);
 
@@ -304,6 +307,75 @@ namespace FluffyClimbers.LeaderboardService.Tests
             ApiResult re = await rig.Send("pat", end);
             Assert.True((bool)Body(re).counted);
             Assert.True((bool)Body(re).improved);
+        }
+
+        // ------------------------------------------------------------------ owner 2026-12-19: rules version 15, failed level runs count
+
+        [Fact]
+        public async Task FailedLevelRunCountsItsCrownFromVersion15()
+        {
+            var rig = new Rig();
+            RunSubmission partial = BotRun("lvl_001_02", 2, 100, 2);   // alive, goal not reached
+            Assert.Equal(15, partial.SimVersion);
+            Assert.True(partial.Claimed.Crown > 0);
+            ApiResult r = await rig.Send("pat", partial);
+            Assert.Equal(200, r.Status);
+            Assert.True((bool)Body(r).counted);
+            Assert.True((bool)Body(r).improved);
+            Assert.Equal(partial.Claimed.Crown, (long)Body(r).slotCrown);
+            Assert.Equal(partial.Claimed.Crown, (long)Body(r).totals.levels);
+            Assert.Equal(partial.Claimed.Crown, (long)Body(r).totals.overall);
+            Assert.Equal(0L, (long)Body(r).totals.endless);
+            PlayerWeek w = await rig.Store.GetPlayerWeekAsync(rig.Week, "pat", true);
+            Assert.Single(w.Slots);
+            Assert.Equal("c.lvl_001_02.2", w.Slots[0].SlotId);
+        }
+
+        [Fact]
+        public async Task FailedLevelRunOfVersion14IsStillNotCounted()
+        {
+            var rig = new Rig();
+            rig.Store.LimitsValue.SimVersions = new[] { 14, 15 };
+            RunSubmission partial = BotRun("lvl_001_02", 2, 100, 2);
+            partial.SimVersion = 14;
+            ApiResult r = await rig.Send("pat", partial);
+            Assert.Equal(200, r.Status);
+            Assert.False((bool)Body(r).counted);
+            Assert.Equal("level_not_completed", (string)Body(r).reason);
+            Assert.Null((await rig.Store.GetPlayerWeekAsync(rig.Week, "pat", true)).Totals);
+        }
+
+        [Fact]
+        public async Task FailedRunNeverReplacesAHigherCompletedCrownAndAHigherFailedRunReplacesTheSlot()
+        {
+            var rig = new Rig();
+            RunSubmission done = BotRun("lvl_001_02", 2, 100);
+            RunSubmission low = BotRun("lvl_001_02", 2, 100, 4), mid = BotRun("lvl_001_02", 2, 100, 2);
+            Assert.True(low.Claimed.Crown < mid.Claimed.Crown && mid.Claimed.Crown < done.Claimed.Crown);
+
+            Assert.True((bool)Body(await rig.Send("pat", done)).counted);
+            ApiResult r = await rig.Send("pat", mid);   // failed, lower than the completed crown
+            Assert.True((bool)Body(r).counted);
+            Assert.False((bool)Body(r).improved);
+            Assert.Equal(done.Claimed.Crown, (long)Body(r).slotCrown);
+            Assert.Equal(done.Claimed.Crown, (await rig.Store.GetPlayerWeekAsync(rig.Week, "pat", false)).Totals.Levels);
+
+            // a failed run first, then a higher failed run: the slot follows, totals grow by the difference only
+            ApiResult a = await rig.Send("quin", low);
+            Assert.True((bool)Body(a).improved);
+            Assert.Equal(low.Claimed.Crown, (long)Body(a).totals.overall);
+            ApiResult b = await rig.Send("quin", mid);
+            Assert.True((bool)Body(b).improved);
+            Assert.Equal(low.Claimed.Crown, (long)Body(b).previousCrown);
+            Assert.Equal(mid.Claimed.Crown, (long)Body(b).slotCrown);
+            Assert.Equal(mid.Claimed.Crown, (long)Body(b).totals.levels);
+            // and the completed run still wins over the failed one when it is higher
+            ApiResult c = await rig.Send("quin", done);
+            Assert.True((bool)Body(c).improved);
+            Assert.Equal(done.Claimed.Crown, (long)Body(c).totals.overall);
+            PlayerWeek w = await rig.Store.GetPlayerWeekAsync(rig.Week, "quin", true);
+            Assert.Single(w.Slots);
+            Assert.Equal(1, w.Totals.SlotCount);
         }
 
         [Fact]
@@ -403,7 +475,7 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Assert.Equal(1, (int)Body(c).prize.IronChests);
             Assert.Equal(2, (int)Body(c).prize.PowerUps);
             ApiResult lv = await rig.Api.ClaimPrizeAsync("first", new LeaderboardApi.ClaimRequest { WeekKey = wk, Board = Boards.Levels });
-            Assert.Equal(3000, (int)Body(lv).prize.Coins);   // Levels 4th-10th prize: 3000 coins + 1 power-up
+            Assert.Equal(4500, (int)Body(lv).prize.Coins);   // Levels 4th-10th prize: 4500 coins + 1 power-up
         }
     }
 }

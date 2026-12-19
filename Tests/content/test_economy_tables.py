@@ -54,10 +54,10 @@ class EconomyTables(unittest.TestCase):
     def test_pinned_owner_numbers(self):
         """The numbers of the economy docs (27, 22, 26): a change in a file must be an owner decision, so it fails here first."""
         prices = {t["rarity"]: (t["coins"], t["gems"]) for t in economy("hero_prices")["tiers"]}
-        self.assertEqual({"Common": (8000, 400), "Uncommon": (24000, 1200), "Rare": (72000, 3600), "Epic": (200000, 10000), "Legendary": (500000, 25000)}, prices)
+        self.assertEqual({"Common": (20000, 400), "Uncommon": (60000, 1200), "Rare": (180000, 3600), "Epic": (400000, 10000), "Legendary": (1000000, 25000)}, prices)
         chests = {c["kind"]: c for c in economy("chests")["chests"]}
-        self.assertEqual((400, 4000, 800, 1200, 1), tuple(chests["iron"][k] for k in ("price", "priceTen", "minCoins", "maxCoins", "powerUps")))
-        self.assertEqual((1500, 15000, 3000, 4200, 3), tuple(chests["gold"][k] for k in ("price", "priceTen", "minCoins", "maxCoins", "powerUps")))
+        self.assertEqual((400, 4000, 2000, 3000, 1), tuple(chests["iron"][k] for k in ("price", "priceTen", "minCoins", "maxCoins", "powerUps")))
+        self.assertEqual((1500, 15000, 7500, 10500, 3), tuple(chests["gold"][k] for k in ("price", "priceTen", "minCoins", "maxCoins", "powerUps")))
         self.assertEqual([("Common", 50), ("Uncommon", 30), ("Rare", 20)], [(t["rarity"], t["weight"]) for t in chests["iron"]["tiers"]])
         self.assertEqual([("Rare", 60), ("Epic", 30), ("Legendary", 10)], [(t["rarity"], t["weight"]) for t in chests["gold"]["tiers"]])
         self.assertEqual([("Common", 50), ("Uncommon", 40), ("Rare", 10)], [(t["rarity"], t["weight"]) for t in economy("bundle_cards")["tiers"]])

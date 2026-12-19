@@ -42,7 +42,7 @@ class ShippedContent(unittest.TestCase):
         self.assertEqual(gems, [(50, 0.79, 75), (100, 1.49, 142), (200, 2.49, 237), (500, 5.99, 569), (1000, 10.99, 1044),
                                 (2000, 20.99, 1994), (5000, 49.99, 4749), (10000, 89.99, 8549), (15000, 119.99, 11399)])
         coins = [(p["coins"], p["gemsList"]) for p in content.load("economy/coin_packs.json")]
-        self.assertEqual(coins, [(1000, 50), (2000, 100), (5000, 250), (10000, 500), (20000, 900), (50000, 2200), (100000, 4000)])
+        self.assertEqual(coins, [(2500, 50), (5000, 100), (12500, 250), (25000, 500), (50000, 900), (125000, 2200), (250000, 4000)])
 
     def test_special_levels_follow_the_approved_placement(self):
         # owner Final Change 6 (2026-11-25): eight special levels per region, seven types (Sky Hoops twice; owner 2026-11-26 Combo Gates retired into Sky Hoops and Boss Rise removed completely); gem levels 5, 10, 15, 20 are plain reachFloor levels

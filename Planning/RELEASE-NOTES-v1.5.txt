@@ -1,0 +1,5 @@
+Play Console 'What's new' (English, limit 500 characters; this text is 408):
+
+Falling is no longer wasted! Coins, stars and your crown score from a run you fail are now saved, and collecting 2 stars clears the level even if you do not reach the top.
+More coins from every game, new shop prices (1 gem now buys 50 coins), refreshed bundles and chests, and a limit of 10 paid runs a day per level.
+Safer Exit, crash fixes and lower leaderboard entry limits so more players can win prizes.

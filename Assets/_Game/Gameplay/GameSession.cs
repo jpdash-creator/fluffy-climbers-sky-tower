@@ -225,6 +225,7 @@ namespace FluffyClimbers.Gameplay
             Progress = new ProgressService(Repo, new FileSaveStore(Path.Combine(Application.persistentDataPath, "save.json")), PlayableRegions);
             GameSettings.MigrateHelpDefault(Progress);   // Help is on by default; players from before get it switched on once
             EndlessSettlement.Recover(Progress);   // an Endless / Time Attack game over the app was closed on is paid and recorded now
+            FailedLevelSettlement.Recover(Progress);   // a failed level attempt the app was closed on is paid now (owner 2026-12-19)
             Art = Resources.Load<ArtCatalog>("ArtCatalog");
             ToyKit.ApplyTo(Art);
             Initialized = true;
@@ -238,6 +239,7 @@ namespace FluffyClimbers.Gameplay
             Progress = new ProgressService(Repo, store, PlayableRegions);
             Progress.BundleOfferEnabled = false;   // tests: no wall-clock bundle offer unless a test asks for it
             EndlessSettlement.Discard();
+            FailedLevelSettlement.Discard();
             Art = art ?? Resources.Load<ArtCatalog>("ArtCatalog");
             ToyKit.ApplyTo(Art);
             CurrentLevelId = null;

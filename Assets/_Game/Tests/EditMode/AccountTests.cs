@@ -30,6 +30,7 @@ namespace FluffyClimbers.Tests
         public void TearDown()
         {
             AccountSync.ResetForTests();
+            SafeExit.Reset();
             Services.Reset();
         }
 
@@ -301,6 +302,24 @@ namespace FluffyClimbers.Tests
             SaveEnvelope cloud = null;
             stub.LoadCloudSave(b => cloud = SaveSync.TryDeserialize(b));
             Assert.AreEqual(10, cloud.Data.Gems);
+        }
+
+        [Test]
+        public void NoCloudCallStartsWhileTheGameIsClosing()
+        {
+            // crash fix 2026-12-19: a Google answer after Unity's shutdown crashed the app; the change waits (CloudDirty) for the next launch
+            ProgressService p = NewHooked();
+            AccountSync.SignInAndLink((o, m) => { });
+            p.AddGems(5);
+            Assert.IsTrue(AccountSync.UploadPending);
+            SafeExit.Terminate = () => { };
+            SafeExit.Quit();
+            AccountSync.FlushNow();
+            Assert.IsTrue(AccountSync.UploadPending, "kept, not sent");
+            SaveEnvelope cloud = null;
+            stub.LoadCloudSave(b => cloud = SaveSync.TryDeserialize(b));
+            Assert.IsTrue(cloud == null || cloud.Data.Gems != 5, "nothing was uploaded");
+            Assert.IsTrue(p.Data.CloudDirty || p.Data.AccountMode != SaveSync.ModeGoogle, "the durable marker is set");
         }
 
         [Test]

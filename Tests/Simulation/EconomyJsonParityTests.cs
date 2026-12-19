@@ -17,9 +17,9 @@ namespace FluffyClimbers.Simulation.Tests
         // id, coins, gems, duration s, uses, implemented (names and descriptions are checked against the file by PowerUpTests in Unity)
         static readonly object[][] PowerUpRows =
         {
-            new object[] { "pw_flight", 4000, 200, 10, 1, true }, new object[] { "pw_rocket", 4000, 200, 4, 1, true }, new object[] { "pw_doublejump", 3000, 150, 20, 1, true },
-            new object[] { "pw_wallstick", 2000, 100, 20, 1, true }, new object[] { "pw_shield", 2000, 100, 20, 1, true }, new object[] { "pw_safety_net", 3000, 150, 0, 1, true },
-            new object[] { "pw_glide", 3000, 150, 20, 1, true }, new object[] { "pw_wide_platforms", 2000, 100, 20, 1, true }, new object[] { "pw_slowtime", 3000, 150, 30, 1, true },
+            new object[] { "pw_flight", 10000, 200, 10, 1, true }, new object[] { "pw_rocket", 10000, 200, 4, 1, true }, new object[] { "pw_doublejump", 7500, 150, 20, 1, true },
+            new object[] { "pw_wallstick", 5000, 100, 20, 1, true }, new object[] { "pw_shield", 5000, 100, 20, 1, true }, new object[] { "pw_safety_net", 7500, 150, 0, 1, true },
+            new object[] { "pw_glide", 7500, 150, 20, 1, true }, new object[] { "pw_wide_platforms", 5000, 100, 20, 1, true }, new object[] { "pw_slowtime", 7500, 150, 30, 1, true },
             new object[] { "pw_springboots", 1000, 0, 0, 3, false }, new object[] { "pw_coindoubler", 120, 0, 0, 1, false }, new object[] { "pw_starseeker", 800, 0, 12, 1, false },
         };
 

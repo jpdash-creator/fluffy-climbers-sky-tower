@@ -119,7 +119,7 @@ namespace FluffyClimbers.Gameplay
         void QuitGame()
         {
             if (QuitApp != null) QuitApp();
-            else Application.Quit();
+            else SafeExit.Quit();   // crash fix 2026-12-19: ends the process before Unity shuts down (see SafeExit)
         }
     }
 }

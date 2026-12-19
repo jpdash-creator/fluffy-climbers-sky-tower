@@ -45,7 +45,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(inr[i], catalog.GemPacks[i].InrList);
                 Assert.LessOrEqual(catalog.GemPacks[i].UsdPromo, catalog.GemPacks[i].UsdList);
             }
-            int[] coins = { 1000, 2000, 5000, 10000, 20000, 50000, 100000 };
+            int[] coins = { 2500, 5000, 12500, 25000, 50000, 125000, 250000 };
             int[] gemsList = { 50, 100, 250, 500, 900, 2200, 4000 };
             Assert.AreEqual(7, catalog.CoinPacks.Count);
             for (int i = 0; i < coins.Length; i++)
@@ -143,13 +143,13 @@ namespace FluffyClimbers.Tests
             svc.AddGems(300);
             Assert.IsFalse(svc.LaunchPromoActive, "promo defaults to off");
             svc.LaunchPromoActive = true;
-            Assert.AreEqual(125, svc.CoinPackPrice(CoinPack(5000)));
-            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(5000)));
+            Assert.AreEqual(125, svc.CoinPackPrice(CoinPack(12500)));
+            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(12500)));
             Assert.AreEqual(175, svc.Gems);
-            Assert.AreEqual(5000, svc.Coins);
+            Assert.AreEqual(12500, svc.Coins);
             ProgressService again = TestSave.Service(repo, store);
             Assert.AreEqual(175, again.Gems, "saved at once");
-            Assert.AreEqual(5000, again.Coins, "saved at once");
+            Assert.AreEqual(12500, again.Coins, "saved at once");
         }
 
         [Test]
@@ -157,10 +157,10 @@ namespace FluffyClimbers.Tests
         {
             var svc = TestSave.Service(repo, store);
             svc.AddGems(300);
-            Assert.AreEqual(250, svc.CoinPackPrice(CoinPack(5000)));
-            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(5000)));
+            Assert.AreEqual(250, svc.CoinPackPrice(CoinPack(12500)));
+            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(12500)));
             Assert.AreEqual(50, svc.Gems);
-            Assert.AreEqual(5000, svc.Coins);
+            Assert.AreEqual(12500, svc.Coins);
         }
 
         [Test]
@@ -170,12 +170,12 @@ namespace FluffyClimbers.Tests
             svc.LaunchPromoActive = true;
             svc.AddGems(124);
             svc.AddCoins(7);
-            Assert.AreEqual(ShopResult.NotEnoughGems, svc.TryBuyCoinPack(CoinPack(5000)));
+            Assert.AreEqual(ShopResult.NotEnoughGems, svc.TryBuyCoinPack(CoinPack(12500)));
             Assert.AreEqual(124, svc.Gems);
             Assert.AreEqual(7, svc.Coins);
             svc.AddGems(1);
             svc.LaunchPromoActive = false;
-            Assert.AreEqual(ShopResult.NotEnoughGems, svc.TryBuyCoinPack(CoinPack(5000)), "125 gems is enough only with the promo");
+            Assert.AreEqual(ShopResult.NotEnoughGems, svc.TryBuyCoinPack(CoinPack(12500)), "125 gems is enough only with the promo");
             Assert.AreEqual(125, svc.Gems);
         }
 
@@ -184,9 +184,9 @@ namespace FluffyClimbers.Tests
         {
             var svc = TestSave.Service(repo, store);
             svc.AddGems(4000);
-            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(100000)));
+            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(250000)));
             Assert.AreEqual(0, svc.Gems);
-            Assert.AreEqual(100000, svc.Coins);
+            Assert.AreEqual(250000, svc.Coins);
         }
 
         [Test]
@@ -195,7 +195,7 @@ namespace FluffyClimbers.Tests
             var svc = TestSave.Service(repo, store);
             svc.AddCoins(int.MaxValue - 10);
             svc.AddGems(50);
-            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(1000)));
+            Assert.AreEqual(ShopResult.Ok, svc.TryBuyCoinPack(CoinPack(2500)));
             Assert.AreEqual(int.MaxValue, svc.Coins);
             Assert.AreEqual(0, svc.Gems);
         }

@@ -75,8 +75,8 @@ namespace FluffyClimbers.Economy
         public static readonly int IronMinCoins = table.Iron.MinCoins, IronMaxCoins = table.Iron.MaxCoins, GoldenMinCoins = table.Golden.MinCoins, GoldenMaxCoins = table.Golden.MaxCoins;
         /// <summary>Gem prices (owner Final Change 1, 2026-11-22: Iron 400, Gold 1,500; before 100 and 300). Open 10 = ten times the single price, no discount.</summary>
         public static readonly int IronPrice = table.Iron.Price, IronPriceTen = table.Iron.PriceTen, GoldenPrice = table.Golden.Price, GoldenPriceTen = table.Golden.PriceTen;
-        /// <summary>The shop rate used in every worth number: 20 coins are worth 1 gem (same as bundles).</summary>
-        public const int CoinsPerGem = 20;
+        /// <summary>The shop rate used in every worth number: 50 coins are worth 1 gem (same as bundles).</summary>
+        public const int CoinsPerGem = 50;
         /// <summary>The worth must stay inside this band (was 1.5 to 2.5; raised by the owner 2026-11-13 with the richer odds and the new hero card prices).</summary>
         public static readonly double WorthMin = table.WorthMin, WorthMax = table.WorthMax;
 
@@ -129,7 +129,7 @@ namespace FluffyClimbers.Economy
         public static int PowerUpCount(ChestKind kind) { return kind == ChestKind.Iron ? IronPowerUps : GoldenPowerUps; }
 
         /// <summary>
-        /// Worth multiplier of ONE chest at its Open 1 price (Open 10 is ten of them for ten times the gems, so the same): (average coins / 20 + power-ups x the average gem price of one
+        /// Worth multiplier of ONE chest at its Open 1 price (Open 10 is ten of them for ten times the gems, so the same): (average coins / 50 + power-ups x the average gem price of one
         /// random power-up + expected hero card gems) / gems paid. <paramref name="avgPowerUpGems"/> is the mean gem price of the implemented power-up types (144.44 today).
         /// </summary>
         public static double WorthMultiplier(ChestKind kind, double avgPowerUpGems)

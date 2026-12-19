@@ -495,6 +495,9 @@ namespace FluffyClimbers.Economy
             // Economy review 2026-11-13: the old per-run "Run bonus" (finds.RunBonusCoins / RunBonusGems on every completed run) is no longer paid. The selected hero pays its
             // rarity bonus on the first clear of levels 5/10/15/20/25 only; RewardCalculator.Compute adds it (RewardResult.HeroBonusCoins / HeroBonusGems, run.HeroId).
 
+            bool limited = ApplyPayLimit(ref reward, levelId, mode);   // 10 paid runs per level and setting per day, completed and failed together (ProgressService.FailedRuns.cs)
+            CountPaidRun(levelId, mode, limited);
+
             LevelProgress p = before ?? new LevelProgress();
             p.AddClear(mode, run.StarMask);   // the clear and the stars of THIS setting only (the legacy aggregate fields follow)
             if (run.Score > p.BestScore) p.BestScore = run.Score;

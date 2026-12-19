@@ -18,7 +18,10 @@ namespace FluffyClimbers.Economy
         /// per-copy rolled powers and the region penalty; 4 = Final Changes 5 and 6; 5 = Region 3 funnel removed (2026-11-27); 6 = hero rules and level layouts of 2026-11-28; 7 = revive rules, platform behaviour and the width and gap ramp
         /// of 2026-11-30; 8 = Final Bug 5; 9 = Final Bug 6 (2026-12-02); 10 = Quick Fixes 1 (2026-12-04); 11 = Quick Fixes 2 (2026-12-06); 12 = Quick Fixes 3 (2026-12-10): pagoda ridge, dragonfly dart, mirror leaf from 3 u; 13 = SIM-15 (2026-12-16); 14 = slower Rival Race ghost, 32/37/42/60/70 (2026-12-17).
         /// </summary>
-        public const int SimVersion = 14;
+        public const int SimVersion = 15;
+
+        /// <summary>First rules version whose failed (goal not reached) level runs count on the weekly boards (owner 2026-12-19). 15 = failed level runs count; the replay itself is unchanged from 14.</summary>
+        public const int FailedLevelRunsFromVersion = 15;
 
         // ---- boards and run kinds ----
 
@@ -64,7 +67,7 @@ namespace FluffyClimbers.Economy
             if (rank == 1) { p.GoldChests = 1; p.PowerUps = 3; }
             else if (rank == 2) p.GoldChests = 1;
             else if (rank == 3) { p.IronChests = 1; p.PowerUps = 2; }
-            else { p.Coins = 3000; p.PowerUps = 1; }
+            else { p.Coins = 4500; p.PowerUps = 1; }   // owner 2026-12-19: coins x1.5 (was 3000)
             return p;
         }
     }

@@ -10,7 +10,7 @@ namespace FluffyClimbers.Tests
 {
     /// <summary>
     /// The own-row calculation popup (owner request 2026-11-14): the slot parsing of GET /my-week?slots=1, the grouping and totals maths of <see cref="LeaderboardBreakdown"/> (pure functions) and the
-    /// new entry limits (Overall 250,000 / Regions 100,000 / Endless 150,000 since 2026-11-16, the 1.5 x factor of ranks 1 to 3 stays).
+    /// new entry limits (Overall 85,000 / Regions 75,000 / Endless 11,000 since 2026-12-19, the 1.5 x factor of ranks 1 to 3 stays).
     /// </summary>
     public class LeaderboardBreakdownTests
     {
@@ -319,15 +319,15 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheEntryLimitsOfTheServiceAreRaisedAndTheClientParsesThem()
         {
-            const string json = "{\"weekKey\":\"w\",\"ranks\":[{\"board\":\"overall\",\"crowns\":1,\"rank\":1,\"entryLimit\":250000},{\"board\":\"levels\",\"crowns\":1,\"rank\":1,\"entryLimit\":100000},{\"board\":\"endless\",\"crowns\":1,\"rank\":1,\"entryLimit\":150000}]}";
+            const string json = "{\"weekKey\":\"w\",\"ranks\":[{\"board\":\"overall\",\"crowns\":1,\"rank\":1,\"entryLimit\":85000},{\"board\":\"levels\",\"crowns\":1,\"rank\":1,\"entryLimit\":75000},{\"board\":\"endless\",\"crowns\":1,\"rank\":1,\"entryLimit\":11000}]}";
             MyWeekData d = LbJson.ParseMyWeek(json);
-            Assert.AreEqual(250000L, d.RankOf(LbBoards.Overall).EntryLimit);
-            Assert.AreEqual(100000L, d.RankOf(LbBoards.Levels).EntryLimit);
-            Assert.AreEqual(150000L, d.RankOf(LbBoards.Endless).EntryLimit);
+            Assert.AreEqual(85000L, d.RankOf(LbBoards.Overall).EntryLimit);
+            Assert.AreEqual(75000L, d.RankOf(LbBoards.Levels).EntryLimit);
+            Assert.AreEqual(11000L, d.RankOf(LbBoards.Endless).EntryLimit);
             // the prize popup writes "ranks 1 to 3 need" as limit x 3 / 2 (the 1.5 x factor stays)
-            Assert.AreEqual(375000L, 250000L * 3 / 2);
-            Assert.AreEqual(150000L, 100000L * 3 / 2);
-            Assert.AreEqual(225000L, 150000L * 3 / 2);
+            Assert.AreEqual(127500L, 85000L * 3 / 2);
+            Assert.AreEqual(112500L, 75000L * 3 / 2);
+            Assert.AreEqual(16500L, 11000L * 3 / 2);
         }
     }
 }

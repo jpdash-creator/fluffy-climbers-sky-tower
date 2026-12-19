@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "contentHash": "cab81036a013683f640c6e57088dd847721c17cba9bfdb7fe2382a0f187a7ad3",
+  "contentHash": "4ceeafe2098b634513fce53e75d38d2b3adce7d982af0da3a1392ccb185ba932",
   "regions": [
     {
       "id": "region_001_meadow_springs",
@@ -13410,43 +13410,43 @@
   "coinPacks": [
     {
       "id": "coinpack_1000",
-      "coins": 1000,
+      "coins": 2500,
       "gemsList": 50,
       "gemsPromo": 25
     },
     {
       "id": "coinpack_2000",
-      "coins": 2000,
+      "coins": 5000,
       "gemsList": 100,
       "gemsPromo": 50
     },
     {
       "id": "coinpack_5000",
-      "coins": 5000,
+      "coins": 12500,
       "gemsList": 250,
       "gemsPromo": 125
     },
     {
       "id": "coinpack_10000",
-      "coins": 10000,
+      "coins": 25000,
       "gemsList": 500,
       "gemsPromo": 250
     },
     {
       "id": "coinpack_20000",
-      "coins": 20000,
+      "coins": 50000,
       "gemsList": 900,
       "gemsPromo": 450
     },
     {
       "id": "coinpack_50000",
-      "coins": 50000,
+      "coins": 125000,
       "gemsList": 2200,
       "gemsPromo": 1100
     },
     {
       "id": "coinpack_100000",
-      "coins": 100000,
+      "coins": 250000,
       "gemsList": 4000,
       "gemsPromo": 2000
     }
@@ -13740,7 +13740,7 @@
       "coinPoints": 1
     },
     "economy": {
-      "coinsPerGem": 20,
+      "coinsPerGem": 50,
       "replayCoinPercent": 25,
       "endlessCoinDailyFullRateRuns": 3,
       "endlessCoinOverCapMultiplier": 0.5

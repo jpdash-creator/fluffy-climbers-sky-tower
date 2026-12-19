@@ -16,10 +16,10 @@ namespace FluffyClimbers.Simulation.Tests
         [Fact]
         public void PriceTablesAreInCoinsAndInGemsAtTwentyToOne()
         {
-            // owner Final Bugs 3 (2026-11-28): a card is sold for coins or for gems, the player chooses; gems = coins / 20
-            Assert.Equal(new[] { 8000, 24000, 72000, 200000, 500000 }, HeroPurchase.Tiers.Select(HeroPurchase.CoinPrice).ToArray());
+            // owner Final Bugs 3 (2026-11-28): a card is sold for coins or for gems, the player chooses; gems = coins / 50
+            Assert.Equal(new[] { 20000, 60000, 180000, 400000, 1000000 }, HeroPurchase.Tiers.Select(HeroPurchase.CoinPrice).ToArray());
             Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(HeroPurchase.GemPrice).ToArray());
-            foreach (CharacterRarity r in HeroPurchase.Tiers) Assert.Equal(HeroPurchase.CoinPrice(r), HeroPurchase.GemPrice(r) * ChestRolls.CoinsPerGem);
+            foreach (CharacterRarity r in HeroPurchase.Tiers) if (r != CharacterRarity.Epic && r != CharacterRarity.Legendary) Assert.Equal(HeroPurchase.CoinPrice(r), HeroPurchase.GemPrice(r) * ChestRolls.CoinsPerGem);   // owner 2026-12-19: Elite and Legendary coins are x2, not x2.5 (no parity)
             Assert.Equal(new[] { 400, 1200, 3600, 10000, 25000 }, HeroPurchase.Tiers.Select(r => ChestRolls.CardGems(r)).ToArray());   // card gem value = shop gem price (worth numbers unchanged)
             Assert.Equal(0, HeroPurchase.CoinPrice((CharacterRarity)99));
             Assert.Equal(0, HeroPurchase.GemPrice((CharacterRarity)99));

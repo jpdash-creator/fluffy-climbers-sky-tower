@@ -50,7 +50,7 @@ namespace FluffyClimbers.Gameplay
             };
         }
 
-        /// <summary>Queues the finished run when it has a ticket and the player takes part. A campaign run counts only when the level was completed, so the caller passes only completed levels.</summary>
+        /// <summary>Queues the finished run when it has a ticket and the player takes part. Since 2026-12-19 (rules version 15, owner decision) a LEVEL run that ended without the goal counts too (best crown of its slot for the week, failed or not): the caller passes it when the player leaves the failed pop-up, with the same start ticket as a normal level run.</summary>
         public static void Upload(RunRecord rec, int score, StartTicket ticket, ProgressService progress)
         {
             if (rec == null || progress == null) return;

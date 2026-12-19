@@ -44,8 +44,8 @@ namespace FluffyClimbers.Tests
         [Test]
         public void ThePriceTableIsTheOwnerTable()
         {
-            // coins or gems (owner Final Bugs 3, 2026-11-28); gems = coins / 20
-            CollectionAssert.AreEqual(new[] { 8000, 24000, 72000, 200000, 500000 }, HeroPurchase.Tiers.Select(HeroPurchase.CoinPrice).ToArray());
+            // coins or gems (owner Final Bugs 3, 2026-11-28); gems = coins / 50 for Common to Rare; Elite 400,000 and Legendary 1,000,000 coins (owner 2026-12-19)
+            CollectionAssert.AreEqual(new[] { 20000, 60000, 180000, 400000, 1000000 }, HeroPurchase.Tiers.Select(HeroPurchase.CoinPrice).ToArray());
             Assert.AreEqual(400, HeroPurchase.GemPrice(CharacterRarity.Common));
             Assert.AreEqual(1200, HeroPurchase.GemPrice(CharacterRarity.Uncommon));
             Assert.AreEqual(3600, HeroPurchase.GemPrice(CharacterRarity.Rare));
@@ -216,17 +216,17 @@ namespace FluffyClimbers.Tests
         public void BuyingWithCoinsPaysTheCoinPriceKeepsTheGemsSavesOnceAndIsABoughtCopy()
         {
             ProgressService svc = NewService(777);
-            svc.Data.Coins = 30000;
+            svc.Data.Coins = 70000;
             int before = svc.Copies("momo_u"), saves = 0;
             svc.Changed += () => saves++;
             CharacterSpec hero;
             Assert.AreEqual(HeroBuyResult.Ok, svc.TryBuyHero(CharacterRarity.Uncommon, PowerUpCurrency.Coins, out hero));
             Assert.AreEqual(1, saves, "one save: the payment and the copy together");
-            Assert.AreEqual(30000 - 24000, svc.Coins);
+            Assert.AreEqual(70000 - 60000, svc.Coins);
             Assert.AreEqual(777, svc.Gems);
             Assert.AreEqual(before + 1, svc.Copies(hero.Id));
             Assert.AreEqual(1, svc.Ledger.Heroes[hero.Id].Copies, "a bought copy, whatever the currency");
-            Assert.AreEqual(6000, store.Load().Coins);
+            Assert.AreEqual(10000, store.Load().Coins);
             Assert.AreEqual(1, svc.Data.Bundles.HeroBuys);
         }
 

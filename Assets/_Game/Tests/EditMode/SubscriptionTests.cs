@@ -85,11 +85,11 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(4.99, wp.PriceUsd, 1e-9);
             Assert.AreEqual(6.99, m.PriceUsd, 1e-9);
             Assert.AreEqual(14.99, mp.PriceUsd, 1e-9);
-            Assert.AreEqual(new[] { 7, 100, 15, 600 }, new[] { w.Days, w.InstantGems, w.DailyGems, w.DailyCoins });
+            Assert.AreEqual(new[] { 7, 100, 15, 1500 }, new[] { w.Days, w.InstantGems, w.DailyGems, w.DailyCoins });
             CollectionAssert.AreEqual(new[] { 4 }, w.PowerUpOnClaims);
-            Assert.AreEqual(new[] { 7, 250, 20, 1000, 2 }, new[] { wp.Days, wp.InstantGems, wp.DailyGems, wp.DailyCoins, wp.PowerUpEveryClaims });
-            Assert.AreEqual(new[] { 30, 200, 15, 600, 5, 1 }, new[] { m.Days, m.InstantGems, m.DailyGems, m.DailyCoins, m.PowerUpEveryClaims, m.PowerUpCount });
-            Assert.AreEqual(new[] { 30, 300, 20, 1000, 5, 1 }, new[] { mp.Days, mp.InstantGems, mp.DailyGems, mp.DailyCoins, mp.PowerUpEveryClaims, mp.PowerUpCount });
+            Assert.AreEqual(new[] { 7, 250, 20, 2500, 2 }, new[] { wp.Days, wp.InstantGems, wp.DailyGems, wp.DailyCoins, wp.PowerUpEveryClaims });
+            Assert.AreEqual(new[] { 30, 200, 15, 1500, 5, 1 }, new[] { m.Days, m.InstantGems, m.DailyGems, m.DailyCoins, m.PowerUpEveryClaims, m.PowerUpCount });
+            Assert.AreEqual(new[] { 30, 300, 20, 2500, 5, 1 }, new[] { mp.Days, mp.InstantGems, mp.DailyGems, mp.DailyCoins, mp.PowerUpEveryClaims, mp.PowerUpCount });
             Assert.AreEqual(1, w.TotalPowerUps());
             Assert.AreEqual(3, wp.TotalPowerUps());
             Assert.AreEqual(6, m.TotalPowerUps());
@@ -110,15 +110,15 @@ namespace FluffyClimbers.Tests
             SubscriptionDef mp = c.Get("monthly_premium"), w = c.Get("weekly"), wp = c.Get("weekly_plus"), m = c.Get("monthly");
             Assert.AreEqual("Now: 300 gems", SubscriptionCatalog.NowLine(mp));
             Assert.AreEqual("20 gems every day for 30 days", SubscriptionCatalog.DailyGemsLine(mp));
-            Assert.AreEqual("1,000 coins every day for 30 days", SubscriptionCatalog.DailyCoinsLine(mp));
+            Assert.AreEqual("2,500 coins every day for 30 days", SubscriptionCatalog.DailyCoinsLine(mp));
             Assert.AreEqual("Power-up every 5th day (6 in all)", SubscriptionCatalog.PowerUpLine(mp));
             Assert.AreEqual("Gold chest on days 1 and 16", SubscriptionCatalog.ChestLine(mp.Chests[0]));
-            Assert.AreEqual("In all: 900 gems + 30,000 coins", SubscriptionCatalog.TotalsLine1(mp));
+            Assert.AreEqual("In all: 900 gems + 75,000 coins", SubscriptionCatalog.TotalsLine1(mp));
             Assert.AreEqual("6 power-ups + 2 Gold chests", SubscriptionCatalog.TotalsLine2(mp));
             Assert.AreEqual("15 gems every day for 7 days", SubscriptionCatalog.DailyGemsLine(w));
-            Assert.AreEqual("600 coins every day for 7 days", SubscriptionCatalog.DailyCoinsLine(w));
-            Assert.AreEqual("In all: 205 gems + 4,200 coins", SubscriptionCatalog.TotalsLine1(w));
-            Assert.AreEqual("In all: 650 gems + 18,000 coins", SubscriptionCatalog.TotalsLine1(m));
+            Assert.AreEqual("1,500 coins every day for 7 days", SubscriptionCatalog.DailyCoinsLine(w));
+            Assert.AreEqual("In all: 205 gems + 10,500 coins", SubscriptionCatalog.TotalsLine1(w));
+            Assert.AreEqual("In all: 650 gems + 45,000 coins", SubscriptionCatalog.TotalsLine1(m));
             Assert.AreEqual("Power-up on day 4", SubscriptionCatalog.PowerUpLine(w));
             Assert.AreEqual("1 power-up", SubscriptionCatalog.TotalsLine2(w));
             Assert.AreEqual("Power-up every 2nd day (3 in all)", SubscriptionCatalog.PowerUpLine(wp));
@@ -134,10 +134,10 @@ namespace FluffyClimbers.Tests
         public void CardChipsShowTotalsOverThePeriod()
         {
             SubscriptionCatalog c = SubscriptionCatalog.BuiltIn();
-            Assert.AreEqual("205, 4,200, x1, 7 days", SubscriptionChips.Join(c.Get("weekly")));
-            Assert.AreEqual("390, 7,000, x3, Iron x1, 7 days", SubscriptionChips.Join(c.Get("weekly_plus")));
-            Assert.AreEqual("650, 18,000, x6, 30 days", SubscriptionChips.Join(c.Get("monthly")));
-            Assert.AreEqual("900, 30,000, x6, Gold x2, 30 days", SubscriptionChips.Join(c.Get("monthly_premium")));
+            Assert.AreEqual("205, 10,500, x1, 7 days", SubscriptionChips.Join(c.Get("weekly")));
+            Assert.AreEqual("390, 17,500, x3, Iron x1, 7 days", SubscriptionChips.Join(c.Get("weekly_plus")));
+            Assert.AreEqual("650, 45,000, x6, 30 days", SubscriptionChips.Join(c.Get("monthly")));
+            Assert.AreEqual("900, 75,000, x6, Gold x2, 30 days", SubscriptionChips.Join(c.Get("monthly_premium")));
             var chips = SubscriptionChips.For(c.Get("monthly_premium"));
             Assert.AreEqual(SubscriptionChipKind.Gems, chips[0].Kind);
             Assert.AreEqual(900, chips[0].Amount);
@@ -152,10 +152,10 @@ namespace FluffyClimbers.Tests
         {
             SubscriptionCatalog c = SubscriptionCatalog.BuiltIn();
             Assert.AreEqual(4, c.All.Count);
-            Assert.AreEqual("Now: 100, 15 / day, 600 / day, Day 4, 7 days", SubscriptionChips.JoinInfo(c.Get("weekly")));
-            Assert.AreEqual("Now: 250, 20 / day, 1,000 / day, Every 2nd day, Iron: day 1, 7 days", SubscriptionChips.JoinInfo(c.Get("weekly_plus")));
-            Assert.AreEqual("Now: 200, 15 / day, 600 / day, Every 5th day, 30 days", SubscriptionChips.JoinInfo(c.Get("monthly")));
-            Assert.AreEqual("Now: 300, 20 / day, 1,000 / day, Every 5th day, Gold: days 1 and 16, 30 days", SubscriptionChips.JoinInfo(c.Get("monthly_premium")));
+            Assert.AreEqual("Now: 100, 15 / day, 1,500 / day, Day 4, 7 days", SubscriptionChips.JoinInfo(c.Get("weekly")));
+            Assert.AreEqual("Now: 250, 20 / day, 2,500 / day, Every 2nd day, Iron: day 1, 7 days", SubscriptionChips.JoinInfo(c.Get("weekly_plus")));
+            Assert.AreEqual("Now: 200, 15 / day, 1,500 / day, Every 5th day, 30 days", SubscriptionChips.JoinInfo(c.Get("monthly")));
+            Assert.AreEqual("Now: 300, 20 / day, 2,500 / day, Every 5th day, Gold: days 1 and 16, 30 days", SubscriptionChips.JoinInfo(c.Get("monthly_premium")));
             for (int i = 0; i < c.All.Count; i++)
             {
                 SubscriptionDef d = c.All[i];
@@ -178,10 +178,10 @@ namespace FluffyClimbers.Tests
             string info = FluffyClimbers.Gameplay.SubscriptionScreen.InfoText(mp);
             StringAssert.Contains("Now: 300 gems", info);
             StringAssert.Contains("20 gems every day for 30 days", info);
-            StringAssert.Contains("1,000 coins every day for 30 days", info);
+            StringAssert.Contains("2,500 coins every day for 30 days", info);
             StringAssert.Contains("Power-up every 5th day (6 in all)", info);
             StringAssert.Contains("Gold chest on days 1 and 16", info);
-            StringAssert.Contains("In all: 900 gems + 30,000 coins", info);
+            StringAssert.Contains("In all: 900 gems + 75,000 coins", info);
             StringAssert.Contains("30 days", SubscriptionCatalog.Describe(mp), "the accessibility label names the days");
         }
 
@@ -207,7 +207,7 @@ namespace FluffyClimbers.Tests
         public void ValueTextIsComputedFromUsdListRates()
         {
             SubscriptionCatalog c = SubscriptionCatalog.BuiltIn();
-            // price measure (owner Final Change 1, 2026-11-22): gems + coins / 20 + power-ups x 144.44 (the mean shop gem price of the nine power-ups, derived from the catalog)
+            // price measure (owner Final Change 1, 2026-11-22): gems + coins / 50 + power-ups x 144.44 (the mean shop gem price of the nine power-ups, derived from the catalog)
             // + chests at their gem price (Iron 400, Gold 1,500), at $0.011 per gem, divided by the price
             double pu = 1300.0 / 9.0;   // (3 x 100 + 4 x 150 + 2 x 200) / 9
             Assert.AreEqual(pu, SubscriptionCatalog.PowerUpGems, 1e-9);
@@ -299,10 +299,10 @@ namespace FluffyClimbers.Tests
             SubscriptionClaim a = p.ClaimDaily();
             Assert.AreEqual(SubscriptionClaimResult.Ok, a.Result);
             Assert.AreEqual(115, p.Gems);    // 100 at once + 15 a day
-            Assert.AreEqual(600, p.Coins);
+            Assert.AreEqual(1500, p.Coins);
             Assert.IsFalse(p.CanClaimToday());
             Assert.AreEqual(SubscriptionClaimResult.AlreadyClaimedToday, p.ClaimDaily().Result);
-            Assert.AreEqual(600, p.Coins, "no second payout the same day");
+            Assert.AreEqual(1500, p.Coins, "no second payout the same day");
 
             now = new DateTime(2026, 11, 1, 23, 59, 0, DateTimeKind.Utc);
             Assert.IsFalse(p.CanClaimToday());
@@ -310,7 +310,7 @@ namespace FluffyClimbers.Tests
             now = now.AddMinutes(2);   // past local midnight
             Assert.IsTrue(p.CanClaimToday());
             Assert.AreEqual(SubscriptionClaimResult.Ok, p.ClaimDaily().Result);
-            Assert.AreEqual(1200, p.Coins);
+            Assert.AreEqual(3000, p.Coins);
         }
 
         [Test]
@@ -332,7 +332,7 @@ namespace FluffyClimbers.Tests
             p.GrantTestSubscriptionPurchase("weekly", true);
             now = now.AddDays(4);
             Assert.AreEqual(SubscriptionClaimResult.Ok, p.ClaimDaily().Result);
-            Assert.AreEqual(600, p.Coins, "one day's reward only");
+            Assert.AreEqual(1500, p.Coins, "one day's reward only");
             Assert.AreEqual(SubscriptionClaimResult.AlreadyClaimedToday, p.ClaimDaily().Result);
         }
 
@@ -364,7 +364,7 @@ namespace FluffyClimbers.Tests
             {
                 SubscriptionClaim c = p.ClaimDaily();
                 Assert.AreEqual(SubscriptionClaimResult.Ok, c.Result);
-                Assert.AreEqual(600, c.Coins);
+                Assert.AreEqual(1500, c.Coins);
                 bool fifth = day % 5 == 0;
                 Assert.AreEqual(fifth, c.PowerUpId != null, "claim " + day);
                 if (c.PowerUpId != null) { powerUpClaims++; Assert.AreEqual(1, c.PowerUpCount); Assert.IsNotNull(p.PowerUpDefs.Get(c.PowerUpId)); }
@@ -372,7 +372,7 @@ namespace FluffyClimbers.Tests
             }
             Assert.AreEqual(3, powerUpClaims);
             Assert.AreEqual(3, PowerUpTotal(p));
-            Assert.AreEqual(15 * 600, p.Coins);
+            Assert.AreEqual(15 * 1500, p.Coins);
             Assert.AreEqual(200 + 15 * 15, p.Gems);   // 15 gems a day since Final Change 1
         }
 
@@ -404,7 +404,7 @@ namespace FluffyClimbers.Tests
                 SubscriptionClaim c = p.ClaimDaily();
                 Assert.AreEqual(SubscriptionClaimResult.Ok, c.Result);
                 Assert.AreEqual(20, c.Gems);
-                Assert.AreEqual(1000, c.Coins);
+                Assert.AreEqual(2500, c.Coins);
                 Assert.AreEqual(day % 2 == 0, c.PowerUpId != null, "claim " + day);
                 if (c.PowerUpId != null) freePowerUps++;
                 Assert.AreEqual(day == 1 ? 1 : 0, c.Chests.Count, "claim " + day);
@@ -422,7 +422,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(1, chests);
             Assert.AreEqual(1, p.Data.ChestOpens, "the chest used the normal seeded roll counter");
             Assert.AreEqual(freePowerUps + chestPowerUps, PowerUpTotal(p));
-            Assert.AreEqual(7 * 1000 + chestCoins, p.Coins);
+            Assert.AreEqual(7 * 2500 + chestCoins, p.Coins);
             Assert.AreEqual(250 + 7 * 20, p.Gems, "a chest from a plan costs no gems");
         }
 
@@ -454,7 +454,7 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(6, freePowerUps);
             Assert.AreEqual(2, p.Data.ChestOpens);
             Assert.AreEqual(freePowerUps + chestPowerUps, PowerUpTotal(p));
-            Assert.AreEqual(30 * 1000 + chestCoins, p.Coins);
+            Assert.AreEqual(30 * 2500 + chestCoins, p.Coins);
             Assert.AreEqual(300 + 30 * 20, p.Gems);
         }
 

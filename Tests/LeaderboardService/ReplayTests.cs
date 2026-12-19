@@ -413,12 +413,13 @@ namespace FluffyClimbers.LeaderboardService.Tests
             Assert.Contains("public const int SimVersion = LeaderboardContract.SimVersion;", client);   // the client reads the shared contract (audit ECO-3)
             Assert.Equal(Harness.ClientSimVersion, FluffyClimbers.Economy.LeaderboardContract.SimVersion);
             Assert.Equal(new[] { Harness.ClientSimVersion }, new Limits().SimVersions);
-            Assert.Equal(14, Harness.ClientSimVersion);
+            Assert.Equal(15, Harness.ClientSimVersion);
             Assert.True(new Limits().SimVersionAllowed(Harness.ClientSimVersion));
             Assert.False(new Limits().SimVersionAllowed(1));
             Assert.False(new Limits().SimVersionAllowed(2), "Final Change 2 (hero bands, powers, region penalty) changed the replay: version 2 runs cannot be replayed");
             string cfg = System.IO.File.ReadAllText(System.IO.Path.Combine(Harness.Root, "Tools", "leaderboard_service", "config.default.json"));
-            Assert.Contains("\"simVersions\": [14]", cfg);
+            Assert.Contains("\"simVersions\": [12, 13, 14, 15]", cfg);
+            Assert.False(new Limits().SimVersionAllowed(14), "the code default lists only the current version; the live Firestore config lists 12 to 15");
             Assert.False(new Limits().SimVersionAllowed(6), "revives in every mode (2026-11-30) changed what a replay accepts");
             Assert.False(new Limits().SimVersionAllowed(7), "the level table and platform behaviour of Final Bug 5 (2026-12-01) changed what a replay computes");
             Assert.False(new Limits().SimVersionAllowed(8), "one special per row and the standing platforms (Final Bug 6, 2026-12-02) changed the layouts");

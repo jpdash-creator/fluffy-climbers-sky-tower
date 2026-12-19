@@ -8,8 +8,8 @@ namespace FluffyClimbers.Simulation
     {
         // Economy review 2026-11-13: the level payout is 20 percent lower than economy v3 (was 70 + 60 per star + 5 per combo step).
         // Final Bugs 3 (owner 2026-11-28): level and Endless / Time Attack run coins are 50 percent higher, applied to the FINAL total (see Boost). The parts below are unchanged.
-        /// <summary>Raise of every level payout and every Endless / Time Attack run payout, in percent of the table amount (150 = 50 percent higher).</summary>
-        public const int PayoutBoostPercent = 150;
+        /// <summary>Raise of every level payout and every Endless / Time Attack run payout, in percent of the table amount (225 = 2.25 times: the 50 percent raise of 2026-11-28 times the owner x1.5 of 2026-12-19). ONE constant: Boost, Rewards.cs and ProgressService read it.</summary>
+        public const int PayoutBoostPercent = 225;
         /// <summary>Clear payout before stars and combo.</summary>
         public const int ClearCoins = 56;
         /// <summary>Coins per star earned.</summary>
@@ -95,7 +95,7 @@ namespace FluffyClimbers.Simulation
             return v > int.MaxValue ? int.MaxValue : (int)v;
         }
 
-        /// <summary>The 50 percent raise on a final total: coins x 1.5 rounded to the nearest 10, half up, on the exact product (56 -> 84 -> 80, 200 -> 300).</summary>
+        /// <summary>The raise on a final total: coins x 2.25 rounded to the nearest 10, half up, on the exact product (56 -> 126 -> 130, 200 -> 450).</summary>
         public static int Boost(long coins)
         {
             if (coins <= 0) return 0;
@@ -153,7 +153,7 @@ namespace FluffyClimbers.Simulation
         // ---- hero milestone bonus (owner 2026-11-13): paid by the hero selected for the run, first clear of levels 5/10/15/20/25 only ----
 
         /// <summary>Fixed bonus coins by rarity index 0..4 (Common, Uncommon, Rare, Elite, Legendary): no region factor, no replay cut.</summary>
-        public static readonly int[] HeroBonusCoinsByRarity = { 50, 100, 200, 300, 500 };
+        public static readonly int[] HeroBonusCoinsByRarity = { 75, 150, 300, 450, 750 };
         /// <summary>Sure bonus gems by rarity index 0..4.</summary>
         public static readonly int[] HeroBonusGemsByRarity = { 0, 1, 2, 3, 5 };
         /// <summary>The one extra gem on top of the sure gems (50 percent chance) by rarity index 0..4: 0 = none, else the amount added when the roll hits (the 2nd/3rd/4th/6th gem).</summary>

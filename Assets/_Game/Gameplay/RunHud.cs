@@ -1075,7 +1075,11 @@ namespace FluffyClimbers.Gameplay
             string note = UnrankedNote;
             UnrankedNote = null;
             float noteH = string.IsNullOrEmpty(note) ? 0f : NoteH + 8f;
-            float fixedH = yMedals + rowsH + noteH + 12f + actionTopL;
+            float limitH = reward.DailyLimitReached ? ReasonH + 8f : 0f;   // "Daily coin limit reached": two lines, a row of the panel like the unranked note
+            // "Paid at P%" (owner 2026-12-19): one short grey line, only when the rate is below 100; built once with the panel, budgeted like the other note rows.
+            bool payLine = reward.PayPercent > 0 && reward.PayPercent < 100 && !reward.DailyLimitReached;
+            float payH = payLine ? NoteH + 8f : 0f;
+            float fixedH = yMedals + rowsH + noteH + limitH + payH + 12f + actionTopL;
             // "Double the coins" (rewarded ad, owner 2026-11-17): its own row between the earned rows and the action row, sized by the real touch minimum and shown only when an ad is ready.
             float dblRow = doubleOffer ? DoubleCoinsRowH : 0f;
             // Final Bugs 2: the x2 offer is never dropped on a short screen. The popup gives up room in this order until it fits the safe area: one ribbon instead of two,
@@ -1129,7 +1133,13 @@ namespace FluffyClimbers.Gameplay
                 if (!string.IsNullOrEmpty(reward.UnlockedRegionId)) ToyKit.InfoPill(row2, ToyKit.Get("icon_flag"), "New", new Color(0.7f, 1f, 0.75f), 270f, PillH);
             }
             timing.Build(panel, yTime, yTime + PillPitch, yTail);
-            if (noteH > 0f) PopupLine(panel, UnrankedLineName, note, yTail + timing.TailHeight + 4f, 780f, NoteH);
+            if (limitH > 0f) PopupLine(panel, DailyLimitLineName, DailyLimitNote, yTail + timing.TailHeight + 4f, 780f, ReasonH);
+            if (payLine)
+            {
+                string payText = "Paid at " + reward.PayPercent + "%";
+                PopupLine(panel, PayPercentLineName, payText, yTail + timing.TailHeight + limitH + 4f, 780f, NoteH).color = new Color(0.78f, 0.78f, 0.8f, 1f);
+            }
+            if (noteH > 0f) PopupLine(panel, UnrankedLineName, note, yTail + timing.TailHeight + limitH + payH + 4f, 780f, NoteH);
             doubleCoinsButton = null;
             doubleCoinsCaption = null;
             if (doubleOffer && !doubleInRow)
@@ -1171,6 +1181,12 @@ namespace FluffyClimbers.Gameplay
         }
 
         public const string DoubleCoinsButtonName = "DoubleCoins";
+        public const string DailyLimitLineName = "DailyLimitNote";
+        public const string PayPercentLineName = "PayPercentNote";
+        /// <summary>Owner 2026-12-19: a failed run with 0 stars under 5 floors pays nothing (and is no paid run).</summary>
+        public const string TooShortNote = "Climb at least 5 floors to earn coins. Stars and crown still count.";
+        /// <summary>Owner 2026-12-19: every run that pays level coins (completed or failed) counts toward 10 a day per level and setting; then 0 coins, stars and crown still count.</summary>
+        public const string DailyLimitNote = "Daily coin limit reached for this level (10 a day). Stars and crown still count.";
         Button doubleCoinsButton;
         Text doubleCoinsCaption;   // set only when the x2 button sits in the action row
         /// <summary>Height the "Double the coins" row adds to the result popup: the button at the touch minimum plus the gap above the action row and below the earned rows.</summary>

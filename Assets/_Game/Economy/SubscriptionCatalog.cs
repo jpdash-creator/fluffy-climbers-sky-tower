@@ -94,9 +94,9 @@ namespace FluffyClimbers.Economy
     {
         public const string Weekly = "weekly", WeeklyPlus = "weekly_plus", Monthly = "monthly", MonthlyPremium = "monthly_premium";
 
-        /// <summary>List rates for the "worth about N x" text: one gem costs $0.011, 1 gem = 20 coins, a random power-up counts <see cref="PowerUpGems"/> gems, chests count at their gem price.</summary>
+        /// <summary>List rates for the "worth about N x" text: one gem costs $0.011, 1 gem = 50 coins, a random power-up counts <see cref="PowerUpGems"/> gems, chests count at their gem price.</summary>
         public const double UsdPerGem = 0.011;
-        public const int CoinsPerGem = 20;
+        public const int CoinsPerGem = 50;
         /// <summary>Every plan's worth must stay inside this band (owner Final Change 1, 2026-11-22).</summary>
         public const double WorthMin = 3.0, WorthMax = 6.0;
 
@@ -167,7 +167,7 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// The "price measure" of the whole plan in gems: instant gems + daily gems + daily coins / 20 + free power-ups x <see cref="PowerUpGems"/> (144.44) + chests at their gem price
+        /// The "price measure" of the whole plan in gems: instant gems + daily gems + daily coins / 50 + free power-ups x <see cref="PowerUpGems"/> (144.44) + chests at their gem price
         /// (Iron 400, Gold 1,500). Luck of the chest cards is NOT counted (conservative).
         /// </summary>
         public static double TotalGemValue(SubscriptionDef def)
@@ -248,7 +248,7 @@ namespace FluffyClimbers.Economy
         /// <summary>"20 gems every day for 30 days".</summary>
         public static string DailyGemsLine(SubscriptionDef def) { return Num(def.DailyGems) + " gems every day for " + def.Days + " days"; }
 
-        /// <summary>"1,000 coins every day for 30 days".</summary>
+        /// <summary>"2,500 coins every day for 30 days".</summary>
         public static string DailyCoinsLine(SubscriptionDef def) { return Num(def.DailyCoins) + " coins every day for " + def.Days + " days"; }
 
         /// <summary>"Power-up every 5th day (6 in all)", "Power-up on day 4", or null when the plan pays none.</summary>
@@ -342,7 +342,7 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// The pills of the "i" popup (what you get and when, per plan, from the plan data only): "Now: 100" (instant gems), "15 / day", "600 / day", the power-up schedule
+        /// The pills of the "i" popup (what you get and when, per plan, from the plan data only): "Now: 100" (instant gems), "15 / day", "1,500 / day", the power-up schedule
         /// ("Day 4", "Every 5th day", "2 x Day 4"), one pill per chest grant ("Gold: days 1 and 16") and the duration ("7 days"). Zero amounts are left out.
         /// </summary>
         public static List<SubscriptionChip> InfoPills(SubscriptionDef def)
@@ -383,7 +383,7 @@ namespace FluffyClimbers.Economy
             return all;
         }
 
-        /// <summary>The info pills as plain text for tests: "Now: 100, 15 / day, 600 / day, Day 4, 7 days".</summary>
+        /// <summary>The info pills as plain text for tests: "Now: 100, 15 / day, 1,500 / day, Day 4, 7 days".</summary>
         public static string JoinInfo(SubscriptionDef def)
         {
             List<SubscriptionChip> c = InfoPills(def);

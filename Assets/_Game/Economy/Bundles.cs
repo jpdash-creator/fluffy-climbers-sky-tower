@@ -34,10 +34,10 @@ namespace FluffyClimbers.Economy
         /// <summary>One funny line about the bundle's name (Bug List 2 C2.b.vi), shown only in the info popup. "" when the file has none.</summary>
         public string Joke = "";
 
-        /// <summary>Value of the visible contents at list rates in gems: coins / 20 + power-ups at their gem prices (100, 150 or 200). The hidden card is NOT in it (see <see cref="TotalValueGems"/>).</summary>
+        /// <summary>Value of the visible contents at list rates in gems: coins / 50 + power-ups at their gem prices (100, 150 or 200). The hidden card is NOT in it (see <see cref="TotalValueGems"/>).</summary>
         public double ValueGems(PowerUpCatalog powerUps)
         {
-            double v = Coins / 20.0;
+            double v = Coins / 50.0;
             foreach (BundlePowerUp p in PowerUps)
             {
                 PowerUpDef d = powerUps != null ? powerUps.Get(p.Id) : null;
@@ -54,7 +54,7 @@ namespace FluffyClimbers.Economy
     }
 
     /// <summary>
-    /// How many times its price a bundle is worth (owner Bug List 1 B4.a.ii): total value in GEMS (coins at the shop rate coins / 20, power-ups at their gem prices,
+    /// How many times its price a bundle is worth (owner Bug List 1 B4.a.ii): total value in GEMS (coins at the shop rate coins / 50, power-ups at their gem prices,
     /// the hidden card at its expected gem value from <see cref="BundleCards.TierGems"/>) divided by the gems paid. Shown as "Worth x4.5" (3.0 to 6.0 for every bundle since Final Change 1, 2026-11-22). No currency amounts anywhere. Pure.
     /// </summary>
     public static class BundleWorth
@@ -108,7 +108,7 @@ namespace FluffyClimbers.Economy
         /// Version of the bundle pool (5 = the Final Change 1 pool of 2026-11-22: redrawn from scratch, 200 to 1,000 gems, worth 3.0 to 6.0, card Common 50 / Uncommon 40 / Rare 10; 4 = the 2026-11-13 pool: coin part cut 30 percent, same ids, prices and power-ups, worth 1.85 to 3.6 with the new card values; 3 = the Bug List 2 C2.b pool: 200 to 500 gems, worth 1.5 to 2.5, with jokes; 2 = the 200 to 600 gem pool). A save that holds offers or a timer offer from an older pool
         /// is reset once (the offers are drawn again), because ids bnd_0001 to bnd_2000 now mean different bundles.
         /// </summary>
-        public const int PoolVersion = 5;
+        public const int PoolVersion = 6;
 
         readonly Catalog<BundleDef> catalog;
 

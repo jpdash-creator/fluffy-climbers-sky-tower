@@ -18,6 +18,8 @@ namespace FluffyClimbers.Economy
         /// <summary>The fixed "x5" of the formula, applied to the base score together with the setting bonus.</summary>
         public const int CrownFactor = 5;
         public const int BasisPoints = 10000;
+        /// <summary>Upper bound of any base score inside the literal formula (2^40, about 1.1 trillion): the crown saturates at int.MaxValue long before, this only keeps the long maths from wrapping.</summary>
+        public const long ScoreCap = 1L << 40;
 
         /// <summary>The bonus of a Gameplay setting in percent: 0, 5, 10, 15, 25 for Relaxed .. Insane (SimConfig.RewardBonusPercent, clamped to a valid setting).</summary>
         public static int BonusPercent(int mode)
@@ -35,6 +37,8 @@ namespace FluffyClimbers.Economy
         public static int FromFloorsChains(int floors, long chainSquares, int mode)
         {
             long f = floors < 0 ? 0 : floors, c = chainSquares < 0 ? 0 : chainSquares;
+            if (f > ScoreCap) f = ScoreCap;   // far above any real run, and the crown saturates at int.MaxValue anyway: never overflow the long maths
+            if (c > ScoreCap) c = ScoreCap;
             return FromScore(f * FloorPoints + c * ComboPoints, mode);
         }
 
@@ -48,7 +52,7 @@ namespace FluffyClimbers.Economy
         public static long ChainSquares(int[] chains)
         {
             long sum = 0;
-            if (chains != null) for (int i = 0; i < chains.Length; i++) { long n = chains[i]; if (n > 0) sum += n * n; }
+            if (chains != null) for (int i = 0; i < chains.Length; i++) { long n = chains[i]; if (n > 0) { sum += n * n; if (sum > ScoreCap) sum = ScoreCap; } }
             return sum;
         }
 

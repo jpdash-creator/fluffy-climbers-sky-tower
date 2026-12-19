@@ -122,8 +122,8 @@ namespace FluffyClimbers.LeaderboardService
             // single use: the ticket is burned once the run is accepted as a valid replay (a run that does not replay leaves it usable)
             if (!await store.ConsumeTicketAsync(tk.Id, uid, tk.ExpiresAt.AddDays(1))) return ApiResult.Fail(409, "ticket_used");
 
-            // campaign slots count COMPLETED levels only; Endless and Time Attack count the run when it ends
-            if (sub.Kind == Kinds.Level && !rr.GoalReached)
+            // rules version 15 (owner 2026-12-19): a level run that ends without the goal counts its crown too (best crown of the slot, failed or completed); older clients never send those, so below 15 they stay refused
+            if (sub.Kind == Kinds.Level && !rr.GoalReached && sub.SimVersion < LeaderboardContract.FailedLevelRunsFromVersion)
                 return ApiResult.Ok(new { accepted = true, improved = false, counted = false, reason = "level_not_completed", crown = rr.Crown, floors = rr.Floors });
 
             DateTime t = now();

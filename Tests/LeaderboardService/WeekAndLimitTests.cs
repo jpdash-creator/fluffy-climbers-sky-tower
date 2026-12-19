@@ -20,19 +20,19 @@ namespace FluffyClimbers.LeaderboardService.Tests
         }
 
         [Fact]
-        public void EntryLimitsAreOverall250kRegions100kEndless150kAndTheTopThreeNeedOnePointFiveTimes()
+        public void EntryLimitsAreOverall85kRegions75kEndless11kAndTheTopThreeNeedOnePointFiveTimes()
         {
             var lim = new Limits();
-            Assert.Equal(250000L, lim.EntryLimit(Boards.Overall));
-            Assert.Equal(100000L, lim.EntryLimit(Boards.Levels));   // the Regions board
-            Assert.Equal(150000L, lim.EntryLimit(Boards.Endless));
+            Assert.Equal(85000L, lim.EntryLimit(Boards.Overall));
+            Assert.Equal(75000L, lim.EntryLimit(Boards.Levels));   // the Regions board
+            Assert.Equal(11000L, lim.EntryLimit(Boards.Endless));
             Assert.Equal(150, lim.TopThreeFactorPercent);
-            Assert.True(Prizes.Resolve(lim, Boards.Overall, 4, 249999).IsEmpty);
-            Assert.False(Prizes.Resolve(lim, Boards.Overall, 4, 250000).IsEmpty);
-            Assert.Equal(Prizes.For(Boards.Overall, 4).PowerUps, Prizes.Resolve(lim, Boards.Overall, 1, 374999).PowerUps);   // below 1.5x: the 4th-10th prize
-            Assert.Equal(1, Prizes.Resolve(lim, Boards.Overall, 1, 375000).Bundles);
-            Assert.Equal(1, Prizes.Resolve(lim, Boards.Levels, 2, 150000).GoldChests);
-            Assert.Equal(1, Prizes.Resolve(lim, Boards.Endless, 3, 225000).IronChests);
+            Assert.True(Prizes.Resolve(lim, Boards.Overall, 4, 84999).IsEmpty);
+            Assert.False(Prizes.Resolve(lim, Boards.Overall, 4, 85000).IsEmpty);
+            Assert.Equal(Prizes.For(Boards.Overall, 4).PowerUps, Prizes.Resolve(lim, Boards.Overall, 1, 127499).PowerUps);   // below 1.5x: the 4th-10th prize
+            Assert.Equal(1, Prizes.Resolve(lim, Boards.Overall, 1, 127500).Bundles);
+            Assert.Equal(1, Prizes.Resolve(lim, Boards.Levels, 2, 112500).GoldChests);
+            Assert.Equal(1, Prizes.Resolve(lim, Boards.Endless, 3, 16500).IronChests);
         }
 
         [Fact]

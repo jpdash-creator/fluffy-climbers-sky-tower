@@ -195,12 +195,12 @@ namespace FluffyClimbers.Economy
             if (r.HasPrevTime) r.DeltaTicks = run.Ticks - rec.BestTimeTicks;
             if (r.HasPrevPace) r.DeltaPaceHundredths = r.PaceHundredths - r.PrevPaceHundredths;
 
-            r.PaceClear = TimeRecords.IsDailyPaceClear(run.Floors, run.Ticks);
+            r.PaceClear = !run.Failed && TimeRecords.IsDailyPaceClear(run.Floors, run.Ticks);
             r.Medal = TimeRecords.MedalFor(run.Pace, targetPaceMilli);
             if ((int)r.Medal > rec.Medal) rec.Medal = (int)r.Medal;
             r.MedalImproved = r.Medal > r.MedalBefore;
 
-            if (rec.BestTimeTicks <= 0 || run.Ticks < rec.BestTimeTicks)
+            if (!run.Failed && (rec.BestTimeTicks <= 0 || run.Ticks < rec.BestTimeTicks))   // a failed run has no finish time (owner 2026-12-19)
             {
                 rec.BestTimeTicks = run.Ticks;
                 r.NewBestTime = true;

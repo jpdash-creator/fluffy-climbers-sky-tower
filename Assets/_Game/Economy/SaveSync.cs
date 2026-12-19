@@ -170,7 +170,7 @@ namespace FluffyClimbers.Economy
         }
 
         /// <summary>
-        /// Final Change 3: a wider comparison than the four numbers of <see cref="Summarize"/>: power-up counts, stars over all settings, reward claims, purchases, Remove Ads,
+        /// Final Change 3: a wider comparison than the four numbers of <see cref="Summarize"/>: power-up counts, stars and cleared (level, setting) pairs over all settings, reward claims, purchases, Remove Ads,
         /// the subscription, the chosen hero and copy and the hero roll counter. Equal fingerprints (and equal summaries) = the same save for the sync rules.
         /// </summary>
         public static string Fingerprint(SaveData d)
@@ -188,6 +188,12 @@ namespace FluffyClimbers.Economy
             int stars = 0;
             if (d.Levels != null)
                 foreach (var kv in d.Levels) if (kv.Value != null) stars += kv.Value.TotalStars();
+            // owner 2026-12-19: cleared (level, setting) pairs too, so a clear that adds no new star (first completion with 0 stars) is noticed
+            int clears = 0;
+            if (d.Levels != null)
+                foreach (var kv in d.Levels)
+                    if (kv.Value != null)
+                        for (int m = 0; m < TimeRecords.ModeCount; m++) if (kv.Value.ClearsIn(m) > 0) clears++;
             int claims = 0;
             if (d.Rewards != null)
             {
@@ -197,7 +203,7 @@ namespace FluffyClimbers.Economy
             }
             string sub = d.Subscription != null ? d.Subscription.Type + "/" + d.Subscription.ExpiryUtcTicks + "/" + d.Subscription.MonthlyClaims : "";
             return powerups.ToString() + "|" + stars + "|" + claims + "|" + (d.Purchases != null ? d.Purchases.Count : 0) + "|" + (d.AdsRemoved ? 1 : 0) + "|" + sub
-                + "|" + (d.SelectedHero ?? "") + "/" + d.SelectedCopy + "|" + d.HeroRollCount;
+                + "|" + (d.SelectedHero ?? "") + "/" + d.SelectedCopy + "|" + d.HeroRollCount + "|" + clears;
         }
 
         /// <summary>

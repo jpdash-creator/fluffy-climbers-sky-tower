@@ -456,6 +456,11 @@ namespace FluffyClimbers.Economy
         public string GameVersion = "";
         /// <summary>The run used a revive. Information only: a revived run counts like any other (owner 2026-11-10 for levels, 2026-11-30 for Endless and Time Attack).</summary>
         public bool Revived;
+        /// <summary>
+        /// The level run ended WITHOUT reaching the goal but counts as a clear (2+ stars, owner 2026-12-19). It still sets pace and medal (floors over the time actually played) but NEVER a best time
+        /// (no finish) and no daily "pace clear". Level runs only; false for every completed run.
+        /// </summary>
+        public bool Failed;
         /// <summary>Run-length encoded per-tick inputs (<see cref="InputCodec"/>), about 1 to 3 KB. Empty when not recorded.</summary>
         public byte[] Inputs = new byte[0];
         /// <summary>For every revive of the run, the number of recorded ticks before it (a revive happens between two ticks and is not part of <see cref="Inputs"/>). The leaderboard server replays each revive at that tick count. Empty for a run without revive.</summary>

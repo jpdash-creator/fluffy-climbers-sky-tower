@@ -282,7 +282,7 @@ namespace FluffyClimbers.Gameplay
                 Info("Hero bought!", plain);
                 return;
             }
-            float paidH = BundlesScreen.TextHeight("Paid 500,000 coins", 40f, 780f);
+            float paidH = BundlesScreen.TextHeight("Paid 1,250,000 coins", 40f, 780f);
             CardRevealPopup.Show(host.NewOverlay(), art, hero, host.CloseOverlay, "HeroReveal", 1300f, paidH,
                 (panel, y) => HeroInfoText(panel, "Paid", "Paid " + UiNumber.Full(paid) + unit, y, paidH, 780f, false, UiKit.PanelInk));
         }

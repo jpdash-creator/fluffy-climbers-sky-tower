@@ -169,7 +169,7 @@ namespace FluffyClimbers.Simulation.Tests
             double w = ChestRolls.WorthMultiplier(kind, AvgPowerUpGems);
             Assert.InRange(w, ChestRolls.WorthMin, ChestRolls.WorthMax);
             double price = ChestRolls.Price(kind, 1), cards = ChestRolls.ExpectedCardGems(kind), n = ChestRolls.PowerUpCount(kind);
-            double low = (ChestRolls.MinCoins(kind) / 20.0 + n * 100.0 + cards) / price, high = (ChestRolls.MaxCoins(kind) / 20.0 + n * 200.0 + cards) / price;   // cheapest and dearest power-ups: 100 and 200 gems
+            double low = (ChestRolls.MinCoins(kind) / 50.0 + n * 100.0 + cards) / price, high = (ChestRolls.MaxCoins(kind) / 50.0 + n * 200.0 + cards) / price;   // cheapest and dearest power-ups: 100 and 200 gems
             Assert.InRange(low, ChestRolls.WorthMin, ChestRolls.WorthMax);
             Assert.InRange(high, ChestRolls.WorthMin, ChestRolls.WorthMax);
             Assert.Equal(10 * ChestRolls.Price(kind, 1), ChestRolls.Price(kind, 10));
@@ -195,7 +195,7 @@ namespace FluffyClimbers.Simulation.Tests
             Assert.Equal(15000, ChestRolls.Price(ChestKind.Golden, 10));
             Assert.Equal(0, ChestRolls.Price(ChestKind.Iron, 5));
             Assert.Equal(new[] { 1, 3 }, new[] { ChestRolls.IronPowerUps, ChestRolls.GoldenPowerUps });
-            Assert.Equal(new[] { 800, 1200, 3000, 4200 }, new[] { ChestRolls.IronMinCoins, ChestRolls.IronMaxCoins, ChestRolls.GoldenMinCoins, ChestRolls.GoldenMaxCoins });
+            Assert.Equal(new[] { 2000, 3000, 7500, 10500 }, new[] { ChestRolls.IronMinCoins, ChestRolls.IronMaxCoins, ChestRolls.GoldenMinCoins, ChestRolls.GoldenMaxCoins });
         }
     }
 }

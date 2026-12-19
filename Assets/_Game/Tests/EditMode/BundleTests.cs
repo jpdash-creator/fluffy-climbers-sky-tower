@@ -71,7 +71,7 @@ namespace FluffyClimbers.Tests
                 Assert.AreEqual(b.PowerUps.Count, b.PowerUps.Select(p => p.Id).Distinct().Count(), b.Id);
                 foreach (BundlePowerUp p in b.PowerUps) Assert.That(p.Count, Is.InRange(1, 10), b.Id);
                 Assert.IsTrue(b.HiddenCard, b.Id + " holds exactly one hidden card");
-                // Worth (coins at coins / 20 + power-ups at their gem prices 100 / 150 / 200 + the EXPECTED card gems 1,040) over the price is 3.0 to 6.0 for EVERY bundle (owner Final Change 1), and the UI shows the same number
+                // Worth (coins at coins / 50 + power-ups at their gem prices 100 / 150 / 200 + the EXPECTED card gems 1,040) over the price is 3.0 to 6.0 for EVERY bundle (owner Final Change 1), and the UI shows the same number
                 double m = BundleWorth.Multiplier(b, pw, 0);
                 Assert.That(m, Is.InRange(3.0, 6.0), b.Id);
                 Assert.AreEqual(b.TotalValueGems(pw) / b.PriceGems, m, 1e-9);
@@ -81,7 +81,7 @@ namespace FluffyClimbers.Tests
                 ratios.Add(m);
             }
             Assert.Greater(ratios.Max() - ratios.Min(), 2.8, "the multiplier is spread over the whole band, not constant");
-            Assert.That(ratios.Average(), Is.InRange(4.4, 4.6), "average about 4.5");
+            Assert.That(ratios.Average(), Is.InRange(4.15, 4.35), "average about 4.25 (rate 50, coins x2, 2026-12-19)");
             Assert.AreEqual(200, catalog.All.Min(b => b.PriceGems));
             Assert.AreEqual(1000, catalog.All.Max(b => b.PriceGems));
         }
@@ -89,7 +89,7 @@ namespace FluffyClimbers.Tests
         [Test]
         public void TheCardTableIsTheOneTierGemsTable()
         {
-            // owner Final Change 1 (2026-11-22): Common 50, Uncommon 40, Rare 10; gem value = hero card coin price / 20
+            // owner Final Change 1 (2026-11-22): Common 50, Uncommon 40, Rare 10; gem value = hero card gem price
             Assert.AreEqual(new[] { CharacterRarity.Common, CharacterRarity.Uncommon, CharacterRarity.Rare }, BundleCards.Tiers);
             Assert.AreEqual(new[] { 50, 40, 10 }, BundleCards.Weights);
             Assert.AreEqual(new[] { 400, 1200, 3600 }, BundleCards.TierGems);
@@ -103,7 +103,7 @@ namespace FluffyClimbers.Tests
             PowerUpCatalog pw = PowerUpCatalog.BuiltIn();
             int gemPrice = pw.Get("pw_safety_net").GemPrice;
             BundleDef d = Def("w", 200, 2000, Pw("pw_safety_net", 2));
-            double visible = 2000 / 20.0 + 2.0 * gemPrice;
+            double visible = 2000 / 50.0 + 2.0 * gemPrice;
             Assert.AreEqual(visible / 200.0, BundleWorth.Multiplier(d, pw, 0), 1e-9, "no card: visible contents only");
             Assert.AreEqual(0.0, BundleWorth.Multiplier(null), 1e-9);
             d.HiddenCard = true;
@@ -133,9 +133,9 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void EveryBundleHasItsOwnJokeAndThePoolVersionIs5()
+        public void EveryBundleHasItsOwnJokeAndThePoolVersionIs6()
         {
-            Assert.AreEqual(5, BundleCatalog.PoolVersion, "old saved offers redraw (the pool was redrawn from scratch, Final Change 1)");
+            Assert.AreEqual(6, BundleCatalog.PoolVersion, "old saved offers redraw (pool redrawn 2026-12-19: rate 50, coins x2)");
             Assert.AreEqual(2000, catalog.All.Select(b => b.Joke).Distinct().Count(), "2,000 different one-liners");
         }
 

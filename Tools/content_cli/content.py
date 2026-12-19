@@ -160,8 +160,8 @@ def validate_economy_tables(errors):
     ids_unique(powerups, "id", "economy/powerups.json")
     ids_unique(powerups, "order", "economy/powerups.json")
     for r in powerups:
-        if r.get("implemented") and r["price"]["gems"] * 20 != r["price"]["coins"]:
-            errors.append("economy/powerups.json:%s: gem price must be coins / 20" % r["id"])
+        if r.get("implemented") and r["price"]["gems"] * 50 != r["price"]["coins"]:
+            errors.append("economy/powerups.json:%s: gem price must be coins / 50" % r["id"])
 
     subs = load("economy/subscriptions.json")
     for r in subs:
@@ -188,14 +188,17 @@ def validate_economy_tables(errors):
     if len(goals) != 75:
         errors.append("economy/region_goals.json: 75 goals expected, found %d" % len(goals))
     totals = tuple(sum(g.get(k, 0) for g in goals) for k in ("coins", "gems", "powerups", "herocards"))
-    if totals != (50000, 500, 15, 10):
-        errors.append("economy/region_goals.json: region 1 must pay 50,000 coins, 500 gems, 15 power-ups, 10 hero cards, found %s" % (totals,))
+    if totals != (75000, 500, 15, 10):   # owner 2026-12-19: all coin rewards x1.5 (was 50,000 coins)
+        errors.append("economy/region_goals.json: region 1 must pay 75,000 coins, 500 gems, 15 power-ups, 10 hero cards, found %s" % (totals,))
 
     prices = load("economy/hero_prices.json")
     check_schema(prices, sc["hero_prices"], "economy/hero_prices.json", errors)
     for t in prices.get("tiers", []):
-        if isinstance(t, dict) and t.get("coins", 0) != t.get("gems", 0) * 20:
-            errors.append("economy/hero_prices.json:%s: coin price must be 20 x the gem price" % t.get("rarity"))
+        # owner 2026-12-19: Common/Uncommon/Rare keep coins == 50 x gems; Elite (Epic) and Legendary are x2 instead of x2.5 (400,000 / 1,000,000 coins, gems 10,000 / 25,000)
+        if isinstance(t, dict):
+            want = {"Epic": 400000, "Legendary": 1000000}.get(t.get("rarity"), t.get("gems", 0) * 50)
+            if t.get("coins", 0) != want:
+                errors.append("economy/hero_prices.json:%s: coin price must be %d (50 x gems; Elite 400,000 and Legendary 1,000,000 are the x2 exception)" % (t.get("rarity"), want))
 
     cards = load("economy/bundle_cards.json")
     check_schema(cards, sc["bundle_cards"], "economy/bundle_cards.json", errors)

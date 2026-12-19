@@ -41,6 +41,8 @@ namespace FluffyClimbers.Gameplay
             public bool AdReady;
             /// <summary>"Not ranked: no connection" (null: none); drawn as a line inside the panel.</summary>
             public string Note;
+            /// <summary>The failed LEVEL run's settlement (owner 2026-12-19): coins, stars and clear line; Valid false on a pause and in Endless / Time Attack.</summary>
+            public FailedRunInfo Level;
         }
 
         public const string UnrankedLineName = "UnrankedNote";
@@ -115,9 +117,9 @@ namespace FluffyClimbers.Gameplay
         /// A level game over (fall, wall touch, rings missed, rival won, too slow). Retry, Shop and Home stay one tap away (the revive never blocks the retry); every revive
         /// button carries an icon and a text (ad or gem price). The Watch Ad button is ALWAYS shown while the schedule has an ad revive; without a loaded ad it is dimmed.
         /// </summary>
-        public void ShowFailed(RunSession s, int gems, bool adReady)
+        public void ShowFailed(RunSession s, int gems, bool adReady, FailedRunInfo paid = default(FailedRunInfo))
         {
-            ShowRunPopup(s, new RunPopup { Title = s.FailTitle, Reason = s.FailReason, GameOver = true, AdReady = adReady });
+            ShowRunPopup(s, new RunPopup { Title = s.FailTitle, Reason = s.FailReason, GameOver = true, AdReady = adReady, Level = paid });
         }
 
         /// <summary>Endless game over and the end of a Time Attack ("Time up!" or a fall): the same pop-up, with the score, the best floors, the coins paid and the NEW BEST rows.</summary>
@@ -171,8 +173,9 @@ namespace FluffyClimbers.Gameplay
         /// <summary>The coins a level run would pay if it were cleared now (a failed run pays nothing).</summary>
         static int LevelCoinsOnClear(RunSession s, int stars)
         {
-            bool replay = GameSession.Progress != null && CoinPayoutRules.IsReducedReplay(GameSession.Progress.StarsOf(s.Level.Id, s.Mode));
-            return CoinPayoutRules.Payout(stars, s.State.Coins, s.Region.CoinFactor, replay, s.Mode);
+            bool cleared = GameSession.Progress != null && GameSession.Progress.IsLevelCleared(s.Level.Id, s.Mode);
+            int full = CoinPayoutRules.Payout(stars, s.State.Coins, s.Region.CoinFactor, false, s.Mode);
+            return RunPayRates.Apply(full, RunPayRates.Percent(true, stars, cleared));
         }
 
         void ShowRunPopup(RunSession s, RunPopup p, bool rebuild = false)
@@ -201,7 +204,9 @@ namespace FluffyClimbers.Gameplay
             for (int m = s.State.StarMask & 7; m != 0; m >>= 1) stars += m & 1;
             string coins;
             string coinNote;
-            if (!endlessRun) { coins = LevelCoinsOnClear(s, stars).ToString(); coinNote = CoinNoteLevel; }
+            bool failedLevel = !endlessRun && p.GameOver && p.Level.Valid;
+            if (failedLevel) { coins = "+" + p.Level.Coins; coinNote = FailedLevelSettlement.NoteText(p.Level); }   // built once per opening, never per frame
+            else if (!endlessRun) { coins = LevelCoinsOnClear(s, stars).ToString(); coinNote = CoinNoteLevel; }
             else if (p.Endless.HasValue) { coins = "+" + p.Endless.Value.Coins; coinNote = CoinNoteRun; }
             else { coins = (EndlessCoinsSoFar != null ? EndlessCoinsSoFar() : 0).ToString(); coinNote = CoinNoteRunPaused; }
 
@@ -217,7 +222,8 @@ namespace FluffyClimbers.Gameplay
             float hintH = adDim ? AdHintH + 8f : 0f;
             float reviveBlock = offerGems ? (reviveNote != null ? NoteH + 2f * Gap : 0f) + reviveH + 24f + hintH : 0f;
             float unrankedH = string.IsNullOrEmpty(p.Note) ? 0f : NoteH + Gap;
-            float baseH = Top + ReasonH + Gap + RowH + Gap + BarBlock + RowH + Gap + NoteH + Gap + unrankedH + reviveBlock + 24f + actionTop;
+            float noteH = failedLevel ? ((p.Level.DailyLimitReached || p.Level.TooShortForCoins) ? ReasonH + NoteH : ReasonH) : NoteH;   // the failed-level note has two lines: what is paid, the stars and clear line
+            float baseH = Top + ReasonH + Gap + RowH + Gap + BarBlock + RowH + Gap + noteH + Gap + unrankedH + reviveBlock + 24f + actionTop;
             float canvasH = ((RectTransform)canvas.transform).rect.height;
             if (canvasH <= 1f) canvasH = UiKit.CanvasSizeRef().y;
             float availH = canvasH * UiKit.SafeAreaNormalized().height;
@@ -226,7 +232,7 @@ namespace FluffyClimbers.Gameplay
             if (timed && baseH + timingH > availH) { timing.Hidden = true; timingH = 2f * 102f; }
             if (timed && baseH + timingH > availH) { timed = false; timingH = 0f; }
             bool showCoinNote = baseH + timingH <= availH;   // the last thing to give way on a very low screen
-            float panelH = baseH + timingH - (showCoinNote ? 0f : NoteH + Gap);
+            float panelH = baseH + timingH - (showCoinNote ? 0f : noteH + Gap);
 
             OpenOverlay(p.Title, panelH, false);
             if (p.GameOver && !rebuild) AudioManager.Play(Sfx.Fail);
@@ -255,13 +261,13 @@ namespace FluffyClimbers.Gameplay
             RectTransform row2 = ToyKit.PillRow(panel, StatsRowName, y, RowH);
             if (!endlessRun) StatPill(row2, StarsValueName, "Stars collected", art != null ? art.StarFilled : null, stars + "/3", Color.white, 260f);
             else StatPill(row2, GameOverCrownName, "Score", ToyKit.Get("icon_crown"), CrownScore.FromScore(s.State.Score, s.Mode).ToString(), Color.white, 260f);
-            StatPill(row2, CoinsValueName, "Coins so far", art != null ? art.CoinIcon : null, coins, new Color(1f, 0.92f, 0.5f), 260f);
+            StatPill(row2, CoinsValueName, failedLevel ? "Coins paid when you leave" : "Coins so far", art != null ? art.CoinIcon : null, coins, new Color(1f, 0.92f, 0.5f), 260f);
             if (!timed) StatPill(row2, TimeValueName, "Time", ToyKit.Get("icon_dial"), TimeRecords.FormatTime(s.RunTicks), Color.white, 260f);
             y += RowH + Gap;
             if (showCoinNote)
             {
-                PopupLine(panel, CoinNoteName, coinNote, y, 780f, NoteH);
-                y += NoteH + Gap;
+                PopupLine(panel, CoinNoteName, coinNote, y, 780f, noteH);
+                y += noteH + Gap;
             }
             if (!string.IsNullOrEmpty(p.Note))
             {

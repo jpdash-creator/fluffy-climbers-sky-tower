@@ -65,8 +65,8 @@ namespace FluffyClimbers.Economy
 
     /// <summary>
     /// THE reward table of the Main tab (owner Final Change 1, 2026-11-22; .claude/pendingdecisions/decisions-2026-11-22-final-change-1.md section 7): 75 goals per region in five
-    /// groups (Levels 15, Gameplay setting 25, Endless 15, Time Attack 8, Special levels 12). Owner Final Bugs 3 (2026-11-28): region 1 pays 50,000 coins, 500 gems, 15 power-ups and 10 Common hero cards; the coins of the
-    /// other regions use the region coin factor (<see cref="CoinPayoutRules.RegionFactorPercentOf"/>); every region-1 coin amount is a multiple of 200, so every scaled amount is
+    /// groups (Levels 15, Gameplay setting 25, Endless 15, Time Attack 8, Special levels 12). Owner Final Bugs 3 (2026-11-28): region 1 pays 75,000 coins (owner 2026-12-19: coins x1.5, the per-goal amounts rounded over the table so the total is exact), 500 gems, 15 power-ups and 10 Common hero cards; the coins of the
+    /// other regions use the region coin factor (<see cref="CoinPayoutRules.RegionFactorPercentOf"/>); every region-1 coin amount is a multiple of 200 (kept: 105 percent of a multiple of 200 is a multiple of 10; regions 2 to 5 total 78,750), so every scaled amount is
     /// already a multiple of 10 and each region total is exact. Targets, gems, power-ups and cards never scale. The cards of a region are its own Common hero.
     /// Retune here only. Regions 1..<see cref="PlayableRegions"/> have goals, the others are Coming Soon and have none.
     /// Ids: second generation, "g2_&lt;region&gt;_&lt;token&gt;" (for example g2_1_clear_25, g2_3_hard_stars_75, g2_5_special_sprintrest). The ids of the old table ("g_...") are never
@@ -85,7 +85,7 @@ namespace FluffyClimbers.Economy
         /// <summary>Stars of a region over all five settings (375).</summary>
         public const int StarsPerRegion = StarsPerSetting * TimeRecords.ModeCount;
         /// <summary>Goals of a playable region and its totals for region 1 (the tests pin them).</summary>
-        public const int GoalsPerRegion = 75, Region1Coins = 50000, GemsPerRegion = 500, PowerUpsPerRegion = 15, HeroCardsPerRegion = 10;
+        public const int GoalsPerRegion = 75, Region1Coins = 75000, GemsPerRegion = 500, PowerUpsPerRegion = 15, HeroCardsPerRegion = 10;
         /// <summary>Prefix of every goal id of this table.</summary>
         public const string IdPrefix = "g2_";
 

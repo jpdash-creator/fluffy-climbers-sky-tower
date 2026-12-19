@@ -102,6 +102,7 @@ namespace FluffyClimbers.Gameplay
         void BeginRun(RunSession session)
         {
             SettleEndlessRun();   // a finished Endless / Time Attack run that was not revived and finished again is paid and recorded now
+            SettleFailedLevel();  // a failed level attempt the player left through Retry / Next is paid now (exactly once)
             ReportRunStats();   // combos and power-ups of the previous attempt (retry, next level)
             if (Session != null && GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);   // units used in the previous attempt (retry, next level)
             if (View != null) Destroy(View.gameObject);
@@ -184,6 +185,7 @@ namespace FluffyClimbers.Gameplay
         void OnDestroy()
         {
             SettleEndlessRun();
+            SettleFailedLevel();
             if (hookedProgress != null) hookedProgress.Changed -= MarkStockDirty;
         }
 
@@ -265,6 +267,7 @@ namespace FluffyClimbers.Gameplay
             }
             if (Session.GoalReached)
             {
+                DropPendingFailedLevel();   // revived after a failure and then cleared: only the completed reward is paid, never both
                 if (GameSettings.ReducedMotion) Haptics.Strong();   // no warp with reduced motion: the buzz comes with the results
                 RewardResult reward = GameSession.Progress.ApplyRun(Session.Level.Id, Session.BuildOutcome());
                 ReviewService.NoteLevelWon();   // asked later, back in the menus (Quick Fixes 3)
@@ -287,8 +290,78 @@ namespace FluffyClimbers.Gameplay
             {
                 Haptics.Strong();
                 ReportRunStats();
+                // Owner 2026-12-19: a failed level run pays 75 percent coins, saves its stars and may count as a clear, any level type. A revive may still carry it on, so it is paid and
+                // uploaded once, when the player leaves the pop-up (SettleFailedLevel); until then it is kept on the device (FailedLevelSettlement.Stash).
+                StashFailedLevel();
                 ShowFailedOffer();
             }
+        }
+
+        // ---- level failure: the attempt waits here until the player leaves the pop-up (a revive may carry it on) ----
+        PendingFailedLevel pendingFail;
+        RunRecord pendingFailRecord;
+        int pendingFailScore;
+        StartTicket pendingFailTicket;
+        RunSession pendingFailSession;
+        FailedRunInfo failedInfo;
+
+        void StashFailedLevel()
+        {
+            if (Session == null || Session.IsEndless || Session.Level == null || GameSession.Progress == null) return;
+            pendingFail = new PendingFailedLevel { LevelId = Session.Level.Id, Outcome = Session.BuildOutcome() };   // after ReportRunStats: the statistics deltas are already booked
+            pendingFailRecord = Session.BuildRunRecord(Application.version);
+            pendingFailScore = Session.State.Score;
+            pendingFailTicket = CurrentTicket;   // a failed level run needs the same start ticket as a normal level run
+            pendingFailSession = Session;
+            FailedLevelSettlement.Stash(pendingFail);
+            failedInfo = FailedLevelSettlement.Preview(GameSession.Progress, pendingFail.LevelId, pendingFail.Outcome);
+        }
+
+        /// <summary>The attempt was completed after a revive (or is gone): nothing is settled as a failure.</summary>
+        void DropPendingFailedLevel()
+        {
+            if (pendingFail == null) return;
+            pendingFail = null;
+            pendingFailRecord = null;
+            pendingFailTicket = null;
+            pendingFailSession = null;
+            failedInfo = default(FailedRunInfo);
+            FailedLevelSettlement.Discard();
+        }
+
+        /// <summary>Pays, records and uploads the last failed level attempt, once. Safe to call at any time (Retry, Next, Home, Shop, back key, scene exit, app quit).</summary>
+        public void SettleFailedLevel()
+        {
+            if (pendingFail == null || GameSession.Progress == null) return;
+            RefreshPendingFail();
+            PendingFailedLevel p = pendingFail;
+            RunRecord rec = pendingFailRecord;
+            int score = pendingFailScore;
+            StartTicket ticket = pendingFailTicket;
+            pendingFail = null;   // first: a second call (OnDestroy after ExitToMeta) finds nothing
+            pendingFailRecord = null;
+            pendingFailTicket = null;
+            pendingFailSession = null;
+            failedInfo = default(FailedRunInfo);
+            LastReward = FailedLevelSettlement.Settle(GameSession.Progress, p);
+            if (rec != null && FailedRunRules.CountsAsClear(p.Outcome.StarMask))
+            {
+                rec.Failed = true;   // pace and medal by floors, never a best time (owner 2026-12-19); only a failed run with 2+ stars records
+                GameSession.Progress.RecordRun(rec);
+            }
+            GameSession.Progress.FlushPlayTime();
+            LeaderboardRunGlue.Upload(rec, score, ticket, GameSession.Progress);   // the fresh record of the run; revived runs count too
+        }
+
+        /// <summary>The run was revived and is going on: the waiting attempt becomes the whole run so far (stars taken after the revive count), so leaving from the pause pop-up, or closing the app there, settles all of it.</summary>
+        void RefreshPendingFail()
+        {
+            if (pendingFail == null || Session == null || Session != pendingFailSession || Session.Over || !Session.RunRevived) return;
+            ReportRunStats();
+            pendingFail.Outcome = Session.BuildOutcome();
+            pendingFailRecord = Session.BuildRunRecord(Application.version);
+            pendingFailScore = Session.State.Score;
+            FailedLevelSettlement.Stash(pendingFail);
         }
 
         // ---- Endless / Time Attack: the finished run waits here until the player leaves it (a revive may carry it on) ----
@@ -329,7 +402,7 @@ namespace FluffyClimbers.Gameplay
             return EndlessSettlement.Preview(GameSession.Progress, GameSession.Repo, Session.BuildRunRecord(Application.version), EndlessRewards.DayKey(System.DateTime.UtcNow), out recorded).Coins;
         }
 
-        void OnApplicationQuit() { SettleEndlessRun(); }
+        void OnApplicationQuit() { SettleEndlessRun(); SettleFailedLevel(); }
 
         /// <summary>Reward statistics of a run that did not complete a level (or ended endless): new combo chains, best combo, power-ups used, pending play time. Safe to call repeatedly.</summary>
         void ReportRunStats()
@@ -360,6 +433,7 @@ namespace FluffyClimbers.Gameplay
             if (GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);
             ReportRunStats();
             RefreshPendingRun();
+            RefreshPendingFail();
             Hud.ShowPause();
         }
 
@@ -379,7 +453,7 @@ namespace FluffyClimbers.Gameplay
                 Hud.UnrankedNote = UnrankedNoConnection ? TicketWaitPolicy.UnrankedNoteText : null;
                 Hud.ShowEndlessFailed(Session, endlessReward, adReady);
             }
-            else Hud.ShowFailed(Session, GameSession.Progress != null ? GameSession.Progress.Gems : 0, adReady);
+            else Hud.ShowFailed(Session, GameSession.Progress != null ? GameSession.Progress.Gems : 0, adReady, pendingFail != null && Session == pendingFailSession ? failedInfo : default(FailedRunInfo));
         }
 
         bool adBusy;
@@ -525,6 +599,7 @@ namespace FluffyClimbers.Gameplay
         public void ExitToMeta()
         {
             SettleEndlessRun();
+            SettleFailedLevel();
             ReportRunStats();
             if (Session != null && GameSession.Progress != null) Session.SettlePowerUps(GameSession.Progress);
             GameSession.PendingRegionId = Session != null ? Session.Region.Id : null;

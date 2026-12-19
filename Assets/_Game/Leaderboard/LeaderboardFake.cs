@@ -19,7 +19,7 @@ namespace FluffyClimbers.Leaderboard
     {
         public const string OwnPid = "fake_me";
         /// <summary>Entry limits of the boards (design doc, owner 2026-11-16): Overall 250k, Regions 100k, Endless 150k.</summary>
-        public static readonly long[] EntryLimits = { 250000L, 100000L, 150000L };
+        public static readonly long[] EntryLimits = { 85000L, 75000L, 11000L };
 
         static readonly string[] First =
         {

@@ -50,8 +50,8 @@ namespace FluffyClimbers.Economy
         public static readonly CharacterRarity[] Tiers = prices.Tiers;
 
         /// <summary>
-        /// THE TWO PRICE TABLES, same order as <see cref="Tiers"/> (owner Final Bugs 3, 2026-11-28), from Content/economy/hero_prices.json. Coins: Common 8,000, Uncommon 24,000, Rare 72,000, Epic (Elite) 200,000,
-        /// Legendary 500,000 (as since 2026-11-22). Gems: 400 / 1,200 / 3,600 / 10,000 / 25,000 = coins / 20; the gem prices are also the gem value of a card in the chest and
+        /// THE TWO PRICE TABLES, same order as <see cref="Tiers"/> (owner Final Bugs 3, 2026-11-28), from Content/economy/hero_prices.json. Coins (owner 2026-12-19, 1 gem = 50 coins): Common 20,000, Uncommon 60,000, Rare 180,000, Epic (Elite) 400,000 (x2, owner 2026-12-19),
+        /// Legendary 1,000,000 (x2). Gems: 400 / 1,200 / 3,600 / 10,000 / 25,000 = coins / 50 for Common to Rare only; the gem prices are also the gem value of a card in the chest and
         /// bundle worth. The owner changes the numbers in the file only.
         /// </summary>
         public static readonly int[] CoinPrices = prices.Coins;

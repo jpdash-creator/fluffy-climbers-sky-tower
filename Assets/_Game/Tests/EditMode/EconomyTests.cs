@@ -256,26 +256,27 @@ namespace FluffyClimbers.Tests
         // ---- rewards ----
 
         [Test]
-        public void ClearPaysEightyToThreeHundredByStarsAndOnlyThreeStarReplaysPayAQuarter()
+        public void FirstClearPaysByStarsAndEveryRepeatPaysHalf()
         {
             var svc = TestSave.Service(repo);
             LevelDef l = repo.GetLevel("lvl_001_01");
             double factor = repo.GetRegionByIndex(1).CoinFactor;
 
             Assert.AreEqual(1.0, factor, 1e-9);
-            RewardResult first = svc.ApplyRun(l.Id, Won(starMask: 1));       // 1 star: (56 + 48) x 1.5 = 156 -> 160
+            RewardResult first = svc.ApplyRun(l.Id, Won(starMask: 1));       // 1 star: 25 percent of (56 + 48) x 2.25 = 234 -> 230, 57.5 -> 60
             Assert.IsTrue(first.FirstClear);
-            Assert.AreEqual(160, first.PayoutCoins);
+            Assert.AreEqual(25, first.PayPercent);
+            Assert.AreEqual(60, first.PayoutCoins);
 
-            RewardResult second = svc.ApplyRun(l.Id, Won(starMask: 3));      // the level has 1 star only: full pay, 2 stars = 230
-            Assert.AreEqual(230, second.PayoutCoins);
+            RewardResult second = svc.ApplyRun(l.Id, Won(starMask: 3));      // already cleared: 2 stars (mask 3): 50 percent of 340 = 170
+            Assert.AreEqual(50, second.PayPercent);
+            Assert.AreEqual(170, second.PayoutCoins);
 
-            RewardResult third = svc.ApplyRun(l.Id, Won(starMask: 7));       // still below 3 stars before the run: full pay, 3 stars = 300
-            Assert.AreEqual(300, third.PayoutCoins);
+            RewardResult third = svc.ApplyRun(l.Id, Won(starMask: 7));       // repeat: 50 percent of 450 = 225 -> 230
+            Assert.AreEqual(230, third.PayoutCoins);
 
-            RewardResult replay = svc.ApplyRun(l.Id, Won(starMask: 7));      // now the level has 3 stars: 25 percent (owner 2026-11-13, was 50)
-            Assert.AreEqual(80, replay.PayoutCoins, "a quarter of 300, rounded to 10");
-            Assert.AreEqual(25, EconomyRules.ReplayPercent);
+            RewardResult replay = svc.ApplyRun(l.Id, Won(starMask: 7));      // 3 stars held: still the 50 percent repeat rate (owner 2026-12-19, the 25 percent replay rate is gone)
+            Assert.AreEqual(230, replay.PayoutCoins);
         }
 
         [Test]
@@ -292,33 +293,35 @@ namespace FluffyClimbers.Tests
                         RewardResult res = RewardCalculator.Compute(l, r, Won(starMask: mask, coins: combo), null);
                         long gross = (long)System.Math.Round((56 + 48 * stars) * r.CoinFactor, System.MidpointRounding.AwayFromZero)
                                    + (long)System.Math.Round(combo * 4 / 5 * r.CoinFactor, System.MidpointRounding.AwayFromZero);
-                        long expected = (long)(System.Math.Round(gross * 1.5m / 10m, System.MidpointRounding.AwayFromZero) * 10m);
+                        long expected = (long)(System.Math.Round(gross * 2.25m / 10m, System.MidpointRounding.AwayFromZero) * 10m);
+                        int pct = stars == 3 ? 100 : stars == 2 ? 75 : 25;   // first clear (before == null), RunPayRates
+                        expected = RunPayRates.Apply((int)expected, pct);
                         Assert.AreEqual((int)expected, res.PayoutCoins, "region " + region + ", " + stars + " stars, combo " + combo);
                     }
             }
-            Assert.AreEqual(80, RewardCalculator.Compute(repo.GetLevel("lvl_001_01"), repo.GetRegionByIndex(1), Won(starMask: 0), null).PayoutCoins);
-            Assert.AreEqual(300, RewardCalculator.Compute(repo.GetLevel("lvl_001_01"), repo.GetRegionByIndex(1), Won(starMask: 7), null).PayoutCoins);
+            Assert.AreEqual(30, RewardCalculator.Compute(repo.GetLevel("lvl_001_01"), repo.GetRegionByIndex(1), Won(starMask: 0), null).PayoutCoins, "0 stars: 25 percent of 130");
+            Assert.AreEqual(450, RewardCalculator.Compute(repo.GetLevel("lvl_001_01"), repo.GetRegionByIndex(1), Won(starMask: 7), null).PayoutCoins);
         }
 
         [Test]
-        public void ThreeStarReplayPaysAQuarterWithComboAndNoGems()
+        public void ThreeStarReplayPaysHalfWithComboAndNoGems()
         {
             var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Won(starMask: 7));
             RewardResult replay = svc.ApplyRun("lvl_001_01", Won(starMask: 7, coins: 40, gems: 3));
-            Assert.AreEqual(90, replay.PayoutCoins);   // 40 sim coins = 8 combo steps = 32 level coins: (200 + 32) x 1.5 -> 350, a quarter -> 90
-            Assert.AreEqual(12, replay.ComboCoins);
+            Assert.AreEqual(260, replay.PayoutCoins);   // 40 sim coins = 8 combo steps = 32 level coins: (200 + 32) x 2.25 -> 520, repeat rate 50 percent -> 260
+            Assert.AreEqual(36, replay.ComboCoins);
             Assert.AreEqual(0, replay.PickupGems);
             Assert.AreEqual(0, replay.TotalGems);
         }
 
         [Test]
-        public void ReplayBelowThreeStarsPaysInFull()
+        public void ReplayBelowThreeStarsAlsoPaysHalf()
         {
             var svc = TestSave.Service(repo);
             svc.ApplyRun("lvl_001_01", Won(starMask: 3));
             RewardResult replay = svc.ApplyRun("lvl_001_01", Won(starMask: 3, gems: 2));
-            Assert.AreEqual(230, replay.PayoutCoins);
+            Assert.AreEqual(170, replay.PayoutCoins, "repeat: 50 percent of 340");
             Assert.AreEqual(0, replay.PickupGems, "no gem pickups pay any more");
         }
 
@@ -328,7 +331,7 @@ namespace FluffyClimbers.Tests
             var svc = TestSave.Service(repo, regionLimit: 5);
             svc.AddGems(5000);
             for (int r = 2; r <= 3; r++) svc.TrySkipToRegion(repo.GetRegionByIndex(r));
-            RewardResult res = svc.ApplyRun("lvl_003_01", Won(starMask: 7));          // 210 x 1.5 = 315 -> 320
+            RewardResult res = svc.ApplyRun("lvl_003_01", Won(starMask: 7));          // 210 x 2.25 = 472.5 -> 470
             RewardResult base1 = TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 7));   // 300 (at 1 star both regions round to 160)
             Assert.Greater(res.PayoutCoins, base1.PayoutCoins, "a later region pays more");
         }
@@ -338,8 +341,8 @@ namespace FluffyClimbers.Tests
         {
             var one = TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 1));
             var three = TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 7));
-            Assert.AreEqual(300 - 160, three.PayoutCoins - one.PayoutCoins);
-            Assert.AreEqual(216, three.StarBonusCoins, "144 star coins x 1.5 (informational share)");
+            Assert.AreEqual(450 - 60, three.PayoutCoins - one.PayoutCoins, "3 stars first clear 100 percent = 450, 1 star 25 percent of 230 = 60");
+            Assert.AreEqual(324, three.StarBonusCoins, "144 star coins x 2.25 (informational share)");
         }
 
         [Test]
@@ -347,7 +350,7 @@ namespace FluffyClimbers.Tests
         {
             var svc = TestSave.Service(repo);
             RewardResult first = svc.ApplyRun("lvl_001_01", Won(starMask: 7, coins: 25, gems: 1));   // 25 sim coins = 5 combo steps = 20 level coins
-            Assert.AreEqual(30, first.ComboCoins, 1, "combo coins are part of the payout");
+            Assert.AreEqual(45, first.ComboCoins, 1, "combo coins are part of the payout");
             Assert.AreEqual(0, first.PickupGems, "no gem pickups pay any more");
             RewardResult again = svc.ApplyRun("lvl_001_01", Won(starMask: 7, coins: 25, gems: 1));   // the level has 3 stars: no gems again
             Assert.AreEqual(0, again.PickupGems);
@@ -390,9 +393,9 @@ namespace FluffyClimbers.Tests
             var momo = TestSave.Service(repo);
             for (int i = 1; i <= 4; i++) Assert.AreEqual(0, momo.ApplyRun("lvl_001_0" + i, Won()).HeroBonusCoins, "no bonus on level " + i);
             RewardResult c5 = momo.ApplyRun("lvl_001_05", Won());   // no hero id = a Common hero
-            Assert.AreEqual(50, c5.HeroBonusCoins);
+            Assert.AreEqual(75, c5.HeroBonusCoins);
             Assert.AreEqual(0, c5.HeroBonusGems);
-            Assert.AreEqual(c5.PayoutCoins + 50, c5.TotalCoins);
+            Assert.AreEqual(c5.PayoutCoins + 75, c5.TotalCoins);
             Assert.AreEqual(1 + c5.PickupGems, c5.TotalGems);   // level 5: 1 fixed gem
             Assert.AreEqual(0, momo.ApplyRun("lvl_001_05", Won()).HeroBonusCoins, "first clear only");
 
@@ -682,32 +685,34 @@ namespace FluffyClimbers.Tests
         }
 
         [Test]
-        public void TheReducedReplayIsJudgedPerSetting()
+        public void TheRepeatRateIsJudgedPerSetting()
         {
             var svc = TestSave.Service(repo);
             const string id = "lvl_001_01";
             Assert.AreEqual(1.0, repo.GetRegionByIndex(1).CoinFactor, 1e-9);
-            RewardResult a = svc.ApplyRun(id, WonIn(Relaxed, 7));          // (56 + 3 x 48) x 1.5 = 300
-            Assert.AreEqual(300, a.TotalCoins);
-            RewardResult b = svc.ApplyRun(id, WonIn(Relaxed, 7));          // 3 stars on Relaxed before the run: 25 percent, 75 -> 80
+            RewardResult a = svc.ApplyRun(id, WonIn(Relaxed, 7));          // (56 + 3 x 48) x 2.25 = 450
+            Assert.AreEqual(450, a.TotalCoins);
+            RewardResult b = svc.ApplyRun(id, WonIn(Relaxed, 7));          // cleared on Relaxed before the run: repeat rate 50 percent of 450 = 225 -> 230
             Assert.IsFalse(b.FirstClear);
-            Assert.AreEqual(80, b.PayoutCoins);
-            Assert.AreEqual(80, b.TotalCoins);
-            RewardResult c = svc.ApplyRun(id, WonIn(Hard, 7));             // nothing on Hard yet: full pay, 230 x 1.5 = 345 -> 350
+            Assert.AreEqual(230, b.PayoutCoins);
+            Assert.AreEqual(230, b.TotalCoins);
+            RewardResult c = svc.ApplyRun(id, WonIn(Hard, 7));             // nothing on Hard yet: first-time rate 100 percent, 230 x 2.25 = 517.5 -> 520
             Assert.IsTrue(c.FirstClear, "first clear in this setting");
             Assert.IsFalse(c.FirstClearEver);
-            Assert.AreEqual(300, c.PayoutCoins);
-            Assert.AreEqual(50, c.SettingBonusCoins);
-            Assert.AreEqual(350, c.TotalCoins);
-            RewardResult d = svc.ApplyRun(id, WonIn(Hard, 7));             // now 3 stars on Hard too: 350 / 4 = 87.5 -> 90
-            Assert.AreEqual(80, d.PayoutCoins);
-            Assert.AreEqual(10, d.SettingBonusCoins);
-            Assert.AreEqual(90, d.TotalCoins);
-            svc.ApplyRun(id, WonIn(Easy, 3));                              // 2 stars on Easy never reduce, whatever the other settings hold
-            RewardResult e = svc.ApplyRun(id, WonIn(Easy, 3));
-            Assert.AreEqual(230, e.PayoutCoins);
-            Assert.AreEqual(240, e.TotalCoins);                            // 160 x 1.5
-            Assert.AreEqual(300 + 80 + 350 + 90 + 240 + 240, svc.Coins);
+            Assert.AreEqual(450, c.PayoutCoins);
+            Assert.AreEqual(70, c.SettingBonusCoins);
+            Assert.AreEqual(520, c.TotalCoins);
+            RewardResult d = svc.ApplyRun(id, WonIn(Hard, 7));             // cleared on Hard now: 50 percent of 520 = 260, of 450 = 230
+            Assert.AreEqual(230, d.PayoutCoins);
+            Assert.AreEqual(30, d.SettingBonusCoins);
+            Assert.AreEqual(260, d.TotalCoins);
+            RewardResult e1 = svc.ApplyRun(id, WonIn(Easy, 3));            // 2 stars, first clear on Easy: 75 percent of 360 (payout 340 x 75 = 255 -> 260)
+            Assert.AreEqual(260, e1.PayoutCoins);
+            Assert.AreEqual(270, e1.TotalCoins);
+            RewardResult e = svc.ApplyRun(id, WonIn(Easy, 3));             // repeat: 50 percent (payout 170, total 180)
+            Assert.AreEqual(170, e.PayoutCoins);
+            Assert.AreEqual(180, e.TotalCoins);
+            Assert.AreEqual(450 + 230 + 520 + 260 + 270 + 180, svc.Coins);
         }
 
         [Test]
@@ -722,7 +727,7 @@ namespace FluffyClimbers.Tests
             Assert.IsTrue(first.FirstClearEver);
             Assert.AreEqual(1, first.RewardGems, "level 5: 1 fixed gem");
             Assert.AreEqual(held, first.PickupGems);
-            Assert.AreEqual(50, first.HeroBonusCoins);
+            Assert.AreEqual(75, first.HeroBonusCoins);
             Assert.AreEqual(1 + held, svc.Gems);
 
             RewardResult other = svc.ApplyRun("lvl_001_05", WonIn(Insane, 7, gems: 4));   // the first clear on Insane, but the level was cleared before
@@ -734,18 +739,18 @@ namespace FluffyClimbers.Tests
             Assert.AreEqual(0, other.HeroBonusCoins, "the hero milestone bonus pays once per level");
             Assert.AreEqual(0, other.TotalGems);
             Assert.AreEqual(1 + held, svc.Gems);
-            Assert.AreEqual(300, other.PayoutCoins, "the coins are full: Insane had no 3 stars before");
-            Assert.AreEqual(380, other.TotalCoins);
+            Assert.AreEqual(450, other.PayoutCoins, "the coins are full: Insane had no 3 stars before");
+            Assert.AreEqual(560, other.TotalCoins);
 
             // the other way round: the first clear ever on a harder setting pays the gems, and the fixed hero coins get no setting bonus
             var hard = TestSave.Service(repo);
             ClearLevels(hard, 1, 4, Hard);
             RewardResult h = hard.ApplyRun("lvl_001_05", WonIn(Hard, 1));
             Assert.AreEqual(1, h.RewardGems);
-            Assert.AreEqual(50, h.HeroBonusCoins);
-            Assert.AreEqual(160, h.PayoutCoins);
-            Assert.AreEqual(20, h.SettingBonusCoins);                 // 120 x 1.5 = 180
-            Assert.AreEqual(160 + 20 + 50, h.TotalCoins);
+            Assert.AreEqual(75, h.HeroBonusCoins);
+            Assert.AreEqual(60, h.PayoutCoins);                       // 1 star: 25 percent of 230
+            Assert.AreEqual(10, h.SettingBonusCoins);                 // 25 percent of 270 = 67.5 -> 70
+            Assert.AreEqual(60 + 10 + 75, h.TotalCoins);
             ClearLevels(hard, 1, 4, Relaxed);
             Assert.AreEqual(0, hard.ApplyRun("lvl_001_05", WonIn(Relaxed, 1, gems: 4)).TotalGems);
         }
@@ -755,17 +760,17 @@ namespace FluffyClimbers.Tests
         {
             Assert.AreEqual(1.0, repo.GetRegionByIndex(1).CoinFactor, 1e-9);
             int[] percent = { 0, 5, 10, 15, 25 };
-            int[] total3 = { 300, 320, 330, 350, 380 };   // 3 stars: 200, 210, 220, 230, 250, x 1.5 to the nearest 10
-            int[] total1 = { 160, 160, 170, 180, 200 };   // 1 star: 104, 109, 114, 120, 130, x 1.5
-            int[] combo3 = { 350, 370, 380, 400, 440 };   // 3 stars and 8 combo steps (40 sim coins = 32): 232, 244, 255, 267, 290, x 1.5
+            int[] total3 = { 450, 470, 500, 520, 560 };   // 3 stars: 200, 210, 220, 230, 250, x 2.25 to the nearest 10
+            int[] total1 = { 60, 60, 70, 70, 70 };   // 1 star = 25 percent of 230, 250, 260, 270, 290
+            int[] combo3 = { 520, 550, 570, 600, 650 };   // 3 stars and 8 combo steps (40 sim coins = 32): 232, 244, 255, 267, 290, x 2.25
             for (int mode = 0; mode < TimeRecords.ModeCount; mode++)
             {
                 var svc = TestSave.Service(repo);
                 RewardResult r = svc.ApplyRun("lvl_001_01", WonIn(mode, 7));
                 Assert.AreEqual(mode, r.Mode);
                 Assert.AreEqual(percent[mode], r.SettingBonusPercent, "mode " + mode);
-                Assert.AreEqual(300, r.PayoutCoins, "the payout itself is the same in every setting, mode " + mode);
-                Assert.AreEqual(total3[mode] - 300, r.SettingBonusCoins, "mode " + mode);
+                Assert.AreEqual(450, r.PayoutCoins, "the payout itself is the same in every setting, mode " + mode);
+                Assert.AreEqual(total3[mode] - 450, r.SettingBonusCoins, "mode " + mode);
                 Assert.AreEqual(total3[mode], r.TotalCoins, "mode " + mode);
                 Assert.AreEqual(total3[mode], svc.Coins, "mode " + mode);
                 Assert.AreEqual(total3[mode], ProgressService.DoubleCoinsAmount(r), "the x2 ad doubles the final total, mode " + mode);
@@ -780,8 +785,8 @@ namespace FluffyClimbers.Tests
             for (int r = 2; r <= 3; r++) far.TrySkipToRegion(repo.GetRegionByIndex(r));
             Assert.AreEqual(1.05, repo.GetRegionByIndex(3).CoinFactor, 1e-9);
             RewardResult f = far.ApplyRun("lvl_003_01", WonIn(Normal, 1));
-            Assert.AreEqual(160, f.PayoutCoins);
-            Assert.AreEqual(180, f.TotalCoins);
+            Assert.AreEqual(60, f.PayoutCoins);    // 1 star: 25 percent of 230
+            Assert.AreEqual(70, f.TotalCoins);     // 25 percent of 270 = 67.5 -> 70
             // a run that reports no setting is Relaxed: no bonus
             Assert.AreEqual(0, TestSave.Service(repo).ApplyRun("lvl_001_01", Won(starMask: 7)).SettingBonusCoins);
         }
@@ -792,46 +797,46 @@ namespace FluffyClimbers.Tests
             RegionDef r1 = repo.GetRegionByIndex(1);
             Assert.AreEqual(1.0, r1.CoinFactor, 1e-9);
             Assert.AreEqual(3, repo.RemoteConfig.Economy.EndlessCoinDailyFullRateRuns);
-            Assert.AreEqual(150, EndlessRewards.FullRateCoins(100, 0, 1.0, Relaxed));
-            Assert.AreEqual(30, EndlessRewards.FullRateCoins(40, 0, 1.0, Easy));      // 21 x 1.5 = 31.5 -> 30
-            Assert.AreEqual(170, EndlessRewards.FullRateCoins(100, 0, 1.0, Normal));  // 165 -> 170
-            Assert.AreEqual(390, EndlessRewards.FullRateCoins(250, 0, 1.0, Hard));    // 259 x 1.5 = 388.5 -> 390
-            Assert.AreEqual(190, EndlessRewards.FullRateCoins(100, 0, 1.0, Insane));  // 187.5 -> 190
+            Assert.AreEqual(230, EndlessRewards.FullRateCoins(100, 0, 1.0, Relaxed));   // 100 x 2.25 = 225 -> 230
+            Assert.AreEqual(50, EndlessRewards.FullRateCoins(40, 0, 1.0, Easy));      // 21 x 2.25 = 47.25 -> 50
+            Assert.AreEqual(250, EndlessRewards.FullRateCoins(100, 0, 1.0, Normal));  // 110 x 2.25 = 247.5 -> 250
+            Assert.AreEqual(580, EndlessRewards.FullRateCoins(250, 0, 1.0, Hard));    // 259 x 2.25 = 582.75 -> 580
+            Assert.AreEqual(280, EndlessRewards.FullRateCoins(100, 0, 1.0, Insane));  // 125 x 2.25 = 281.25 -> 280
 
             var svc = TestSave.Service(repo);
             EndlessReward relaxed = svc.ApplyEndlessRun(r1.Id, 100, Day);                 // paying run 1 of the day
-            Assert.AreEqual(150, relaxed.Coins);
+            Assert.AreEqual(230, relaxed.Coins);
             Assert.AreEqual(0, relaxed.SettingBonusPercent);
             Assert.AreEqual(0, relaxed.SettingBonusCoins);
             EndlessReward insane = svc.ApplyEndlessRun(r1.Id, 100, Day, 0, Insane);       // run 2
             Assert.AreEqual(Insane, insane.Mode);
             Assert.AreEqual(25, insane.SettingBonusPercent);
-            Assert.AreEqual(190, insane.FullRateCoins);
-            Assert.AreEqual(190, insane.Coins);
-            Assert.AreEqual(40, insane.SettingBonusCoins);
+            Assert.AreEqual(280, insane.FullRateCoins);
+            Assert.AreEqual(280, insane.Coins);
+            Assert.AreEqual(50, insane.SettingBonusCoins);
             EndlessReward ta = svc.ApplyTimeAttackRun(r1.Id, 100, Day, 0, Normal);        // run 3: Time Attack shares the cap and gets the bonus too
             Assert.AreEqual(10, ta.SettingBonusPercent);
-            Assert.AreEqual(170, ta.Coins);
+            Assert.AreEqual(250, ta.Coins);
             Assert.AreEqual(20, ta.SettingBonusCoins);
-            Assert.AreEqual(150 + 190 + 170, svc.Coins);
-            EndlessReward over = svc.ApplyEndlessRun(r1.Id, 100, Day, 0, Insane);         // run 4: past the cap. Bonus (125), halving (63), then 50 percent more: 94.5 -> 90
+            Assert.AreEqual(230 + 280 + 250, svc.Coins);
+            EndlessReward over = svc.ApplyEndlessRun(r1.Id, 100, Day, 0, Insane);         // run 4: past the cap. Bonus (125), halving (63), then x2.25: 141.75 -> 140
             Assert.IsTrue(over.OverCap);
-            Assert.AreEqual(190, over.FullRateCoins);
-            Assert.AreEqual(90, over.Coins);
-            Assert.AreEqual(10, over.SettingBonusCoins, "the bonus part of the coins actually paid: 90 instead of 80");
-            Assert.AreEqual(150 + 190 + 170 + 90, svc.Coins);
+            Assert.AreEqual(280, over.FullRateCoins);
+            Assert.AreEqual(140, over.Coins);
+            Assert.AreEqual(30, over.SettingBonusCoins, "the bonus part of the coins actually paid: 140 instead of 110");
+            Assert.AreEqual(230 + 280 + 250 + 140, svc.Coins);
 
-            // combo coins are run coins too: 100 floors + 20 combo coins = 120, Hard = 138, x 1.5 = 207 -> 210
-            Assert.AreEqual(210, TestSave.Service(repo).ApplyEndlessRun(r1.Id, 100, Day, 20, Hard).Coins);
+            // combo coins are run coins too: 100 floors + 20 combo coins = 120, Hard = 138, x 2.25 = 310.5 -> 310
+            Assert.AreEqual(310, TestSave.Service(repo).ApplyEndlessRun(r1.Id, 100, Day, 20, Hard).Coins);
 
             // the end-of-run call hands the run's setting on
             RecordResult rr;
             var fin = TestSave.Service(repo);
             EndlessReward e = fin.FinishEndlessRun(new RunRecord { Kind = RunKind.Endless, RegionId = r1.Id, Floors = 100, Ticks = 3600, Mode = Insane, Score = 100 }, Day, out rr);
-            Assert.AreEqual(190, e.Coins);
+            Assert.AreEqual(280, e.Coins);
             EndlessReward t = fin.FinishEndlessRun(new RunRecord { Kind = RunKind.TimeAttack, RegionId = r1.Id, Floors = 100, Ticks = TimeRecords.TimeAttackTicks, Mode = Easy, Score = 100 }, Day, out rr);
-            Assert.AreEqual(160, t.Coins);
-            Assert.AreEqual(190 + 160, fin.Coins);
+            Assert.AreEqual(240, t.Coins);
+            Assert.AreEqual(280 + 240, fin.Coins);
         }
 
         [Test]
