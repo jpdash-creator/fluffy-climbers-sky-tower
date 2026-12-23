@@ -21,7 +21,7 @@ namespace FluffyClimbers.Gameplay
         const string GemsBackTomorrow = "Back tomorrow";
 
         /// <summary>Card metrics (canvas units): inner side padding, top padding, gap header to note, gap note to pill, bottom padding, gap between the two cards; the note is smaller (owner 2026-12-20) but never below 30.</summary>
-        const float FreePadX = 8f, FreePadTop = 6f, FreeTitleGap = 6f, FreeBtnGap = 4f, FreePadBot = 6f, FreeCardGap = 10f, FreePillMinH = 66f;
+        const float FreePadX = 8f, FreePadTop = 6f, FreeTitleGap = 6f, FreeBtnGap = 2f, FreePadBot = 16f, FreeCardGap = 10f, FreePillMinH = 66f;
         const int FreeNotePx = 30, FreeNoteMinPx = 30, FreeTitleMinPx = 36;
 
         Text freeGemsBody;
